@@ -396,8 +396,8 @@ historical rerun rows.
 To preserve the forty-seven frozen R04 witness rows byte-for-byte, the companion
 exact-rational runner \texttt{manual/scripts/aod\_awareness\_octaves\_reos.py}
 imports \texttt{aod\_awareness.py} and \texttt{aod\_native\_closure\_wave.py}
-directly and executes seven additive witness and hostile-control rows
-(\texttt{M2-OCT-001} through \texttt{M2-OCT-007}) stored in
+directly and executes ten additive witness and hostile-control rows
+(\texttt{M2-OCT-001} through \texttt{M2-OCT-010}) stored in
 \texttt{manual/data/m2/awareness\_octave\_reos\_cases.jsonl}:
 \begin{quote}\small\ttfamily
 python3 manual/scripts/aod\_awareness\_octaves\_reos.py --check-data
@@ -410,8 +410,9 @@ These D0 exact internal fixtures instantiate
 
 \paragraph{Derivation.}
 \begin{itemize}
- \item \emph{Four-octave chain carriage and top-down exposure}
- (\texttt{M2-OCT-001}--\texttt{M2-OCT-003}): Extending the \(B_0\to B_1\to B_2\)
+ \item \emph{Four-octave chain carriage, audited top-down exposure and hostile
+ descendant tampering} (\texttt{M2-OCT-001}--\texttt{M2-OCT-003},
+ \texttt{M2-OCT-008}--\texttt{M2-OCT-010}): Extending the \(B_0\to B_1\to B_2\)
  carriage of \secref{sec:m2-crescendo} by one further binary chain fusion yields
  a certified \(B_3\) outer fold spanning four occupied octaves
  (\(B_0:2,\,B_1:2,\,B_2:2,\,B_3:1\); \(N_{\rm cell}=7\), \(N_{\Qfour}=1\),
@@ -419,32 +420,51 @@ These D0 exact internal fixtures instantiate
  removal--restoration operativity at both \(B_1\) and \(B_2\). Offering a
  hostile same-scale fold at \(B_2\) over scale-\(2\) inner waves is rejected
  (\texttt{M2-OCT-002}). Under positive shedding surplus (\(X=1\), route
- \texttt{exoshedding}), top-down exposure on \(B_3\) peels the outermost octave
- back to active scale \(2\) while preserving all \(B_2\), \(B_1\) and \(B_0\)
- inner identities and reproducing the shedding digest on exact restoration
- (\texttt{M2-OCT-003}).
- \item \emph{Exact rational field densities, REOS shadow prices and passive
- observation} (\texttt{M2-OCT-004}, \texttt{M2-OCT-006}, \texttt{M2-OCT-007}):
- Across twenty committed transitions alternating opposed operative channels
- \((+1,-1)\), passive boundary tracing leaves state and event bytes identical
- (\texttt{trace\_equal=true}), net signed flux cancels
- (\(\rho_{\rm flux}=0\)) while absolute transport remains strictly positive
- (\(\rho_{\rm trans}=1\)), and exact rational window densities yield
- \(\rho_{\rm bip}(10)=2/5\), \(\rho_{\rm bip}(20)=3/10\),
- \(\rho_{\rm shed}(10)=1/5\) and \(\rho_{\rm shed}(20)=1/10\). For
- \(N_{\rm cell}=17\) (\(N_{\Qfour}=2\), \(\rho_{\Qfour}=17/32\)) across cell
- capacities \(R^{(1)}\in\{32,64\}\), \mainequation{main:eq:awareness-reos-response}
- gives exact shadow prices \(\lambda_{R^{(1)}}=17/2048\),
- \(\lambda_{|\omega|}(\rho_{\rm bip};10,20)=1/100\) and
- \(\lambda_{|\omega|}(\rho_{\rm shed};10,20)=1/100\). Zero control variation
+ \texttt{exoshedding}), top-down exposure on \(B_3\) traverses the exposed
+ \(B_3\to B_2\to B_1\to B_0\) certificates, verifies all distinct \(B_2\),
+ \(B_1\) and \(B_0\) descendant identities, derives the post-peel active octave
+ \(2\) from the remaining active cells, and reproduces the shedding digest on
+ exact restoration (\texttt{M2-OCT-003}). Tampering with the exposed \(B_2\)
+ structure either by duplicating the first \(B_1\) descendant and dropping its
+ peer (\texttt{M2-OCT-008}) or by keeping exact cardinality two while
+ substituting a distinct valid unrelated \(B_1\) wave (\texttt{M2-OCT-009}) is
+ rejected. Comparing the top fold's provenance digest against eight
+ counterfactual runs that reuse the same sequential slot tag
+ (\texttt{slot:900029}) for eight different parent pairs proves that sequential
+ slot IDs do not identify lineage and keeps emitted shedding surplus (\(1\))
+ separate from unobserved upward recipient admissions (\(0\),
+ \texttt{M2-OCT-010}).
+ \item \emph{Event-derived rational field densities, REOS shadow prices and
+ passive observation} (\texttt{M2-OCT-004}, \texttt{M2-OCT-006},
+ \texttt{M2-OCT-007}): Across twenty committed transitions alternating opposed
+ operative channels \((+1,-1)\), passive boundary tracing leaves state and event
+ bytes identical (\texttt{trace\_equal=true}) and net signed flux cancels
+ (\(\rho_{\rm flux}=0\)) while both net-current step variation
+ (\(\rho_{\rm trans}^{\Delta J}=1\)) and unsigned channel-contribution transport
+ (\(\rho_{\rm trans}^{\rm ch}=1\)) remain strictly positive; on a simultaneous
+ opposing-channel probe (\(+1\) and \(-1\) active together),
+ \(\rho_{\rm trans}^{\Delta J}=0\) separates cleanly from
+ \(\rho_{\rm trans}^{\rm ch}=2\). A certified six-closure outer wave committing
+ inside the twenty-cut window yields five derived reference reclosures
+ (\(\rho_{\rm bip}(10)=3/10\), \(\rho_{\rm bip}(20)=1/4\),
+ \(\lambda_{|\omega|}(\rho_{\rm bip};10,20)=1/200\)), and two validated
+ \texttt{SheddingRecord} commitments bound to executed states and events yield
+ \(\rho_{\rm shed}(10)=1/5\), \(\rho_{\rm shed}(20)=1/10\) and
+ \(\lambda_{|\omega|}(\rho_{\rm shed};10,20)=1/100\). Across two
+ capacity-bounded admission runs (\(R^{(1)}\in\{4,8\}\)) over seven admitted
+ native \(B_0\dots B_3\) cells, occupancy drops from \(4/4=1\) to \(7/8\)
+ (\(\rho_{\Qfour}=7/16\)), giving exact shadow price
+ \(\lambda_{R^{(1)}}=1/32\). Zero control variation
  (\(R^{(2)}_1=R^{(2)}_2=20\), \texttt{M2-OCT-006}) and unmatched pressure
  variation (\(p=1\) versus \(p=2\), \texttt{M2-OCT-007}) are rejected.
- \item \emph{Closed-loop live return versus open-loop recorded playback}
- (\texttt{M2-OCT-005}): On the same issued command \(u=2\), a certified live
- four-traversal return (\(y_{\rm live}=4\), \(r_{\rm live}=2\)) yields next
- current \(J=2\) and H1 continuation \((0,1)\), whereas substituting a recorded
- two-traversal playback return (\(y_{\rm play}=2\), \(r_{\rm play}=0\)) yields
- \(J=0\) and H1 continuation \((0,2)\).
+ \item \emph{Common-prefix faithful replay versus live-return divergence}
+ (\texttt{M2-OCT-005}): After an identical neutral prefix cut (\(k=34\)) and the
+ same issued command \(u=2\), faithful replay of the identical certified
+ two-traversal return (\(y=2\), \(r=0\)) reproduces execution bytes identically
+ (\texttt{faithful\_replay\_equal=true}), whereas a live four-traversal return
+ (\(y_{\rm live}=4\), \(r_{\rm live}=2\)) yields next current \(J=2\) and H1
+ continuation \((2,3)\), diverging from the fixed two-traversal playback tape
+ (\(y_{\rm play}=2\), \(r_{\rm play}=0\), \(J=0\), \((2,0)\)).
 \end{itemize}
 
 \begin{center}
@@ -452,19 +472,106 @@ These D0 exact internal fixtures instantiate
 \toprule Fixture & Kind & Scope / Control & Exact measured outcome\\\midrule
 \texttt{M2-OCT-001} & positive & \(B_0\to B_1\to B_2\to B_3\) & \(N_{\rm cell}=7\), \(\mathtt{00}_8\to\mathtt{06}_8\), \(B_3\) admitted\\
 \texttt{M2-OCT-002} & hostile & Same-scale \(B_2\) fold & \texttt{REJECT} (\(r_{\rm outer}\le r_{\rm inner}\))\\
-\texttt{M2-OCT-003} & positive & Top-down \(\operatorname{Expose}^\downarrow\) on \(B_3\) & \(X=1\), \(B_2/B_1/B_0\) preserved, digest exact\\
-\texttt{M2-OCT-004} & positive & Densities, REOS \& trace & \(\rho_{\rm flux}=0\), \(\rho_{\rm trans}=1\), \(\lambda_{R^{(1)}}=17/2048\), trace exact\\
-\texttt{M2-OCT-005} & positive & Live vs.\ playback (\(u=2\)) & Live \((0,1)\) vs.\ playback \((0,2)\) diverge\\
+\texttt{M2-OCT-003} & positive & Audited \(\operatorname{Expose}^\downarrow\) on \(B_3\) & \(X=1\), all \(B_2/B_1/B_0\) IDs exact, top \(=2\)\\
+\texttt{M2-OCT-004} & positive & Event-derived densities \& REOS & \(\rho_{\rm flux}=0\), \(\lambda_{R^{(1)}}=1/32\), \(\lambda_{\rm bip}=1/200\)\\
+\texttt{M2-OCT-005} & positive & Faithful replay vs.\ live (\(u=2\)) & Faithful exact; live \((2,3)\) vs.\ tape \((2,0)\)\\
 \texttt{M2-OCT-006} & hostile & \(R^{(2)}_1=R^{(2)}_2=20\) & \texttt{REJECT} (zero control variation)\\
 \texttt{M2-OCT-007} & hostile & Unmatched \(p=1\) vs.\ \(p=2\) & \texttt{REJECT} (unmatched intervention)\\
+\texttt{M2-OCT-008} & hostile & Duplicated \(B_1\) after expose & \texttt{REJECT} (lost \(B_1\) descendant ID)\\
+\texttt{M2-OCT-009} & hostile & 2 individually valid sub.\ \(B_2\) & \texttt{REJECT} (\(B_1\) parents differ)\\
+\texttt{M2-OCT-010} & positive & \texttt{slot:900029} \& 8 parent pairs & \((50200,30099)\dots(50207,30099)\); emitted \(1\)\\
 \bottomrule
 \end{tabular}
 \end{center}
 
+\subsubsection{Worked single-lineage chain and open observational boundaries}
+\label{sec:m2-single-lineage-chain}
+Main supplies the distinctions, relations and motif admission conditions
+(\mainequation{main:eq:frg-return-relation},
+\mainequation{main:eq:frg-identity-two-gate},
+\mainequation{main:eq:fold-outer-closure},
+\mainequation{main:eq:expose-inner-lineage},
+\mainequation{main:eq:shedding-excess},
+\mainequation{main:eq:exoshedding-lift}); the companion native executable trace
+belongs to \texttt{AOD-Net} (\texttt{kernel/sadar\_chain\_trace.dec}, 803-byte
+deterministic output SHA-256
+\texttt{de1a7f35468d6f65dd36df74d4f9a37ae1209074e084a932e245f41b1ea4887d},
+verified independently across VM, serialized IR, JIT, AOT, Stage~2 and Stage~3).
+This Manual records how one single fold lineage distinguishes the constructions
+and marks exactly what remains open to observation.
+
+\paragraph{Single-lineage chain (\texttt{900029}, cuts 176--275).}
+Tracing one continuous native history over two sensory ports (port~50 cues and
+port~30 board contact) and two competing motors (\(77\) and \(88\)) follows the
+exact same \(B_4\) fold \texttt{900029} (bound parents
+\texttt{[900027, 900028]}, provenance hash \texttt{20104184133708}) from parent
+admission through motor selection, shedding exposure and reclosure:
+
+\begin{center}
+\begin{tabular}{rll}
+\toprule Cut & Native intervention / event & Observed outcome on lineage \texttt{900029}\\\midrule
+176 & Exclude vs.\ restore \(B_3\) parent \texttt{900028} & 29 folds; \texttt{900027} and \texttt{900028} active for motor~88\\
+187 & Lesson~17 return on motor~88 & Intact/restored offer \(B_4\) \texttt{900029} (\(c=1\), inactive); excluded stays at 29\\
+198 & Lesson~18 return on motor~88 & Intact/restored activate \(B_4\) \texttt{900029} (\(c=2\), active); excluded stays at 29\\
+242 & Passive two-port score decomposition & Motor~88: joint \(454\), port~50 \(36\), port~30 \(12\), neither \(0\), excess \(406\)\\
+252 & Ticket~23 motor choice (\([77,88]\)) & Intact/restored choose \(88\) (\(454\)); excluding \texttt{900029} flips to \(77\) (\(424\))\\
+253 & Negative return (\(-1\)) on ticket~23 & \(\operatorname{Expose}^\downarrow\) emits surplus \(2\) (load \(6\), cost \(4\), recipient unobserved); \(B_3\) intact\\
+275 & Two positive returns on motor~88 & Exact same \texttt{900029} recloses (\(c=2\), hash \texttt{20104184133708})\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Distinguishing slot IDs, ring returns, cadence and downstream scope.}
+\begin{itemize}
+ \item \emph{Sequential slot reuse and parent-ancestry checks}: In
+ \texttt{M2-OCT-009}, both substitute \(B_2\) waves validate individually and
+ preserve \(B_0\) ancestry and cardinality~2; rejection occurs specifically
+ because their \(B_1\) parents differ from the committed ancestry. Likewise,
+ because \texttt{AOD-Net} allocates fold numbers sequentially, excluding
+ \texttt{900028} at cut~176 leaves slot~29 open; across eight counterfactual
+ runs pairing port~50 contacts \(50200\dots 50207\) with port~30 contact
+ \(30099\), all eight runs reuse numeric slot \texttt{900029} for the eight
+ distinct ordered parent pairs \((50200,30099)\dots(50207,30099)\) with eight
+ distinct provenance hashes (\texttt{M2-OCT-010}). The same slot can therefore
+ carry a different motif, and numeric slot identity alone cannot establish
+ lineage continuity.
+ \item \emph{Emitted surplus with unobserved recipient admission and open
+ directed-return question}: At cut~253, \texttt{900029} emits exact surplus
+ \(2\) while its \(B_3\) parents remain byte-identical, with recipient
+ admission unobserved (\texttt{emitted\_surplus = 2},
+ \texttt{observed\_recipient\_admissions = 0}). Likewise, the exact joint-port
+ excess of \(406\) (\(454 - (36 + 12) = 406\)) is exact cross-fold arithmetic
+ on the active window and does \emph{not} yet demonstrate a directed ring
+ return or SADAR respooling to symmetry. The directed-return question stays
+ open until interrupting a traced return across a chosen boundary changes a
+ later pairing and restoring that return recovers the pairing. By comparison,
+ the earlier \texttt{AOD-Net} Tic-Tac-Toe kernel (\texttt{game/net.dec})
+ supplies a positive contact-residual control: zeroing one cell's measured
+ contact residual flipped the next move from cell~3 to cell~0, and restoration
+ recovered cell~3.
+ \item \emph{Pure cadence separated from window eviction and disabled-port
+ control}: Inserting filler contacts into the 32-contact window confounds
+ cadence lag with contact eviction. Preserving all nine sensory contacts and
+ varying only the placement of maintenance (\texttt{rest}) steps yields exact
+ inter-port lags of \(8, 9, 32\) and \(40\) cuts with identical score (\(548\)),
+ excess (\(484\)) and active \(B_4\) fold (\texttt{900014}); this bounded
+ invariance confirms that pure maintenance-step lag does not by itself trigger
+ phase respooling in the current kernel. Separately, a dedicated disabled-port
+ regression verifies that contacts arriving on an inactive port (port~99) now
+ learn \(0\) folds and \(0\) base routes with \(0\) score shift upon
+ restoration (closing a defect in which 23 folds learned while port~99 was
+ inactive took effect immediately on restoration).
+ \item \emph{Volume~II scope boundary}: These awareness and net witnesses do
+ not supply a Matter~I physical witness; Manual Volume~II requires its own
+ Matter~I witness before drawing any elemental fusion conclusion from this work.
+\end{itemize}
+
 \paragraph{Falsification.}
-Any non-rational approximation, trace-induced byte drift, acceptance of a
-same-scale fold or zero-variation REOS quotient, or loss of inner lineage under
-top-down exposure fails \texttt{--check-data} and
+Any non-rational approximation, trace-induced byte drift, prescribed non-event
+count, acceptance of a same-scale fold, duplicated or substituted descendant
+identity, conflation of sequential slot IDs with lineage provenance, claim of
+unobserved surplus admission or ring-return closure, or zero-variation REOS
+quotient fails \texttt{--check-data} and
 \texttt{tests/test\_awareness\_octaves\_reos.py}.
 
 \aodprovenance{\mainequation{main:eq:awareness-state-factorization};
@@ -479,4 +586,6 @@ top-down exposure fails \texttt{--check-data} and
 \mainequation{main:eq:awareness-cell-density};
 \mainequation{main:eq:awareness-reos-response};
 \mainequation{main:eq:closure-phase}; \mainequation{main:eq:wave-identity}; \mainequation{main:eq:relational-time};
-\mainequation{main:eq:fold-outer-closure}; \mainequation{main:eq:expose-inner-lineage}.}
+\mainequation{main:eq:fold-outer-closure}; \mainequation{main:eq:expose-inner-lineage};
+\mainequation{main:eq:frg-return-relation}; \mainequation{main:eq:frg-identity-two-gate};
+\mainequation{main:eq:shedding-excess}; \mainequation{main:eq:exoshedding-lift}.}

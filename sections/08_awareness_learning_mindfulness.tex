@@ -253,26 +253,32 @@ non-exposed folds at octave \(r\ge 1\),
 \(N_{\rm cell}(k)=N_{B_0}(k)+\sum_{r=1}^{r_{\max}}N^{\rm act}_{B_r}(k)\) the
 active cell total, and \(N_{\Qfour}(k)=\lceil N_{\rm cell}(k)/16\rceil\) the
 16-vertex \(\Qfour\) chart count spanning the base-8 addresses of
-\eqref{eq:first-anchor}. Given a declared finite cell-capacity control
-\(R^{(1)}\in\mathbb Z_{>0}\) and a finite committed boundary window \(\omega\)
-of width \(R^{(2)}=|\omega|\in\mathbb Z_{>0}\) recording per-cut signed
-boundary increment \(\delta_t\), reclosure count \(\Delta\operatorname{bip}_t\),
-and shedding surplus \(X_t\), define the exact rational occupancy and window
-densities
+\eqref{eq:first-anchor}. Given a declared finite capacity control
+\(R^{(1)}\in\mathbb Z_{>0}\) matched to the scope of the counted cell set
+(\(N_{\rm cell}(k)\le R^{(1)}\) for total-cell occupancy, or base-cell capacity
+\(R^{(1)}_{B_0}\ge N_{B_0}(k)\) for base occupancy
+\(\rho_{B_0}(k)=N_{B_0}(k)/R^{(1)}_{B_0}\)) and a finite committed-cut boundary
+window \(\omega=(k-R^{(2)},k]\) of width \(R^{(2)}=|\omega|\in\mathbb Z_{>0}\)
+recording per-cut signed net-current increment \(\delta_t\), unsigned operative
+channel-contribution sum \(\tau_t=\sum_{j\in\mathcal A_t}|c_{t,j}|\), distinct
+later reclosure count \(\Delta\operatorname{bip}_t\) (excluding origin creation
+per \eqref{eq:cumulative-closure-counts}), and committed shedding surplus
+\(X_t\), define the exact rational occupancy and window densities
 \begin{equation}
  \begin{aligned}
  \rho_{\rm cell}(k)&=\frac{N_{\rm cell}(k)}{R^{(1)}}, &
  \rho_{\Qfour}(k)&=\frac{N_{\rm cell}(k)}{16\,N_{\Qfour}(k)}
  \quad(N_{\rm cell}(k)>0),\\
  \rho_{\rm flux}(\omega)&=\frac{1}{|\omega|}\sum_{t\in\omega}\delta_t, &
- \rho_{\rm trans}(\omega)&=\frac{1}{|\omega|}\sum_{t\in\omega}|\delta_t|,\\
- \rho_{\rm bip}(\omega)&=\frac{1}{|\omega|}\sum_{t\in\omega}\Delta\operatorname{bip}_t, &
+ \rho_{\rm trans}^{\Delta J}(\omega)&=\frac{1}{|\omega|}\sum_{t\in\omega}|\delta_t|,\\
+ \rho_{\rm trans}^{\rm ch}(\omega)&=\frac{1}{|\omega|}\sum_{t\in\omega}\tau_t, &
+ \rho_{\rm bip}(\omega)&=\frac{1}{|\omega|}\sum_{t\in\omega}\Delta\operatorname{bip}_t,\\
  \rho_{\rm shed}(\omega)&=\frac{1}{|\omega|}\sum_{t\in\omega}X_t.
  \end{aligned}
  \label{eq:awareness-cell-density}
 \end{equation}
 For any declared density
-\(\rho\in\{\rho_{\rm cell},\rho_{\Qfour},\rho_{\rm flux},\rho_{\rm trans},\rho_{\rm bip},\rho_{\rm shed}\}\)
+\(\rho\in\{\rho_{\rm cell},\rho_{B_0},\rho_{\Qfour},\rho_{\rm flux},\rho_{\rm trans}^{\Delta J},\rho_{\rm trans}^{\rm ch},\rho_{\rm bip},\rho_{\rm shed}\}\)
 evaluated across two matched executions differing solely in one declared
 boundary control \(R^{(a)}_1\ne R^{(a)}_2\), define the discrete
 boundary-control response (relational equation-of-state shadow price)
@@ -287,24 +293,32 @@ boundary-control response (relational equation-of-state shadow price)
 All numerators and denominators in \eqref{eq:awareness-cell-density} and
 \eqref{eq:awareness-reos-response} lie in \(\mathbb Z\) and \(\mathbb Z_{>0}\),
 so every density and control price is an exact rational in \(\mathbb Q\) with
-no continuous parameters or background time. Opposed signed increments cancel
-in \(\sum_{t\in\omega}\delta_t\) while adding in
-\(\sum_{t\in\omega}|\delta_t|\), so balanced-sign boundary traffic yields
-\(\rho_{\rm flux}(\omega)=0\) together with \(\rho_{\rm trans}(\omega)>0\),
+no continuous parameters or background time, and scope-matched occupancy obeys
+\(0\le\rho_{\rm cell}(k)\le 1\). Opposed signed increments across successive
+cuts cancel in \(\sum_{t\in\omega}\delta_t\) while adding in
+\(\sum_{t\in\omega}|\delta_t|\), yielding \(\rho_{\rm flux}(\omega)=0\) with
+\(\rho_{\rm trans}^{\Delta J}(\omega)>0\); when opposed operative channels act
+simultaneously on the same cut, net-current variation can vanish
+(\(\rho_{\rm trans}^{\Delta J}=0\)) while unsigned channel-contribution
+transport remains strictly positive (\(\rho_{\rm trans}^{\rm ch}>0\)),
 paralleling cancellation operativity in \eqref{eq:b-scoped-stokes} and
 \eqref{eq:awareness-active}. Querying \eqref{eq:awareness-cell-density} or
 \eqref{eq:awareness-reos-response} is strictly passive: observation records do
 not enter \(\mathcal U\) and therefore leave realized states and retained bytes
-invariant. By contrast, substituting a recorded open-loop playback return for a
-live closed-loop sensory return alters \(R_k\) at the committed return cut and
-diverges on the subsequent continuation under \eqref{eq:awareness-active}.
+invariant. Faithful replay of an identical certified return record on the same
+prior state reproduces the subsequent continuation identically; by contrast,
+when a live intervention or external world state causes the closed-loop sensory
+return to differ from a fixed open-loop recorded playback trace, \(R_k\) differs
+at the committed return cut and the subsequent continuation diverges under
+\eqref{eq:awareness-active}.
 
 \paragraph{Falsification.}
-Zero control variation (\(R^{(a)}_2=R^{(a)}_1\)) or an unmatched control pair
-invalidates \eqref{eq:awareness-reos-response}. Any trace query that mutates
-state or retained bytes violates passive observation, and equating
-\(\rho_{\rm flux}=0\) with zero boundary transport fails whenever
-\(\rho_{\rm trans}>0\).
+Zero control variation (\(R^{(a)}_2=R^{(a)}_1\)), an unmatched control pair, or
+a capacity denominator whose scope disagrees with the counted cells invalidates
+\eqref{eq:awareness-cell-density}--\eqref{eq:awareness-reos-response}. Any trace
+query that mutates state or retained bytes violates passive observation, and
+equating \(\rho_{\rm flux}=0\) with zero boundary transport fails whenever
+\(\rho_{\rm trans}^{\Delta J}>0\) or \(\rho_{\rm trans}^{\rm ch}>0\).
 
 \aodprovenance{\eqref{eq:first-anchor},
 \eqref{eq:atomic-h1},
