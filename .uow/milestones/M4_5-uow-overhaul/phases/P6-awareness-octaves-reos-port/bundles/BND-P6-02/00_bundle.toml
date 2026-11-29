@@ -1,0 +1,68 @@
+bundle_id = "BND-P6-02"
+milestone_id = "M4_5-uow-overhaul"
+phase_id = "P6-awareness-octaves-reos-port"
+parent_bundle = "BND-P6-01"
+base_commit = "79353ac03af1278d9ed80d977733558fc2033fc0"
+
+[objective]
+summary = "Seal PR #55 (awareness octaves, rational densities, and discrete REOS) integration across generated latex/, typst/manifest.json, scripts/verify_typst_parity.py (strict-subsequence POST_BASELINE_MAIN_EXTENSION_UNITS + POST_BASELINE_MAIN_LABELS + updated 00_awareness_fixtures pins), tests/test_main_manual_references.py, tests/test_typst_parity.py, tests/qa_phase3_relational_time.py, and tests/qa_phase5_figures_and_seal.py with 100% zero-filter validation pass."
+deliverables = [
+  "Regenerate generated LaTeX compatibility outputs deterministically via SOURCE_DATE_EPOCH=0 python3 -B scripts/typ2tex.py --root . --outdir latex (updating latex/sections/08_awareness_learning_mindfulness.tex, latex/manual/sections/00_awareness_fixtures.tex, and latex/GENERATION_MANIFEST.json) and verify scripts/typ2tex.py --root . --outdir latex --check exits 0 with zero drift.",
+  "Seal typst/manifest.json: refresh active_source_map[*].typst_sha256 for typst/sections/08_awareness_learning_mindfulness.typ and typst/manual/sections/00_awareness_fixtures.typ while leaving all 211 baseline_protected_sha256, tex_sha256, vector_figure_components, and figure_inventory_sha256 untouched.",
+  "Seal scripts/verify_typst_parity.py (zero bare assert; use require(...)): add strict ordered-subsequence POST_BASELINE_MAIN_EXTENSION_UNITS = frozenset({'typst/sections/08_awareness_learning_mindfulness.typ'}) proving 100% of 98ddfa0 tokens/equations in 08_awareness_learning_mindfulness.tex are preserved verbatim in order while also enforcing 1:1 Typst-vs-generated-LaTeX parity; add POST_BASELINE_MAIN_LABELS = frozenset({'subsec:awareness-octaves', 'eq:awareness-iterated-carriage', 'subsec:awareness-density-reos', 'eq:awareness-cell-density', 'eq:awareness-reos-response'}) and append 'sec:m2-octaves-reos' and 'sec:m2-single-lineage-chain' to POST_BASELINE_MANUAL_LABELS; refresh POST_BASELINE_COMPACTED_MANUAL_INLINE_MATH, POST_BASELINE_COMPACTED_MANUAL_MATH_SEQ_SHA256, POST_BASELINE_COMPACTED_MANUAL_CLI_TOKENS, and POST_BASELINE_COMPACTED_MANUAL_QUALIFIER_COUNTS for typst/manual/sections/00_awareness_fixtures.typ; preserve 100% of every Gate A/A2/B/C invariant and all 44 runnable Gate D negative controls.",
+  "Update tests/test_main_manual_references.py to register the 6 net-new mainequation imports from typst/manual/sections/00_awareness_fixtures.typ (eq:awareness-cell-density, eq:awareness-iterated-carriage, eq:awareness-reos-response, eq:exoshedding-lift, eq:frg-identity-two-gate, eq:frg-return-relation).",
+  "Update exact Main/Manual label, numbered equation, and mainref assertions in tests/test_typst_parity.py (main_labels_verified: 455 -> 460, manual_labels_verified: 281 -> 283, main numbered_block_equations: 187 -> 190, manual_mainrefs_verified / peer_pdf_links / all_target_page_anchors_verified: 172 -> 188, and labeled_equations_verified_structurally if needed), tests/qa_phase3_relational_time.py (455 -> 460, 198 -> 201), and tests/qa_phase5_figures_and_seal.py (455 -> 460) preserving zero bare asserts in qa_phase*.py.",
+  "Verify zero-filter pass across scripts/audit_scientific_sources.py, scripts/materialize_latex_baseline.py --verify-only, scripts/typ2tex.py --check, scripts/build_publication.py --check-registry, scripts/verify_typst_parity.py (normal & -O byte-identical), tests/test_ci_release_builder.py (packaging manual/scripts/aod_awareness_octaves_reos.py & manual/data/awareness/awareness_octave_reos_cases.jsonl unmodified), and all contract/parity/QA suites.",
+]
+
+[scope]
+read_only = [
+  "typst/sections/08_awareness_learning_mindfulness.typ",
+  "typst/manual/sections/00_awareness_fixtures.typ",
+  "typst/lib/main_registry.json",
+  "typst/figure_inventory.json",
+  "typst/representation_change_ledger.json",
+  "archive/latex_baseline_98ddfa0/BASELINE_MANIFEST.json",
+  "contracts/scientific/CANONICAL_BINDINGS.json",
+  "manual/scripts/aod_awareness_octaves_reos.py",
+  "manual/data/awareness/awareness_octave_reos_cases.jsonl",
+  "scripts/typ2tex.py",
+  "scripts/build_release_bundle.py",
+  "scripts/audit_scientific_sources.py",
+  "tests/test_ci_release_builder.py",
+  "tests/test_awareness_octaves_reos.py",
+]
+write_set = [
+  "latex/sections/08_awareness_learning_mindfulness.tex",
+  "latex/manual/sections/00_awareness_fixtures.tex",
+  "latex/GENERATION_MANIFEST.json",
+  "typst/manifest.json",
+  "scripts/verify_typst_parity.py",
+  "tests/test_main_manual_references.py",
+  "tests/test_typst_parity.py",
+  "tests/qa_phase3_relational_time.py",
+  "tests/qa_phase5_figures_and_seal.py",
+]
+
+[invariants]
+inherited = true
+bundle_rules = [
+  "Zero bare assert statements in scripts/verify_typst_parity.py, tests/qa_phase3_relational_time.py, and tests/qa_phase5_figures_and_seal.py",
+  "POST_BASELINE_MAIN_EXTENSION_UNITS enforces strict ordered subsequence parity against 98ddfa0 plus 1:1 Typst-vs-generated-LaTeX parity — zero weakened parity gates or negative controls",
+  "scripts/typ2tex.py --root . --outdir latex --check exits 0 with zero drift and all 66 exported vector PDFs remain byte-identical",
+  "scripts/verify_typst_parity.py passes identically in normal and -O Python with all 44 runnable Gate D negative controls rejected with exact diagnostics",
+  "tests/test_ci_release_builder.py passes unmodified (confirming manual/scripts/aod_awareness_octaves_reos.py and manual/data/awareness/awareness_octave_reos_cases.jsonl package cleanly)",
+  "Zero modifications to any frozen file, Typst content file, figure, engine, or crate; zero _build/ artifacts left in worktree",
+]
+
+[validation]
+commands = [
+  "python3 -B scripts/audit_scientific_sources.py .",
+  "python3 -B scripts/materialize_latex_baseline.py --verify-only",
+  "PATH=\"$HOME/.local/bin:$PATH\" python3 -B scripts/typ2tex.py --root . --outdir latex --check",
+  "PATH=\"$HOME/.local/bin:$PATH\" python3 -B scripts/build_publication.py --outdir _build/pub --check-registry",
+  "PATH=\"$HOME/.local/bin:$PATH\" python3 -B scripts/verify_typst_parity.py --root . --outdir _build/p6_parity_norm && PATH=\"$HOME/.local/bin:$PATH\" python3 -B -O scripts/verify_typst_parity.py --root . --outdir _build/p6_parity_opt && cmp _build/p6_parity_norm/parity_report.json _build/p6_parity_opt/parity_report.json",
+  "python3 -B -m pytest -q -o python_files=\"test_*.py *_test.py qa_*.py\" tests/test_active_scientific_sources.py tests/test_awareness.py tests/test_awareness_octaves_reos.py tests/test_mathematical_bindings.py tests/test_m3_wavelet_compaction.py tests/test_main_manual_references.py tests/test_main_manual_concept_ownership.py tests/test_s1b_vector_figures.py tests/test_ci_release_builder.py tests/test_release_naming_hygiene.py tests/qa_phase1_ternary_engine.py tests/qa_phase2_tesseract_pi.py tests/qa_phase3_relational_time.py tests/qa_phase4_manual_sadar.py tests/qa_phase5_figures_and_seal.py",
+  "python3 -B -O -m pytest -q -o python_files=\"qa_*.py\" tests/qa_phase3_relational_time.py tests/qa_phase5_figures_and_seal.py",
+]
+max_retries = 2
