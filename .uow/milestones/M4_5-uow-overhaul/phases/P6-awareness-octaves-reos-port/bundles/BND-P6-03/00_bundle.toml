@@ -33,8 +33,10 @@ read_only = [
 write_set = [
   "typst/manual/sections/00_dec_ledger.typ",
   "typst/manual/sections/01_rest_energy_prediction.typ",
+  "typst/manual/sections/02_hydrogen_facing_shell_tests.typ",
   "latex/manual/sections/00_dec_ledger.tex",
   "latex/manual/sections/01_rest_energy_prediction.tex",
+  "latex/manual/sections/02_hydrogen_facing_shell_tests.tex",
   "latex/GENERATION_MANIFEST.json",
   "typst/manifest.json",
   "scripts/verify_typst_parity.py",

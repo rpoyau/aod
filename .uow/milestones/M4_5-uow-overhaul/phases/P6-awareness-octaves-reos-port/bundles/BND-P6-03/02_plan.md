@@ -37,3 +37,6 @@ Preserve 100% of M4.5 upgrades (50-microslot Tau rotor, `raw 28`, live CSV table
 ## Step 6 — Full Validation & Cleanup
 - Run `audit_scientific_sources.py`, `typ2tex.py --check`, `build_publication.py --check-registry`, all 5 frozen tests (`test_manual_dec_ledger.py`, `test_manual_field_tunnelling.py`, `test_manual_table_grammar_release_polish.py`, `test_release_naming_hygiene.py`, `test_yro_tritrioseptyro.py`), `test_main_manual_references.py`, `test_main_manual_concept_ownership.py`, `test_s1b_vector_figures.py`, `qa_phase1..5` (normal & `-O`), and `verify_typst_parity.py --skip-negative-controls` (normal & `-O` + `cmp`).
 - Remove `_build/`, `.pytest_cache/`, `__pycache__/` and verify `git status --short` lists strictly the 8 `scope.write_set` files.
+
+## Addendum — `02_hydrogen_facing_shell_tests.typ` (Masked Loop Item #2 in `test_release_naming_hygiene.py:355`)
+- Line 25: restore exact phrase `Hydrogen shell tests instantiate D0 exact shell-ratio fixtures` while keeping `RC-031`, `RC-039`, `D0`, and `O0` intact; regenerate `latex/manual/sections/02_hydrogen_facing_shell_tests.tex`; refresh its 1 `typst_sha256` entry in `typst/manifest.json` and any `POST_BASELINE_COMPACTED_MANUAL_*` pin in `scripts/verify_typst_parity.py` (10 files total in `scope.write_set`).
