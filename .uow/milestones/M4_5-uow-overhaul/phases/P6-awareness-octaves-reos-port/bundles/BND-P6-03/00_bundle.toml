@@ -1,0 +1,60 @@
+bundle_id = "BND-P6-03"
+milestone_id = "M4_5-uow-overhaul"
+phase_id = "P6-awareness-octaves-reos-port"
+parent_bundle = "BND-P6-02"
+base_commit = "ad9c527c92643e49e6fb9319fbf94ef302ea6ea5"
+
+[objective]
+summary = "Restore the 9 exact frozen-test prose/caption phrases in typst/manual/sections/00_dec_ledger.typ and typst/manual/sections/01_rest_energy_prediction.typ (keeping all 5 SHA-256 frozen tests unmodified and preserving all M4.5 upgrades), regenerate latex/ via typ2tex.py, and re-seal typst/manifest.json + scripts/verify_typst_parity.py so 100% of CI pytest passes with zero failures."
+deliverables = [
+  "In typst/manual/sections/00_dec_ledger.typ, preserve 100% of M4.5 upgrades (live CSV #aod-csv-table, RC-025..029/RC-045, TritWord/TritRatio, Gate A2 compliance) while ensuring the generated latex/manual/sections/00_dec_ledger.tex satisfies all 6 frozen assertions in tests/test_manual_dec_ledger.py and tests/test_manual_field_tunnelling.py: (1) 'D.E.C. means Declared Edge Computation ledger' (unwrapped on one line), (2) 'collision-support trace status', (3) 'Fixture-comparator rows record exact $\\delta_3$ residuals. Boundary-route rows record boundary values and route audits.' (exact consecutive sentences), (4) 'renormalized over branch-oriented continuations', (5) 'Zero admissibility gives zero probability', and (6) exact field-tunnelling equation notation '\\operatorname{adm}(e_0;B|t)=0' (matching Slide_mu(B|t), Z_slide(B|t), P_slide(s_i;B|t) already present).",
+  "In typst/manual/sections/01_rest_energy_prediction.typ, preserve 100% of M4.5 upgrades (50-microslot Tau rotor, raw 28, live CSV #aod-csv-table, Gate A2 compliance, and all Higgs/Tau figure captions unchanged!) while ensuring the generated latex/manual/sections/01_rest_energy_prediction.tex satisfies all 3 frozen assertions in tests/test_manual_table_grammar_release_polish.py, tests/test_release_naming_hygiene.py, and tests/test_yro_tritrioseptyro.py: (1) target table caption exactly '[Measured rest-energy target records.]' (with zero 'formula' word inside that table!), (2) 'Rest-energy records are exact internal' (preserving D0 classification alongside it cleanly without splitting the phrase), and (3) 'Tritrioseptyro is the $3:3:7_{\\mathrm{yro}}$ Higgs-support prediction candidate selected by the internal AFC trace' (unwrapped on one line).",
+  "Regenerate latex/ deterministically via SOURCE_DATE_EPOCH=0 python3 -B scripts/typ2tex.py --root . --outdir latex (updating ONLY latex/manual/sections/00_dec_ledger.tex, latex/manual/sections/01_rest_energy_prediction.tex, and latex/GENERATION_MANIFEST.json; zero diffs in any of the 66 exported PDFs) and confirm --check exits 0.",
+  "Refresh ONLY the two typst_sha256 entries in typst/manifest.json for typst/manual/sections/00_dec_ledger.typ and typst/manual/sections/01_rest_energy_prediction.typ.",
+  "Refresh ONLY the POST_BASELINE_COMPACTED_MANUAL_* pins for typst/manual/sections/00_dec_ledger.typ and typst/manual/sections/01_rest_energy_prediction.typ in scripts/verify_typst_parity.py (zero bare assert, zero weakened gates or negative controls).",
+  "Verify 100% PASS across all 5 frozen tests (test_manual_dec_ledger.py, test_manual_field_tunnelling.py, test_manual_table_grammar_release_polish.py, test_release_naming_hygiene.py, test_yro_tritrioseptyro.py), build_publication.py --check-registry, typ2tex.py --check, audit_scientific_sources.py, verify_typst_parity.py (normal & -O), and qa_phase1..5!",
+]
+
+[scope]
+read_only = [
+  "tests/test_manual_dec_ledger.py",
+  "tests/test_manual_field_tunnelling.py",
+  "tests/test_manual_table_grammar_release_polish.py",
+  "tests/test_release_naming_hygiene.py",
+  "tests/test_yro_tritrioseptyro.py",
+  "typst/figure_inventory.json",
+  "typst/lib/main_registry.json",
+  "contracts/scientific/CANONICAL_BINDINGS.json",
+  "contracts/scientific/OWNERSHIP_AND_FIXTURES.json",
+  "scripts/typ2tex.py",
+  "scripts/build_publication.py",
+]
+write_set = [
+  "typst/manual/sections/00_dec_ledger.typ",
+  "typst/manual/sections/01_rest_energy_prediction.typ",
+  "latex/manual/sections/00_dec_ledger.tex",
+  "latex/manual/sections/01_rest_energy_prediction.tex",
+  "latex/GENERATION_MANIFEST.json",
+  "typst/manifest.json",
+  "scripts/verify_typst_parity.py",
+]
+
+[invariants]
+inherited = true
+bundle_rules = [
+  "Zero edits to any SHA-256 frozen test or contract file",
+  "Zero Gate A2 _content_policy_violations in both modified Typst files and zero changes to any figure caption pinned in typst/figure_inventory.json",
+  "All 5 frozen tests (test_manual_dec_ledger.py, test_manual_field_tunnelling.py, test_manual_table_grammar_release_polish.py, test_release_naming_hygiene.py, test_yro_tritrioseptyro.py) PASS 100% unmodified",
+  "Zero bare assert in scripts/verify_typst_parity.py; typ2tex --check, audit_scientific_sources, build_publication --check-registry, and verify_typst_parity (normal & -O) all PASS",
+  "Zero regressions in qa_phase1..5 (normal & -O) or test_typst_parity.py; zero _build/ artifacts left in worktree",
+]
+
+[validation]
+commands = [
+  "python3 -B scripts/audit_scientific_sources.py .",
+  "PATH=\"$HOME/.local/bin:$PATH\" python3 -B scripts/typ2tex.py --root . --outdir latex --check",
+  "PATH=\"$HOME/.local/bin:$PATH\" python3 -B scripts/build_publication.py --outdir _build/pub --check-registry",
+  "python3 -B -m pytest -q -o python_files=\"test_*.py qa_*.py\" tests/test_manual_dec_ledger.py tests/test_manual_field_tunnelling.py tests/test_manual_table_grammar_release_polish.py tests/test_release_naming_hygiene.py tests/test_yro_tritrioseptyro.py tests/test_main_manual_references.py tests/test_main_manual_concept_ownership.py tests/test_s1b_vector_figures.py tests/qa_phase1_ternary_engine.py tests/qa_phase2_tesseract_pi.py tests/qa_phase3_relational_time.py tests/qa_phase4_manual_sadar.py tests/qa_phase5_figures_and_seal.py",
+  "PATH=\"$HOME/.local/bin:$PATH\" python3 -B scripts/verify_typst_parity.py --root . --outdir _build/p603_norm --skip-negative-controls && PATH=\"$HOME/.local/bin:$PATH\" python3 -B -O scripts/verify_typst_parity.py --root . --outdir _build/p603_opt --skip-negative-controls && cmp _build/p603_norm/parity_report.json _build/p603_opt/parity_report.json",
+]
+max_retries = 2
