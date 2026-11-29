@@ -1,0 +1,61 @@
+bundle_id = "BND-P6-01"
+milestone_id = "M4_5-uow-overhaul"
+phase_id = "P6-awareness-octaves-reos-port"
+parent_bundle = "BND-P5-04"
+base_commit = "b442f2412b5ea8d89e6d24d58ef7e200e4a87927"
+
+[objective]
+summary = "Forward-port rpoyau/aod PR #55 (origin/awareness-octaves-density-reos @ 08e0241) onto canonical Typst authority: add manual/scripts/aod_awareness_octaves_reos.py (path aligned to manual/data/awareness/), manual/data/awareness/awareness_octave_reos_cases.jsonl (M2-OCT-001..010 with refreshed source_sha256), tests/test_awareness_octaves_reos.py (bound to canonical Typst paths), port subsec:awareness-octaves, subsec:awareness-density-reos, sec:m2-octaves-reos, and sec:m2-single-lineage-chain into typst/sections/08_awareness_learning_mindfulness.typ and typst/manual/sections/00_awareness_fixtures.typ (100% Gate A2 clean and typ2tex-compatible), and refresh typst/lib/main_registry.json."
+deliverables = [
+  "Port exact-rational runner manual/scripts/aod_awareness_octaves_reos.py from origin/awareness-octaves-density-reos (08e0241), updating ONLY the two semantic data-directory references from data/m2/awareness_octave_reos_cases.jsonl to data/awareness/awareness_octave_reos_cases.jsonl (matching M3/M4 semantic data layout used by aod_awareness.py). Preserve 100% exact int/Fraction arithmetic, zero floats, zero bare assert statements.",
+  "Port manual/data/awareness/awareness_octave_reos_cases.jsonl (all 10 rows M2-OCT-001..010 from origin/awareness-octaves-density-reos @ 08e0241), updating ONLY source_sha256 on all 10 rows to the exact SHA-256 of the ported manual/scripts/aod_awareness_octaves_reos.py so --check-data and provenance hash verification pass 10/10 byte-identically.",
+  "Port tests/test_awareness_octaves_reos.py from origin/awareness-octaves-density-reos (08e0241), updating ONLY the dataset path to manual/data/awareness/awareness_octave_reos_cases.jsonl and the Manual ownership path assertions for sec:m2-octaves-reos and sec:m2-single-lineage-chain to typst/manual/sections/00_awareness_fixtures.typ (canonical Typst authority).",
+  "Port PR #55 Main §6 subsections subsec:awareness-octaves (eq:awareness-iterated-carriage) and subsec:awareness-density-reos (eq:awareness-cell-density, eq:awareness-reos-response) into typst/sections/08_awareness_learning_mindfulness.typ strictly AFTER the existing 98ddfa0 content (preserving 100% of existing lines 1-196 byte-identically as a strict prefix!). Use 100% Gate A2-clean, typ2tex.py-compatible Typst math and macros (#aod-paragraph, #eqref, #aod-provenance, #aod-literature-note, #aod-cite) with zero #let/#show/#set.",
+  "Port PR #55 Manual subsections sec:m2-octaves-reos (M2-OCT-001..010 summary + declarative Gate A2-clean table) and sec:m2-single-lineage-chain (worked 900029 cuts 176-275 table + slot reuse, emitted surplus, cadence, disabled-port, and Volume II boundary bullet list + Falsification) into typst/manual/sections/00_awareness_fixtures.typ (referencing manual/data/awareness/awareness_octave_reos_cases.jsonl and updating #aod-provenance with the 6 new #mainequation imports). Preserve 100% of existing M4.5 content including the RC-034 Boundary-Feynman figure, live #aod-csv-table, and the exact Control 9/15/16/21 preimage 'with no physical uncertainty model.'.",
+  "Refresh typst/lib/main_registry.json via scripts/build_publication.py --outdir _build/pub (preserving main.pdf peer filename and updating entry_count from 455 to 460 and main_sources_sha256) and verify both scripts/build_publication.py --check-registry and a dry-run scripts/typ2tex.py --root . --outdir _build/latex_p6_check succeed with zero Typ2TexError and zero Gate A2 content policy violations.",
+]
+
+[scope]
+read_only = [
+  "manual/scripts/aod_awareness.py",
+  "manual/scripts/aod_native_closure_wave.py",
+  "manual/data/awareness/awareness_cases.jsonl",
+  "typst/lib/aod_schema.typ",
+  "typst/lib/aod_plots.typ",
+  "typst/preamble.typ",
+  "typst/manual/preamble.typ",
+  "scripts/typ2tex.py",
+  "scripts/verify_typst_parity.py",
+  "scripts/build_publication.py",
+  "scripts/audit_scientific_sources.py",
+]
+write_set = [
+  "manual/scripts/aod_awareness_octaves_reos.py",
+  "manual/data/awareness/awareness_octave_reos_cases.jsonl",
+  "tests/test_awareness_octaves_reos.py",
+  "typst/sections/08_awareness_learning_mindfulness.typ",
+  "typst/manual/sections/00_awareness_fixtures.typ",
+  "typst/lib/main_registry.json",
+]
+
+[invariants]
+inherited = true
+bundle_rules = [
+  "Zero floats and zero bare assert statements in manual/scripts/aod_awareness_octaves_reos.py",
+  "manual/scripts/aod_awareness_octaves_reos.py --check-data exits 0 with 10/10 expected_matched=true in both normal and -O Python",
+  "All existing lines 1..196 of typst/sections/08_awareness_learning_mindfulness.typ remain byte-identical as a strict prefix",
+  "Existing Control 9/15/16/21 preimage 'with no physical uncertainty model.' and all M4.5 RC-034 figure/CSV-table bindings in typst/manual/sections/00_awareness_fixtures.typ remain intact",
+  "Zero Gate A2 _content_policy_violations in both modified Typst files and clean typ2tex.py dry-run conversion into _build/latex_p6_check (removed before commit)",
+  "Zero modifications to any frozen file in CANONICAL_BINDINGS.json or archive/latex_baseline_98ddfa0/",
+]
+
+[validation]
+commands = [
+  "python3 -B manual/scripts/aod_awareness.py --check-data",
+  "python3 -B manual/scripts/aod_awareness_octaves_reos.py --check-data && python3 -B -O manual/scripts/aod_awareness_octaves_reos.py --check-data",
+  "python3 -B -m pytest -q tests/test_awareness.py tests/test_awareness_octaves_reos.py",
+  "PATH=\"$HOME/.local/bin:$PATH\" python3 -B scripts/build_publication.py --outdir _build/pub --check-registry",
+  "PATH=\"$HOME/.local/bin:$PATH\" python3 -B scripts/typ2tex.py --root . --outdir _build/latex_p6_check",
+  "python3 -B -c 'import json; from pathlib import Path; import scripts.verify_typst_parity as vtp; root = Path(\".\"); m = json.loads((root / \"typst/manifest.json\").read_text()); allowed = {e[\"typst_target\"] for e in m[\"active_source_map\"]} | set(m.get(\"diagram_components\", {})) | set(m.get(\"vector_figure_components\", {})); bad = {rel: v for rel in (\"typst/sections/08_awareness_learning_mindfulness.typ\", \"typst/manual/sections/00_awareness_fixtures.typ\") for v in [vtp._content_policy_violations(rel, (root / rel).read_text(encoding=\"utf-8\"), allowed)[0]] if v}; assert not bad, bad; print(\"GATE_A2_P6_01_CLEAN\")'",
+]
+max_retries = 2

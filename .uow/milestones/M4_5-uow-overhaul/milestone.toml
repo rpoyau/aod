@@ -15,4 +15,5 @@ phases = [
   "P3-relational-time",
   "P4-manual-sadar-examples",
   "P5-geometric-figures-and-seal",
+  "P6-awareness-octaves-reos-port",
 ]
