@@ -490,12 +490,19 @@ def test_manual_anti_contradiction_audit_s4_s8_s9_s10_s11_s12_s13_s14_s15_app_ab
 
     # --- §4 (00_dec_ledger.typ) ---
     s4 = _read_manual_section("00_dec_ledger.typ")
-    _check("B|t" not in s4, "§4 contains forbidden 'B|t' notation")
+    _check("cut-frame" not in s4.lower(), "§4 contains forbidden legacy 'cut-frame' prose")
+    ft_start = s4.index("<manual:dec-ledger:field-tunnelling>")
+    ft_end = s4.index("<manual:dec-ledger:adar-sadar>", ft_start)
+    s4_ft = s4[ft_start:ft_end]
+    s4_non_ft = s4[:ft_start] + s4[ft_end:]
     _check(
-        re.search(r"B\s*(?:\||bar\.v)\s*t\b", s4) is None,
-        "§4 contains forbidden 'B bar.v t' / 'B|t' cut-frame notation",
+        "B bar.v t" in s4_ft and "At cut $B bar.v t$" in s4_ft,
+        "§4 field-tunnelling fixture missing frozen discrete-cut 'B bar.v t' notation",
     )
-    _check("B bar.v k" in s4, "§4 missing canonical cut-index 'B bar.v k' notation")
+    _check(
+        re.search(r"B\s*(?:\||bar\.v)\s*t\b", s4_non_ft) is None,
+        "§4 uses 'B bar.v t' / 'B|t' outside manual:dec-ledger:field-tunnelling",
+    )
     _check("RC-028" not in s4, "§4 contains scrambled chiral-flip vector RC-028")
     _check("RC-029" not in s4, "§4 contains scrambled chiral-flip vector RC-029")
     for required in ("RC-025", "RC-026", "RC-045"):

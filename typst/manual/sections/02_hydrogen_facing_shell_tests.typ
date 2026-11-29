@@ -22,7 +22,7 @@ shared-denominator covariance under #secref("manual:calculation-spine").
 
 #aod-noteblock("Scope")[This section declares a signed shell comparison ladder, derives its exact rational transition differences and series ratios in D0 arithmetic (#raw("RC-031"), #raw("RC-039")), and quarantines downstream NIST wavelength, frequency, and energy comparisons at $B_(upright("ext")) = sans("Q")_(upright("ext"))$.]
 
-#aod-noteblock("Data-support class")[Hydrogen shell tests separate D0 exact rational shell-ratio fixtures (#raw("RC-031"), #raw("RC-039")) from O0 quarantined spectral observable-map comparisons. Error quantities are shell-ratio or spectral-map residuals.]
+#aod-noteblock("Data-support class")[Hydrogen shell tests instantiate D0 exact shell-ratio fixtures (#raw("RC-031"), #raw("RC-039")), separated from O0 quarantined spectral observable-map comparisons. Error quantities are shell-ratio or spectral-map residuals.]
 
 #aod-paragraph[Setup.]
 Declare the hydrogen-facing shell scope and integer shell family:

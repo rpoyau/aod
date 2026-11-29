@@ -21,13 +21,14 @@ or physical uncertainty model.
 #secref("manual:exact-arithmetic-presentation")\;
 #secref("manual:cross-return-short-window").]
 
-AFC runs raw; the committed trace records the run; A$Omega$D detectors read the trace
-and name motifs (cross-return, yro route, duration-clipping, sheddic route, terminal
-split, Tau-ring support, orbital retention, and collision-support status). A fixture
-first declares the AFC scope $B$, boundary/region data, admissible channels, and
-update rule before any normalization or motif detection occurs. D.E.C. denotes the
-*Declared Edge Computation* ledger (always written in dotted form)—the manual value
-container exposing one declared AFC edge computation step by step:
+AFC runs raw. The trace records the run. A$Omega$D names detected motifs.
+Detectors read the committed trace and name cross-return, yro route, duration-clipping,
+sheddic route, terminal split, Tau-ring support, orbital retention, and
+collision-support trace status. A fixture first declares the AFC scope $B$,
+boundary/region data, admissible channels, and update rule before any normalization or
+motif detection occurs. D.E.C. means Declared Edge Computation ledger (always written in
+dotted form), the manual ledger format used to expose one declared AFC edge computation
+step by step:
 
 #math.equation(block: true, numbering: none, $ "AFC raw node" & arrow.r "D.E.C. ledger" arrow.r "exact kernel" arrow.r "blocked hinge" arrow.r "hinge slide", \ & arrow.r "oriented ADAR component" arrow.r "SADAR value" arrow.r "boundary audit". $)
 
@@ -147,7 +148,7 @@ yielding the exact normalized rational kernel
 #aod-paragraph[Setup and falsification boundary.]
 Blocking is zero admissibility. Once same-resolution optional dwell is blocked on
 the declared scope, the dwell row is removed structurally from the successor pool and
-the kernel is renormalized over the remaining admitted branch continuations,
+the kernel is renormalized over branch-oriented continuations,
 instantiating #mainequation("main:eq:hinge-saturation"). An admitted dwell assigned
 weight zero instead stays inside the structural family and satisfies only the
 positive-support statement #mainequation("main:eq:hinge-saturation-weighted"): for
@@ -184,13 +185,13 @@ fixture below uses structural zero admissibility, not weight zero.
 == Blocked hinge and hinge slide <manual:dec-ledger:hinge-slide>
 
 #aod-paragraph[Derivation.]
-When the prior hinge-state row $(e_3 ,0)$ attempts additional same-resolution dwell,
-the declared scope sets $op("adm")(e_3 ,0_D ;B) = 0$. Only the optional-dwell row
+When the prior hinge-state row $(e_3 ,0)$ attempts same-resolution dwell,
+the declared scope sets $op("adm")(e_3 ,0;B) = 0$. Only the optional-dwell row
 $(e_3 ,0_D )$ (#raw("00") in the preserved 2-bit encoding of #raw("RC-045"),
-#raw("ternary_swar_and_trit_ratio")) is removed before renormalization; the
-mandatory structural hinge $0_H$ (#raw("11")) remains intact, and edge slot $e_3$
-may re-enter only as an admitted branch state (#raw("01") or #raw("10")). Declare
-the post-block slide pool
+#raw("ternary_swar_and_trit_ratio")), not the edge slot $e_3$ itself, is removed
+before renormalization; the mandatory structural hinge $0_H$ (#raw("11")) remains
+intact, and edge slot $e_3$ may re-enter only as an admitted branch state (#raw("01")
+or #raw("10")). Declare the post-block slide pool
 
 #math.equation(block: true, numbering: none, $ brace.l (e_1 , - 1),(e_2 , - 1),(e_3 , + 1) brace.r $)
 
@@ -242,32 +243,32 @@ Fix the declared boundary/window
 The short-window examples declare neutral reflection, the native count duration
 interface, and a same-domain window, clipping only
 $rho^D = op("dur")(R D bowtie_B R^(upright("asym")) )$ while leaving $R D$ and
-$upright("RCD")$ intact. At cut $B bar.v k$, declare a blocked direct dwell route
+$upright("RCD")$ intact. At cut $B bar.v t$, declare a blocked direct dwell route
 $e_0$ with
 
-#math.equation(block: true, numbering: none, $ op("adm")(e_0 ;B bar.v k) = 0, $)
+#math.equation(block: true, numbering: none, $ op("adm")(e_0 ;B bar.v t) = 0, $)
 
 and declare the slide pool
 
-#math.equation(block: true, numbering: none, $ op("Slide")_(mu) (B bar.v k) = brace.l s_1 , dots.h ,s_n brace.r . $)
+#math.equation(block: true, numbering: none, $ op("Slide")_(mu) (B bar.v t) = brace.l s_1 , dots.h ,s_n brace.r . $)
 
 #aod-paragraph[Derivation.]
 Normalize strictly after the slide pool is declared:
 
-#math.equation(block: true, numbering: none, $ Z_(upright("slide")) (B bar.v k) = sum_(s_i in op("Slide")_(mu) (B bar.v k)) w(s_i ;B bar.v k), wide P_(upright("slide")) (s_i ;B bar.v k) = frac(w(s_i ;B bar.v k), Z_(upright("slide")) (B bar.v k)). $)
+#math.equation(block: true, numbering: none, $ Z_(upright("slide")) (B bar.v t) = sum_(s_i in op("Slide")_(mu) (B bar.v t)) w(s_i ;B bar.v t), wide P_(upright("slide")) (s_i ;B bar.v t) = frac(w(s_i ;B bar.v t), Z_(upright("slide")) (B bar.v t)). $)
 
 For each slide-compatible successor $s_i$, clip duration participation and form pressure:
 
 #math.equation(block: true, numbering: none, $ rho^D_(omega ,s_i) (B) = min (R D_(s_i) (B), bar.v omega bar.v_(s_i) ), wide p^D_(s_i) (B) = C_(3,s_i) rho^D_(omega ,s_i) (B). $)
 
-Let $op("Out")_(mu) (B bar.v k) subset.eq op("Slide")_(mu) (B bar.v k)$ contain the
+Let $op("Out")_(mu) (B bar.v t) subset.eq op("Slide")_(mu) (B bar.v t)$ contain the
 declared outgoing successors. Their scalar tunnel projection is
 
-#math.equation(block: true, numbering: none, $ T^D_(upright("tunnel")) (B bar.v k) = sum_(s_i in op("Out")_(mu) (B bar.v k)) P_(upright("slide")) (s_i ;B bar.v k) thin p^D_(s_i) (B), $)
+#math.equation(block: true, numbering: none, $ T^D_(upright("tunnel")) (B bar.v t) = sum_(s_i in op("Out")_(mu) (B bar.v t)) P_(upright("slide")) (s_i ;B bar.v t) thin p^D_(s_i) (B), $)
 
 and with oriented attention declared, the oriented tunnel flux is
 
-#math.equation(block: true, numbering: none, $ Phi^D_(upright("tunnel")) (B bar.v k) = sum_(s_i in op("Out")_(mu) (B bar.v k)) P_(upright("slide")) (s_i ;B bar.v k) thin p^D_(s_i) (B) thin A_(s_i) (B). $)
+#math.equation(block: true, numbering: none, $ Phi^D_(upright("tunnel")) (B bar.v t) = sum_(s_i in op("Out")_(mu) (B bar.v t)) P_(upright("slide")) (s_i ;B bar.v t) thin p^D_(s_i) (B) thin A_(s_i) (B). $)
 
 #aod-paragraph[Specialization.]
 Using the hinge-slide pool from #secref("manual:dec-ledger:hinge-slide"), declare
@@ -287,6 +288,7 @@ yielding
 
 #math.equation(block: true, numbering: none, $ T^D_(upright("tunnel")) = (1 slash 7) dot.op 6 = 6 slash 7. $)
 
+The tunnel contribution is the window-clipped pressure carried by the slide-compatible outgoing successor.
 If all three slide successors carry pressure $6$, total expected pressure across the
 normalized pool is $(3 slash 7 + 3 slash 7 + 1 slash 7) dot.op 6 = 6$, while the
 outgoing projection remains $6 slash 7$ under the same kernel.
@@ -304,7 +306,7 @@ outgoing projection remains $6 slash 7$ under the same kernel.
       [row], [value],
       midrule,
     ),
-    [direct hinge admissibility], [$op("adm")(e_0 ;B bar.v k) = 0$],
+    [direct hinge admissibility], [$op("adm")(e_0 ;B bar.v t) = 0$],
     [slide pool], [$brace.l (e_1 , - 1),(e_2 , - 1),(e_3 , + 1) brace.r$],
     [slide weights], [$(3,3,1)$],
     [slide probabilities], [$(3 slash 7,3 slash 7,1 slash 7)$],
@@ -422,8 +424,7 @@ retained-form witnesses remain separate audit obligations:
 
 #math.equation(block: true, numbering: none, $ 1":"2":"9_(upright("yro")) = upright("Dimonnanyro"). $)
 
-Fixture-comparator rows record exact $delta_3$ residuals; boundary-route rows record
-boundary values and route audits separately.
+Fixture-comparator rows record exact $delta_3$ residuals. Boundary-route rows record boundary values and route audits.
 
 
 == D.E.C. audit invariants <manual:dec-ledger:audit-hooks>
@@ -433,20 +434,20 @@ Every valid D.E.C. ledger row carries the nine-tuple
 
 #math.equation(block: true, numbering: none, $ B, quad v, quad e, quad v_e , quad sigma (e), quad op("adm")(e;B), quad w(e;B), quad P(e;B), quad op("route")(e;B), $)
 
-and fails audit if any of the following four invariants is broken: exact kernel
-normalization over admissible rows,
+and fails audit if any of the following four invariants is broken. Exact kernel
+normalization holds over admissible rows:
 
-#math.equation(block: true, numbering: none, $ sum_e P(e;B) = 1, $)
+#math.equation(block: true, numbering: none, $ sum_e P(e;B) = 1. $)
 
-structural zero probability for zero admissibility,
+Zero admissibility gives zero probability:
 
-#math.equation(block: true, numbering: none, $ op("adm")(e;B) = 0 arrow.r.double P(e;B) = 0, $)
+#math.equation(block: true, numbering: none, $ op("adm")(e;B) = 0 arrow.r.double P(e;B) = 0. $)
 
-empty admitted optional-dwell family prior to hinge-slide renormalization,
+Before hinge-slide renormalization, the admitted optional-dwell family is empty,
 
 #math.equation(block: true, numbering: none, $ upright("Adm")^0_B (e, sigma ) = emptyset, $)
 
-and oriented SADAR antisymmetry across reverse channel views,
+and oriented SADAR satisfies antisymmetry across reverse channel views,
 
 #math.equation(block: true, numbering: none, $ SADARop_B (C_(macron(e)) ) = - SADARop_B (C_e ). $)
 
@@ -455,7 +456,7 @@ row preserves integer numerator/denominator provenance
 
 #math.equation(block: true, numbering: none, $ upright("miss")_(tau) (K) = M_(upright("miss")) (K) slash M_(upright("ref")) (K), $)
 
-with any decimal value treated strictly as a display coordinate.
+with any decimal shown only as a display coordinate.
 
 
 == Tau missing-burden exact ratio <manual:dec-ledger:tau-ratio>

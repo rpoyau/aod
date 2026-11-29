@@ -29,7 +29,7 @@ The calculation spine is
 
 #math.equation(block: true, numbering: none, $ C_f [M]_(AO) arrow.r.long sans("AO")_(mu) (C) arrow.r.long SADARop_B (C) arrow.r.long nu_(x, AO) arrow.r.long E_(x,upright("ext")) . $)
 
-#aod-noteblock("Data-support class")[Rest-energy records are D0 exact internal A$Omega$ field records or O0 external-map comparisons, depending on the declared measured-sector target rows. Target uncertainties are supplied; input, reduction, and value-map contributions remain unresolved where no justified model is supplied.]
+#aod-noteblock("Data-support class")[Rest-energy records are exact internal A$Omega$ field records (class D0) or O0 external-map comparisons, depending on the declared measured-sector target rows. Target uncertainties are supplied; input, reduction, and value-map contributions remain unresolved where no justified model is supplied.]
 
 #aod-provenance[#mainappendix("main:app:ao-field-fractal-properties").]
 
@@ -403,7 +403,7 @@ alongside native invariants in #raw("rest_energy_sadar_debris_atlas.csv")).
   )
 }
   ],
-  caption: [Measured rest-energy target records (quarantined $B_(upright("ext"))$ audit in #raw("SD-007")).],
+  caption: [Measured rest-energy target records.],
 ) <tab:manual-measured-comparison-analysis>
 
 #aod-provenance[#mainappendix("main:app:ao-field-fractal-properties")\;
@@ -422,8 +422,8 @@ the scale/exponent choice. Recovering those artifacts remains this application's
 step before an independent prediction claim, and the freeze order below states the
 declared evaluation order rather than a historical pre-exposure freeze.
 
-Tritrioseptyro is the $3":"3":"7_(upright("yro"))$ Higgs-support prediction candidate
-selected by the internal AFC trace. The AFC run produces the read-only trace rows;
+Tritrioseptyro is the $3":"3":"7_(upright("yro"))$ Higgs-support prediction candidate selected by the internal AFC trace.
+The AFC run produces the read-only trace rows;
 A$Omega$ detectors read the trace and name the retained route status before joining to
 the frozen external mass map $E_H = R D thin 2^(L + 4)$ MeV. Production-channel and
 decay-channel residual tables carry the next comparison layer.

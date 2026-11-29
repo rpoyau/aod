@@ -20,13 +20,14 @@ or physical uncertainty model.
 \secref{manual:exact-arithmetic-presentation};
 \secref{manual:cross-return-short-window}.}
 
-AFC runs raw; the committed trace records the run; A$\Omega$D detectors read the trace
-and name motifs (cross-return, yro route, duration-clipping, sheddic route, terminal
-split, Tau-ring support, orbital retention, and collision-support status). A fixture
-first declares the AFC scope $B$, boundary/region data, admissible channels, and
-update rule before any normalization or motif detection occurs. D.E.C. denotes the
-\textbf{Declared Edge Computation} ledger (always written in dotted form)---the manual value
-container exposing one declared AFC edge computation step by step:
+AFC runs raw. The trace records the run. A$\Omega$D names detected motifs.
+Detectors read the committed trace and name cross-return, yro route, duration-clipping,
+sheddic route, terminal split, Tau-ring support, orbital retention, and
+collision-support trace status. A fixture first declares the AFC scope $B$,
+boundary/region data, admissible channels, and update rule before any normalization or
+motif detection occurs. D.E.C. means Declared Edge Computation ledger (always written in
+dotted form), the manual ledger format used to expose one declared AFC edge computation
+step by step:
 
 \begin{align*}
 \text{AFC raw node} & \to\text{D.E.C. ledger}\to\text{exact kernel}\to\text{blocked hinge}\to\text{hinge slide},\\ & \to\text{oriented ADAR component}\to\text{SADAR value}\to\text{boundary audit}.
@@ -142,7 +143,7 @@ $e_4$ & 2 & $1/4$ \\
 \paragraph{Setup and falsification boundary.}
 Blocking is zero admissibility. Once same-resolution optional dwell is blocked on
 the declared scope, the dwell row is removed structurally from the successor pool and
-the kernel is renormalized over the remaining admitted branch continuations,
+the kernel is renormalized over branch-oriented continuations,
 instantiating \mainequation{main:eq:hinge-saturation}. An admitted dwell assigned
 weight zero instead stays inside the structural family and satisfies only the
 positive-support statement \mainequation{main:eq:hinge-saturation-weighted}: for
@@ -172,13 +173,13 @@ continuation trace & repeated admitted node updates after hinge slide \\
 \subsection{Blocked hinge and hinge slide}\label{manual:dec-ledger:hinge-slide}
 
 \paragraph{Derivation.}
-When the prior hinge-state row $(e_3,0)$ attempts additional same-resolution dwell,
-the declared scope sets $\operatorname{adm}(e_3,0_D;B)=0$. Only the optional-dwell row
+When the prior hinge-state row $(e_3,0)$ attempts same-resolution dwell,
+the declared scope sets $\operatorname{adm}(e_3,0;B)=0$. Only the optional-dwell row
 $(e_3,0_D)$ (\texttt{00} in the preserved 2-bit encoding of \texttt{RC-045},
-\texttt{ternary\_swar\_and\_trit\_ratio}) is removed before renormalization; the
-mandatory structural hinge $0_H$ (\texttt{11}) remains intact, and edge slot $e_3$
-may re-enter only as an admitted branch state (\texttt{01} or \texttt{10}). Declare
-the post-block slide pool
+\texttt{ternary\_swar\_and\_trit\_ratio}), not the edge slot $e_3$ itself, is removed
+before renormalization; the mandatory structural hinge $0_H$ (\texttt{11}) remains
+intact, and edge slot $e_3$ may re-enter only as an admitted branch state (\texttt{01}
+or \texttt{10}). Declare the post-block slide pool
 
 \[
 \{(e_1,-1),(e_2,-1),(e_3,+1)\}
@@ -241,24 +242,24 @@ B=(\partial F,\omega).
 The short-window examples declare neutral reflection, the native count duration
 interface, and a same-domain window, clipping only
 $\rho^D=\operatorname{dur}(RD\bowtie_BR^{\mathrm{asym}})$ while leaving $RD$ and
-$\mathrm{RCD}$ intact. At cut $B|k$, declare a blocked direct dwell route
+$\mathrm{RCD}$ intact. At cut $B|t$, declare a blocked direct dwell route
 $e_0$ with
 
 \[
-\operatorname{adm}(e_0;B|k)=0,
+\operatorname{adm}(e_0;B|t)=0,
 \]
 
 and declare the slide pool
 
 \[
-\operatorname{Slide}_{\mu}(B|k)=\{s_1,\dots,s_n\}.
+\operatorname{Slide}_{\mu}(B|t)=\{s_1,\dots,s_n\}.
 \]
 
 \paragraph{Derivation.}
 Normalize strictly after the slide pool is declared:
 
 \[
-Z_{\mathrm{slide}}(B|k)=\sum_{s_i\in\operatorname{Slide}_{\mu}(B|k)}w(s_i;B|k),\qquad P_{\mathrm{slide}}(s_i;B|k)=\frac{w(s_i;B|k)}{Z_{\mathrm{slide}}(B|k)}.
+Z_{\mathrm{slide}}(B|t)=\sum_{s_i\in\operatorname{Slide}_{\mu}(B|t)}w(s_i;B|t),\qquad P_{\mathrm{slide}}(s_i;B|t)=\frac{w(s_i;B|t)}{Z_{\mathrm{slide}}(B|t)}.
 \]
 
 For each slide-compatible successor $s_i$, clip duration participation and form pressure:
@@ -267,17 +268,17 @@ For each slide-compatible successor $s_i$, clip duration participation and form 
 \rho^D_{\omega,s_i}(B)=\min(RD_{s_i}(B),|\omega|_{s_i}),\qquad p^D_{s_i}(B)=C_{3,s_i}\rho^D_{\omega,s_i}(B).
 \]
 
-Let $\operatorname{Out}_{\mu}(B|k)\subseteq\operatorname{Slide}_{\mu}(B|k)$ contain the
+Let $\operatorname{Out}_{\mu}(B|t)\subseteq\operatorname{Slide}_{\mu}(B|t)$ contain the
 declared outgoing successors. Their scalar tunnel projection is
 
 \[
-T^D_{\mathrm{tunnel}}(B|k)=\sum_{s_i\in\operatorname{Out}_{\mu}(B|k)}P_{\mathrm{slide}}(s_i;B|k)\,p^D_{s_i}(B),
+T^D_{\mathrm{tunnel}}(B|t)=\sum_{s_i\in\operatorname{Out}_{\mu}(B|t)}P_{\mathrm{slide}}(s_i;B|t)\,p^D_{s_i}(B),
 \]
 
 and with oriented attention declared, the oriented tunnel flux is
 
 \[
-\Phi^D_{\mathrm{tunnel}}(B|k)=\sum_{s_i\in\operatorname{Out}_{\mu}(B|k)}P_{\mathrm{slide}}(s_i;B|k)\,p^D_{s_i}(B)\,A_{s_i}(B).
+\Phi^D_{\mathrm{tunnel}}(B|t)=\sum_{s_i\in\operatorname{Out}_{\mu}(B|t)}P_{\mathrm{slide}}(s_i;B|t)\,p^D_{s_i}(B)\,A_{s_i}(B).
 \]
 
 \paragraph{Specialization.}
@@ -306,6 +307,7 @@ yielding
 T^D_{\mathrm{tunnel}}=(1/7)\cdot6=6/7.
 \]
 
+The tunnel contribution is the window-clipped pressure carried by the slide-compatible outgoing successor.
 If all three slide successors carry pressure $6$, total expected pressure across the
 normalized pool is $(3/7+3/7+1/7)\cdot6=6$, while the
 outgoing projection remains $6/7$ under the same kernel.
@@ -319,7 +321,7 @@ outgoing projection remains $6/7$ under the same kernel.
 \toprule
 row & value \\
 \midrule
-direct hinge admissibility & $\operatorname{adm}(e_0;B|k)=0$ \\
+direct hinge admissibility & $\operatorname{adm}(e_0;B|t)=0$ \\
 slide pool & $\{(e_1,-1),(e_2,-1),(e_3,+1)\}$ \\
 slide weights & $(3,3,1)$ \\
 slide probabilities & $(3/7,3/7,1/7)$ \\
@@ -446,8 +448,7 @@ retained-form witnesses remain separate audit obligations:
 1:2:9_{\mathrm{yro}}=\mathrm{Dimonnanyro}.
 \]
 
-Fixture-comparator rows record exact $\delta_3$ residuals; boundary-route rows record
-boundary values and route audits separately.
+Fixture-comparator rows record exact $\delta_3$ residuals. Boundary-route rows record boundary values and route audits.
 
 \subsection{D.E.C. audit invariants}\label{manual:dec-ledger:audit-hooks}
 
@@ -458,26 +459,26 @@ Every valid D.E.C. ledger row carries the nine-tuple
 B,\quad v,\quad e,\quad v_e,\quad\sigma(e),\quad\operatorname{adm}(e;B),\quad w(e;B),\quad P(e;B),\quad\operatorname{route}(e;B),
 \]
 
-and fails audit if any of the following four invariants is broken: exact kernel
-normalization over admissible rows,
+and fails audit if any of the following four invariants is broken. Exact kernel
+normalization holds over admissible rows:
 
 \[
-\sum_eP(e;B)=1,
+\sum_eP(e;B)=1.
 \]
 
-structural zero probability for zero admissibility,
+Zero admissibility gives zero probability:
 
 \[
-\operatorname{adm}(e;B)=0\Rightarrow P(e;B)=0,
+\operatorname{adm}(e;B)=0\Rightarrow P(e;B)=0.
 \]
 
-empty admitted optional-dwell family prior to hinge-slide renormalization,
+Before hinge-slide renormalization, the admitted optional-dwell family is empty,
 
 \[
 \mathrm{Adm}^0_B(e,\sigma)=\emptyset,
 \]
 
-and oriented SADAR antisymmetry across reverse channel views,
+and oriented SADAR satisfies antisymmetry across reverse channel views,
 
 \[
 \SADARop_B(C_{\bar{e}})=-\SADARop_B(C_e).
@@ -490,7 +491,7 @@ row preserves integer numerator/denominator provenance
 \mathrm{miss}_{\tau}(K)=M_{\mathrm{miss}}(K)/M_{\mathrm{ref}}(K),
 \]
 
-with any decimal value treated strictly as a display coordinate.
+with any decimal shown only as a display coordinate.
 
 \subsection{Tau missing-burden exact ratio}\label{manual:dec-ledger:tau-ratio}
 

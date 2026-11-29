@@ -642,7 +642,7 @@
     {
       "path": "typst/manual/sections/00_dec_ledger.typ",
       "role": "typst_source",
-      "sha256": "3ddfd6568b50545b338621c58e1b8c563640f429e59d12cf9315a9227bb28028"
+      "sha256": "133b552f7532ea3cf84e67a763db34b1e389ad8d46ff753dea39aa40b4298c95"
     },
     {
       "path": "typst/manual/sections/00_native_closure_wave_temporal_fixtures.typ",
@@ -662,12 +662,12 @@
     {
       "path": "typst/manual/sections/01_rest_energy_prediction.typ",
       "role": "typst_source",
-      "sha256": "a96e98117e89160b7f344437985a729c9548f9becb7d314933016a81b01a9610"
+      "sha256": "e2eb12fd9ad72c565605983851d02ffb97b984618bf7b4fe4fcd4ae83af617cb"
     },
     {
       "path": "typst/manual/sections/02_hydrogen_facing_shell_tests.typ",
       "role": "typst_source",
-      "sha256": "27da4cb862b434adb0e8ec3c42f8dbe27e373957c72c7c36cd06e52b8b5cb5f3"
+      "sha256": "9386f3159e23b7503de581170062593d5631b548bbbd6ea078f3f8bddc7e2b5f"
     },
     {
       "path": "typst/manual/sections/02_mapping_error.typ",
@@ -1456,8 +1456,8 @@
       "path": "manual/sections/00_dec_ledger.tex",
       "kind": "rendered_tex",
       "source": "typst/manual/sections/00_dec_ledger.typ",
-      "sha256": "b9476f423f18aedf8b63d7a4004eb2ce51630f35eefca9719bcf0364641626c6",
-      "bytes": 20697
+      "sha256": "8ffcefed93ff291ffd3615ff194c11a850968ba8bdc180909e55d68c408be1c0",
+      "bytes": 20808
     },
     {
       "path": "manual/sections/00_native_closure_wave_temporal_fixtures.tex",
@@ -1484,15 +1484,15 @@
       "path": "manual/sections/01_rest_energy_prediction.tex",
       "kind": "rendered_tex",
       "source": "typst/manual/sections/01_rest_energy_prediction.typ",
-      "sha256": "e0d20f6ff6931e5ed2b25c03a9c8e9cc7ce78fd046a27d9dd82fa586fb415f89",
-      "bytes": 33316
+      "sha256": "1c3b5bb1b8e948bdea8023960e1c60eb1eba4901f18f4a2c798a19f3517ae007",
+      "bytes": 33266
     },
     {
       "path": "manual/sections/02_hydrogen_facing_shell_tests.tex",
       "kind": "rendered_tex",
       "source": "typst/manual/sections/02_hydrogen_facing_shell_tests.typ",
-      "sha256": "e277c31a9cd0060ba763810cd2c56bc2ee9d16e2fb454c48024120535f1be6be",
-      "bytes": 16042
+      "sha256": "17548ed807108cef0924276e13051a679537bfb688e6c5be7d5207478d886997",
+      "bytes": 16047
     },
     {
       "path": "manual/sections/02_mapping_error.tex",
