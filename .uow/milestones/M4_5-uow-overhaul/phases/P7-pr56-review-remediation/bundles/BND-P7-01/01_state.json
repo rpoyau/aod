@@ -1,0 +1,11 @@
+{
+  "bundle_id": "BND-P7-01",
+  "status": "STAGED",
+  "worktree_path": "/home/antigravity/rpoyau/wt-BND-P7-01",
+  "branch": "uow/BND-P7-01",
+  "base_commit": "f4bf549447ec4266da156086ba97ef563c284b21",
+  "head_commit": "f4bf549447ec4266da156086ba97ef563c284b21",
+  "retries_used": 0,
+  "max_retries": 2,
+  "updated_at": "2026-11-29T23:03:30Z"
+}

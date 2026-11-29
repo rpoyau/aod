@@ -16,4 +16,5 @@ phases = [
   "P4-manual-sadar-examples",
   "P5-geometric-figures-and-seal",
   "P6-awareness-octaves-reos-port",
+  "P7-pr56-review-remediation",
 ]
