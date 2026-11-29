@@ -1057,17 +1057,17 @@ def test_66_exported_pdfs_pure_vector_and_generation_manifest_seal() -> None:
 
 
 def test_main_registry_json_seal() -> None:
-    """Verify typst/lib/main_registry.json has 455 entries, main.pdf filename, and live Main digest match."""
+    """Verify typst/lib/main_registry.json has 460 entries, main.pdf filename, and live Main digest match."""
     bt = _load_script_module("qa_p5_build_typst", "scripts/build_typst.py")
     reg = _load_json("typst/lib/main_registry.json")
 
     _check_eq(reg.get("schema"), "aod.typst.main-registry.v1", "main_registry schema")
-    _check_eq(reg.get("entry_count"), 455, "main_registry entry_count")
+    _check_eq(reg.get("entry_count"), 460, "main_registry entry_count")
     _check_eq(reg.get("main_pdf_filename"), "main.pdf", "main_registry main_pdf_filename")
 
     entries = reg.get("entries")
     _check(isinstance(entries, dict), "main_registry.entries must be a dict")
-    _check_eq(len(entries), 455, "main_registry len(entries)")
+    _check_eq(len(entries), 460, "main_registry len(entries)")
 
     live_digest, live_inputs = bt.compute_main_sources_digest(REPO_ROOT)
     _check_eq(reg.get("main_sources_sha256"), live_digest, "main_registry main_sources_sha256 vs live")

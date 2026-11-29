@@ -54,7 +54,7 @@ def test_typst_complete_active_graph_equations_tables_prose_and_qualifiers():
     assert res["literal_code_tokens_verified"] >= 100
     assert res["unsupported_math_constructs"] == 0
     assert len(res["immutable_tables_verified_cell_by_cell"]) == 7
-    assert res["labeled_equations_verified_structurally"] == {"main": 198, "manual": 20}
+    assert res["labeled_equations_verified_structurally"] == {"main": 201, "manual": 20}
     assert res["flowcharts_verified"] == 4
     assert res["figure_image_bindings_verified"] == 62
 
@@ -354,24 +354,24 @@ def test_typst_evaluated_build_pdfs_and_compiler_negative_controls(tmp_path):
     vp = _load_module("aod_verify_typst_parity", "scripts/verify_typst_parity.py")
     outdir = tmp_path / "typst_eval"
     res = vp.verify_evaluated_and_rendered(ROOT, typst_bin, outdir)
-    assert res["main_labels_verified"] == 455
-    assert res["manual_labels_verified"] == 281
-    assert res["equation_numbering"]["main"]["numbered_block_equations"] == 187
+    assert res["main_labels_verified"] == 460
+    assert res["manual_labels_verified"] == 283
+    assert res["equation_numbering"]["main"]["numbered_block_equations"] == 190
     assert res["equation_numbering"]["main"]["unlabeled_numbered_equations"] == 0
     assert res["equation_numbering"]["manual"]["numbered_block_equations"] == 19
     assert res["equation_numbering"]["manual"]["unlabeled_numbered_equations"] == 0
-    assert res["manual_mainrefs_verified"] == 172
+    assert res["manual_mainrefs_verified"] == 188
     assert res["main_bib_entries"] == 10
     assert res["manual_bib_entries"] == 43
     assert res["cli_commands_verified_verbatim"] >= 9
     assert res["pdf_stats"]["main"]["internal_links"] >= 500
-    assert res["pdf_stats"]["manual"]["peer_pdf_links"] >= 172
+    assert res["pdf_stats"]["manual"]["peer_pdf_links"] >= 188
 
     delivery = res["delivered_peer_pdf_verification"]
     assert delivery["delivered_peer_pdf"] == "main.pdf"
     assert delivery["peer_pdf_sha256_verified"] is True
     assert delivery["stale_peer_pdf_links"] == 0
-    assert delivery["all_target_page_anchors_verified"] == 172
+    assert delivery["all_target_page_anchors_verified"] == 188
     assert delivery["witness_main_eq33"]["pdf_destination"].startswith("main.pdf#page=")
 
     paint = res["rendered_text_paint"]

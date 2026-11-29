@@ -637,7 +637,7 @@
     {
       "path": "typst/manual/sections/00_awareness_fixtures.typ",
       "role": "typst_source",
-      "sha256": "53bfad2fcb7da02f05c384a3b6bfa087d1af0d04fca0ebb8c90dfcf1588de4b4"
+      "sha256": "9dceaba9c58ff212a382f9af67d87166d4aa797008faaf2f57d1d80d1d9f7000"
     },
     {
       "path": "typst/manual/sections/00_dec_ledger.typ",
@@ -792,7 +792,7 @@
     {
       "path": "typst/sections/08_awareness_learning_mindfulness.typ",
       "role": "typst_source",
-      "sha256": "5e9ea82291bf2c60e4aef0e7078bad010d4eb51334ff7bedeca283697f9c51e9"
+      "sha256": "ee28a0ce6e2cefd77c9b3402457770ff8d6e980c953fc9f7cad4b7d64da3e93e"
     },
     {
       "path": "wavelet_shedding_simulation.csv",
@@ -1449,8 +1449,8 @@
       "path": "manual/sections/00_awareness_fixtures.tex",
       "kind": "rendered_tex",
       "source": "typst/manual/sections/00_awareness_fixtures.typ",
-      "sha256": "5fffc36a4174ff4e3d05576bce9bb9c27318d2d3558e803feac5aa4c2de84714",
-      "bytes": 28520
+      "sha256": "223e534c6bba083eeb6e576f5b1b7f43d16bd01f530187467c1bec478029179a",
+      "bytes": 41379
     },
     {
       "path": "manual/sections/00_dec_ledger.tex",
@@ -1624,8 +1624,8 @@
       "path": "sections/08_awareness_learning_mindfulness.tex",
       "kind": "rendered_tex",
       "source": "typst/sections/08_awareness_learning_mindfulness.typ",
-      "sha256": "3bb49e3c61b453a51b9a109bb3f395ff43b7a7c13bafea7d29c77db1df5ac339",
-      "bytes": 9142
+      "sha256": "5eadc17b2687cb9320d07bd387d1c017b8b6657fab14e8830215911157e32808",
+      "bytes": 16559
     }
   ]
 }

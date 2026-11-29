@@ -3014,6 +3014,24 @@ def _math_ast_sha256(mtk: tuple) -> str:
     return hashlib.sha256(repr(mtk).encode("utf-8")).hexdigest()
 
 
+POST_BASELINE_MAIN_EXTENSION_UNITS = frozenset({
+    "typst/sections/08_awareness_learning_mindfulness.typ",
+})
+
+POST_BASELINE_MAIN_EQUATION_LABELS = frozenset({
+    "eq:awareness-cell-density",
+    "eq:awareness-iterated-carriage",
+    "eq:awareness-reos-response",
+})
+
+POST_BASELINE_MAIN_LABELS = frozenset({
+    "eq:awareness-cell-density",
+    "eq:awareness-iterated-carriage",
+    "eq:awareness-reos-response",
+    "subsec:awareness-density-reos",
+    "subsec:awareness-octaves",
+})
+
 POST_BASELINE_MANUAL_EXTENSION_UNITS = frozenset({
     "typst/manual/sections/00_scope.typ",
     "typst/manual/sections/06_field_dynamics_applications.typ",
@@ -3098,22 +3116,56 @@ POST_BASELINE_COMPACTED_MANUAL_UNITS = frozenset({
 
 POST_BASELINE_COMPACTED_MANUAL_INLINE_MATH: dict[str, frozenset[str]] = {
     'typst/manual/sections/00_awareness_fixtures.typ': frozenset({
-        '02c15eb75da31d728474a51bf21046f730a182ca9ecd0fa7377c581c5c2bf8f9', '05d795c8215cf2e51b2c47327feb6bb9358a823ef30614cdf16f5b7856cf66dc',
-        '0d9bbcd1431e560339c41d69dbf136afd03d6d47e94368d3be03d73df9ce4da2', '1d7cb604bf0197513615eaac0c798c9fbe7fd868cf337ccbc978c46f94377ac1',
-        '217c401ad6814365f8234ffca5ba19a85b37e6c48be8d9c49e8155861a43610d', '294f57f3604fc832623b611b2a16b7b9cf9608d41d9ebdb425a128a8246bcfc9',
-        '33f5ad116539d52d2422ecabb43a347dd8d149bb0f56c30383630b43d0e5b1ee', '350847076ba28eee4ce821553dec5bbfd66c866c0c66ec159df94258059c339a',
-        '3e4177875633200099918bfac5fd1a29bebcfecf8b32f6c6fa73a7c63bde5643', '433e98c29f332169c143c579a5a7e2a2f45919b4b057d05e04a26a0496fe5f63',
-        '4cff5fb3141cf8cd834d837b7f0bf0e1c23bb89763d67c0918de2986a9dadbca', '5cd9b4b58d1614de6c4948c009e840d6bdb82560fb11d98b30c0fe8012b0c66d',
-        '5d99428870aeacffae98c07e6bfda90a7ff6a51c936897651878825095c3d3b0', '5ed8e6f59469db11e90d0755b8749360fec2dbfb01390390ed556546b146120b',
-        '65b2c3513c4d65104ff87be22036c91fb7ab7e7975875c4037d7735acfd3f7e3', '7a872ca9e2cbe83043b8f210aafbf93cc853ab37bc6c1cce9c6d5bc824ba057b',
-        '8610d58fc11f34097c21bb7462f517f2a92eda4afb102731cd6871a3b4e5b182', '94948dd4a1746c42f65e7d5ef8fddd797a29b96c6ca8a541e5c4ef7494affda5',
-        '9a676c7101c0f8140f82fa9454929f930c16fdc2aad9ed16c3ae4c68f3149c4b', 'a5be827dc485dc0505defd76f82f6f29969fbb0b9497663a77c062a5af525901',
-        'a6099fe81e2ef2ca1288cb240c8dc8ae5c4874f1dfe0a176bfd40e3ed8f533d0', 'c171e9240d8fb0afea4324b0fcc0f72051d7b369dcd6873bd7fc864eca8edd1c',
-        'c656f67f523d031aa9598a0d94d951358dfe39699e2b3519165d6e2e64fba366', 'd555f66e08c4284391d6c681dfc85b7849e1c5e8ec191cfd952a3e9a25777e48',
-        'e9cd25c86b67f7c12073fee722f1d9fb092c98f558bd3a9555ffbca5e6905d94', 'eca5e163ae522b5676d0711e3765f14ab02f96bb42ce4c08b10f0cd1bed5e22d',
-        'ed8819fc63fb863c07fdbfbd69beb2e9ac84318dc2f57b633a620ed48a159f74', 'ee39fe655841c9d2e9f70fd33ac508b564bca48461e7d2934b9e3db03863b0be',
-        'eee5031080f85fc8d7ed109399d2bc8f8c276fecca5f3bac43bdc09ccdd4ab7c', 'efc46756c2f86ae8eadbd8efcab47b3025c3a64a8f55cc0cb45297b39b58d456',
-        'f50d128cdaa67d6907391c56f3e167547422f5e167acafd3c1b894b8d2ad3dc0',
+        '024c53fc59ba316a832fdaf470882f4813999c7c66e5d069158882ffa29d528d', '02c15eb75da31d728474a51bf21046f730a182ca9ecd0fa7377c581c5c2bf8f9',
+        '05d795c8215cf2e51b2c47327feb6bb9358a823ef30614cdf16f5b7856cf66dc', '0c79387e74313992cc714141a25e2778e2891d1b280ad154d1da119924a0b48c',
+        '0d9bbcd1431e560339c41d69dbf136afd03d6d47e94368d3be03d73df9ce4da2', '0ebddcb92fdd084fe85220b4b21ff7ff372c3c2f654eef0ff95fd2a9d4d29d16',
+        '0f3195ec1c7fd670c7de4d6b63afd1b518115eea8bbf737896a194ff5d1357d7', '17a0ec0c1671aa0c7bc3780a89a047ec62e7de2ce936aa947a842f71efd40c46',
+        '196fdb30a0361be71806b225dfb15ecb02151642d8fcce755da31bfd23562f53', '19fb9e6a14d9f96ad4e6aca3bb26a106c63d5896bd844b183f1307b74ee57649',
+        '1d7cb604bf0197513615eaac0c798c9fbe7fd868cf337ccbc978c46f94377ac1', '217c401ad6814365f8234ffca5ba19a85b37e6c48be8d9c49e8155861a43610d',
+        '25448937263a3172de5e6ce3f640840964cc65cc8643a63bc708c9281e421d5d', '274fcc3cec0aa6f8ec3a2f1b9d81d1a81823fb92be82b556c5023877d35fd614',
+        '294f57f3604fc832623b611b2a16b7b9cf9608d41d9ebdb425a128a8246bcfc9', '33f5ad116539d52d2422ecabb43a347dd8d149bb0f56c30383630b43d0e5b1ee',
+        '350847076ba28eee4ce821553dec5bbfd66c866c0c66ec159df94258059c339a', '355acc2f198752b1137c0e514ad49300fe81c7d102ee82396b6bfbfebde0cb2c',
+        '383726912c3fd27bc69d57116957db214977b3eb7d3ccccc34543cc89a1b0725', '3e4177875633200099918bfac5fd1a29bebcfecf8b32f6c6fa73a7c63bde5643',
+        '3fc7975c46fea108a3284323e3a4c45a7b630eda2eacc99cd6bbc8e1083b5976', '4160a63f8414b46cc443304f2808b6c21c45f3e01b0a5a48baed40e95cba3530',
+        '41d9dcad331bc8840e8c7e69b68513264049b3695d45c05f87e7ccba0238b977', '433e98c29f332169c143c579a5a7e2a2f45919b4b057d05e04a26a0496fe5f63',
+        '44b6a66f64b5a8b2487ed6e74beb39666d02b8515bf6b6ce39a7203222ed0a4a', '4ccdda7586c542cd766353c8615e8b61aff88ec606a3b9000bf976306964d436',
+        '4cff5fb3141cf8cd834d837b7f0bf0e1c23bb89763d67c0918de2986a9dadbca', '4e05e9f60da3ab76f822652439d40ae64036e912a547cf23b8a2897aa73efc0c',
+        '5054af216bd41a717b86cf17574b30f6d615e00d8f7e00fbfabb078ed3f0ab14', '51618ba9201185dedbcb397fb3ea6836be36e37a16ef950a7f72fd6c3ab086ad',
+        '5cd9b4b58d1614de6c4948c009e840d6bdb82560fb11d98b30c0fe8012b0c66d', '5d99428870aeacffae98c07e6bfda90a7ff6a51c936897651878825095c3d3b0',
+        '5ed8e6f59469db11e90d0755b8749360fec2dbfb01390390ed556546b146120b', '60ed8d13259945bd9aacdfa4cb1e3fffb2ac62588a3f7bd207fe25bbc8ab2891',
+        '6183224334777c64c40c47bb93e296c6beebf277e93e0f8a3638845b3b19718b', '620509387600a10c5be442fa0b395b3eaf1a4203ddce1341638c42fe99cd783b',
+        '65b2c3513c4d65104ff87be22036c91fb7ab7e7975875c4037d7735acfd3f7e3', '687ceb40ac2cfaa50b9c0683f78a3174692ca9f49feace1a66c4614f5aea90a0',
+        '6b77d2f94225778b5955b28de90e4ae4720a7c2ab8b2a7f3b2b9e1580a339edb', '6c304782d17d56cec163146d2d3f6d4ddaa85b7e575666f03af569d326804811',
+        '6d9c4c117dc6ddb852f41d106e4ffd25d6513a1380153321196a896850dd0cd0', '6dbd5543dd1a1ab31b794cef45f85c549ddd25cb618a0bb5ba233114132ce007',
+        '6e4f33a8d90ae8700e62f91b3f9c6d943a4d980d50a290338892f13d346cb247', '71924417a2cd9b29b15e4b49fc8fded8bc5294dbcd3dd49023f1a6545f820c15',
+        '7473ad38802b207920f0d02155c22b7e5dcebaef07247fb8cfae81229b32e10d', '7866df877bc9c64b01af7358714d74102157c758e6846603312a60f9456aa6d0',
+        '7a872ca9e2cbe83043b8f210aafbf93cc853ab37bc6c1cce9c6d5bc824ba057b', '7abd93f6494198ca5b0ffa54f29005ce367339d5c21fac0c9a785fcb8b128f6f',
+        '7cad9a5d55c405bea2375191a304850930f51ae96e3c641bf1b6c669b74c4be1', '8610d58fc11f34097c21bb7462f517f2a92eda4afb102731cd6871a3b4e5b182',
+        '88bbf0b0608eccb05eedcbaf4cdf62fd0c4a3821f2ad8defd5070f27632801a4', '90992cb3eb57f6863c4707d67adb8798c28732c33b9eee586db47e6f878c66fa',
+        '92dfee0fcc28c3387067fad57a03cd6b0a0b75e049295eba9d6898908c1adf1d', '94401a8f8c915feaa4ff3c43996e2befb7c07980ff32cad25b3eac7759ebfe10',
+        '94948dd4a1746c42f65e7d5ef8fddd797a29b96c6ca8a541e5c4ef7494affda5', '95d3259652716dc5435f40782152a7a3f35c12c4d114669a292ca9ecdf0e8011',
+        '95f1bfb17da38f1069abb8109bff85d8ea3cf15bc0286a58f81df8693e3e5e2d', '9a676c7101c0f8140f82fa9454929f930c16fdc2aad9ed16c3ae4c68f3149c4b',
+        'a5b12bf95417446786061bf81981192ac63ff25a7c4d329d2ed655f8afe1a8d5', 'a5be827dc485dc0505defd76f82f6f29969fbb0b9497663a77c062a5af525901',
+        'a6099fe81e2ef2ca1288cb240c8dc8ae5c4874f1dfe0a176bfd40e3ed8f533d0', 'a689d08bb14fbe3e618df5bbba96e0859727c67728d141bf952144d1698fdeae',
+        'aa552f6a4f3a56a3029eb582d85b707965d6f96bc13a0e2c8b215b3997b5a415', 'af84c1ee0cb5f6d01d554beb74c423e15d77db001aeb8433fa76f1666727f56c',
+        'ba2a662f4dc9fa24373fbca7a7e7a28f10293b3e0716e1f61e15107d0dd396ca', 'bc295393885f9a53bc01b1062b177807ae635d38611e799bd4ea021d5d77b896',
+        'c171e9240d8fb0afea4324b0fcc0f72051d7b369dcd6873bd7fc864eca8edd1c', 'c25c11828f96c34b1c4d0ff7246c2aa648660df6c201c252d188b42c9f306657',
+        'c469c031552e556e6db0eb9dee8c135d1e3d5f85974d45d3a381bcef2c9bd8bc', 'c656f67f523d031aa9598a0d94d951358dfe39699e2b3519165d6e2e64fba366',
+        'c708d7c0b194552d9441049d97fadba8d7031c7d4f6879cf535dccc17056a54c', 'cea9f1f851c1d451e0efa28cfa222ab1b98c64625b94584caa74d08057d7d0d3',
+        'd0654578b1ab649331a4d8ce4bfa85c64a74e0a1f06e9a8f6cbc73d1f9037de0', 'd4b01867b13380be1c5a547faebe539cbd1cc90799e4e63eab9e78dbcbfdaa17',
+        'd555f66e08c4284391d6c681dfc85b7849e1c5e8ec191cfd952a3e9a25777e48', 'd671856958bb056451a471726f34049103b0d09e279c66dc39b89c6d0847d18e',
+        'd8ae5fe599c167ad7734601ae807fa96c7a25a9739d920d779aaf8422355d64f', 'd98ef7cb52eeaf1f3255dce0dddcd388b7fe50a21bae070f37900d469d459696',
+        'dce0a7d007d3eec92d5de0bcfdf4696a8a1ffc4b5bef6a4648508bac6bc57412', 'deaba3ef7302d1c739ad7272c8ead8933d77ee509b51ee8b6bd5a13bbf971dbf',
+        'e204708167a20de47ba84cb0278e97f711c2b628d747ef507ed7c3665a70bb39', 'e35c067cfe34e8847b9488f922cc0b929ca800912371500cc0bb93cca01762ec',
+        'e3b576f3fc98d325165f33ae916e61fd30e82560398b4439234a6dd6d4166b9f', 'e4337894e7f1c13a86bdbd4437412847ad3bc49c2379ca55c4663b59d383e6c2',
+        'e9cd25c86b67f7c12073fee722f1d9fb092c98f558bd3a9555ffbca5e6905d94', 'ea111cac73108862426f206b7ec71410f980325c9bb402ff04ce10028b06ee3d',
+        'eca5e163ae522b5676d0711e3765f14ab02f96bb42ce4c08b10f0cd1bed5e22d', 'ed8819fc63fb863c07fdbfbd69beb2e9ac84318dc2f57b633a620ed48a159f74',
+        'ee39fe655841c9d2e9f70fd33ac508b564bca48461e7d2934b9e3db03863b0be', 'eee5031080f85fc8d7ed109399d2bc8f8c276fecca5f3bac43bdc09ccdd4ab7c',
+        'efc46756c2f86ae8eadbd8efcab47b3025c3a64a8f55cc0cb45297b39b58d456', 'f233ce0e609fa491d5f536e3a04d28e3319bea52698d8872d4eb1706026186e2',
+        'f50d128cdaa67d6907391c56f3e167547422f5e167acafd3c1b894b8d2ad3dc0', 'f67e5a7d58d9a7c7dc4b0e7287816f7ed51afb11f8446cd8ec4f792e333045d3',
+        'f99e17328d7e31f09149ab7dec73e5d269cde700a94c15998a846f1412948803', 'fae12047a1cc91ef10c912ee69ed44f811572eeb1474b1b3bdf86cbc04b6d57f',
+        'fb1bc1a2f979c55766dffaed8fbc5631ab5975904cf516198f244362c4905e4c', 'fd9d8d3237fac207f4204396af34cb2af999908092ce8df438a91af7c5ff5daa',
+        'fe1dd3adc44f54e9ee50dce1dff8618fe7c418cbb34e0fc0ea92dfcc5b4786c9',
     }),
     'typst/manual/sections/00_dec_ledger.typ': frozenset({
         '017627aee6eefd3b485324f41c11e7833ef6f8858543718bc9de9688281ce766', '040cb1b8a19b3bd8bfcb129bc20216bef1532f5cbca953135b27437afd8644b0',
@@ -3447,7 +3499,7 @@ POST_BASELINE_COMPACTED_MANUAL_INLINE_MATH: dict[str, frozenset[str]] = {
 }
 
 POST_BASELINE_COMPACTED_MANUAL_MATH_SEQ_SHA256: dict[str, str] = {
-    'typst/manual/sections/00_awareness_fixtures.typ': '3c56f1f2a66500903a074bbe6772f76b96987a6173c3ceb779edd2b9e58bf7b0',
+    'typst/manual/sections/00_awareness_fixtures.typ': '8592e2e8e5a60366a5bba2509026df1aa9f7677e850570de263a774ea18c5679',
     'typst/manual/sections/00_dec_ledger.typ': '160a978761d77f4830e7ba95c59a8371fa0198cdb5e2a8de30955b041aec2e0d',
     'typst/manual/sections/00_native_closure_wave_temporal_fixtures.typ': '2dc942343bf167e93fa846e55602a5fa3ab68a091d8cefc94cfd2c5bdeda348a',
     'typst/manual/sections/01_cell_measures.typ': '08bae6a1591135a6bfc957014142135d3fabdf000ed0123b114044263fac4da7',
@@ -3461,7 +3513,7 @@ POST_BASELINE_COMPACTED_MANUAL_MATH_SEQ_SHA256: dict[str, str] = {
 }
 
 POST_BASELINE_COMPACTED_MANUAL_CLI_TOKENS: dict[str, tuple[str, ...]] = {
-    'typst/manual/sections/00_awareness_fixtures.typ': ('python3 manual/scripts/aod_awareness.py --check-data', 'python3 -B -m manual.engine --sector boundary_sadar', 'aod-core --verify-vectors --check-zero-float'),
+    'typst/manual/sections/00_awareness_fixtures.typ': ('python3 manual/scripts/aod_awareness.py --check-data', 'python3 manual/scripts/aod_awareness_octaves_reos.py --check-data', '--check-data', 'python3 -B -m manual.engine --sector boundary_sadar', 'aod-core --verify-vectors --check-zero-float'),
     'typst/manual/sections/00_dec_ledger.typ': ('python3 -B -m manual.engine --sector boundary_sadar', 'aod-core --verify-vectors --check-zero-float'),
     'typst/manual/sections/00_native_closure_wave_temporal_fixtures.typ': ('python3 manual/scripts/aod_native_closure_wave.py --check-data', 'python3 manual/scripts/aod_manual_wavelet_si_alignment.py --check', 'python3 -B -m manual.engine --sector boundary_sadar', 'aod-core --verify-vectors --check-zero-float'),
     'typst/manual/sections/01_cell_measures.typ': ('--check-data', '--sector', '--verify-vectors', '--check-zero-float'),
@@ -3475,7 +3527,7 @@ POST_BASELINE_COMPACTED_MANUAL_CLI_TOKENS: dict[str, tuple[str, ...]] = {
 }
 
 POST_BASELINE_COMPACTED_MANUAL_QUALIFIER_COUNTS: dict[str, dict[str, int]] = {
-    'typst/manual/sections/00_awareness_fixtures.typ': {'no': 11, 'not': 10, 'never': 4, 'only': 5, 'without': 11, 'unless': 1, 'none': 0, 'cannot': 7, 'neither': 4, 'nor': 2, 'conditional': 1, 'scoped': 0, 'quarantined': 1, 'declared': 11, 'unresolved': 0, 'absent': 1, 'distinct': 5, 'independent': 2, 'external': 0, 'immutable': 3, 'falsification': 6, 'necessary': 0, 'sufficient': 0},
+    'typst/manual/sections/00_awareness_fixtures.typ': {'no': 11, 'not': 14, 'never': 4, 'only': 6, 'without': 11, 'unless': 1, 'none': 0, 'cannot': 8, 'neither': 5, 'nor': 2, 'conditional': 1, 'scoped': 0, 'quarantined': 1, 'declared': 11, 'unresolved': 0, 'absent': 1, 'distinct': 9, 'independent': 3, 'external': 0, 'immutable': 3, 'falsification': 7, 'necessary': 0, 'sufficient': 0},
     'typst/manual/sections/00_dec_ledger.typ': {'no': 2, 'not': 2, 'never': 0, 'only': 5, 'without': 3, 'unless': 0, 'none': 0, 'cannot': 0, 'neither': 0, 'nor': 0, 'conditional': 3, 'scoped': 0, 'quarantined': 0, 'declared': 18, 'unresolved': 0, 'absent': 0, 'distinct': 2, 'independent': 0, 'external': 1, 'immutable': 0, 'falsification': 3, 'necessary': 0, 'sufficient': 0},
     'typst/manual/sections/00_native_closure_wave_temporal_fixtures.typ': {'no': 2, 'not': 0, 'never': 2, 'only': 6, 'without': 6, 'unless': 0, 'none': 1, 'cannot': 1, 'neither': 2, 'nor': 1, 'conditional': 0, 'scoped': 0, 'quarantined': 0, 'declared': 8, 'unresolved': 0, 'absent': 1, 'distinct': 4, 'independent': 1, 'external': 1, 'immutable': 3, 'falsification': 2, 'necessary': 0, 'sufficient': 1},
     'typst/manual/sections/01_cell_measures.typ': {'no': 3, 'not': 2, 'never': 0, 'only': 2, 'without': 5, 'unless': 0, 'none': 0, 'cannot': 2, 'neither': 1, 'nor': 1, 'conditional': 1, 'scoped': 0, 'quarantined': 1, 'declared': 5, 'unresolved': 0, 'absent': 1, 'distinct': 3, 'independent': 4, 'external': 0, 'immutable': 0, 'falsification': 1, 'necessary': 0, 'sufficient': 0},
@@ -3526,6 +3578,8 @@ POST_BASELINE_MANUAL_LABELS = frozenset({
     "manual:simfix:exact-rational-dec",
     "manual:solar:dec-o0-boundary-audit",
     "manual:wire:dec-moving-boundary",
+    "sec:m2-octaves-reos",
+    "sec:m2-single-lineage-chain",
     "tab:manual-app-a-exact-shedding-dec",
     "tab:manual-app-c-3d-dec-ledger",
     "tab:manual-awareness-dec-ledger",
@@ -4592,22 +4646,33 @@ def _verify_source_and_content_parity_impl(
         tex_table_rows_cache[tbl_tex] = tex_rows
         table_stats[tbl_tex] = {"rows": len(tex_rows), "cols": len(tex_rows[0]) if tex_rows else 0}
 
-    # 2. Check all 218 labeled equations with recursive-descent Math AST (preserving grouping!)
+    # 2. Check all 218 baseline + 3 post-baseline Main labeled equations with recursive-descent Math AST (preserving grouping!)
     tex_main_eqs = extract_tex_equations(main_parts)
     tex_manual_eqs = extract_tex_equations(manual_parts)
     typ_main_eqs = extract_typst_equations([root / f for f in typ_main_files])
     typ_manual_eqs = extract_typst_equations([root / f for f in typ_manual_files])
+    typ_main_ext_eqs = extract_typst_equations([root / f for f in sorted(POST_BASELINE_MAIN_EXTENSION_UNITS)])
 
     eq_counts: dict[str, int] = {}
     base_asts_by_surface: dict[str, dict[str, tuple[tuple, str | None]]] = {"main": {}, "manual": {}}
-    for surface, t_eqs, y_eqs in (
-        ("main", tex_main_eqs, typ_main_eqs),
-        ("manual", tex_manual_eqs, typ_manual_eqs),
+    for surface, t_eqs, y_eqs, extra_eq_labels in (
+        ("main", tex_main_eqs, typ_main_eqs, POST_BASELINE_MAIN_EQUATION_LABELS),
+        ("manual", tex_manual_eqs, typ_manual_eqs, frozenset()),
     ):
         require(
-            set(t_eqs) == set(y_eqs),
-            f"{surface} labeled equation set mismatch: missing={sorted(set(t_eqs) - set(y_eqs))}, extra={sorted(set(y_eqs) - set(t_eqs))}",
+            not (extra_eq_labels & set(t_eqs)),
+            f"{surface} post-baseline equation label collides with baseline: {sorted(extra_eq_labels & set(t_eqs))}",
         )
+        expected_eq_labels = set(t_eqs) | extra_eq_labels
+        require(
+            expected_eq_labels == set(y_eqs),
+            f"{surface} labeled equation set mismatch: missing={sorted(expected_eq_labels - set(y_eqs))}, extra={sorted(set(y_eqs) - expected_eq_labels)}",
+        )
+        if extra_eq_labels:
+            require(
+                extra_eq_labels <= set(typ_main_ext_eqs),
+                f"{surface} post-baseline equation label(s) outside declared extension units: {sorted(extra_eq_labels - set(typ_main_ext_eqs))}",
+            )
         for lbl in sorted(t_eqs):
             t_body, t_tag = t_eqs[lbl]
             y_body, y_tag = y_eqs[lbl]
@@ -4620,7 +4685,12 @@ def _verify_source_and_content_parity_impl(
                 f"Equation structure mismatch for {lbl}:\n  TeX AST={t_ast}\n  Typ AST={y_ast}",
             )
             base_asts_by_surface[surface][lbl] = (t_ast, t_tag)
-        eq_counts[surface] = len(t_eqs)
+        for lbl in sorted(extra_eq_labels):
+            y_body, y_tag = y_eqs[lbl]
+            y_ast, y_unsup = parse_typst_math_ast(y_body)
+            require(not y_unsup, f"Unsupported math construct in post-baseline {lbl}: typ={y_unsup}")
+            base_asts_by_surface[surface][lbl] = (y_ast, y_tag)
+        eq_counts[surface] = len(base_asts_by_surface[surface])
 
     # 3. Check ALL 44 active content files (ordered words >= 1 char, case-exact, punctuation,
     #    verbatim commands/paths, references, citations, AND all ~2,897 inline+display Math ASTs!)
@@ -4655,7 +4725,7 @@ def _verify_source_and_content_parity_impl(
         require(not t_unsup, f"Unsupported TeX math constructs in {tex_rel}: {sorted(set(t_unsup))}")
         require(not y_unsup, f"Unsupported Typst math constructs in {typ_rel}: {sorted(set(y_unsup))}")
 
-        if typ_rel in POST_BASELINE_MANUAL_EXTENSION_UNITS:
+        if typ_rel in (POST_BASELINE_MANUAL_EXTENSION_UNITS | POST_BASELINE_MAIN_EXTENSION_UNITS):
             yi = 0
             yn = len(y_toks)
             missing_idx = None
@@ -4802,7 +4872,8 @@ def _verify_source_and_content_parity_impl(
 
         if tex_rel not in IMMUTABLE_MANUAL_TABLES:
             if typ_rel in (
-                POST_BASELINE_MANUAL_EXTENSION_UNITS
+                POST_BASELINE_MAIN_EXTENSION_UNITS
+                | POST_BASELINE_MANUAL_EXTENSION_UNITS
                 | POST_BASELINE_COMPACTED_MANUAL_UNITS
                 | POST_BASELINE_COMPACTED_MAIN_UNITS
             ):
@@ -4865,9 +4936,10 @@ def _verify_source_and_content_parity_impl(
         base_manual_labels = set(audit_mod.label_map(b_root, "manual", representation="tex"))
         gen_main_labels = set(audit_mod.label_map(latex_root, "main", representation="tex"))
         gen_manual_labels = set(audit_mod.label_map(latex_root, "manual", representation="tex"))
+        expected_gen_main_labels = base_main_labels | POST_BASELINE_MAIN_LABELS
         expected_gen_manual_labels = base_manual_labels | POST_BASELINE_MANUAL_LABELS
-        require(gen_main_labels == base_main_labels,
-                f"Generated latex/ Main label set mismatch: missing={sorted(base_main_labels - gen_main_labels)}, extra={sorted(gen_main_labels - base_main_labels)}")
+        require(gen_main_labels == expected_gen_main_labels,
+                f"Generated latex/ Main label set mismatch: missing={sorted(expected_gen_main_labels - gen_main_labels)}, extra={sorted(gen_main_labels - expected_gen_main_labels)}")
         require(gen_manual_labels == expected_gen_manual_labels,
                 f"Generated latex/ Manual label set mismatch: missing={sorted(expected_gen_manual_labels - gen_manual_labels)}, extra={sorted(gen_manual_labels - expected_gen_manual_labels)}")
 
@@ -4899,7 +4971,8 @@ def _verify_source_and_content_parity_impl(
         for tex_rel, entry in sorted(src_map.items()):
             typ_rel = entry["typst_target"]
             if typ_rel not in (
-                POST_BASELINE_MANUAL_EXTENSION_UNITS
+                POST_BASELINE_MAIN_EXTENSION_UNITS
+                | POST_BASELINE_MANUAL_EXTENSION_UNITS
                 | POST_BASELINE_COMPACTED_MANUAL_UNITS
                 | POST_BASELINE_COMPACTED_MAIN_UNITS
             ):
@@ -6255,7 +6328,36 @@ def _verify_evaluated_and_rendered_impl(
 
     _, main_parts = audit_mod.include_graph(b_root, "main", representation="tex")
     _, manual_parts = audit_mod.include_graph(b_root, "manual", representation="tex")
-    tex_main_eq_nums, exp_main_numbered = extract_tex_equation_numbers(main_parts)
+    base_main_eq_nums, base_main_numbered = extract_tex_equation_numbers(main_parts)
+    manifest_data = json.loads((root / "typst/manifest.json").read_text(encoding="utf-8"))
+    ext_main_tex_rels = {
+        e["tex_source"]
+        for e in manifest_data["active_source_map"]
+        if e["typst_target"] in POST_BASELINE_MAIN_EXTENSION_UNITS
+    }
+    ext_main_parts: list[tuple[str, str]] = []
+    for rel, txt in main_parts:
+        if rel in ext_main_tex_rels:
+            gen_p = root / "latex" / rel
+            require(
+                gen_p.is_file(),
+                f"Missing generated LaTeX counterpart for post-baseline Main extension unit: latex/{rel}",
+            )
+            ext_main_parts.append((rel, gen_p.read_text(encoding="utf-8")))
+        else:
+            ext_main_parts.append((rel, txt))
+    tex_main_eq_nums, exp_main_numbered = extract_tex_equation_numbers(ext_main_parts)
+    require(
+        exp_main_numbered == base_main_numbered + len(POST_BASELINE_MAIN_EQUATION_LABELS),
+        f"Main post-baseline numbered equation delta mismatch: "
+        f"base={base_main_numbered}, extended={exp_main_numbered}, expected_delta={len(POST_BASELINE_MAIN_EQUATION_LABELS)}",
+    )
+    require(
+        set(tex_main_eq_nums) == set(base_main_eq_nums) | POST_BASELINE_MAIN_EQUATION_LABELS,
+        f"Main post-baseline equation label delta mismatch: "
+        f"missing={sorted((set(base_main_eq_nums) | POST_BASELINE_MAIN_EQUATION_LABELS) - set(tex_main_eq_nums))}, "
+        f"extra={sorted(set(tex_main_eq_nums) - (set(base_main_eq_nums) | POST_BASELINE_MAIN_EQUATION_LABELS))}",
+    )
     tex_manual_eq_nums, exp_manual_numbered = extract_tex_equation_numbers(manual_parts)
 
     tex_main_labels = set(audit_mod.label_map(b_root, "main", representation="tex"))
@@ -6263,9 +6365,10 @@ def _verify_evaluated_and_rendered_impl(
 
     typ_main_map = {item["value"]["id"]: item["value"] for item in main_entries_raw}
     typ_manual_map = {item["value"]["id"]: item["value"] for item in manual_entries_raw}
+    expected_main_labels = tex_main_labels | POST_BASELINE_MAIN_LABELS
     expected_manual_labels = tex_manual_labels | POST_BASELINE_MANUAL_LABELS
-    require(set(typ_main_map) == tex_main_labels,
-            f"Main label set mismatch: missing={sorted(tex_main_labels - set(typ_main_map))}, extra={sorted(set(typ_main_map) - tex_main_labels)}")
+    require(set(typ_main_map) == expected_main_labels,
+            f"Main label set mismatch: missing={sorted(expected_main_labels - set(typ_main_map))}, extra={sorted(set(typ_main_map) - expected_main_labels)}")
     require(set(typ_manual_map) == expected_manual_labels,
             f"Manual label set mismatch: missing={sorted(expected_manual_labels - set(typ_manual_map))}, extra={sorted(set(typ_manual_map) - expected_manual_labels)}")
 

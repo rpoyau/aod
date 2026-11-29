@@ -4,7 +4,7 @@ Covers all Phase 3 invariants across BND-P3-01, BND-P3-02, and BND-P3-03:
 1. Main §4 relational-time clock-free audit (zero unbound `t` in
    `subsec:duon-tick-click` and `subsec:duon-continuity`, exact Typst bindings
    to `eq:complete-wave-state`, `eq:complete-coupling-state`,
-   `eq:wave-update-trace`, `eq:coupling-trace`, exact 455 Main labels).
+   `eq:wave-update-trace`, `eq:coupling-trace`, exact 460 Main labels).
 2. Independent exact rational oracle cross-checking BOTH Python S2
    (`eval_dec_temporal_si_bridge_bounds`) AND Rust S4
    (`aod-core --eval-op dec_temporal_si_bridge_bounds`) across an adversarial
@@ -433,7 +433,7 @@ def _has_live_csv_binding(text: str, csv_uri: str) -> bool:
 
 
 # =============================================================================
-# 1. Main §4 Relational-Time Clock-Free Audit & Exact 455 Main Labels
+# 1. Main §4 Relational-Time Clock-Free Audit & Exact 460 Main Labels
 # =============================================================================
 
 
@@ -514,16 +514,16 @@ def test_main_section4_clock_free_tick_click_and_continuity() -> None:
 
 
 def test_main_registry_exact_455_labels_and_section4_bindings() -> None:
-    """Verify Main registry preserves exact 455 labels, 198 numbered equations, and §4 entries."""
+    """Verify Main registry preserves exact 460 labels, 201 numbered equations, and §4 entries."""
     reg_path = REPO_ROOT / "typst" / "lib" / "main_registry.json"
     reg = json.loads(reg_path.read_text(encoding="utf-8"))
     entries = reg.get("entries")
     _check(isinstance(entries, dict), "main_registry.json entries must be a dict")
-    _check_eq(reg.get("entry_count"), 455, "main_registry entry_count")
-    _check_eq(len(entries), 455, "len(main_registry.entries)")
+    _check_eq(reg.get("entry_count"), 460, "main_registry entry_count")
+    _check_eq(len(entries), 460, "len(main_registry.entries)")
 
     eq_count = sum(1 for v in entries.values() if v.get("kind") in {"equation", "rg-equation"})
-    _check_eq(eq_count, 198, "Main numbered equation count (equation + rg-equation)")
+    _check_eq(eq_count, 201, "Main numbered equation count (equation + rg-equation)")
 
     expected_kinds = {
         "sec:wave-state-relational-time": "section",
