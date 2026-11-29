@@ -1,7 +1,7 @@
 """Adversarial Phase 6 (P6-awareness-octaves-reos-port) QA & Handoff Verification Suite.
 
 Independently verifies all Phase 6 consolidation deliverables across BND-P6-01
-through BND-P6-03:
+through BND-P6-04:
 1. PR #55 Runner & Dataset Seal (`M2-OCT-001..010`):
    - AST audit of `manual/scripts/aod_awareness_octaves_reos.py`: zero `ast.Assert`,
      zero float literals, zero `float` references/calls, zero floating-point math libs;
@@ -56,6 +56,13 @@ through BND-P6-03:
 5. Self-AST Audit:
    - Enforces zero bare `assert` statements, zero float literals/references, and zero
      `/` division operators inside this QA module itself.
+6. S2 Reference Engine 137-File Coverage & Awareness Octaves/REOS Binding (`BND-P6-04`):
+   - Verifies `verify_data_coverage(REPO_ROOT)` passes with 18 subdirs, 137 manual/data
+     files, 2 root data files, and 0 uncovered files.
+   - Verifies 17-sector registry & `SECTOR_MAP["awareness"]` binding to both PR #55
+     dataset/runner paths and required counts (`47`/`47` + `10`/`10`), Tier-1 adapter
+     pinned runner SHA-256, and `manual/engine/schema.py` 137-file acceptance +
+     136-file negative control.
 """
 from __future__ import annotations
 
@@ -1143,4 +1150,151 @@ def test_self_ast_zero_bare_asserts_zero_floats_and_zero_div() -> None:
     _check(
         not div_lines,
         f"{self_path.name} contains forbidden `/` division operators at lines: {div_lines}",
+    )
+
+
+# =============================================================================
+# 6. S2 Reference Engine 137-File Coverage & Awareness Octaves/REOS Binding
+# =============================================================================
+
+
+def test_qa_p6_12_s2_engine_137_file_coverage_and_awareness_octaves_binding() -> None:
+    """Verify S2 engine 137-file coverage, 17-sector awareness octaves/REOS binding, SHA-256 pin, and schema gate."""
+    repo_str = str(REPO_ROOT)
+    if repo_str not in sys.path:
+        sys.path.insert(0, repo_str)
+
+    from manual.engine import registry, report, schema
+    from manual.engine.sectors import tier1_adapters
+
+    # 1. Dual data coverage audit passes with 18 subdirs, 137 manual/data files, 2 root files, 0 uncovered
+    _check_eq(len(registry.EXPECTED_MANUAL_DATA_SUBDIRS), 18, "len(EXPECTED_MANUAL_DATA_SUBDIRS)")
+    _check_eq(registry.EXPECTED_MANUAL_DATA_FILE_COUNT, 137, "EXPECTED_MANUAL_DATA_FILE_COUNT")
+    _check_eq(len(registry.EXPECTED_ROOT_DATA_FILES), 2, "len(EXPECTED_ROOT_DATA_FILES)")
+
+    cov = registry.verify_data_coverage(REPO_ROOT)
+    _assert_no_float_values(cov, "verify_data_coverage")
+    _check_eq(cov.get("status"), "PASS", "verify_data_coverage status")
+    _check_eq(cov.get("manual_data_subdirs"), 18, "verify_data_coverage manual_data_subdirs")
+    _check_eq(cov.get("manual_data_files"), 137, "verify_data_coverage manual_data_files")
+    _check_eq(cov.get("root_data_files"), 2, "verify_data_coverage root_data_files")
+    _check_eq(cov.get("uncovered_files"), 0, "verify_data_coverage uncovered_files")
+
+    # 2. 17-sector registry & awareness sector binding for PR #55 dataset, runner, and required_outputs
+    _check_eq(len(registry.SECTOR_SPECS), 17, "len(SECTOR_SPECS)")
+    _check_eq(len(registry.SECTOR_MAP), 17, "len(SECTOR_MAP)")
+    _check("awareness" in registry.SECTOR_MAP, "'awareness' missing from SECTOR_MAP")
+
+    aw_spec = registry.SECTOR_MAP["awareness"]
+    _check(
+        DATASET_REL in aw_spec.input_paths,
+        f"SECTOR_MAP['awareness'].input_paths missing {DATASET_REL}",
+    )
+    _check(
+        RUNNER_REL in aw_spec.input_paths,
+        f"SECTOR_MAP['awareness'].input_paths missing {RUNNER_REL}",
+    )
+    _check(
+        FROZEN_R04_DATASET_REL in aw_spec.input_paths,
+        f"SECTOR_MAP['awareness'].input_paths missing {FROZEN_R04_DATASET_REL}",
+    )
+    _check(
+        ("fixtures_total", 47) in aw_spec.required_outputs,
+        "SECTOR_MAP['awareness'].required_outputs missing ('fixtures_total', 47)",
+    )
+    _check(
+        ("fixtures_passed", 47) in aw_spec.required_outputs,
+        "SECTOR_MAP['awareness'].required_outputs missing ('fixtures_passed', 47)",
+    )
+    _check(
+        ("octave_reos_fixtures_total", 10) in aw_spec.required_outputs,
+        "SECTOR_MAP['awareness'].required_outputs missing ('octave_reos_fixtures_total', 10)",
+    )
+    _check(
+        ("octave_reos_fixtures_passed", 10) in aw_spec.required_outputs,
+        "SECTOR_MAP['awareness'].required_outputs missing ('octave_reos_fixtures_passed', 10)",
+    )
+    _check_eq(
+        aw_spec.required_outputs,
+        (
+            ("fixtures_total", 47),
+            ("fixtures_passed", 47),
+            ("octave_reos_fixtures_total", 10),
+            ("octave_reos_fixtures_passed", 10),
+        ),
+        "SECTOR_MAP['awareness'].required_outputs exact binding",
+    )
+
+    # 3. Tier-1 adapter pinned SHA-256 equals live SHA-256 of manual/scripts/aod_awareness_octaves_reos.py
+    live_runner_sha = _sha256_file(REPO_ROOT.joinpath(RUNNER_REL))
+    _check_eq(len(live_runner_sha), 64, "live runner SHA-256 hex length")
+    _check_eq(
+        tier1_adapters._AWARENESS_OCTAVES_REOS_SCRIPT_SHA256,
+        live_runner_sha,
+        "tier1_adapters._AWARENESS_OCTAVES_REOS_SCRIPT_SHA256 vs live runner SHA-256",
+    )
+
+    # 4. Schema validator accepts valid 137-file data_coverage_audit and rejects 136-file negative control
+    live_dataset_sha = _sha256_file(REPO_ROOT.joinpath(DATASET_REL))
+    valid_report = report.build_report(
+        [
+            {
+                "sector_id": aw_spec.sector_id,
+                "adapter_id": aw_spec.adapter_id,
+                "tier": aw_spec.tier,
+                "bound_source_operation": aw_spec.bound_source_operation,
+                "capability": aw_spec.capability,
+                "scientific_status": aw_spec.scientific_status,
+                "retained_holds": list(aw_spec.retained_holds),
+                "input_digests": {
+                    DATASET_REL: live_dataset_sha,
+                    RUNNER_REL: live_runner_sha,
+                },
+                "verified_counts": {
+                    "fixtures_total": 47,
+                    "fixtures_passed": 47,
+                    "octave_reos_fixtures_total": 10,
+                    "octave_reos_fixtures_passed": 10,
+                },
+                "exact_residuals_summary": {"exact_match": True, "max_residual": "0"},
+                "check_outcome": "PASS",
+                "error": None,
+            }
+        ],
+        data_coverage_audit=dict(cov),
+        zero_float_policy_audit={"status": "NOT_REQUESTED"},
+    )
+    schema.validate_report(valid_report)
+
+    bad_report_136 = dict(valid_report)
+    bad_cov_136 = dict(cov)
+    bad_cov_136["manual_data_files"] = 136
+    bad_report_136["data_coverage_audit"] = bad_cov_136
+    _expect_raises(
+        ValueError,
+        lambda: schema.validate_report(bad_report_136),
+        "schema.validate_report negative control (136 manual_data_files)",
+        match="expected 137 manual/data files",
+    )
+
+    bad_report_138 = dict(valid_report)
+    bad_cov_138 = dict(cov)
+    bad_cov_138["manual_data_files"] = 138
+    bad_report_138["data_coverage_audit"] = bad_cov_138
+    _expect_raises(
+        ValueError,
+        lambda: schema.validate_report(bad_report_138),
+        "schema.validate_report negative control (138 manual_data_files)",
+        match="expected 137 manual/data files",
+    )
+
+    bad_report_uncovered = dict(valid_report)
+    bad_cov_uncovered = dict(cov)
+    bad_cov_uncovered["uncovered_files"] = 1
+    bad_report_uncovered["data_coverage_audit"] = bad_cov_uncovered
+    _expect_raises(
+        ValueError,
+        lambda: schema.validate_report(bad_report_uncovered),
+        "schema.validate_report negative control (1 uncovered_files)",
+        match="uncovered_files must be 0",
     )
