@@ -12,6 +12,7 @@ deliverables = [
   "Regenerate latex/ deterministically via SOURCE_DATE_EPOCH=0 python3 -B scripts/typ2tex.py --root . --outdir latex (updating ONLY latex/manual/sections/00_dec_ledger.tex, latex/manual/sections/01_rest_energy_prediction.tex, and latex/GENERATION_MANIFEST.json; zero diffs in any of the 66 exported PDFs) and confirm --check exits 0.",
   "Refresh ONLY the two typst_sha256 entries in typst/manifest.json for typst/manual/sections/00_dec_ledger.typ and typst/manual/sections/01_rest_energy_prediction.typ.",
   "Refresh ONLY the POST_BASELINE_COMPACTED_MANUAL_* pins for typst/manual/sections/00_dec_ledger.typ and typst/manual/sections/01_rest_energy_prediction.typ in scripts/verify_typst_parity.py (zero bare assert, zero weakened gates or negative controls).",
+  "Update unfrozen tests/qa_phase4_manual_sadar.py (lines 491-498) to align with the SHA-256 frozen field-tunnelling fixture contract (tests/test_manual_field_tunnelling.py:25-28 & field_tunnelling_hinge_slide_window_clip.csv scope_B='B|t'), verifying B bar.v t appears strictly as the discrete cut symbol in manual:dec-ledger:field-tunnelling while preserving all other §4 checks (RC-025/RC-026/RC-045 present, RC-028/RC-029 absent, zero bare assert, zero float).",
   "Verify 100% PASS across all 5 frozen tests (test_manual_dec_ledger.py, test_manual_field_tunnelling.py, test_manual_table_grammar_release_polish.py, test_release_naming_hygiene.py, test_yro_tritrioseptyro.py), build_publication.py --check-registry, typ2tex.py --check, audit_scientific_sources.py, verify_typst_parity.py (normal & -O), and qa_phase1..5!",
 ]
 
@@ -37,6 +38,7 @@ write_set = [
   "latex/GENERATION_MANIFEST.json",
   "typst/manifest.json",
   "scripts/verify_typst_parity.py",
+  "tests/qa_phase4_manual_sadar.py",
 ]
 
 [invariants]

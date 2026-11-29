@@ -30,9 +30,10 @@ Preserve 100% of M4.5 upgrades (50-microslot Tau rotor, `raw 28`, live CSV table
 ## Step 4 — Refresh 2 Digests in `typst/manifest.json`
 - Update ONLY `typst_sha256` for `typst/manual/sections/00_dec_ledger.typ` and `typst/manual/sections/01_rest_energy_prediction.typ` (exact 2 lines changed).
 
-## Step 5 — Refresh 2-File Pins in `scripts/verify_typst_parity.py`
+## Step 5 — Refresh 2-File Pins in `scripts/verify_typst_parity.py` & Align `tests/qa_phase4_manual_sadar.py`
 - Compute exact updated `POST_BASELINE_COMPACTED_MANUAL_INLINE_MATH`, `POST_BASELINE_COMPACTED_MANUAL_MATH_SEQ_SHA256`, and `POST_BASELINE_COMPACTED_MANUAL_QUALIFIER_COUNTS` for ONLY `typst/manual/sections/00_dec_ledger.typ` and `typst/manual/sections/01_rest_energy_prediction.typ` using `verify_typst_parity`'s own extractors (`CLI_UNCHANGED: True` for both, zero bare `assert`, zero gate logic changes).
+- In `tests/qa_phase4_manual_sadar.py` (lines 491–498): replace the forbidden `B bar.v t` check with an assertion verifying `B bar.v t` appears in the frozen field-tunnelling fixture (matching SHA-256 frozen `tests/test_manual_field_tunnelling.py:25-28` and `field_tunnelling_hinge_slide_window_clip.csv` `scope_B == 'B|t'`), keeping all other §4 checks (`RC-025`/`RC-026`/`RC-045`, `RC-028`/`RC-029` absent, zero bare `assert`, zero floats).
 
 ## Step 6 — Full Validation & Cleanup
 - Run `audit_scientific_sources.py`, `typ2tex.py --check`, `build_publication.py --check-registry`, all 5 frozen tests (`test_manual_dec_ledger.py`, `test_manual_field_tunnelling.py`, `test_manual_table_grammar_release_polish.py`, `test_release_naming_hygiene.py`, `test_yro_tritrioseptyro.py`), `test_main_manual_references.py`, `test_main_manual_concept_ownership.py`, `test_s1b_vector_figures.py`, `qa_phase1..5` (normal & `-O`), and `verify_typst_parity.py --skip-negative-controls` (normal & `-O` + `cmp`).
-- Remove `_build/`, `.pytest_cache/`, `__pycache__/` and verify `git status --short` lists strictly the 7 `scope.write_set` files.
+- Remove `_build/`, `.pytest_cache/`, `__pycache__/` and verify `git status --short` lists strictly the 8 `scope.write_set` files.
