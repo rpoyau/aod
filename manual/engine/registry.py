@@ -2,7 +2,7 @@
 
 Maintains two separately auditable sets per S2_SPEC.md:
 1. Execution obligations: 17 named sectors (9 Tier 1 + 7 Tier 2 + 1 Tier 3).
-2. Covered data dependencies: all 18 subdirectories under manual/data/ (124 files)
+2. Covered data dependencies: all 18 subdirectories under manual/data/ (137 files)
    plus root wavelet_shedding_simulation.csv and cycle_shedding_summary.tex.
 """
 from __future__ import annotations
@@ -35,7 +35,7 @@ EXPECTED_MANUAL_DATA_SUBDIRS: tuple[str, ...] = (
     "temporal_observation",
 )
 
-EXPECTED_MANUAL_DATA_FILE_COUNT: int = 136
+EXPECTED_MANUAL_DATA_FILE_COUNT: int = 137
 
 EXPECTED_ROOT_DATA_FILES: tuple[str, ...] = (
     "cycle_shedding_summary.tex",
@@ -185,11 +185,18 @@ SECTOR_SPECS: tuple[SectorSpec, ...] = (
             "contracts/scientific/OPERATIVE_SELF_SCHEMA.json",
             "contracts/scientific/OWNERSHIP_AND_FIXTURES.json",
             "manual/data/awareness/awareness_cases.jsonl",
+            "manual/data/awareness/awareness_octave_reos_cases.jsonl",
             "manual/scripts/aod_awareness.py",
+            "manual/scripts/aod_awareness_octaves_reos.py",
             "manual/scripts/aod_native_closure_wave.py",
         ),
         data_subdirs=("awareness",),
-        required_outputs=(("fixtures_total", 47), ("fixtures_passed", 47)),
+        required_outputs=(
+            ("fixtures_total", 47),
+            ("fixtures_passed", 47),
+            ("octave_reos_fixtures_total", 10),
+            ("octave_reos_fixtures_passed", 10),
+        ),
         capability="canonical_calculation",
         scientific_status="AUTHENTICATED_EXACT",
         retained_holds=(
@@ -691,7 +698,7 @@ def registry_digest() -> str:
 
 
 def verify_data_coverage(repo_root: Path) -> dict[str, object]:
-    """Verify complete dual coverage of manual/data/ (18 subdirs, 124 files) and root CSV/TeX."""
+    """Verify complete dual coverage of manual/data/ (18 subdirs, 137 files) and root CSV/TeX."""
     verify_registry_completeness()
     root = Path(repo_root).resolve()
     data_root = root / "manual" / "data"

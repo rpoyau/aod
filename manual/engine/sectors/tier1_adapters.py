@@ -25,6 +25,9 @@ _ANCHOR_TIMEOUT_SECONDS: int = 3600
 _AWARENESS_SCRIPT_SHA256: str = (
     "d480397d0948513cd7a9f8fc9a1f2c1a0ef82d160f3306a892a7642cc0069a15"
 )
+_AWARENESS_OCTAVES_REOS_SCRIPT_SHA256: str = (
+    "3125237978a306b75fc01627ead4d5f2fc407578ded8e41a5ec34c4530b12844"
+)
 
 _WAVELET_CHECK_GROUPS: tuple[str, ...] = (
     "P2-01",
@@ -131,9 +134,13 @@ def _validate_native_closure_wave(
 
 
 def _validate_awareness(
-    repo_root: Path, stdout: str, pre_digests: dict[str, str]
+    repo_root: Path,
+    stdout: str,
+    pre_digests: dict[str, str],
+    *,
+    timeout_seconds: int | None = None,
 ) -> tuple[dict[str, int], dict[str, object]]:
-    del repo_root
+    root = Path(repo_root).resolve()
     data = loads_zero_float(stdout)
     require_no_floats(data)
     require(isinstance(data, dict), "awareness stdout must be a JSON object")
@@ -168,12 +175,128 @@ def _validate_awareness(
 
     require(seen_ids == expected_ids, "awareness fixture_id set mismatch against R04-NEW-001..047")
     require(positive_pass > 0 and hostile_reject > 0, "awareness must include both PASS and REJECT verdicts")
+
+    oct_script_rel = "manual/scripts/aod_awareness_octaves_reos.py"
+    oct_data_rel = "manual/data/awareness/awareness_octave_reos_cases.jsonl"
+    require(oct_script_rel in pre_digests, f"missing pre_digests entry for {oct_script_rel}")
+    require(oct_data_rel in pre_digests, f"missing pre_digests entry for {oct_data_rel}")
+    oct_script_sha = pre_digests[oct_script_rel]
+    require(
+        oct_script_sha == _AWARENESS_OCTAVES_REOS_SCRIPT_SHA256,
+        "awareness octaves/REOS script digest does not match frozen pinned digest",
+    )
+    oct_data_sha = pre_digests[oct_data_rel]
+    require(
+        isinstance(oct_data_sha, str) and len(oct_data_sha) == 64,
+        f"invalid pre_digests entry for {oct_data_rel}",
+    )
+
+    opt_flags = ["-O"] * sys.flags.optimize
+    oct_argv = [
+        sys.executable,
+        "-B",
+        *opt_flags,
+        str(root / oct_script_rel),
+        "--check-data",
+    ]
+    oct_env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
+    oct_timeout = _DEFAULT_TIMEOUT_SECONDS if timeout_seconds is None else timeout_seconds
+    oct_proc = subprocess.run(
+        oct_argv,
+        cwd=root,
+        env=oct_env,
+        capture_output=True,
+        text=True,
+        timeout=oct_timeout,
+    )
+
+    if oct_proc.returncode != 0:
+        tail = _extract_error_line(oct_proc.stderr, last=True) or _extract_error_line(
+            oct_proc.stdout, last=True
+        )
+        rc_msg = (
+            f"Tier-1 subprocess awareness (octaves/REOS) exited with code {oct_proc.returncode}: {tail}"
+            if tail
+            else f"Tier-1 subprocess awareness (octaves/REOS) exited with code {oct_proc.returncode}"
+        )
+        require(False, rc_msg)
+    if oct_proc.stderr != "":
+        head = _extract_error_line(oct_proc.stderr, last=False)
+        stderr_msg = (
+            f"Tier-1 subprocess awareness (octaves/REOS) emitted unexpected stderr ({len(oct_proc.stderr)} bytes): {head}"
+            if head
+            else f"Tier-1 subprocess awareness (octaves/REOS) emitted unexpected stderr ({len(oct_proc.stderr)} bytes)"
+        )
+        require(False, stderr_msg)
+
+    oct_post_digests = _hash_inputs(root, tuple(pre_digests.keys()))
+    require(
+        oct_post_digests == pre_digests,
+        "Tier-1 subprocess awareness (octaves/REOS) mutated bound read-only inputs",
+    )
+
+    oct_data = loads_zero_float(oct_proc.stdout)
+    require_no_floats(oct_data)
+    require(isinstance(oct_data, dict), "awareness octaves/REOS stdout must be a JSON object")
+    require(
+        set(oct_data.keys()) == {"source_sha256", "results"},
+        f"unexpected awareness octaves/REOS stdout keys: {sorted(oct_data.keys())}",
+    )
+    require(
+        oct_data["source_sha256"] == oct_script_sha == _AWARENESS_OCTAVES_REOS_SCRIPT_SHA256,
+        "awareness octaves/REOS source_sha256 does not match frozen pinned digest",
+    )
+    oct_results = oct_data["results"]
+    require(
+        isinstance(oct_results, list) and len(oct_results) == 10,
+        f"expected 10 awareness octaves/REOS results, got {len(oct_results) if isinstance(oct_results, list) else type(oct_results).__name__}",
+    )
+
+    expected_oct_ids = {f"M2-OCT-{i:03d}" for i in range(1, 11)}
+    seen_oct_ids: set[str] = set()
+    oct_positive_pass = 0
+    oct_hostile_reject = 0
+    for idx, row in enumerate(oct_results):
+        require(isinstance(row, dict), f"awareness octaves/REOS results[{idx}] must be a dict")
+        require(
+            row.get("expected_matched") is True,
+            f"awareness octaves/REOS mismatch at index {idx}",
+        )
+        fid = row.get("fixture_id")
+        require(
+            isinstance(fid, str) and fid not in seen_oct_ids,
+            f"invalid/duplicate awareness octaves/REOS fixture_id: {fid!r}",
+        )
+        seen_oct_ids.add(fid)
+        verdict = row.get("verdict")
+        require(
+            verdict in ("PASS", "REJECT"),
+            f"invalid awareness octaves/REOS verdict for {fid}: {verdict!r}",
+        )
+        if verdict == "PASS":
+            oct_positive_pass += 1
+        else:
+            oct_hostile_reject += 1
+
+    require(
+        seen_oct_ids == expected_oct_ids,
+        "awareness octaves/REOS fixture_id set mismatch against M2-OCT-001..010",
+    )
+    require(
+        oct_positive_pass > 0 and oct_hostile_reject > 0,
+        "awareness octaves/REOS must include both PASS and REJECT verdicts",
+    )
+
     return (
         {
             "fixtures_total": 47,
             "fixtures_passed": 47,
             "positive_pass": positive_pass,
             "hostile_reject": hostile_reject,
+            "octave_reos_fixtures_total": 10,
+            "octave_reos_fixtures_passed": 10,
+            "octave_reos_positive_pass": oct_positive_pass,
+            "octave_reos_hostile_reject": oct_hostile_reject,
         },
         {"exact_match": True, "max_residual": "0"},
     )
@@ -696,7 +819,14 @@ def run_tier1_sector(
         f"Tier-1 subprocess {spec.sector_id} mutated bound read-only inputs",
     )
 
-    verified_counts, residuals_summary = _VALIDATORS[spec.sector_id](root, proc.stdout, pre_digests)
+    if spec.sector_id == "awareness":
+        verified_counts, residuals_summary = _VALIDATORS[spec.sector_id](
+            root, proc.stdout, pre_digests, timeout_seconds=effective_timeout
+        )
+    else:
+        verified_counts, residuals_summary = _VALIDATORS[spec.sector_id](
+            root, proc.stdout, pre_digests
+        )
     for req_key, min_val in spec.required_outputs:
         actual_val = parse_exact_int(verified_counts.get(req_key), name=f"{spec.sector_id}.{req_key}")
         require(

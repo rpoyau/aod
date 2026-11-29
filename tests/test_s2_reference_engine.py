@@ -108,7 +108,7 @@ def _repin_temp_bindings(temp_root: Path, rel_path: str) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Gate G1 — Coverage (17 Sectors + 18 manual/data Subdirs / 124 Files + Root)
+# Gate G1 — Coverage (17 Sectors + 18 manual/data Subdirs / 137 Files + Root)
 # ---------------------------------------------------------------------------
 
 
@@ -136,7 +136,7 @@ def test_g1_dual_data_coverage_17_subdirs_116_files_plus_root():
     cov = verify_data_coverage(ROOT)
     _check(cov["status"] == "PASS")
     _check(cov["manual_data_subdirs"] == 18)
-    _check(cov["manual_data_files"] == 136)
+    _check(cov["manual_data_files"] == 137)
     _check(cov["root_data_files"] == 2)
     _check(cov["uncovered_files"] == 0)
     overlaps = cov["declared_data_overlaps"]
@@ -154,13 +154,13 @@ def test_g1_uncovered_or_missing_manual_data_file_fails_closed(tmp_path: Path):
     # Extra uncovered file fails closed
     extra = tmp_path / "manual/data/dec/unbound_extra.csv"
     extra.write_text("a,b\n1,2\n", encoding="utf-8")
-    with pytest.raises(ValueError, match="expected 136 files"):
+    with pytest.raises(ValueError, match="expected 137 files"):
         verify_data_coverage(tmp_path)
     extra.unlink()
 
     # Missing required file fails closed
     (tmp_path / "manual/data/dec/dec_hinge_slide_example.csv").unlink()
-    with pytest.raises(ValueError, match="expected 136 files"):
+    with pytest.raises(ValueError, match="expected 137 files"):
         verify_data_coverage(tmp_path)
 
 
@@ -219,6 +219,22 @@ def test_g2_15_fast_sectors_execute_with_orthogonal_status_and_diagnostics(tmp_p
     _check(pq["scientific_status"] == "UNRESOLVED_PROVENANCE_QUARANTINED")
     _check(pq["capability"] == "provenance_guard")
 
+    aw = by_id["awareness"]
+    _check(aw["check_outcome"] == "PASS")
+    _check(len(aw["input_digests"]) == 8)
+    _check("manual/data/awareness/awareness_octave_reos_cases.jsonl" in aw["input_digests"])
+    _check(
+        aw["input_digests"]["manual/scripts/aod_awareness_octaves_reos.py"]
+        == tier1_adapters._AWARENESS_OCTAVES_REOS_SCRIPT_SHA256
+    )
+    aw_counts = aw["verified_counts"]
+    _check(aw_counts["fixtures_total"] == 47)
+    _check(aw_counts["fixtures_passed"] == 47)
+    _check(aw_counts["octave_reos_fixtures_total"] == 10)
+    _check(aw_counts["octave_reos_fixtures_passed"] == 10)
+    _check(aw_counts["octave_reos_positive_pass"] == 5)
+    _check(aw_counts["octave_reos_hostile_reject"] == 5)
+
     # Temporal observation stripped absolute output path from canonical bytes
     to_sec = by_id["temporal_observation"]
     _check(to_sec["exact_residuals_summary"]["absolute_output_path_stripped"] is True)
@@ -229,6 +245,7 @@ def test_g2_15_fast_sectors_execute_with_orthogonal_status_and_diagnostics(tmp_p
     _check(str(ROOT) not in raw_text)
 
     # Diagnostics captured raw streams separately outside canonical report
+    _check((diag_dir / "awareness.stdout.txt").is_file())
     _check((diag_dir / "temporal_observation.stdout.txt").is_file())
     _check((diag_dir / "native_closure_wave.stdout.txt").is_file())
 
@@ -273,6 +290,247 @@ def test_g2_tier1_propagates_optimize_flag_and_blocks_bytecode(monkeypatch):
         text=True,
     )
     _check(opt_proc.returncode == 0, opt_proc.stderr)
+
+
+def test_g2_awareness_octaves_reos_subprocess_and_negative_controls(monkeypatch, tmp_path: Path):
+    spec = SECTOR_MAP["awareness"]
+    oct_script_rel = "manual/scripts/aod_awareness_octaves_reos.py"
+    oct_data_rel = "manual/data/awareness/awareness_octave_reos_cases.jsonl"
+    real_run = subprocess.run
+
+    def _run_cli_pair(
+        args_a: list[str], opt_a: int, args_b: list[str], opt_b: int
+    ) -> tuple[tuple[int, str, str], tuple[int, str, str]]:
+        env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
+        argv_a = [sys.executable, "-B", *(["-O"] * opt_a), "-m", "manual.engine", *args_a]
+        argv_b = [sys.executable, "-B", *(["-O"] * opt_b), "-m", "manual.engine", *args_b]
+        pa = subprocess.Popen(
+            argv_a, cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
+        )
+        pb = subprocess.Popen(
+            argv_b, cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
+        )
+        try:
+            out_a, err_a = pa.communicate(timeout=300)
+            out_b, err_b = pb.communicate(timeout=300)
+        finally:
+            for proc in (pa, pb):
+                if proc.poll() is None:
+                    proc.kill()
+                    proc.wait()
+        return (pa.returncode, out_a, err_a), (pb.returncode, out_b, err_b)
+
+    # 1. Live pass + -B / -O / PYTHONDONTWRITEBYTECODE=1 / timeout spy across both subprocesses
+    recorded: list[tuple[list[str], dict[str, str], object]] = []
+    captured_stdouts: list[str] = []
+
+    def spy_run(argv, *args, **kwargs):
+        recorded.append((list(argv), dict(kwargs.get("env", {})), kwargs.get("timeout")))
+        proc = real_run(argv, *args, **kwargs)
+        captured_stdouts.append(proc.stdout)
+        return proc
+
+    with monkeypatch.context() as mp:
+        mp.setattr(tier1_adapters.subprocess, "run", spy_run)
+        res = tier1_adapters.run_tier1_sector(spec, ROOT, timeout_seconds=123)
+
+    _check(res["check_outcome"] == "PASS")
+    _check(len(recorded) == 2, f"expected 2 subprocess calls for awareness, got {len(recorded)}")
+    _check(len(captured_stdouts) == 2)
+    r04_stdout, oct_stdout = captured_stdouts
+    _check(recorded[0][0][-2:] == [str((ROOT / "manual/scripts/aod_awareness.py").resolve()), "--check-data"])
+    _check(recorded[1][0][-2:] == [str((ROOT / oct_script_rel).resolve()), "--check-data"])
+    for argv, env, timeout_val in recorded:
+        _check("-B" in argv)
+        _check(env.get("PYTHONDONTWRITEBYTECODE") == "1")
+        _check(argv.count("-O") == sys.flags.optimize)
+        _check(timeout_val == 123, f"timeout not propagated: {timeout_val!r}")
+    _check(len(res["input_digests"]) == 8)
+    _check(res["input_digests"][oct_script_rel] == tier1_adapters._AWARENESS_OCTAVES_REOS_SCRIPT_SHA256)
+    _check(oct_data_rel in res["input_digests"])
+    vc = res["verified_counts"]
+    _check(vc["fixtures_total"] == 47)
+    _check(vc["fixtures_passed"] == 47)
+    _check(vc["positive_pass"] > 0 and vc["hostile_reject"] > 0)
+    _check(vc["positive_pass"] + vc["hostile_reject"] == 47)
+    _check(vc["octave_reos_fixtures_total"] == 10)
+    _check(vc["octave_reos_fixtures_passed"] == 10)
+    _check(vc["octave_reos_positive_pass"] == 5)
+    _check(vc["octave_reos_hostile_reject"] == 5)
+
+    # 2. Explicit python3 -B -O -c child probe verifying -O propagation to both subprocesses
+    r04_out_file = tmp_path / "captured_r04_stdout.json"
+    oct_out_file = tmp_path / "captured_oct_stdout.json"
+    r04_out_file.write_text(r04_stdout, encoding="utf-8")
+    oct_out_file.write_text(oct_stdout, encoding="utf-8")
+    probe = (
+        "import sys, subprocess\n"
+        "from pathlib import Path\n"
+        "from manual.engine.registry import SECTOR_MAP\n"
+        "from manual.engine.sectors import tier1_adapters\n"
+        "payloads = [Path(sys.argv[1]).read_text(encoding='utf-8'), Path(sys.argv[2]).read_text(encoding='utf-8')]\n"
+        "seen = []\n"
+        "def spy(argv, *a, **kw):\n"
+        "    idx = len(seen)\n"
+        "    seen.append((list(argv), dict(kw.get('env', {}))))\n"
+        "    return subprocess.CompletedProcess(argv, 0, stdout=payloads[idx], stderr='')\n"
+        "tier1_adapters.subprocess.run = spy\n"
+        "res = tier1_adapters.run_tier1_sector(SECTOR_MAP['awareness'], Path('.'))\n"
+        "if res['check_outcome'] != 'PASS' or len(seen) != 2 or sys.flags.optimize < 1:\n"
+        "    raise SystemExit(9)\n"
+        "for argv, env in seen:\n"
+        "    if '-B' not in argv or argv.count('-O') != sys.flags.optimize or env.get('PYTHONDONTWRITEBYTECODE') != '1':\n"
+        "        raise SystemExit(10)\n"
+    )
+    opt_proc = real_run(
+        [sys.executable, "-B", "-O", "-c", probe, str(r04_out_file), str(oct_out_file)],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    _check(opt_proc.returncode == 0, opt_proc.stderr)
+
+    # 3. Normal vs -O byte-identical canonical report for --sector awareness (executed live)
+    norm_rep = tmp_path / "awareness_norm.json"
+    opt_rep = tmp_path / "awareness_opt.json"
+    (rc_norm, _out_norm, err_norm), (rc_opt, _out_opt, err_opt) = _run_cli_pair(
+        ["--sector", "awareness", "--report", str(norm_rep)],
+        0,
+        ["--sector", "awareness", "--report", str(opt_rep)],
+        1,
+    )
+    _check(rc_norm == 0, err_norm)
+    _check(rc_opt == 0, err_opt)
+    _check(norm_rep.read_bytes() == opt_rep.read_bytes())
+    parsed_aw = loads_zero_float(norm_rep.read_text(encoding="utf-8"))
+    validate_report(parsed_aw)
+    _check(parsed_aw["outcomes_summary"] == {"total_executed": 1, "PASS": 1, "FAIL": 0})
+    aw_rep_counts = parsed_aw["sectors"][0]["verified_counts"]
+    _check(aw_rep_counts["octave_reos_fixtures_total"] == 10)
+    _check(aw_rep_counts["octave_reos_fixtures_passed"] == 10)
+    _check(aw_rep_counts["octave_reos_positive_pass"] == 5)
+    _check(aw_rep_counts["octave_reos_hostile_reject"] == 5)
+
+    # 4. Missing awareness_octave_reos_cases.jsonl fails closed
+    missing_repo = tmp_path / "missing_oct_data"
+    _copy_files(missing_repo, spec.input_paths)
+    (missing_repo / oct_data_rel).unlink()
+    with pytest.raises(ValueError, match="required input path missing"):
+        tier1_adapters.run_tier1_sector(spec, missing_repo)
+
+    # 5. Mutated row verdict (exited with code 1) and truncated 9-row JSONL both fail closed (executed live)
+    mut_verdict_repo = tmp_path / "mut_oct_verdict"
+    trunc_repo = tmp_path / "trunc_oct_data"
+    _copy_files(mut_verdict_repo, spec.input_paths)
+    _copy_files(trunc_repo, spec.input_paths)
+    orig_lines = [
+        ln
+        for ln in (mut_verdict_repo / oct_data_rel).read_text(encoding="utf-8").splitlines()
+        if ln.strip()
+    ]
+    _check(len(orig_lines) == 10)
+
+    bad_row = loads_zero_float(orig_lines[0])
+    _check(isinstance(bad_row, dict) and bad_row["expected_verdict"] == "PASS")
+    bad_row["expected_verdict"] = "REJECT"
+    mutated_lines = [json.dumps(bad_row, separators=(",", ":")), *orig_lines[1:]]
+    (mut_verdict_repo / oct_data_rel).write_text("\n".join(mutated_lines) + "\n", encoding="utf-8")
+    (trunc_repo / oct_data_rel).write_text("\n".join(orig_lines[:9]) + "\n", encoding="utf-8")
+
+    mut_rep_path = tmp_path / "mut_verdict_report.json"
+    trunc_rep_path = tmp_path / "trunc_report.json"
+    (rc_mut, _out_mut, err_mut), (rc_trunc, _out_trunc, err_trunc) = _run_cli_pair(
+        ["--repo-root", str(mut_verdict_repo), "--sector", "awareness", "--report", str(mut_rep_path)],
+        sys.flags.optimize,
+        ["--repo-root", str(trunc_repo), "--sector", "awareness", "--report", str(trunc_rep_path)],
+        sys.flags.optimize,
+    )
+    _check(rc_mut == 1, f"expected rc=1 for mutated verdict, got {rc_mut}: {err_mut}")
+    _check(rc_trunc == 1, f"expected rc=1 for truncated JSONL, got {rc_trunc}: {err_trunc}")
+    mut_rep = loads_zero_float(mut_rep_path.read_text(encoding="utf-8"))
+    trunc_rep = loads_zero_float(trunc_rep_path.read_text(encoding="utf-8"))
+    validate_report(mut_rep)
+    validate_report(trunc_rep)
+    _check(mut_rep["outcomes_summary"] == {"total_executed": 1, "PASS": 0, "FAIL": 1})
+    _check(trunc_rep["outcomes_summary"] == {"total_executed": 1, "PASS": 0, "FAIL": 1})
+    _check("exited with code 1" in mut_rep["sectors"][0]["error"], mut_rep["sectors"][0]["error"])
+    _check(
+        "expected 10 awareness octaves/REOS results" in trunc_rep["sectors"][0]["error"],
+        trunc_rep["sectors"][0]["error"],
+    )
+
+    # 6. Pre-execution tampered aod_awareness_octaves_reos.py fails closed before subprocess #2
+    tampered_script_repo = tmp_path / "tampered_oct_script"
+    _copy_files(tampered_script_repo, spec.input_paths)
+    oct_script_copy = tampered_script_repo / oct_script_rel
+    oct_script_copy.write_text(
+        oct_script_copy.read_text(encoding="utf-8") + "\n# tampered\n",
+        encoding="utf-8",
+    )
+    tamper_calls: list[list[str]] = []
+
+    def tamper_spy(argv, *args, **kwargs):
+        tamper_calls.append(list(argv))
+        return real_run(argv, *args, **kwargs)
+
+    with monkeypatch.context() as mp:
+        mp.setattr(tier1_adapters.subprocess, "run", tamper_spy)
+        with pytest.raises(ValueError, match="frozen pinned digest"):
+            tier1_adapters.run_tier1_sector(spec, tampered_script_repo)
+    _check(len(tamper_calls) == 1, f"subprocess #2 should not have launched; calls={len(tamper_calls)}")
+
+    # 7. Mid-flight mutation during subprocess #2 fails closed
+    midflight_repo = tmp_path / "midflight_oct_mut"
+    _copy_files(midflight_repo, spec.input_paths)
+    mid_target = midflight_repo / oct_data_rel
+    mid_call_count = 0
+
+    def midflight_spy(argv, *args, **kwargs):
+        nonlocal mid_call_count
+        mid_call_count += 1
+        if mid_call_count == 1:
+            return subprocess.CompletedProcess(argv, 0, stdout=r04_stdout, stderr="")
+        mid_target.write_text(mid_target.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+        return subprocess.CompletedProcess(argv, 0, stdout=oct_stdout, stderr="")
+
+    with monkeypatch.context() as mp:
+        mp.setattr(tier1_adapters.subprocess, "run", midflight_spy)
+        with pytest.raises(ValueError, match="mutated bound read-only inputs"):
+            tier1_adapters.run_tier1_sector(spec, midflight_repo)
+    _check(mid_call_count == 2)
+
+    # 8. Non-empty stderr, JSON float literal in stdout, and mismatched source_sha256 on subprocess #2 fail closed
+    def _run_with_mock_oct(oct_out: str, oct_err: str, oct_rc: int = 0) -> None:
+        call_idx = 0
+
+        def mock_run(argv, *args, **kwargs):
+            nonlocal call_idx
+            call_idx += 1
+            if call_idx == 1:
+                return subprocess.CompletedProcess(argv, 0, stdout=r04_stdout, stderr="")
+            return subprocess.CompletedProcess(argv, oct_rc, stdout=oct_out, stderr=oct_err)
+
+        with monkeypatch.context() as mp:
+            mp.setattr(tier1_adapters.subprocess, "run", mock_run)
+            tier1_adapters.run_tier1_sector(spec, ROOT)
+
+    with pytest.raises(ValueError, match="unexpected stderr"):
+        _run_with_mock_oct(oct_stdout, "warning: unexpected diagnostic\n")
+
+    float_stdout = (
+        '{"source_sha256":"'
+        + tier1_adapters._AWARENESS_OCTAVES_REOS_SCRIPT_SHA256
+        + '","results":[{"fixture_id":"M2-OCT-001","verdict":"PASS","expected_matched":true,"leak":1.5}]}'
+    )
+    with pytest.raises(ValueError, match="JSON float"):
+        _run_with_mock_oct(float_stdout, "")
+
+    bad_sha_payload = loads_zero_float(oct_stdout)
+    _check(isinstance(bad_sha_payload, dict))
+    bad_sha_payload["source_sha256"] = "0" * 64
+    with pytest.raises(ValueError, match="frozen pinned digest"):
+        _run_with_mock_oct(json.dumps(bad_sha_payload), "")
 
 
 def test_g2_temporal_anchor_validator_and_negative_controls(monkeypatch):
@@ -1211,11 +1469,11 @@ def test_g6_source_zip_extraction_runs_all_fast_15_and_coverage_preserves_invent
     _check(not (extracted / ".git").exists())
     inv_before = ci_test.expected_source_inventory(extracted)
 
-    # Verify complete 18-subdir / 124-file + root data coverage on extracted non-Git archive
+    # Verify complete 18-subdir / 137-file + root data coverage on extracted non-Git archive
     ext_cov = verify_data_coverage(extracted)
     _check(ext_cov["status"] == "PASS")
     _check(ext_cov["manual_data_subdirs"] == 18)
-    _check(ext_cov["manual_data_files"] == 136)
+    _check(ext_cov["manual_data_files"] == 137)
     _check(ext_cov["uncovered_files"] == 0)
 
     # Run all 16 fast sectors + AST audit + 40 golden vectors from extracted non-Git archive
