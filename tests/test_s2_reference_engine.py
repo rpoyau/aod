@@ -136,7 +136,7 @@ def test_g1_dual_data_coverage_17_subdirs_116_files_plus_root():
     cov = verify_data_coverage(ROOT)
     _check(cov["status"] == "PASS")
     _check(cov["manual_data_subdirs"] == 18)
-    _check(cov["manual_data_files"] == 137)
+    _check(cov["manual_data_files"] == 138)
     _check(cov["root_data_files"] == 2)
     _check(cov["uncovered_files"] == 0)
     overlaps = cov["declared_data_overlaps"]
@@ -154,13 +154,13 @@ def test_g1_uncovered_or_missing_manual_data_file_fails_closed(tmp_path: Path):
     # Extra uncovered file fails closed
     extra = tmp_path / "manual/data/dec/unbound_extra.csv"
     extra.write_text("a,b\n1,2\n", encoding="utf-8")
-    with pytest.raises(ValueError, match="expected 137 files"):
+    with pytest.raises(ValueError, match="expected 138 files"):
         verify_data_coverage(tmp_path)
     extra.unlink()
 
     # Missing required file fails closed
     (tmp_path / "manual/data/dec/dec_hinge_slide_example.csv").unlink()
-    with pytest.raises(ValueError, match="expected 137 files"):
+    with pytest.raises(ValueError, match="expected 138 files"):
         verify_data_coverage(tmp_path)
 
 
@@ -221,11 +221,16 @@ def test_g2_15_fast_sectors_execute_with_orthogonal_status_and_diagnostics(tmp_p
 
     aw = by_id["awareness"]
     _check(aw["check_outcome"] == "PASS")
-    _check(len(aw["input_digests"]) == 8)
+    _check(len(aw["input_digests"]) == 10)
     _check("manual/data/awareness/awareness_octave_reos_cases.jsonl" in aw["input_digests"])
     _check(
         aw["input_digests"]["manual/scripts/aod_awareness_octaves_reos.py"]
         == tier1_adapters._AWARENESS_OCTAVES_REOS_SCRIPT_SHA256
+    )
+    _check("manual/data/awareness/awareness_hot_marie_inquiry_cases.jsonl" in aw["input_digests"])
+    _check(
+        aw["input_digests"]["manual/scripts/aod_awareness_hot_marie_inquiry.py"]
+        == tier1_adapters._AWARENESS_HOT_MARIE_INQUIRY_SCRIPT_SHA256
     )
     aw_counts = aw["verified_counts"]
     _check(aw_counts["fixtures_total"] == 47)
@@ -234,6 +239,10 @@ def test_g2_15_fast_sectors_execute_with_orthogonal_status_and_diagnostics(tmp_p
     _check(aw_counts["octave_reos_fixtures_passed"] == 10)
     _check(aw_counts["octave_reos_positive_pass"] == 5)
     _check(aw_counts["octave_reos_hostile_reject"] == 5)
+    _check(aw_counts["inquiry_fixtures_total"] == 4)
+    _check(aw_counts["inquiry_fixtures_passed"] == 4)
+    _check(aw_counts["inquiry_positive_pass"] == 1)
+    _check(aw_counts["inquiry_hostile_reject"] == 3)
 
     # Temporal observation stripped absolute output path from canonical bytes
     to_sec = by_id["temporal_observation"]
@@ -296,6 +305,8 @@ def test_g2_awareness_octaves_reos_subprocess_and_negative_controls(monkeypatch,
     spec = SECTOR_MAP["awareness"]
     oct_script_rel = "manual/scripts/aod_awareness_octaves_reos.py"
     oct_data_rel = "manual/data/awareness/awareness_octave_reos_cases.jsonl"
+    inq_script_rel = "manual/scripts/aod_awareness_hot_marie_inquiry.py"
+    inq_data_rel = "manual/data/awareness/awareness_hot_marie_inquiry_cases.jsonl"
     real_run = subprocess.run
 
     def _run_cli_pair(
@@ -320,7 +331,7 @@ def test_g2_awareness_octaves_reos_subprocess_and_negative_controls(monkeypatch,
                     proc.wait()
         return (pa.returncode, out_a, err_a), (pb.returncode, out_b, err_b)
 
-    # 1. Live pass + -B / -O / PYTHONDONTWRITEBYTECODE=1 / timeout spy across both subprocesses
+    # 1. Live pass + -B / -O / PYTHONDONTWRITEBYTECODE=1 / timeout spy across all 3 subprocesses
     recorded: list[tuple[list[str], dict[str, str], object]] = []
     captured_stdouts: list[str] = []
 
@@ -335,11 +346,12 @@ def test_g2_awareness_octaves_reos_subprocess_and_negative_controls(monkeypatch,
         res = tier1_adapters.run_tier1_sector(spec, ROOT, timeout_seconds=123)
 
     _check(res["check_outcome"] == "PASS")
-    _check(len(recorded) == 2, f"expected 2 subprocess calls for awareness, got {len(recorded)}")
-    _check(len(captured_stdouts) == 2)
-    r04_stdout, oct_stdout = captured_stdouts
+    _check(len(recorded) == 3, f"expected 3 subprocess calls for awareness, got {len(recorded)}")
+    _check(len(captured_stdouts) == 3)
+    r04_stdout, oct_stdout, inq_stdout = captured_stdouts
     _check(recorded[0][0][-2:] == [str((ROOT / "manual/scripts/aod_awareness.py").resolve()), "--check-data"])
     _check(recorded[1][0][-2:] == [str((ROOT / oct_script_rel).resolve()), "--check-data"])
+    _check(recorded[2][0][-2:] == [str((ROOT / inq_script_rel).resolve()), "--check-data"])
     for argv, env, _timeout_val in recorded:
         _check("-B" in argv)
         _check(env.get("PYTHONDONTWRITEBYTECODE") == "1")
@@ -350,12 +362,18 @@ def test_g2_awareness_octaves_reos_subprocess_and_negative_controls(monkeypatch,
         f"subprocess #2 shared remaining timeout invalid: {recorded[1][2]!r}",
     )
     _check(
-        "(nested: manual/scripts/aod_awareness_octaves_reos.py --check-data)"
+        type(recorded[2][2]) is int and 1 <= recorded[2][2] <= recorded[1][2],
+        f"subprocess #3 shared remaining timeout invalid: {recorded[2][2]!r}",
+    )
+    _check(
+        "(nested: manual/scripts/aod_awareness_octaves_reos.py --check-data; manual/scripts/aod_awareness_hot_marie_inquiry.py --check-data)"
         in spec.bound_source_operation
     )
-    _check(len(res["input_digests"]) == 8)
+    _check(len(res["input_digests"]) == 10)
     _check(res["input_digests"][oct_script_rel] == tier1_adapters._AWARENESS_OCTAVES_REOS_SCRIPT_SHA256)
     _check(oct_data_rel in res["input_digests"])
+    _check(res["input_digests"][inq_script_rel] == tier1_adapters._AWARENESS_HOT_MARIE_INQUIRY_SCRIPT_SHA256)
+    _check(inq_data_rel in res["input_digests"])
     vc = res["verified_counts"]
     _check(vc["fixtures_total"] == 47)
     _check(vc["fixtures_passed"] == 47)
@@ -365,18 +383,24 @@ def test_g2_awareness_octaves_reos_subprocess_and_negative_controls(monkeypatch,
     _check(vc["octave_reos_fixtures_passed"] == 10)
     _check(vc["octave_reos_positive_pass"] == 5)
     _check(vc["octave_reos_hostile_reject"] == 5)
+    _check(vc["inquiry_fixtures_total"] == 4)
+    _check(vc["inquiry_fixtures_passed"] == 4)
+    _check(vc["inquiry_positive_pass"] == 1)
+    _check(vc["inquiry_hostile_reject"] == 3)
 
-    # 2. Explicit python3 -B -O -c child probe verifying -O propagation to both subprocesses
+    # 2. Explicit python3 -B -O -c child probe verifying -O propagation to all 3 subprocesses
     r04_out_file = tmp_path / "captured_r04_stdout.json"
     oct_out_file = tmp_path / "captured_oct_stdout.json"
+    inq_out_file = tmp_path / "captured_inq_stdout.json"
     r04_out_file.write_text(r04_stdout, encoding="utf-8")
     oct_out_file.write_text(oct_stdout, encoding="utf-8")
+    inq_out_file.write_text(inq_stdout, encoding="utf-8")
     probe = (
         "import sys, subprocess\n"
         "from pathlib import Path\n"
         "from manual.engine.registry import SECTOR_MAP\n"
         "from manual.engine.sectors import tier1_adapters\n"
-        "payloads = [Path(sys.argv[1]).read_text(encoding='utf-8'), Path(sys.argv[2]).read_text(encoding='utf-8')]\n"
+        "payloads = [Path(p).read_text(encoding='utf-8') for p in sys.argv[1:4]]\n"
         "seen = []\n"
         "def spy(argv, *a, **kw):\n"
         "    idx = len(seen)\n"
@@ -384,14 +408,14 @@ def test_g2_awareness_octaves_reos_subprocess_and_negative_controls(monkeypatch,
         "    return subprocess.CompletedProcess(argv, 0, stdout=payloads[idx], stderr='')\n"
         "tier1_adapters.subprocess.run = spy\n"
         "res = tier1_adapters.run_tier1_sector(SECTOR_MAP['awareness'], Path('.'))\n"
-        "if res['check_outcome'] != 'PASS' or len(seen) != 2 or sys.flags.optimize < 1:\n"
+        "if res['check_outcome'] != 'PASS' or len(seen) != 3 or sys.flags.optimize < 1:\n"
         "    raise SystemExit(9)\n"
         "for argv, env in seen:\n"
         "    if '-B' not in argv or argv.count('-O') != sys.flags.optimize or env.get('PYTHONDONTWRITEBYTECODE') != '1':\n"
         "        raise SystemExit(10)\n"
     )
     opt_proc = real_run(
-        [sys.executable, "-B", "-O", "-c", probe, str(r04_out_file), str(oct_out_file)],
+        [sys.executable, "-B", "-O", "-c", probe, str(r04_out_file), str(oct_out_file), str(inq_out_file)],
         cwd=ROOT,
         capture_output=True,
         text=True,
@@ -419,6 +443,10 @@ def test_g2_awareness_octaves_reos_subprocess_and_negative_controls(monkeypatch,
     _check(aw_rep_counts["octave_reos_fixtures_passed"] == 10)
     _check(aw_rep_counts["octave_reos_positive_pass"] == 5)
     _check(aw_rep_counts["octave_reos_hostile_reject"] == 5)
+    _check(aw_rep_counts["inquiry_fixtures_total"] == 4)
+    _check(aw_rep_counts["inquiry_fixtures_passed"] == 4)
+    _check(aw_rep_counts["inquiry_positive_pass"] == 1)
+    _check(aw_rep_counts["inquiry_hostile_reject"] == 3)
 
     # 4. Missing awareness_octave_reos_cases.jsonl fails closed
     missing_repo = tmp_path / "missing_oct_data"
@@ -540,24 +568,27 @@ def test_g2_awareness_octaves_reos_subprocess_and_negative_controls(monkeypatch,
     with pytest.raises(ValueError, match="frozen pinned digest"):
         _run_with_mock_oct(json.dumps(bad_sha_payload), "")
 
-    # 9. Shared integer monotonic_ns() timeout budget and exhaustion before subprocess #2
-    clock_ticks = iter((1_000_000_000_000, 1_030_500_000_000))
+    # 9. Shared integer monotonic_ns() timeout budget across all 3 subprocesses and exhaustion before subprocess #2
+    clock_ticks = iter((1_000_000_000_000, 1_030_500_000_000, 1_060_250_000_000))
     budget_timeouts: list[object] = []
 
     def budget_run(argv, *args, **kwargs):
         budget_timeouts.append(kwargs.get("timeout"))
         if len(budget_timeouts) == 1:
             return subprocess.CompletedProcess(argv, 0, stdout=r04_stdout, stderr="")
-        return subprocess.CompletedProcess(argv, 0, stdout=oct_stdout, stderr="")
+        if len(budget_timeouts) == 2:
+            return subprocess.CompletedProcess(argv, 0, stdout=oct_stdout, stderr="")
+        return subprocess.CompletedProcess(argv, 0, stdout=inq_stdout, stderr="")
 
     with monkeypatch.context() as mp:
         mp.setattr(tier1_adapters.time, "monotonic_ns", lambda: next(clock_ticks))
         mp.setattr(tier1_adapters.subprocess, "run", budget_run)
         res_budget = tier1_adapters.run_tier1_sector(spec, ROOT, timeout_seconds=100)
     _check(res_budget["check_outcome"] == "PASS")
-    _check(len(budget_timeouts) == 2)
+    _check(len(budget_timeouts) == 3)
     _check(budget_timeouts[0] == 100)
     _check(type(budget_timeouts[1]) is int and budget_timeouts[1] == 70, f"got {budget_timeouts[1]!r}")
+    _check(type(budget_timeouts[2]) is int and budget_timeouts[2] == 40, f"got {budget_timeouts[2]!r}")
 
     exhausted_ticks = iter((2_000_000_000_000, 2_100_000_000_000))
     exhausted_calls: list[list[str]] = []
@@ -1513,11 +1544,11 @@ def test_g6_source_zip_extraction_runs_all_fast_15_and_coverage_preserves_invent
     _check(not (extracted / ".git").exists())
     inv_before = ci_test.expected_source_inventory(extracted)
 
-    # Verify complete 18-subdir / 137-file + root data coverage on extracted non-Git archive
+    # Verify complete 18-subdir / 138-file + root data coverage on extracted non-Git archive
     ext_cov = verify_data_coverage(extracted)
     _check(ext_cov["status"] == "PASS")
     _check(ext_cov["manual_data_subdirs"] == 18)
-    _check(ext_cov["manual_data_files"] == 137)
+    _check(ext_cov["manual_data_files"] == 138)
     _check(ext_cov["uncovered_files"] == 0)
 
     # Run all 16 fast sectors + AST audit + 40 golden vectors from extracted non-Git archive

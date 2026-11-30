@@ -659,13 +659,138 @@ admission through motor selection, shedding exposure and reclosure:
   Matter I witness before drawing any elemental fusion conclusion from this work.
 
 
+=== Worked interactive Hot Marie decision and native profile <sec:awareness-hot-marie-inquiry>
+
+#aod-paragraph[Setup and provenance.]
+The companion exact-rational importer
+#raw("manual/scripts/aod_awareness_hot_marie_inquiry.py") binds one compact
+replayable #raw("AOD-Net") interactive Hot Marie record and three
+relation-destroying hostile controls (#raw("M2-INQ-001") through
+#raw("M2-INQ-004")) stored in
+#raw("manual/data/awareness/awareness_hot_marie_inquiry_cases.jsonl") to the
+separate #raw("rpoyau/aod-net") repository at commit
+#raw("2573dbd612efde02e1e7fb7d11f67667589e4f77") (branch
+#raw("v5/interactive-inquiry-and-growth"), tree
+#raw("64e0251dff6649c04a75c2b3c7c1d43bffaf2f1a"), unmodified
+#raw("kernel/unified.dec") SHA-256 #raw("62eef94152505613"),
+#raw("kernel/unified_daemon.dec") SHA-256 #raw("5be10868bec2bd14"),
+#raw("marie/fixtures/patterns.json") SHA-256 #raw("4ea8dd61c61614c1"), and
+#raw("rpoyau/aod-dec") commit #raw("0f818cbf796fb92a")):
+
+#pad(left: 1.5em, right: 1.5em)[#set text(size: 9.5pt); #raw("python3 manual/scripts/aod_awareness_hot_marie_inquiry.py --check-data")]
+
+Within this repository, the #raw("AOD-Net") daemon session counts are carried
+external-repo provenance records and the live daemon binary is not replayed
+locally by #raw("aod_awareness_hot_marie_inquiry.py --check-data") (which
+locally executes exact-rational arithmetic, provenance-binding, bound
+$B_0 arrow.r B_1$ ancestry/exposure and relation-destroying admission checks on
+#raw("M2-INQ-001")–#raw("M2-INQ-004")). Existing Main definitions supply the
+operativity, fold/expose lineage, density/REOS, cadence and motif admission
+premises by reference (#mainequation("main:eq:awareness-active"),
+#mainequation("main:eq:awareness-iterated-carriage"),
+#mainequation("main:eq:fold-outer-closure"),
+#mainequation("main:eq:expose-inner-lineage"),
+#mainequation("main:eq:awareness-cell-density"),
+#mainequation("main:eq:awareness-reos-response"),
+#mainequation("main:eq:cadence-ratio"),
+#mainequation("main:eq:relational-time")). Candidate membership comes strictly
+from the learner's own #raw("PORT_INQUIRY_MEM") reference store and observed
+physical touches; action and correction codes come from the native learner
+motor readout (#raw("learner_native_motor")); spoken lines come from a pure
+post-decision template renderer whose muting preserves the #raw(".t3b")
+checkpoint byte-for-byte (#raw("62f26edf03a7f6a1")); and episode warrants are
+checked externally by the independent post-hoc scorer.
+
+#aod-paragraph[Worked decision, revision and fresh-pupil transfer (#raw("M2-INQ-001")).]
+After touch 1 at $(2, 7)$ returns #raw("SAFE") (cut $2782$, $B_1$ fold
+#raw("900035"), score $10 = 6 + 4$), exactly two candidates remain compatible:
+#emph[Liz] (#raw("pilot-17")) and #emph[Jo] (#raw("shuffled-43")). Before
+touch 2 at $(9, 5)$, the learner commits distinct forecasts from its learned
+memory: #emph[Liz] predicts #raw("SAFE") and #emph[Jo] predicts #raw("COLD").
+At cut $2808$ (session #raw("r04_five_cand_liz_safe_safe"), $1$ additional
+touch, $0$ tutor turns), the native net selects probe motor #raw("1591") at
+$(9, 5)$ with score $11 = 5 + 6$ ($B_0$ plus active $B_1$ fold #raw("900020"),
+inner ports $[81, 82]$, inner contacts $[81002, 82000]$, commit cut $95$,
+lineage hash #raw("23156647700672")). Under reply #raw("SAFE"), native
+correction keeps #emph[Liz] (motors #raw("1621/1631"), folds
+#raw("900125/900127")), rules out #emph[Jo] (motors #raw("1620/1630"), folds
+#raw("900113/900115"), rendered utterance: #emph["I expected COLD for Jo at
+row 9, column 5. I felt SAFE. My forecast was wrong. I would rule out Jo."]),
+and names #emph[Liz] at cut $2816$ (motor #raw("1601"), score $21$). Under
+reply #raw("COLD") from the same pre-touch state (session
+#raw("r04_five_cand_jo_safe_cold"), cuts $2961 arrow.r 2987 arrow.r 2995$),
+native correction rules out #emph[Liz] (folds #raw("900163/900165")), keeps
+#emph[Jo] (folds #raw("900109/900111")), and names #emph[Jo] (motor
+#raw("1604")). In a separate two-daemon teach-back run with the tutor
+disconnected during examination, an independent fresh pupil (zero inherited
+routes or folds) faces withheld #raw("pilot-29") versus #raw("heldout-43") at
+$(3, 8)$ (both #raw("COLD")), commits distinct forecasts at $(3, 9)$
+(#raw("CandA_pilot-29"): #raw("COOL"), #raw("CandB_heldout-43"): #raw("COLD")),
+natively probes $(3, 9)$ at cut $3170$ (motor #raw("1591"), score $20 = 12 + 8$,
+fold #raw("900058")), receives #raw("COOL"), rules out #raw("CandB_heldout-43"),
+and names #raw("CandA_pilot-29") at cut $3178$ ($1$ physical touch, $0$ exam
+tutor turns; full-explanation arm $18 slash 18$ versus facts-only $0 slash 18$
+and shuffled explanations $0 slash 18$).
+
+#align(center)[
+#{
+  set text(size: 8.5pt)
+  set par(justify: false)
+  table(
+    columns: (14.00fr, 10.00fr, 34.00fr, 42.00fr),
+    align: (left, left, left, left),
+    inset: (x: 3.5pt, y: 3.0pt),
+    table.header(
+      toprule,
+      [Fixture], [Kind], [Scope / Control], [Exact measured outcome],
+      midrule,
+    ),
+    [#raw("M2-INQ-001")], [positive], [Hot Marie + pupil + profile], [Cuts $2782 arrow.r 2816$; #raw("900020") $11 arrow.r 5 arrow.r 11$; $rho_(upright("cell")) = 245 slash 12288$],
+    [#raw("M2-INQ-002")], [hostile], [Substituted outer $B_0$ parent], [#raw("REJECT") (outer cert must bind inner lineage)],
+    [#raw("M2-INQ-003")], [hostile], [Bare $1:2$ name without traces], [#raw("REJECT") (bound component traces required)],
+    [#raw("M2-INQ-004")], [hostile], [Aliased inner $B_0$ as outer $B_1$], [#raw("REJECT") (outer scope must have higher scale)],
+    bottomrule,
+  )
+}
+]
+
+#aod-paragraph[Native profile, causal fold check, cadence controls and family gate.]
+At the terminal cut $2816$ of #raw("r04_five_cand_liz_safe_safe"), accepted
+episode observations are $2$ physical touches ($20$ learner memory reads, $0$
+tutor turns) after $520$ credited hits and $82$ misses; occupied cells are
+$B_0 = 895 slash 32768$ ($rho_(B_0) = 895 slash 32768$), active
+$B_1 = 85 slash 16384$ ($405$ allocated, $320$ inactive),
+$N_(upright("cell")) = 980 slash 49152$ ($rho_(upright("cell")) = 245 slash 12288$,
+$N_(Qfour) = 62$, $rho_(Qfour) = 245 slash 248$, octal span
+$mono("00")_8 arrow.r mono("1723")_8$), with boundary window $(2752, 2816]$
+($bar.v omega bar.v = 64$, $0$ frozen returns, $0$ frozen reclosures). Masking
+$B_1$ fold #raw("900020") on a frozen copy drops motor #raw("1591") score from
+$11$ to $5$ ($Delta = - 6$) and exact restoration recovers $11$. On the same
+unmodified daemon under seeded $3 slash 4$ periodic drive, joint $B_1$ fold
+#raw("900000") votes at presentations $[0, 12, 24, 36, 48]$ (mask delta $18$),
+shifts to $[3, 15, 27, 39, 51]$ under $+ 1$ phase advance and $[0, 15, 30, 45]$
+under detuned $3 slash 5$; across $60$ post-checkpoint presentations,
+continued modulation yields $5$ additional closures, low clamp $(0, 0)$ yields
+$0$ and high clamp $(1, 1)$ yields $60$ (separating driven recurrence from
+endogenous oscillation); and an explicit native-cut lag sensor yields
+$32 slash 32$ tie-free accuracy against $0 slash 32$ tie-free ($32$ ties) on
+the constant-sensor control. Finally, projecting these daemon histories to the
+named Main families $1:2$, $3:3$ and $3:4$ returns #raw("missing_premise"):
+native fold records bind $B$-rung parent contacts and commitment cuts without
+supplying an owner-bound ordered component/shell plus independent outer-closure
+construction, and all three relation-destroying admission attempts
+(#raw("M2-INQ-002")–#raw("M2-INQ-004")) fail #raw("AdmissionError").
+
+
 #aod-paragraph[Falsification.]
 Any non-rational approximation, trace-induced byte drift, prescribed non-event
 count, acceptance of a same-scale fold, duplicated or substituted descendant
 identity, conflation of sequential slot IDs with lineage provenance, claim of
-unobserved surplus admission or ring-return closure, or zero-variation REOS
-quotient fails #raw("--check-data") and
-#raw("tests/test_awareness_octaves_reos.py").
+unobserved surplus admission or ring-return closure, zero-variation REOS
+quotient, substituted outer parent, bare $p:q$ family name, aliased inner-as-outer
+return, or unauthorized named-family admission from net histories fails
+#raw("--check-data"), #raw("tests/test_awareness_octaves_reos.py") and
+#raw("tests/test_awareness_hot_marie_inquiry.py").
 
 
 #aod-provenance[#mainequation("main:eq:awareness-state-factorization")\;
@@ -679,7 +804,8 @@ quotient fails #raw("--check-data") and
 #mainequation("main:eq:awareness-iterated-carriage")\;
 #mainequation("main:eq:awareness-cell-density")\;
 #mainequation("main:eq:awareness-reos-response")\;
-#mainequation("main:eq:closure-phase")\; #mainequation("main:eq:wave-identity")\; #mainequation("main:eq:relational-time")\;
+#mainequation("main:eq:closure-phase")\; #mainequation("main:eq:wave-identity")\;
+#mainequation("main:eq:cadence-ratio")\; #mainequation("main:eq:relational-time")\;
 #mainequation("main:eq:fold-outer-closure")\; #mainequation("main:eq:expose-inner-lineage")\;
 #mainequation("main:eq:frg-return-relation")\; #mainequation("main:eq:frg-identity-two-gate")\;
 #mainequation("main:eq:shedding-excess")\; #mainequation("main:eq:exoshedding-lift").]

@@ -64,6 +64,7 @@ def test_targeted_main_references_bind_to_numbered_equations_or_sections():
         ('mainequation', 'eq:awareness-state-factorization'),
         ('mainequation', 'eq:b-scoped-flux-antisymmetry'),
         ('mainequation', 'eq:b-scoped-stokes'),
+        ('mainequation', 'eq:cadence-ratio'),
         ('mainequation', 'eq:causal-update'),
         ('mainequation', 'eq:closure-certificate'),
         ('mainequation', 'eq:closure-phase'),

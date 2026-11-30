@@ -2,7 +2,7 @@
 
 Maintains two separately auditable sets per S2_SPEC.md:
 1. Execution obligations: 17 named sectors (9 Tier 1 + 7 Tier 2 + 1 Tier 3).
-2. Covered data dependencies: all 18 subdirectories under manual/data/ (137 files)
+2. Covered data dependencies: all 18 subdirectories under manual/data/ (138 files)
    plus root wavelet_shedding_simulation.csv and cycle_shedding_summary.tex.
 """
 from __future__ import annotations
@@ -35,7 +35,7 @@ EXPECTED_MANUAL_DATA_SUBDIRS: tuple[str, ...] = (
     "temporal_observation",
 )
 
-EXPECTED_MANUAL_DATA_FILE_COUNT: int = 137
+EXPECTED_MANUAL_DATA_FILE_COUNT: int = 138
 
 EXPECTED_ROOT_DATA_FILES: tuple[str, ...] = (
     "cycle_shedding_summary.tex",
@@ -178,15 +178,17 @@ SECTOR_SPECS: tuple[SectorSpec, ...] = (
         sector_id="awareness",
         adapter_id="tier1.awareness",
         tier="tier1_canonical_adapter",
-        bound_source_operation="manual/scripts/aod_awareness.py --check-data (nested: manual/scripts/aod_awareness_octaves_reos.py --check-data)",
+        bound_source_operation="manual/scripts/aod_awareness.py --check-data (nested: manual/scripts/aod_awareness_octaves_reos.py --check-data; manual/scripts/aod_awareness_hot_marie_inquiry.py --check-data)",
         invocation=("manual/scripts/aod_awareness.py", "--check-data"),
         input_paths=(
             "contracts/scientific/AWARENESS_ACTIVE_CAUSAL_SPEC.json",
             "contracts/scientific/OPERATIVE_SELF_SCHEMA.json",
             "contracts/scientific/OWNERSHIP_AND_FIXTURES.json",
             "manual/data/awareness/awareness_cases.jsonl",
+            "manual/data/awareness/awareness_hot_marie_inquiry_cases.jsonl",
             "manual/data/awareness/awareness_octave_reos_cases.jsonl",
             "manual/scripts/aod_awareness.py",
+            "manual/scripts/aod_awareness_hot_marie_inquiry.py",
             "manual/scripts/aod_awareness_octaves_reos.py",
             "manual/scripts/aod_native_closure_wave.py",
         ),
@@ -196,6 +198,8 @@ SECTOR_SPECS: tuple[SectorSpec, ...] = (
             ("fixtures_passed", 47),
             ("octave_reos_fixtures_total", 10),
             ("octave_reos_fixtures_passed", 10),
+            ("inquiry_fixtures_total", 4),
+            ("inquiry_fixtures_passed", 4),
         ),
         capability="canonical_calculation",
         scientific_status="AUTHENTICATED_EXACT",
@@ -698,7 +702,7 @@ def registry_digest() -> str:
 
 
 def verify_data_coverage(repo_root: Path) -> dict[str, object]:
-    """Verify complete dual coverage of manual/data/ (18 subdirs, 137 files) and root CSV/TeX."""
+    """Verify complete dual coverage of manual/data/ (18 subdirs, 138 files) and root CSV/TeX."""
     verify_registry_completeness()
     root = Path(repo_root).resolve()
     data_root = root / "manual" / "data"

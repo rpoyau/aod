@@ -205,7 +205,7 @@
       "surface": "manual",
       "tex_sha256": "e2df403490df0f1b3d940c39d37436b8267281034b6f7adcc15808c572859e33",
       "tex_source": "manual/sections/00_awareness_fixtures.tex",
-      "typst_sha256": "e768ba106fe10b3f7effca1c40f4305bca99b3f6d8c2da1eef6ca4bbb3551bd9",
+      "typst_sha256": "4ce103a9af70b2a956cd9f7a6195e0a19889b134d9a05cf298e661b53f6f5fa0",
       "typst_target": "typst/manual/sections/00_awareness_fixtures.typ"
     },
     {

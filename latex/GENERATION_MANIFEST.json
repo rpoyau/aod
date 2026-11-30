@@ -637,7 +637,7 @@
     {
       "path": "typst/manual/sections/00_awareness_fixtures.typ",
       "role": "typst_source",
-      "sha256": "e768ba106fe10b3f7effca1c40f4305bca99b3f6d8c2da1eef6ca4bbb3551bd9"
+      "sha256": "4ce103a9af70b2a956cd9f7a6195e0a19889b134d9a05cf298e661b53f6f5fa0"
     },
     {
       "path": "typst/manual/sections/00_dec_ledger.typ",
@@ -1449,8 +1449,8 @@
       "path": "manual/sections/00_awareness_fixtures.tex",
       "kind": "rendered_tex",
       "source": "typst/manual/sections/00_awareness_fixtures.typ",
-      "sha256": "4538eae0dda75c568a3decd301a1c2328d1219b5f4bb26f9ce4630c6e6a8e94c",
-      "bytes": 43144
+      "sha256": "89182d376f01d62c32c2225d0eb99f8e1d44372b30f93c0f3a9dd939cad21b94",
+      "bytes": 51236
     },
     {
       "path": "manual/sections/00_dec_ledger.tex",

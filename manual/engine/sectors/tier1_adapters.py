@@ -29,6 +29,9 @@ _AWARENESS_SCRIPT_SHA256: str = (
 _AWARENESS_OCTAVES_REOS_SCRIPT_SHA256: str = (
     "b92515d9409256ff85ad0aae0f20be31a791300ca9beb3414bb4f27ffca0dd60"
 )
+_AWARENESS_HOT_MARIE_INQUIRY_SCRIPT_SHA256: str = (
+    "f80e406d058c2e9d05cdf3355f7824af8e675b24fc0da74a446a8aa74fa8bd29"
+)
 
 _WAVELET_CHECK_GROUPS: tuple[str, ...] = (
     "P2-01",
@@ -300,6 +303,126 @@ def _validate_awareness(
         "awareness octaves/REOS must include both PASS and REJECT verdicts",
     )
 
+    inq_script_rel = "manual/scripts/aod_awareness_hot_marie_inquiry.py"
+    inq_data_rel = "manual/data/awareness/awareness_hot_marie_inquiry_cases.jsonl"
+    require(inq_script_rel in pre_digests, f"missing pre_digests entry for {inq_script_rel}")
+    require(inq_data_rel in pre_digests, f"missing pre_digests entry for {inq_data_rel}")
+    inq_script_sha = pre_digests[inq_script_rel]
+    require(
+        inq_script_sha == _AWARENESS_HOT_MARIE_INQUIRY_SCRIPT_SHA256,
+        "awareness Hot Marie inquiry script digest does not match frozen pinned digest",
+    )
+    inq_data_sha = pre_digests[inq_data_rel]
+    require(
+        isinstance(inq_data_sha, str) and len(inq_data_sha) == 64,
+        f"invalid pre_digests entry for {inq_data_rel}",
+    )
+
+    inq_argv = [
+        sys.executable,
+        "-B",
+        *opt_flags,
+        str(root / inq_script_rel),
+        "--check-data",
+    ]
+    if deadline_ns is not None:
+        inq_remaining_ns = deadline_ns - time.monotonic_ns()
+        if inq_remaining_ns <= 0:
+            raise subprocess.TimeoutExpired(
+                inq_argv,
+                _DEFAULT_TIMEOUT_SECONDS if timeout_seconds is None else timeout_seconds,
+            )
+        inq_timeout = (inq_remaining_ns + 999_999_999) // 1_000_000_000
+        if timeout_seconds is not None and inq_timeout > timeout_seconds:
+            inq_timeout = timeout_seconds
+    else:
+        inq_timeout = _DEFAULT_TIMEOUT_SECONDS if timeout_seconds is None else timeout_seconds
+
+    inq_proc = subprocess.run(
+        inq_argv,
+        cwd=root,
+        env=oct_env,
+        capture_output=True,
+        text=True,
+        timeout=inq_timeout,
+    )
+    if inq_proc.returncode != 0:
+        tail = _extract_error_line(inq_proc.stderr, last=True) or _extract_error_line(
+            inq_proc.stdout, last=True
+        )
+        rc_msg = (
+            f"Tier-1 subprocess awareness (Hot Marie inquiry) exited with code {inq_proc.returncode}: {tail}"
+            if tail
+            else f"Tier-1 subprocess awareness (Hot Marie inquiry) exited with code {inq_proc.returncode}"
+        )
+        require(False, rc_msg)
+    if inq_proc.stderr != "":
+        head = _extract_error_line(inq_proc.stderr, last=False)
+        stderr_msg = (
+            f"Tier-1 subprocess awareness (Hot Marie inquiry) emitted unexpected stderr ({len(inq_proc.stderr)} bytes): {head}"
+            if head
+            else f"Tier-1 subprocess awareness (Hot Marie inquiry) emitted unexpected stderr ({len(inq_proc.stderr)} bytes)"
+        )
+        require(False, stderr_msg)
+
+    inq_post_digests = _hash_inputs(root, tuple(pre_digests.keys()))
+    require(
+        inq_post_digests == pre_digests,
+        "Tier-1 subprocess awareness (Hot Marie inquiry) mutated bound read-only inputs",
+    )
+
+    inq_data = loads_zero_float(inq_proc.stdout)
+    require_no_floats(inq_data)
+    require(isinstance(inq_data, dict), "awareness Hot Marie inquiry stdout must be a JSON object")
+    require(
+        set(inq_data.keys()) == {"source_sha256", "results"},
+        f"unexpected awareness Hot Marie inquiry stdout keys: {sorted(inq_data.keys())}",
+    )
+    require(
+        inq_data["source_sha256"] == inq_script_sha == _AWARENESS_HOT_MARIE_INQUIRY_SCRIPT_SHA256,
+        "awareness Hot Marie inquiry source_sha256 does not match frozen pinned digest",
+    )
+    inq_results = inq_data["results"]
+    require(
+        isinstance(inq_results, list) and len(inq_results) == 4,
+        f"expected 4 awareness Hot Marie inquiry results, got {len(inq_results) if isinstance(inq_results, list) else type(inq_results).__name__}",
+    )
+
+    expected_inq_ids = {f"M2-INQ-{i:03d}" for i in range(1, 5)}
+    seen_inq_ids: set[str] = set()
+    inq_positive_pass = 0
+    inq_hostile_reject = 0
+    for idx, row in enumerate(inq_results):
+        require(isinstance(row, dict), f"awareness Hot Marie inquiry results[{idx}] must be a dict")
+        require(
+            row.get("expected_matched") is True,
+            f"awareness Hot Marie inquiry mismatch at index {idx}",
+        )
+        fid = row.get("fixture_id")
+        require(
+            isinstance(fid, str) and fid not in seen_inq_ids,
+            f"invalid/duplicate awareness Hot Marie inquiry fixture_id: {fid!r}",
+        )
+        seen_inq_ids.add(fid)
+        verdict = row.get("verdict")
+        require(
+            verdict in ("PASS", "REJECT"),
+            f"invalid awareness Hot Marie inquiry verdict for {fid}: {verdict!r}",
+        )
+        if verdict == "PASS":
+            inq_positive_pass += 1
+        else:
+            inq_hostile_reject += 1
+
+    require(
+        seen_inq_ids == expected_inq_ids,
+        "awareness Hot Marie inquiry fixture_id set mismatch against M2-INQ-001..004",
+    )
+    require(
+        inq_positive_pass == 1 and inq_hostile_reject == 3,
+        "awareness Hot Marie inquiry must include 1 PASS and 3 REJECT verdicts",
+    )
+
     return (
         {
             "fixtures_total": 47,
@@ -310,6 +433,10 @@ def _validate_awareness(
             "octave_reos_fixtures_passed": 10,
             "octave_reos_positive_pass": oct_positive_pass,
             "octave_reos_hostile_reject": oct_hostile_reject,
+            "inquiry_fixtures_total": 4,
+            "inquiry_fixtures_passed": 4,
+            "inquiry_positive_pass": inq_positive_pass,
+            "inquiry_hostile_reject": inq_hostile_reject,
         },
         {"exact_match": True, "max_residual": "0"},
     )

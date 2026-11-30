@@ -3297,6 +3297,34 @@ POST_BASELINE_COMPACTED_MANUAL_INLINE_MATH: dict[str, frozenset[str]] = {
         '14931690512769d51f41114fe208d75e9beae6343e0864a4e49cf9c29036cad5',
         'b1aed52b39a35bb250f25200e8f88b916a9e7f39bfc4e2fa2f9994f892440f18',
         'e05326c7f8cc2a9baae45b02f7e856a673c80c31618ca21a3277dab872a92905',
+        '0a48958da50c72c3b7578afde60b07f77f57db45d2b9b7b03934f55b89d1a83e', '119d603180930cff0380863caa03ada1e0fee32ce65e4e05faf68918044c07f0',
+        '1785f42fb3acf653c6428fc76d15e31c15f8d8e2ca1fc94f8929bdd532f319d0', '17c8b266fa68a8a32f2fcea3fb8db3fc30f93dbfd079048e17e2da0762e164b7',
+        '215848b48acc76945cb43ebe91ce7f4805f1230abcbc17fff4c50411a803acae', '21fe237a9840c95953d99d48ca74adae4f7b26a6ae801a031a9bf1c7981e6f11',
+        '2219baf0d868ec968560f311934fe9ffac15fc9a57a2b750859d0ebb9dcaa34f', '33caba911af661640436e6288024649912a80f2a796ea2f121082abf7d76a4cf',
+        '33cb7c1207886849601a9757338b8e3dd37a3852d58120ce9d10061c8895e1b6', '35f7fce9a96b7c9e6843a1cd2554413eca63e305f90f4fa0401b0f1db8778e17',
+        '4226d881409481b6625b3249af109d8b0c909fbf532d8dbe1e53d50ebade2786', '45311d0e7614b7cc62b752e24f6e0e48a5fe4d743bdd1faf2cbf63500dc77157',
+        '4849abfd4a01f8edf5f58542f4c1e22ba7bc3e05b2f5c3760b5d8ff8389d8de6', '4b44d8535ade1ecd20b9b9a9f439634924c3eee8ac5fa2ebf665ae5dedbafdb5',
+        '53d41393efa82e7e2f63f9a4601efad8bdbceaf2f6d2cd36610e78bfd77c984b', '5499e11e3466d7755f6e6a283a1a0eac09261f22795a544b49978e27eaaeb976',
+        '568c26ec3afd862a247d8b8b93195674503f5ae0e02e906ebd9ac20dc02d5d50', '5d9561f4b0bf3bd0dffe4ab9d7e405ad5da62fe1b333714114cab4545644aa78',
+        '614da03d3be27ced9f82a08a0b035afa5fbb658dd53fc01d31730f96e6b918a9', '61f17719b2ef6de3ced4a843bc04f62260181145f85ac9d83e65ec5cae511b87',
+        '61f3f96e2b90950a564cd5f4f31b2077ac447f37619691f8f31cf3405da189a2', '62deaa39cc7dd42ce113f93f6d4bb699d820542a026fcd9d284c316f457da88b',
+        '686114c8056965611ac3c2bd4336e9a9ec26c48fff18f651eb6e1e711ad74ca3', '6f2a2011a538d672aeb9268817786e6ec20aba2fbd5d10fcd3ec90972249a0df',
+        '787c3b1c941619177765a02927d801c7e731b1262697bc604dfba9ca2b15a470', '81d68c71fd07a4d31aa59829087508fba23613fd10a109e15332dfb65bf7ddf4',
+        '8e2e6918ee93db80ea08bca17794b2c59ee11be163d9c9fbef9ef4f9d23e3d36', '90a5b0578b38780850015c407d3b87c2ddae036084320e9a9d44cebc8a951959',
+        '93750614f7bf6a687495a0b33909790feaab3f6fe1705280e1ef48a810a6c1f5', '956497fdaaf80158ab4299d578d55cc39960173d8dc612741dd7a8d885e56f3d',
+        '9ca7d54afd78d625c06fbfb91acbc1c0f8595d100c2ef5786896fc60a007b385', '9e6c9c1847b8abb30f4622f9a7d2ba842786dd30fe67a9c59811f4330290429f',
+        'a7983f75be8d63cd3c2de54dfcd8d4e2db6cf5eefa7d781385f3d17bcb661d38', 'ab44fe78d7051c9679e14bc6c8cd836d6a63a967a6848a23606bd68a9530e63b',
+        'afc10dd448692b2eface39c28d5bfaa512b9a346810f1dde927d0634fa24c498', 'c6fc4611636fa364acc52d9d4775104ac167510d4cbd958ffd71a8610c07fddd',
+        'caa114e3a3e8cf4548363cc60d5e72657c38278bb36a6c4ee0bf7116601755c1', 'cba0f6502664da32f7df620a91f247847996c42497d3d78110eeb2f3011351af',
+        'ce31ccd34bef2c6845eba5b253c29915c3d7b78e43258601714a0f1489dc0fa4', 'cf6d32f71a3bd09c04a3088bda2293347c94940ff246aa5a4e71aad9ac8721fe',
+        'd199607a9c7a3d97bbb4c1b82265ae12772648207a9af3ce51054db5e19131e1', 'd40d8e91c2b2e3aeb90365c66d611468a194fa1b5a397929f9ed5b16eacaa975',
+        'd4fcdd9fb253e7685e1bfff118c84d13ce5f32ae3206e2dccc58eab55b66345e', 'd5ef72faa89a4c4b249879341280dbb271a8e514e2ff54ea20c64d85f7645194',
+        'd5f35eab1f5c1181fd87d69df84a76e9db3d7505b1b026299f5144c96ccc2b26', 'd66216e049d0a5dc3756b0276be5a93edd58fac8352704230f97d02acbeba6b0',
+        'd91f90ab674df0ac270cbe8d7d6273c20e29b22b6a36f4dfd4e3e5c64969ca2d', 'dbff0da43511d9b1982b67506d13ee89f7965d778ef4291f15fc7cf35d968e2e',
+        'e2fd43b101982bf919ad7822683d855ae0899411e39aad6e84f007a5b1513fab', 'e54ff4044b0beb151ec02df1ec82d049777f9b70eeda2234369362ed63a129be',
+        'e5be17fc8a43c5465e47419ce0919fa6223fd78462fc522fa6d84f8328ddfcd6', 'f768be444c90b133591504a85bb545874e553f53be0c4f367c6ed3f99fa28cc6',
+        'f7fb8b892809c36ecbd0a8f8786deb80f3ad38af1c2eb5c47fbaafab23f1f3b9', 'fc118358843bd90d341f55c50d3a757e6b0d01cc11dafea3e39a5b5a41f1f2df',
+        'fc82e6df0ee7ea14eb5b6f0847bc2d771215efe889bc3d5d5811f1434c929896',
     }),
     'typst/manual/sections/00_dec_ledger.typ': frozenset({
         '017627aee6eefd3b485324f41c11e7833ef6f8858543718bc9de9688281ce766', '040cb1b8a19b3bd8bfcb129bc20216bef1532f5cbca953135b27437afd8644b0',
@@ -3626,7 +3654,7 @@ POST_BASELINE_COMPACTED_MANUAL_INLINE_MATH: dict[str, frozenset[str]] = {
 }
 
 POST_BASELINE_COMPACTED_MANUAL_MATH_SEQ_SHA256: dict[str, str] = {
-    'typst/manual/sections/00_awareness_fixtures.typ': 'defe683071f419ed85e7c37f47393d71dea48be00ab1eec40f4d72c8f6c1196c',
+    'typst/manual/sections/00_awareness_fixtures.typ': '6ccf45d3e0a0d011e0473d831f5c88a249147e453ecab9add2e6652d6c15b7e4',
     'typst/manual/sections/00_dec_ledger.typ': 'c68fa4ee44b7d8fc364ce6eab1361791851087dd8cc16071377f76a6b9cf49e5',
     'typst/manual/sections/00_native_closure_wave_temporal_fixtures.typ': '56b2575fcf6f342a8ba9821625a5ae63deda6cad8fc778f6537862ac8781a951',
     'typst/manual/sections/01_cell_measures.typ': '08bae6a1591135a6bfc957014142135d3fabdf000ed0123b114044263fac4da7',
@@ -3640,7 +3668,7 @@ POST_BASELINE_COMPACTED_MANUAL_MATH_SEQ_SHA256: dict[str, str] = {
 }
 
 POST_BASELINE_COMPACTED_MANUAL_CLI_TOKENS: dict[str, tuple[str, ...]] = {
-    'typst/manual/sections/00_awareness_fixtures.typ': ('python3 manual/scripts/aod_awareness.py --check-data', 'python3 manual/scripts/aod_awareness_octaves_reos.py --check-data', 'aod_awareness_octaves_reos.py --check-data', '--check-data', 'python3 -B -m manual.engine --sector boundary_sadar', 'aod-core --verify-vectors --check-zero-float'),
+    'typst/manual/sections/00_awareness_fixtures.typ': ('python3 manual/scripts/aod_awareness.py --check-data', 'python3 manual/scripts/aod_awareness_octaves_reos.py --check-data', 'aod_awareness_octaves_reos.py --check-data', 'python3 manual/scripts/aod_awareness_hot_marie_inquiry.py --check-data', 'aod_awareness_hot_marie_inquiry.py --check-data', '--check-data', 'python3 -B -m manual.engine --sector boundary_sadar', 'aod-core --verify-vectors --check-zero-float'),
     'typst/manual/sections/00_dec_ledger.typ': ('python3 -B -m manual.engine --sector boundary_sadar', 'aod-core --verify-vectors --check-zero-float'),
     'typst/manual/sections/00_native_closure_wave_temporal_fixtures.typ': ('python3 manual/scripts/aod_native_closure_wave.py --check-data', 'python3 manual/scripts/aod_manual_wavelet_si_alignment.py --check', 'python3 -B -m manual.engine --sector boundary_sadar', 'aod-core --verify-vectors --check-zero-float'),
     'typst/manual/sections/01_cell_measures.typ': ('--check-data', '--sector', '--verify-vectors', '--check-zero-float'),
@@ -3654,7 +3682,7 @@ POST_BASELINE_COMPACTED_MANUAL_CLI_TOKENS: dict[str, tuple[str, ...]] = {
 }
 
 POST_BASELINE_COMPACTED_MANUAL_QUALIFIER_COUNTS: dict[str, dict[str, int]] = {
-    'typst/manual/sections/00_awareness_fixtures.typ': {'no': 11, 'not': 16, 'never': 4, 'only': 6, 'without': 11, 'unless': 1, 'none': 0, 'cannot': 8, 'neither': 5, 'nor': 2, 'conditional': 1, 'scoped': 0, 'quarantined': 1, 'declared': 11, 'unresolved': 0, 'absent': 1, 'distinct': 11, 'independent': 3, 'external': 1, 'immutable': 3, 'falsification': 7, 'necessary': 0, 'sufficient': 0},
+    'typst/manual/sections/00_awareness_fixtures.typ': {'no': 11, 'not': 17, 'never': 4, 'only': 7, 'without': 13, 'unless': 1, 'none': 0, 'cannot': 8, 'neither': 5, 'nor': 2, 'conditional': 1, 'scoped': 0, 'quarantined': 1, 'declared': 11, 'unresolved': 0, 'absent': 1, 'distinct': 13, 'independent': 6, 'external': 2, 'immutable': 3, 'falsification': 7, 'necessary': 0, 'sufficient': 0},
     'typst/manual/sections/00_dec_ledger.typ': {'no': 2, 'not': 3, 'never': 0, 'only': 6, 'without': 3, 'unless': 0, 'none': 0, 'cannot': 0, 'neither': 0, 'nor': 0, 'conditional': 3, 'scoped': 0, 'quarantined': 0, 'declared': 18, 'unresolved': 0, 'absent': 0, 'distinct': 2, 'independent': 0, 'external': 1, 'immutable': 0, 'falsification': 3, 'necessary': 0, 'sufficient': 0},
     'typst/manual/sections/00_native_closure_wave_temporal_fixtures.typ': {'no': 2, 'not': 0, 'never': 2, 'only': 6, 'without': 6, 'unless': 0, 'none': 1, 'cannot': 1, 'neither': 2, 'nor': 1, 'conditional': 0, 'scoped': 0, 'quarantined': 0, 'declared': 8, 'unresolved': 0, 'absent': 1, 'distinct': 4, 'independent': 1, 'external': 1, 'immutable': 3, 'falsification': 2, 'necessary': 0, 'sufficient': 1},
     'typst/manual/sections/01_cell_measures.typ': {'no': 3, 'not': 2, 'never': 0, 'only': 2, 'without': 5, 'unless': 0, 'none': 0, 'cannot': 2, 'neither': 1, 'nor': 1, 'conditional': 1, 'scoped': 0, 'quarantined': 1, 'declared': 5, 'unresolved': 0, 'absent': 1, 'distinct': 3, 'independent': 4, 'external': 0, 'immutable': 0, 'falsification': 1, 'necessary': 0, 'sufficient': 0},
@@ -3705,6 +3733,7 @@ POST_BASELINE_MANUAL_LABELS = frozenset({
     "manual:simfix:exact-rational-dec",
     "manual:solar:dec-o0-boundary-audit",
     "manual:wire:dec-moving-boundary",
+    "sec:awareness-hot-marie-inquiry",
     "sec:m2-octaves-reos",
     "sec:m2-single-lineage-chain",
     "tab:manual-app-a-exact-shedding-dec",
@@ -6478,11 +6507,12 @@ POST_BASELINE_GOTOR_ADDED_NON_AMS: frozenset[str] = frozenset({
 })
 POST_BASELINE_GOTOR_ADDED_AMS_TAGS: frozenset[str] = frozenset({"(RG9)"})
 
-# Exact 6 new unique Manual->Main ref_ids added post-baseline (83 baseline -> 89 current unique targets).
+# Exact 7 new unique Manual->Main ref_ids added post-baseline (83 baseline -> 90 current unique targets).
 POST_BASELINE_MANUAL_ADDED_MAINREF_IDS: frozenset[str] = frozenset({
     "main:eq:awareness-cell-density",
     "main:eq:awareness-iterated-carriage",
     "main:eq:awareness-reos-response",
+    "main:eq:cadence-ratio",
     "main:eq:exoshedding-lift",
     "main:eq:frg-identity-two-gate",
     "main:eq:frg-return-relation",
@@ -6490,7 +6520,7 @@ POST_BASELINE_MANUAL_ADDED_MAINREF_IDS: frozenset[str] = frozenset({
 
 # Exact post-baseline bracketed-number additions in rendered body text:
 # Main added 1 inline citation [7, 8] in 08_awareness_learning_mindfulness;
-# Manual kept all 36 \cite calls identical and added 9 non-citation numeric intervals/lists.
+# Manual kept all 36 \cite calls identical and added 14 non-citation numeric intervals/lists.
 POST_BASELINE_MAIN_CITE_ADDED = "[7, 8]"
 POST_BASELINE_MANUAL_BRACKET_ADDED: dict[str, int] = {
     "[900027, 900028]": 1,
@@ -6498,6 +6528,11 @@ POST_BASELINE_MANUAL_BRACKET_ADDED: dict[str, int] = {
     "[0, 1]": 5,
     "[1, 2]": 1,
     "[0, 30]": 1,
+    "[81, 82]": 1,
+    "[81002, 82000]": 1,
+    "[0, 12, 24, 36, 48]": 1,
+    "[3, 15, 27, 39, 51]": 1,
+    "[0, 15, 30, 45]": 1,
 }
 
 # Exact declared Main PDF outline heading delta vs 98ddfa0 (06_field compaction + 08_awareness additions).

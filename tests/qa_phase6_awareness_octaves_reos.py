@@ -910,10 +910,10 @@ def test_typ2tex_check_and_audit_scientific_sources_sync() -> None:
     aud_report = json.loads(aud_out)
     _check_eq(aud_report.get("canonical_authority"), "typst", "audit_scientific_sources canonical_authority")
     _check_eq(aud_report.get("main_labels"), 460, "audit_scientific_sources main_labels")
-    _check_eq(aud_report.get("manual_labels"), 283, "audit_scientific_sources manual_labels")
+    _check_eq(aud_report.get("manual_labels"), 284, "audit_scientific_sources manual_labels")
     gen_compat = aud_report.get("generated_latex_compatibility", {})
     _check_eq(gen_compat.get("main_labels"), 460, "audit_scientific_sources generated latex main_labels")
-    _check_eq(gen_compat.get("manual_labels"), 283, "audit_scientific_sources generated latex manual_labels")
+    _check_eq(gen_compat.get("manual_labels"), 284, "audit_scientific_sources generated latex manual_labels")
     _check(MAIN_S6_TYP_REL in aud_report.get("main_files", []), f"{MAIN_S6_TYP_REL} missing from active main_files")
     _check(
         MANUAL_AWARENESS_TYP_REL in aud_report.get("manual_files", []),
@@ -1017,13 +1017,14 @@ def test_frozen_test_restoration_and_m45_upgrades_preserved() -> None:
     ):
         _check(tok in rest_tex, f"01_rest_energy_prediction.tex lost M4.5 upgrade token: {tok!r}")
 
+    hydro_tex_plain = hydro_tex.replace(r"\allowbreak{}", "")
     for tok in (
         "RC-031",
         "RC-039",
         r"hydrogen\_shell\_exact\_series.csv",
         r"hydrogen\_shell\_dec\_transitions.csv",
     ):
-        _check(tok in hydro_tex, f"02_hydrogen_facing_shell_tests.tex lost M4.5 upgrade token: {tok!r}")
+        _check(tok in hydro_tex_plain, f"02_hydrogen_facing_shell_tests.tex lost M4.5 upgrade token: {tok!r}")
 
     # Companion Tau five-boundary setup vector figure still preserves 'raw 28' and RC-027
     tau_fig_text = REPO_ROOT.joinpath(
@@ -1167,16 +1168,16 @@ def test_qa_p6_12_s2_engine_137_file_coverage_and_awareness_octaves_binding() ->
     from manual.engine import registry, report, schema
     from manual.engine.sectors import tier1_adapters
 
-    # 1. Dual data coverage audit passes with 18 subdirs, 137 manual/data files, 2 root files, 0 uncovered
+    # 1. Dual data coverage audit passes with 18 subdirs, 138 manual/data files, 2 root files, 0 uncovered
     _check_eq(len(registry.EXPECTED_MANUAL_DATA_SUBDIRS), 18, "len(EXPECTED_MANUAL_DATA_SUBDIRS)")
-    _check_eq(registry.EXPECTED_MANUAL_DATA_FILE_COUNT, 137, "EXPECTED_MANUAL_DATA_FILE_COUNT")
+    _check_eq(registry.EXPECTED_MANUAL_DATA_FILE_COUNT, 138, "EXPECTED_MANUAL_DATA_FILE_COUNT")
     _check_eq(len(registry.EXPECTED_ROOT_DATA_FILES), 2, "len(EXPECTED_ROOT_DATA_FILES)")
 
     cov = registry.verify_data_coverage(REPO_ROOT)
     _assert_no_float_values(cov, "verify_data_coverage")
     _check_eq(cov.get("status"), "PASS", "verify_data_coverage status")
     _check_eq(cov.get("manual_data_subdirs"), 18, "verify_data_coverage manual_data_subdirs")
-    _check_eq(cov.get("manual_data_files"), 137, "verify_data_coverage manual_data_files")
+    _check_eq(cov.get("manual_data_files"), 138, "verify_data_coverage manual_data_files")
     _check_eq(cov.get("root_data_files"), 2, "verify_data_coverage root_data_files")
     _check_eq(cov.get("uncovered_files"), 0, "verify_data_coverage uncovered_files")
 
@@ -1221,6 +1222,8 @@ def test_qa_p6_12_s2_engine_137_file_coverage_and_awareness_octaves_binding() ->
             ("fixtures_passed", 47),
             ("octave_reos_fixtures_total", 10),
             ("octave_reos_fixtures_passed", 10),
+            ("inquiry_fixtures_total", 4),
+            ("inquiry_fixtures_passed", 4),
         ),
         "SECTOR_MAP['awareness'].required_outputs exact binding",
     )
@@ -1234,7 +1237,7 @@ def test_qa_p6_12_s2_engine_137_file_coverage_and_awareness_octaves_binding() ->
         "tier1_adapters._AWARENESS_OCTAVES_REOS_SCRIPT_SHA256 vs live runner SHA-256",
     )
 
-    # 4. Schema validator accepts valid 137-file data_coverage_audit and rejects 136-file negative control
+    # 4. Schema validator accepts valid 138-file data_coverage_audit and rejects 137/139-file negative controls
     live_dataset_sha = _sha256_file(REPO_ROOT.joinpath(DATASET_REL))
     valid_report = report.build_report(
         [
@@ -1255,6 +1258,8 @@ def test_qa_p6_12_s2_engine_137_file_coverage_and_awareness_octaves_binding() ->
                     "fixtures_passed": 47,
                     "octave_reos_fixtures_total": 10,
                     "octave_reos_fixtures_passed": 10,
+                    "inquiry_fixtures_total": 4,
+                    "inquiry_fixtures_passed": 4,
                 },
                 "exact_residuals_summary": {"exact_match": True, "max_residual": "0"},
                 "check_outcome": "PASS",
@@ -1266,26 +1271,26 @@ def test_qa_p6_12_s2_engine_137_file_coverage_and_awareness_octaves_binding() ->
     )
     schema.validate_report(valid_report)
 
-    bad_report_136 = dict(valid_report)
-    bad_cov_136 = dict(cov)
-    bad_cov_136["manual_data_files"] = 136
-    bad_report_136["data_coverage_audit"] = bad_cov_136
+    bad_report_137 = dict(valid_report)
+    bad_cov_137 = dict(cov)
+    bad_cov_137["manual_data_files"] = 137
+    bad_report_137["data_coverage_audit"] = bad_cov_137
     _expect_raises(
         ValueError,
-        lambda: schema.validate_report(bad_report_136),
-        "schema.validate_report negative control (136 manual_data_files)",
-        match="expected 137 manual/data files",
+        lambda: schema.validate_report(bad_report_137),
+        "schema.validate_report negative control (137 manual_data_files)",
+        match="expected 138 manual/data files",
     )
 
-    bad_report_138 = dict(valid_report)
-    bad_cov_138 = dict(cov)
-    bad_cov_138["manual_data_files"] = 138
-    bad_report_138["data_coverage_audit"] = bad_cov_138
+    bad_report_139 = dict(valid_report)
+    bad_cov_139 = dict(cov)
+    bad_cov_139["manual_data_files"] = 139
+    bad_report_139["data_coverage_audit"] = bad_cov_139
     _expect_raises(
         ValueError,
-        lambda: schema.validate_report(bad_report_138),
-        "schema.validate_report negative control (138 manual_data_files)",
-        match="expected 137 manual/data files",
+        lambda: schema.validate_report(bad_report_139),
+        "schema.validate_report negative control (139 manual_data_files)",
+        match="expected 138 manual/data files",
     )
 
     bad_report_uncovered = dict(valid_report)

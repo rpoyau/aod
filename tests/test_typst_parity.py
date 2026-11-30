@@ -368,23 +368,23 @@ def test_typst_evaluated_build_pdfs_and_compiler_negative_controls(tmp_path):
     outdir = tmp_path / "typst_eval"
     res = vp.verify_evaluated_and_rendered(ROOT, typst_bin, outdir, check_generated_latex=False)
     assert res["main_labels_verified"] == 460
-    assert res["manual_labels_verified"] == 283
+    assert res["manual_labels_verified"] == 284
     assert res["equation_numbering"]["main"]["numbered_block_equations"] == 190
     assert res["equation_numbering"]["main"]["unlabeled_numbered_equations"] == 0
     assert res["equation_numbering"]["manual"]["numbered_block_equations"] == 19
     assert res["equation_numbering"]["manual"]["unlabeled_numbered_equations"] == 0
-    assert res["manual_mainrefs_verified"] == 188
+    assert res["manual_mainrefs_verified"] == 197
     assert res["main_bib_entries"] == 10
     assert res["manual_bib_entries"] == 43
     assert res["cli_commands_verified_verbatim"] >= 9
     assert res["pdf_stats"]["main"]["internal_links"] >= 500
-    assert res["pdf_stats"]["manual"]["peer_pdf_links"] >= 188
+    assert res["pdf_stats"]["manual"]["peer_pdf_links"] >= 197
 
     delivery = res["delivered_peer_pdf_verification"]
     assert delivery["delivered_peer_pdf"] == "main.pdf"
     assert delivery["peer_pdf_sha256_verified"] is True
     assert delivery["stale_peer_pdf_links"] == 0
-    assert delivery["all_target_page_anchors_verified"] == 188
+    assert delivery["all_target_page_anchors_verified"] == 197
     assert delivery["witness_main_eq33"]["pdf_destination"].startswith("main.pdf#page=")
 
     paint = res["rendered_text_paint"]
@@ -1173,7 +1173,7 @@ def test_p7_gate_c_baseline_pdf_post_baseline_helpers(tmp_path):
         f"cites [2] {man_extras} and [10]",
         peer_body_s=f"cites [2] {man_extras.replace(', ', ',')} and [10]",
     )
-    assert len(c_man) == 11
+    assert len(c_man) == 16
     with pytest.raises(ValueError, match="post-baseline delta mismatch"):
         vp._verify_rendered_citation_sequence("manual", "cites [2]", f"cites [2] {man_extras} [99]")
 
