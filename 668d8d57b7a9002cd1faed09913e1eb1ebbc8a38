@@ -1,0 +1,1 @@
+{"type":"pre_merge_hygiene_seal","bundle_id":"BND-P7-03","milestone_id":"M4_5-uow-overhaul","phase_id":"P7-pr56-review-remediation","certified_phase7_parent":"71f5a55abef15951603971b3bc4ba4808cb8aefa","head_commit":"668d8d57b7a9002cd1faed09913e1eb1ebbc8a38","uow_files_removed":74,"host_path_leaks":0,"validation":{"passed":true,"gates":6,"opt_pytest_passed":64}}
