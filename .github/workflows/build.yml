@@ -7,19 +7,130 @@ on:
   release:
     types: [published]
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  TYPST_VERSION: "0.15.1"
+  TYPST_TARBALL: "typst-x86_64-unknown-linux-musl.tar.xz"
+  TYPST_TARBALL_SHA256: "a6d077d0a95eed5a2eba715b2dae06be954f624ccbf85758a03f389ded33118c"
+
 jobs:
-  build:
+  publication-and-audit:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    env:
-      TYPST_VERSION: "0.15.1"
-      TYPST_TARBALL: "typst-x86_64-unknown-linux-musl.tar.xz"
-      TYPST_TARBALL_SHA256: "a6d077d0a95eed5a2eba715b2dae06be954f624ccbf85758a03f389ded33118c"
     steps:
       - uses: actions/checkout@v4
 
       - name: Install pinned Typst, fonts, and Python dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fonts-lmodern poppler-utils python3 python3-pip
+          curl -fsSL "https://github.com/typst/typst/releases/download/v${TYPST_VERSION}/${TYPST_TARBALL}" -o "/tmp/${TYPST_TARBALL}"
+          echo "${TYPST_TARBALL_SHA256}  /tmp/${TYPST_TARBALL}" | sha256sum -c -
+          tar -xf "/tmp/${TYPST_TARBALL}" -C /tmp
+          mkdir -p "$HOME/.local/bin"
+          install -m 755 "/tmp/typst-x86_64-unknown-linux-musl/typst" "$HOME/.local/bin/typst"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/typst" --version
+          python3 -m pip install --upgrade pip
+          if [ -f requirements-ci.txt ]; then python3 -m pip install -r requirements-ci.txt; fi
+          python3 -m pip install pypdf
+
+      - name: Build canonical Typst primary PDFs
+        run: |
+          python3 scripts/build_publication.py --outdir _build/pub --check-registry
+          cp _build/pub/main.pdf main.pdf
+          cp _build/pub/manual.pdf manual.pdf
+
+      - name: Audit executed scientific sources (canonical Typst, normal and -O)
+        run: |
+          python3 scripts/audit_scientific_sources.py . > _build/pub/audit_norm.json
+          python3 -O scripts/audit_scientific_sources.py . > _build/pub/audit_opt.json
+          cmp _build/pub/audit_norm.json _build/pub/audit_opt.json
+
+      - name: Check Zenodo references
+        run: |
+          python3 scripts/sync_zenodo_references.py --check
+
+      - name: Upload canonical Typst PDFs for release packaging
+        uses: actions/upload-artifact@v4
+        with:
+          name: canonical-pdfs
+          retention-days: 1
+          path: |
+            main.pdf
+            manual.pdf
+
+  s2-reference-engine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Python engine dependencies
+        run: |
+          python3 -m pip install --upgrade pip
+          if [ -f requirements-ci.txt ]; then python3 -m pip install -r requirements-ci.txt; fi
+          python3 -m pip install sympy
+
+      - name: Verify S2 zero-float reference engine (normal and -O)
+        run: |
+          mkdir -p _build/s2
+          python3 -B -m manual.engine --verify-all --check-zero-float --verify-vectors --report _build/s2/engine_norm.json --timing-out _build/s2/timing_norm.txt &
+          pid_norm=$!
+          python3 -B -O -m manual.engine --verify-all --check-zero-float --verify-vectors --report _build/s2/engine_opt.json --timing-out _build/s2/timing_opt.txt &
+          pid_opt=$!
+          rc_norm=0
+          wait "$pid_norm" || rc_norm=$?
+          rc_opt=0
+          wait "$pid_opt" || rc_opt=$?
+          if [ -f _build/s2/timing_norm.txt ]; then
+            echo "=== S2 timing (normal) ==="
+            cat _build/s2/timing_norm.txt
+          fi
+          if [ -f _build/s2/timing_opt.txt ]; then
+            echo "=== S2 timing (-O) ==="
+            cat _build/s2/timing_opt.txt
+          fi
+          test "$rc_norm" -eq 0
+          test "$rc_opt" -eq 0
+          cmp _build/s2/engine_norm.json _build/s2/engine_opt.json
+
+      - name: Upload S2 timing diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: s2-timing-diagnostics
+          retention-days: 7
+          path: |
+            _build/s2/timing_norm.txt
+            _build/s2/timing_opt.txt
+
+  rust-s4-core:
+    runs-on: ubuntu-latest
+    env:
+      CARGO_TARGET_DIR: _build/cargo-target
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify S4 optional std-only Rust exact core
+        run: |
+          rustc --version
+          cargo --version
+          mkdir -p _build/s4
+          cargo test --manifest-path crates/aod-core/Cargo.toml --offline --locked
+          cargo run --manifest-path crates/aod-core/Cargo.toml --offline --locked -- --verify-vectors --check-zero-float --report _build/s4/rust_report_debug.json
+          cargo run --manifest-path crates/aod-core/Cargo.toml --offline --locked --release -- --verify-vectors --check-zero-float --report _build/s4/rust_report_release.json
+          cmp _build/s4/rust_report_debug.json _build/s4/rust_report_release.json
+
+  test-suite:
+    runs-on: ubuntu-latest
+    env:
+      CARGO_TARGET_DIR: _build/cargo-target
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install pinned Typst, fonts, and Python test dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y fonts-lmodern poppler-utils python3 python3-pip zip unzip
@@ -34,50 +145,54 @@ jobs:
           if [ -f requirements-ci.txt ]; then python3 -m pip install -r requirements-ci.txt; fi
           python3 -m pip install pytest sympy pandas matplotlib pypdf
 
-      - name: Build canonical Typst primary PDFs
+      - name: Run canonical test suite (no optional LaTeX export)
         run: |
-          python3 scripts/build_publication.py --outdir _build/pub --check-registry
-          cp _build/pub/main.pdf main.pdf
-          cp _build/pub/manual.pdf manual.pdf
-
-      - name: Audit executed scientific sources
-        run: |
-          python3 scripts/audit_scientific_sources.py .
-
-      - name: Verify S2 zero-float reference engine (normal and -O)
-        run: |
-          mkdir -p _build/s2
-          python3 -B -m manual.engine --verify-all --check-zero-float --verify-vectors --report _build/s2/engine_norm.json
-          python3 -B -O -m manual.engine --verify-all --check-zero-float --verify-vectors --report _build/s2/engine_opt.json
-          cmp _build/s2/engine_norm.json _build/s2/engine_opt.json
-
-      - name: Verify S4 optional std-only Rust exact core
-        env:
-          CARGO_TARGET_DIR: _build/cargo-target
-        run: |
-          rustc --version
-          cargo --version
-          mkdir -p _build/s4
-          cargo test --manifest-path crates/aod-core/Cargo.toml --offline --locked
-          cargo run --manifest-path crates/aod-core/Cargo.toml --offline --locked -- --verify-vectors --check-zero-float --report _build/s4/rust_report_debug.json
-          cargo run --manifest-path crates/aod-core/Cargo.toml --offline --locked --release -- --verify-vectors --check-zero-float --report _build/s4/rust_report_release.json
-          cmp _build/s4/rust_report_debug.json _build/s4/rust_report_release.json
-
-      - name: Run test suite
-        run: |
+          mkdir -p _build
           set -o pipefail
           if [ -d tests ]; then
-            pytest -q | tee tests.txt
+            pytest -q --durations=30 --junitxml=_build/pytest_junit.xml | tee tests.txt
           else
             echo "pytest: tests directory not present" | tee tests.txt
           fi
 
-      - name: Check Zenodo references
-        run: |
-          python3 scripts/sync_zenodo_references.py --check
+      - name: Upload test results and timing report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-suite-outputs
+          retention-days: 7
+          path: |
+            tests.txt
+            _build/pytest_junit.xml
 
-      - name: Build release artifacts
+  package-release:
+    needs:
+      - publication-and-audit
+      - s2-reference-engine
+      - rust-s4-core
+      - test-suite
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download canonical PDFs and test log
+        uses: actions/download-artifact@v4
+        with:
+          name: canonical-pdfs
+          path: .
+
+      - name: Download test log
+        uses: actions/download-artifact@v4
+        with:
+          name: test-suite-outputs
+          path: _build/test_outputs
+
+      - name: Check Zenodo references and build release artifacts
         run: |
+          cp _build/test_outputs/tests.txt tests.txt
+          python3 scripts/sync_zenodo_references.py --check
           python3 scripts/build_release_bundle.py --outdir dist --tests tests.txt --main main.pdf --manual manual.pdf
 
       - name: Upload build artifacts

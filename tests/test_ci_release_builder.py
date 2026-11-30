@@ -5,17 +5,27 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def test_workflow_writes_tests_artifact_before_release_builder():
     workflow = (ROOT / ".github" / "workflows" / "build.yml").read_text()
-    assert "pytest -q | tee tests.txt" in workflow
+    assert "pytest -q --durations=30 --junitxml=_build/pytest_junit.xml | tee tests.txt" in workflow
     assert "audit_pack" not in workflow
     assert "verifier.log" not in workflow
     assert "scripts/build_publication.py --outdir _build/pub --check-registry" in workflow
     assert "CARGO_TARGET_DIR: _build/cargo-target" in workflow
     assert "cargo test --manifest-path crates/aod-core/Cargo.toml --offline --locked" in workflow
     assert "--verify-vectors --check-zero-float" in workflow
-    assert "--with-latex" not in workflow
-    assert "latexmk" not in workflow
-    assert "texlive-" not in workflow
-    assert "dist/latex" not in workflow
+    assert "--timing-out" in workflow
+    assert "cancel-in-progress: ${{ github.event_name == 'pull_request' }}" in workflow
+    for forbidden in (
+        "--with-latex",
+        "--check-latex",
+        "--check-generated-latex",
+        "--build-root latex",
+        "latexmk",
+        "texlive-",
+        "typ2tex",
+        "export_typst_figures",
+        "dist/latex",
+    ):
+        assert forbidden not in workflow
     assert "scripts/build_release_bundle.py --outdir dist --tests tests.txt --main main.pdf --manual manual.pdf" in workflow
 
 
@@ -23,8 +33,13 @@ def test_executed_science_gate_precedes_release_packaging():
     workflow = (ROOT / ".github/workflows/build.yml").read_text()
     gate = "python3 scripts/audit_scientific_sources.py ."
     assert "--build-root latex" not in workflow
+    assert "--check-generated-latex" not in workflow
     assert workflow.index("cp _build/pub/manual.pdf manual.pdf") < workflow.index(gate)
-    assert workflow.index(gate) < workflow.index("scripts/build_release_bundle.py --outdir")
+    assert workflow.index(gate) < workflow.index("package-release:")
+    pkg_block = workflow.split("package-release:", 1)[1]
+    for dep in ("publication-and-audit", "s2-reference-engine", "rust-s4-core", "test-suite"):
+        assert f"- {dep}" in pkg_block
+    assert workflow.index("package-release:") < workflow.index("scripts/build_release_bundle.py --outdir")
 
 
 def test_optional_latex_workflow_is_manual_dispatch_only():
@@ -73,6 +88,8 @@ def test_optional_latex_workflow_is_manual_dispatch_only():
     assert not re.search(r"^\s{0,2}(?:push|pull_request)\s*:", workflow, re.M)
     assert "--with-latex" in workflow
     assert "--check-latex" in workflow
+    assert "--check-generated-latex" in workflow
+    assert "-m latex_export" in workflow
     assert "--build-root latex" in workflow
     assert "verify_typst_parity.py" in workflow
 
@@ -121,6 +138,8 @@ GENERATED_FIGURE_MANIFEST_DIRS = (
 
 def declared_generated_figure_pdfs(root):
     import json
+    if not (root / "latex").is_dir():
+        return ()
     pdfs = []
     for rel_dir in GENERATED_FIGURE_MANIFEST_DIRS:
         mf = root / rel_dir / "FIGURE_MANIFEST.json"
@@ -158,6 +177,8 @@ def expected_source_inventory(root):
         'hydrogen/source/hellwig1970.pdf', 'hydrogen/source/source_receipt.json',
         'cesium/source/heavner2014.pdf', 'cesium/source/source_receipt.json'))
     for name, suffixes in SOURCE_DIRECTORY_TYPES.items():
+        if name == "latex" and not (root / name).is_dir():
+            continue
         for path in (root / name).rglob("*"):
             rel = path.relative_to(root / name)
             if any(part.startswith(".") or part in {"__pycache__", "build", "dist", "release", "_build", "_render", "_renders", "node_modules", "target"}
@@ -201,17 +222,23 @@ def test_source_archive_exactly_preserves_detached_candidate(tmp_path):
     wanted = expected_source_inventory(ROOT)
     actual = archive_inventory(archive)
     assert actual == wanted
-    for name in (".zenodo_doi", "requirements-ci.txt", "wavelet_shedding_simulation.csv",
-                 "wavelet_shedding_summary.tex", "CHANGELOG.md",
-                 "typst/main.typ", "typst/manual/main.typ", "typst/lib/aod_schema.typ",
-                 "typst/lib/aod_plots.typ", "typst/figure_inventory.json",
-                 "typst/lib/main_registry.json", "typst/manifest.json",
-                 "latex/main.tex", "latex/manual/main.tex", "latex/GENERATION_MANIFEST.json",
-                 "latex/figures/generated/null-four-edge-x-witness.pdf",
-                 "latex/manual/figures/generated/hydrogen-shell-setup.pdf",
-                 "archive/latex_baseline_98ddfa0/BASELINE_MANIFEST.json",
-                 "crates/aod-core/Cargo.toml", "crates/aod-core/Cargo.lock",
-                 "crates/aod-core/src/lib.rs", "crates/aod-core/src/main.rs"):
+    required_members = [
+        ".zenodo_doi", "requirements-ci.txt", "wavelet_shedding_simulation.csv",
+        "wavelet_shedding_summary.tex", "CHANGELOG.md",
+        "typst/main.typ", "typst/manual/main.typ", "typst/lib/aod_schema.typ",
+        "typst/lib/aod_plots.typ", "typst/figure_inventory.json",
+        "typst/lib/main_registry.json", "typst/manifest.json",
+        "archive/latex_baseline_98ddfa0/BASELINE_MANIFEST.json",
+        "crates/aod-core/Cargo.toml", "crates/aod-core/Cargo.lock",
+        "crates/aod-core/src/lib.rs", "crates/aod-core/src/main.rs",
+    ]
+    if (ROOT / "latex").is_dir():
+        required_members.extend([
+            "latex/main.tex", "latex/manual/main.tex", "latex/GENERATION_MANIFEST.json",
+            "latex/figures/generated/null-four-edge-x-witness.pdf",
+            "latex/manual/figures/generated/hydrogen-shell-setup.pdf",
+        ])
+    for name in required_members:
         assert name in actual
     assert all(not name.startswith(("evidence/", "projects/", "skills/", "manual/plans/")) for name in actual)
 

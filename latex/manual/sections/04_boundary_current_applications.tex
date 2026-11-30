@@ -7,8 +7,8 @@
 The D0 substitution declares $C_3=3$, $\rho^D=5$, window length $4$, and
 $A_{12}=1/3$: clipping gives $p^D=12$, flux $+4$, and reverse flux
 $-4$. Executed in exact zero-float arithmetic by vector \texttt{RC-032}
-(\texttt{scoped\_wire\_and\_moving\_boundary},
-\texttt{scoped\_wire\_and\_moving\_boundary\_walk.csv}), the moving-boundary balance
+(\texttt{scoped\_\allowbreak{}wire\_\allowbreak{}and\_\allowbreak{}moving\_\allowbreak{}boundary},
+\texttt{scoped\_\allowbreak{}wire\_\allowbreak{}and\_\allowbreak{}moving\_\allowbreak{}boundary\_\allowbreak{}walk.csv}), the moving-boundary balance
 evaluates $\Phi^D_{\partial R,\mathrm{mov}}=8-3+2=7$, and the four-cut
 ($52\dots55$) $1:2:6$ electron-above-wire walk yields exact union
 cancellation $0$ alongside realized electron current trajectory
@@ -204,7 +204,7 @@ The local sequence is
 
 Push and pull are signed phase-biased components of the same vector.
 
-In \texttt{manual/data/boundary\_sadar/scoped\_wire\_and\_moving\_boundary\_walk.csv} (vector \texttt{RC-032}), the reference engine instantiates both boundary laws on explicit $Q_4$ vertex sets: shifting $R(1)=\{0000,0001,0010,0011\}$ to $R(2)=\{0001,0010,0011,0100\}$ realizes $\Phi^D_{\mathrm{mov}}=8-3+2=7$, and a $4$-cut \texttt{1:2:6} Dimonhexon walk above a chiral wire segment across cuts $52..55$ yields outward wire/electron fluxes $(+4,-4)$, $(0,0)$ (decoupled cut-$53$ control), $(+4,-4)$, and $(+5,-5)$, with exact Stokes cancellation $0$ on the enclosing union boundary and cumulative realized response $+13$.
+In \texttt{manual/\allowbreak{}data/\allowbreak{}boundary\_\allowbreak{}sadar/\allowbreak{}scoped\_\allowbreak{}wire\_\allowbreak{}and\_\allowbreak{}moving\_\allowbreak{}boundary\_\allowbreak{}walk.csv} (vector \texttt{RC-032}), the reference engine instantiates both boundary laws on explicit $Q_4$ vertex sets: shifting $R(1)=\{0000,0001,0010,0011\}$ to $R(2)=\{0001,0010,0011,0100\}$ realizes $\Phi^D_{\mathrm{mov}}=8-3+2=7$, and a $4$-cut \texttt{1:2:6} Dimonhexon walk above a chiral wire segment across cuts $52..55$ yields outward wire/electron fluxes $(+4,-4)$, $(0,0)$ (decoupled cut-$53$ control), $(+4,-4)$, and $(+5,-5)$, with exact Stokes cancellation $0$ on the enclosing union boundary and cumulative realized response $+13$.
 
 \subsection{Audit}\label{manual:boundary-current:falsification}
 
@@ -235,18 +235,18 @@ Declare the five-boundary Stokes and scoped encounter chain
 B_{\mathrm{wire}}\to B_e\to B_{\mathrm{int}}\to B_{R_1\cup R_2}\to B_{\mathrm{ext}}.
 \]
 
-Vector \texttt{RC-032} (\texttt{scoped\_wire\_and\_moving\_boundary})---archived in \texttt{manual/data/boundary\_sadar/scoped\_wire\_and\_moving\_boundary\_walk.csv} and verified by \texttt{python3 -B -m manual.engine --sector boundary\_sadar} and \texttt{aod-core --verify-vectors --check-zero-float}---executes both the moving-boundary balance $\Phi^D_{\mathrm{mov}}=\Phi^D_{\mathrm{cross}}-\Phi^D_{\mathrm{sweep}}+\Phi^D_{\mathrm{shedding}}=8-3+2=7$ ($\ne8$) and the four-cut ($52\dots55$) $1:2:6$ electron-above-wire encounter: at coupled cuts $52,54,55$ the opposing interface fluxes $(+4,-4)$, $(+4,-4)$, and $(+5,-5)$ cancel identically on $\partial(R_{\mathrm{wire}}\cup R_e)=0$ while driving the realized electron current trajectory $4\to4\to8\to13$ (remaining unchanged across uncoupled cut $53$). External physical wire, fluid, or plasma apparatus remains quarantined at $B_{\mathrm{ext}}$ until an explicit acquisition and uncertainty adapter is declared.
+Vector \texttt{RC-032} (\texttt{scoped\_\allowbreak{}wire\_\allowbreak{}and\_\allowbreak{}moving\_\allowbreak{}boundary})---archived in \texttt{manual/\allowbreak{}data/\allowbreak{}boundary\_\allowbreak{}sadar/\allowbreak{}scoped\_\allowbreak{}wire\_\allowbreak{}and\_\allowbreak{}moving\_\allowbreak{}boundary\_\allowbreak{}walk.csv} and verified by \texttt{python3 -B -m manual.engine --sector boundary\_sadar} and \texttt{aod-core --verify-vectors --check-zero-float}---executes both the moving-boundary balance $\Phi^D_{\mathrm{mov}}=\Phi^D_{\mathrm{cross}}-\Phi^D_{\mathrm{sweep}}+\Phi^D_{\mathrm{shedding}}=8-3+2=7$ ($\ne8$) and the four-cut ($52\dots55$) $1:2:6$ electron-above-wire encounter: at coupled cuts $52,54,55$ the opposing interface fluxes $(+4,-4)$, $(+4,-4)$, and $(+5,-5)$ cancel identically on $\partial(R_{\mathrm{wire}}\cup R_e)=0$ while driving the realized electron current trajectory $4\to4\to8\to13$ (remaining unchanged across uncoupled cut $53$). External physical wire, fluid, or plasma apparatus remains quarantined at $B_{\mathrm{ext}}$ until an explicit acquisition and uncertainty adapter is declared.
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.92\linewidth,height=0.78\textheight,keepaspectratio]{figures/generated/wire-moving-boundary-feynman.pdf}
-\caption{Moving-boundary Stokes decomposition ($\Phi^D_{\mathrm{mov}}=8-3+2=7$) and four-cut $1:2:6$ electron-above-wire SADAR walk (\texttt{RC-032}, \texttt{scoped\_wire\_and\_moving\_boundary\_walk.csv}).}
+\caption{Moving-boundary Stokes decomposition ($\Phi^D_{\mathrm{mov}}=8-3+2=7$) and four-cut $1:2:6$ electron-above-wire SADAR walk (\texttt{RC-032}, \texttt{scoped\_\allowbreak{}wire\_\allowbreak{}and\_\allowbreak{}moving\_\allowbreak{}boundary\_\allowbreak{}walk.csv}).}
 \label{fig:manual-wire-moving-boundary-feynman}
 \end{figure}
 
 \begin{table}[H]
 \centering
-\caption{Engine-bound moving-boundary Stokes decomposition and four-cut wire-electron SADAR D.E.C. ledger (\texttt{RC-032}, live from \texttt{scoped\_wire\_and\_moving\_boundary\_walk.csv}).}
+\caption{Engine-bound moving-boundary Stokes decomposition and four-cut wire-electron SADAR D.E.C. ledger (\texttt{RC-032}, live from \texttt{scoped\_\allowbreak{}wire\_\allowbreak{}and\_\allowbreak{}moving\_\allowbreak{}boundary\_\allowbreak{}walk.csv}).}
 \label{tab:manual-wire-moving-boundary-dec}
 {\footnotesize
 \begin{tabular}{>{\raggedright\arraybackslash}p{0.200\linewidth}>{\raggedleft\arraybackslash}p{0.050\linewidth}>{\raggedleft\arraybackslash}p{0.050\linewidth}>{\raggedleft\arraybackslash}p{0.072\linewidth}>{\raggedleft\arraybackslash}p{0.120\linewidth}>{\raggedleft\arraybackslash}p{0.160\linewidth}>{\raggedleft\arraybackslash}p{0.152\linewidth}}

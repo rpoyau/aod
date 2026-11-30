@@ -513,14 +513,21 @@ $bb(Q)$.
   $lambda_(kappa^lr((1)))(rho_(upright("cell")) ; 4, 8) = 1 slash 32$. Zero control variation
   ($kappa^lr((2))_1 = kappa^lr((2))_2 = 20$, #raw("M2-OCT-006")) and unmatched pressure
   variation ($p = 1$ versus $p = 2$, #raw("M2-OCT-007")) are rejected.
-- #emph[Common-prefix faithful replay versus live-return divergence]
+- #emph[Common-prefix faithful replay versus response-sensitive live-return divergence]
   (#raw("M2-OCT-005")): After an identical neutral prefix cut ($k = 34$) and the
   same issued command $u = 2$, faithful replay of the identical certified
   two-traversal return ($y = 2$, $r = 0$) reproduces execution bytes identically
   (#raw("faithful_replay_equal=true")), whereas a live four-traversal return
-  ($y_(upright("live")) = 4$, $r_(upright("live")) = 2$) yields next current $J = 2$ and H1
-  continuation $(2, 3)$, diverging from the fixed two-traversal playback tape
-  ($y_(upright("play")) = 2$, $r_(upright("play")) = 0$, $J = 0$, $(2, 0)$).
+  ($y_(upright("live")) = 4$, $r_(upright("live")) = 2$) supplies a positive
+  matched response-sensitive replacement witness yielding next current $J = 2$
+  and H1 continuation $(2, 3)$, diverging from the fixed two-traversal playback
+  tape ($y_(upright("play")) = 2$, $r_(upright("play")) = 0$, $J = 0$, $(2, 0)$).
+  By contrast, the matched equal-readout negative control verifies that two
+  distinct certified returns with disjoint event identities on H1 paths
+  $(0, 1, 0)$ and $(0, 2, 0)$ (same readout $y = 2$ and residual $r = 1$, each
+  individually operative under removal) produce identical continuations across
+  cuts $35 dots.h 38$, confirming that distinct certified return provenance
+  alone does not force continuation divergence.
 
 
 #align(center)[

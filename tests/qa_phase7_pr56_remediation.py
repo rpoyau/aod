@@ -975,11 +975,11 @@ def test_qa_p7_b6_b8_verify_typst_parity_gate_b_and_gate_c_hardening(tmp_path: P
             "AMS.61": 1,
             "AMS.64": 1,
             "equation.0.33": 1,
-            "equation.0.126": 1,
-            "equation.0.134": 1,
-            "equation.0.168": 2,
-            "equation.0.169": 2,
-            "equation.0.170": 2,
+            "equation.5.126": 1,
+            "equation.5.134": 1,
+            "equation.6.168": 2,
+            "equation.6.169": 2,
+            "equation.6.170": 2,
             "equation.0.172": 2,
         }
     }
@@ -990,11 +990,11 @@ def test_qa_p7_b6_b8_verify_typst_parity_gate_b_and_gate_c_hardening(tmp_path: P
                 "AMS.61",
                 "AMS.64",
                 "equation.0.33",
-                "equation.0.126",
-                "equation.0.134",
-                "equation.0.168",
-                "equation.0.169",
-                "equation.0.170",
+                "equation.5.126",
+                "equation.5.134",
+                "equation.6.168",
+                "equation.6.169",
+                "equation.6.170",
                 "equation.0.172",
             )
         ]
@@ -1021,6 +1021,22 @@ def test_qa_p7_b6_b8_verify_typst_parity_gate_b_and_gate_c_hardening(tmp_path: P
             baseline_main_pages_txt=["(RG4) (33)", "(169)"],
         ),
         "_verify_gotor_peer_destinations undeclared non-AMS target",
+        match="non-AMS destination set mismatch",
+    )
+    redir_g_man = {
+        "gotor_peer_links": [(1, "main.pdf", d) for d in ("AMS.61", "equation.0.33", "equation.0.172") * 3]
+    }
+    _expect_raises(
+        ValueError,
+        lambda: vtp._verify_gotor_peer_destinations(
+            redir_g_man,
+            g_main_l,
+            ["(RG4) (RG9) (33) (126) (134)", "(168) (169) (170) (172)"],
+            baseline_manual_links=b_man_l,
+            baseline_main_links=b_main_l,
+            baseline_main_pages_txt=["(RG4) (33)", "(169)"],
+        ),
+        "_verify_gotor_peer_destinations count-preserving redirection of added targets",
         match="non-AMS destination set mismatch",
     )
 

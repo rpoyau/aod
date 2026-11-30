@@ -50,10 +50,7 @@ def _assert_displayed_weighted_claim(display, dwell, positive, weights):
 
 
 def test_displayed_weighted_saturation_on_all_finite_nonnegative_cases():
-    claims = [
-        source.equations(ROOT)['eq:hinge-saturation-weighted'],
-        source.latex_equations(ROOT)['eq:hinge-saturation-weighted'],
-    ]
+    claim = source.equations(ROOT)['eq:hinge-saturation-weighted']
     # Distinct channels can share one fibre role.  This is a typed finite
     # specialization, not a combined probability kernel on H1 and fibre rows.
     roles = {'d0': n.fibre_step(0, 0, 'additional_dwell'),
@@ -65,8 +62,7 @@ def test_displayed_weighted_saturation_on_all_finite_nonnegative_cases():
         for values in product((Q(0), Q(1, 2), Q(2)), repeat=len(admitted)):
             weights = dict(zip(admitted, values))
             positive = {event for event in admitted if weights[event] > 0}
-            for claim in claims:
-                _assert_displayed_weighted_claim(claim, set(admitted_dwell), positive, weights)
+            _assert_displayed_weighted_claim(claim, set(admitted_dwell), positive, weights)
             if not admitted_dwell:
                 assert {roles[event]['role'] for event in admitted} <= {-1, 1}
             if sum((weights[event] for event in admitted_dwell), Q(0)) == 0:
@@ -86,12 +82,6 @@ def test_zero_weight_counterexample_rejects_structural_empty_conclusion():
     assert mutant != claim
     with pytest.raises(AssertionError, match='Weighted dwell sum and displayed support disagree'):
         _assert_displayed_weighted_claim(mutant, {'d0'}, {'b-', 'b+'}, weights)
-    tex_claim = source.latex_equations(ROOT)['eq:hinge-saturation-weighted']
-    _assert_displayed_weighted_claim(tex_claim, {'d0'}, {'b-', 'b+'}, weights)
-    tex_mutant = re.sub(r'A_0\s*\\cap\s*A_\+', 'A_0', tex_claim)
-    assert tex_mutant != tex_claim
-    with pytest.raises(AssertionError, match='Weighted dwell sum and displayed support disagree'):
-        _assert_displayed_weighted_claim(tex_mutant, {'d0'}, {'b-', 'b+'}, weights)
 
 
 def test_atomic_empty_and_zero_support_remain_distinct_from_fibre_dwell():
@@ -120,12 +110,29 @@ def test_strict_positive_hypothesis_and_negative_weight_counterexample():
         assert (sum(dwell_weights, Q(0)) == 0) == (not dwell_weights)
     # Nonnegativity is necessary for the weaker positive-support equivalence.
     weights = {'d0': Q(1), 'd1': Q(-1)}
-    for claim in (
-        source.equations(ROOT)['eq:hinge-saturation-weighted'],
-        source.latex_equations(ROOT)['eq:hinge-saturation-weighted'],
-    ):
-        with pytest.raises(AssertionError, match='Weighted dwell sum and displayed support disagree'):
-            _assert_displayed_weighted_claim(claim, set(weights), {'d0'}, weights)
+    claim = source.equations(ROOT)['eq:hinge-saturation-weighted']
+    with pytest.raises(AssertionError, match='Weighted dwell sum and displayed support disagree'):
+        _assert_displayed_weighted_claim(claim, set(weights), {'d0'}, weights)
+
+
+@pytest.mark.latex_export
+def test_latex_export_displayed_weighted_saturation_and_counterexamples():
+    tex_claim = source.latex_equations(ROOT)['eq:hinge-saturation-weighted']
+    for admitted_dwell in ((), ('d0',), ('d0', 'd1')):
+        admitted = (*admitted_dwell, 'b-', 'b+')
+        for values in product((Q(0), Q(1, 2), Q(2)), repeat=len(admitted)):
+            weights = dict(zip(admitted, values))
+            positive = {event for event in admitted if weights[event] > 0}
+            _assert_displayed_weighted_claim(tex_claim, set(admitted_dwell), positive, weights)
+    weights = {'d0': Q(0), 'b-': Q(1), 'b+': Q(2)}
+    _assert_displayed_weighted_claim(tex_claim, {'d0'}, {'b-', 'b+'}, weights)
+    tex_mutant = re.sub(r'A_0\s*\\cap\s*A_\+', 'A_0', tex_claim)
+    assert tex_mutant != tex_claim
+    with pytest.raises(AssertionError, match='Weighted dwell sum and displayed support disagree'):
+        _assert_displayed_weighted_claim(tex_mutant, {'d0'}, {'b-', 'b+'}, weights)
+    neg_weights = {'d0': Q(1), 'd1': Q(-1)}
+    with pytest.raises(AssertionError, match='Weighted dwell sum and displayed support disagree'):
+        _assert_displayed_weighted_claim(tex_claim, set(neg_weights), {'d0'}, neg_weights)
 
 
 def test_operative_removes_exact_source_subset_and_restores_provenance(monkeypatch):

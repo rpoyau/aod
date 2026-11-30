@@ -184,9 +184,9 @@ for $q\in\{2,3,355/113,7/2\}$ all yield zero residual
 identically while failing comparison against the independently computed finite measures;
 a zero residual therefore cannot identify a common coefficient.
 
-The governing contract is \texttt{contracts/scientific/CELL\_MEASURE\_SPEC.json}.
-Running \texttt{python3} \texttt{manual/scripts/aod\_cell\_measures.py} \texttt{--check-data}
-reproduces \texttt{manual/data/cell\_measures/cells\_geometry.json} from the declared
+The governing contract is \texttt{contracts/\allowbreak{}scientific/\allowbreak{}CELL\_\allowbreak{}MEASURE\_\allowbreak{}SPEC.json}.
+Running \texttt{python3} \texttt{manual/\allowbreak{}scripts/\allowbreak{}aod\_\allowbreak{}cell\_\allowbreak{}measures.py} \texttt{--check-data}
+reproduces \texttt{manual/\allowbreak{}data/\allowbreak{}cell\_\allowbreak{}measures/\allowbreak{}cells\_\allowbreak{}geometry.json} from the declared
 construction. Reversing one face incidence while retaining endpoint incidences makes
 $\partial^2c\ne0$, and reversing a folded face without its induced edge map violates
 \mainequation{main:eq:m3-chain-map}. The implementation executes all twelve negative
@@ -199,7 +199,7 @@ metric weights and isolate evaluation constants from construction.
 
 \subsection{Five-boundary cell-enclosure and cellular fold D.E.C. ledger}\label{manual:m3-cells:dec-staircase-fold}
 
-Vector \texttt{RC-035} (\texttt{manual/data/boundary\_sadar/cell\_measures\_staircase\_fold\_dec.csv},
+Vector \texttt{RC-035} (\texttt{manual/\allowbreak{}data/\allowbreak{}boundary\_\allowbreak{}sadar/\allowbreak{}cell\_\allowbreak{}measures\_\allowbreak{}staircase\_\allowbreak{}fold\_\allowbreak{}dec.csv},
 verified by \texttt{python3 -B -m manual.engine} \texttt{--sector} \texttt{boundary\_sadar}
 and \texttt{aod-core} \texttt{--verify-vectors} \texttt{--check-zero-float}) binds the
 unified 2D disk and 4D tesseract microcell enclosures across $n\in\{1,2,4,8,16,32\}$
@@ -216,7 +216,7 @@ all computed without importing continuum $\pi$ from $B_{\mathrm{ext}}$.
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.92\linewidth,height=0.78\textheight,keepaspectratio]{figures/generated/cell-staircase-fold-boundary.pdf}
-\caption{Projected 4D tesseract $B^4$ microcell geometry, dyadic convergence of pure 4D $\pi_{\mathrm{4D},n}^{\pm}$ and 2D $A_{2,n}^{\pm}$ bounds, 4D volume $4V_{4,n}^{\pm}\to2\pi^2$ versus exposed staircase $B_{3,\mathrm{stair},n}^+=8V_{3,n}^+\to32\pi/3$ and box $B_{3,\mathrm{box}}=64$, and two-square cellular fold commutation $B_d^LF_d=F_{d-1}B_d^K$ (\texttt{cell\_measures\_staircase\_fold\_dec.csv}).}
+\caption{Projected 4D tesseract $B^4$ microcell geometry, dyadic convergence of pure 4D $\pi_{\mathrm{4D},n}^{\pm}$ and 2D $A_{2,n}^{\pm}$ bounds, 4D volume $4V_{4,n}^{\pm}\to2\pi^2$ versus exposed staircase $B_{3,\mathrm{stair},n}^+=8V_{3,n}^+\to32\pi/3$ and box $B_{3,\mathrm{box}}=64$, and two-square cellular fold commutation $B_d^LF_d=F_{d-1}B_d^K$ (\texttt{cell\_\allowbreak{}measures\_\allowbreak{}staircase\_\allowbreak{}fold\_\allowbreak{}dec.csv}).}
 \label{fig:manual-cell-staircase-fold}
 \end{figure}
 

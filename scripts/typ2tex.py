@@ -1995,6 +1995,8 @@ class TypstToLatexConverter:
             pargs, _ = parse_call_args(paren_arg, loc)
             _require(len(pargs) == 1, f"{loc}: #raw expects 1 string argument")
             val = unquote_typst_string(pargs[0], loc)
+            if any(len(tok) >= 28 and ("/" in tok or "_" in tok) for tok in val.split()):
+                return _format_raw_wrap_latex(val), pos
             return rf"\texttt{{{escape_latex_text(val, in_texttt=True)}}}", pos
 
         if name == "aod-raw-wrap":

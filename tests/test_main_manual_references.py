@@ -52,12 +52,6 @@ def test_targeted_main_references_bind_to_numbered_equations_or_sections():
             else:
                 assert key in SECTION_TARGETS
                 assert labels[key]["path"] == SECTION_TARGETS[key]
-    gen_references = []
-    for path in GENERATED_TARGETS:
-        text = (ROOT / path).read_text()
-        for kind, key in re.findall(r"\\(mainequation|mainsection)\{main:([^}]+)\}", text):
-            gen_references.append((kind, key))
-    assert set(gen_references) == set(references)
     assert set(references) == {
         ('mainequation', 'eq:aod-wavelet-continuation'),
         ('mainequation', 'eq:atomic-h1'),
@@ -122,12 +116,32 @@ def test_targeted_main_references_bind_to_numbered_equations_or_sections():
              'eq:awareness-conditioned-shedding', 'eq:mindfulness-stability',
              'eq:sadar-rational-response'}
     text = (ROOT / TARGETS[0]).read_text()
-    gen_text = (ROOT / GENERATED_TARGETS[0]).read_text()
     for key in moved:
         assert key in local and key not in equations
         assert f'#eqref("{key}")' in text
-        assert r"\eqref{" + key + "}" in gen_text
         assert ('mainequation', key) not in references
+
+
+@pytest.mark.latex_export
+def test_latex_export_targeted_main_references_match_typst():
+    references = []
+    for path in TARGETS:
+        text = (ROOT / path).read_text()
+        for kind, key in re.findall(r'#(mainequation|mainsection)\("main:([^"]+)"\)', text):
+            references.append((kind, key))
+    gen_references = []
+    for path in GENERATED_TARGETS:
+        text = (ROOT / path).read_text()
+        for kind, key in re.findall(r"\\(mainequation|mainsection)\{main:([^}]+)\}", text):
+            gen_references.append((kind, key))
+    assert set(gen_references) == set(references)
+    moved = {'eq:awareness-response', 'eq:awareness-causal-difference',
+             'eq:action-return-retention', 'eq:awareness-shedding-bridge',
+             'eq:awareness-conditioned-shedding', 'eq:mindfulness-stability',
+             'eq:sadar-rational-response'}
+    gen_text = (ROOT / GENERATED_TARGETS[0]).read_text()
+    for key in moved:
+        assert r"\eqref{" + key + "}" in gen_text
 
 
 def _argument_end(text, opening):
@@ -202,6 +216,7 @@ def _manual(documents, content):
     return _latex(manual)
 
 
+@pytest.mark.latex_export
 def test_imported_main_numbers_are_not_hardcoded(documents):
     result = _manual(documents, r"\mainequation{main:eq:source}; \mainsection{main:sec:source}.")
     assert result.returncode == 0, result.stdout
@@ -222,6 +237,7 @@ def test_imported_main_numbers_are_not_hardcoded(documents):
     assert "AOD-URL:main.pdf" in probe.stdout
 
 
+@pytest.mark.latex_export
 @pytest.mark.parametrize("filename", ["main.aux", "main.fls"])
 def test_missing_main_build_file_is_rejected(documents, filename):
     root, _ = documents
@@ -231,6 +247,7 @@ def test_missing_main_build_file_is_rejected(documents, filename):
     assert "Missing Main build file" in result.stdout
 
 
+@pytest.mark.latex_export
 def test_main_input_newer_than_aux_is_rejected(documents):
     root, _ = documents
     when = (root / "main.aux").stat().st_mtime + 5
@@ -241,6 +258,7 @@ def test_main_input_newer_than_aux_is_rejected(documents):
     assert "proof.tex" in result.stdout
 
 
+@pytest.mark.latex_export
 def test_main_bibliography_newer_than_aux_is_rejected(documents):
     root, _ = documents
     when = (root / "main.aux").stat().st_mtime + 5
@@ -251,6 +269,7 @@ def test_main_bibliography_newer_than_aux_is_rejected(documents):
     assert "refs.bib" in result.stdout
 
 
+@pytest.mark.latex_export
 def test_missing_recorded_main_input_is_rejected(documents):
     root, _ = documents
     (root / "proof.tex").unlink()
@@ -259,6 +278,7 @@ def test_missing_recorded_main_input_is_rejected(documents):
     assert "Missing Main input" in result.stdout
 
 
+@pytest.mark.latex_export
 def test_newer_generated_main_bbl_is_not_a_manual_input(documents):
     root, manual = documents
     bbl = root / "main.bbl"
@@ -272,6 +292,7 @@ def test_newer_generated_main_bbl_is_not_a_manual_input(documents):
     assert "main.bbl" not in (manual / "main.fls").read_text()
 
 
+@pytest.mark.latex_export
 def test_main_bibliography_labels_are_not_imported(documents):
     root, _ = documents
     with (root / "main.aux").open("a") as stream:
@@ -284,12 +305,14 @@ def test_main_bibliography_labels_are_not_imported(documents):
     assert "AOD-BIB:ISOLATED" in result.stdout
 
 
+@pytest.mark.latex_export
 def test_unresolved_main_key_is_rejected(documents):
     result = _manual(documents, r"\mainequation{main:eq:absent}")
     assert result.returncode != 0
     assert "Unresolved Main reference" in result.stdout
 
 
+@pytest.mark.latex_export
 def test_imported_tagged_equation_appendix_and_table_render_their_types(documents):
     result = _manual(documents, (
         r"\mainequation{main:eq:tagged}; \mainappendix{main:app:source}; "
@@ -307,6 +330,7 @@ def test_imported_tagged_equation_appendix_and_table_render_their_types(document
         assert "Main Table 1" in text
 
 
+@pytest.mark.latex_export
 def test_non_rg_ams_anchor_is_rejected_as_a_main_equation(documents):
     root, _ = documents
     with (root / "main.aux").open("a") as stream:
@@ -316,6 +340,7 @@ def test_non_rg_ams_anchor_is_rejected_as_a_main_equation(documents):
     assert "Wrong Main reference type" in result.stdout
 
 
+@pytest.mark.latex_export
 @pytest.mark.parametrize("documents", [
     {},
     {"equations": True},
@@ -352,6 +377,7 @@ def test_current_and_legacy_published_destinations_are_accepted(documents):
             assert printed in text
 
 
+@pytest.mark.latex_export
 @pytest.mark.parametrize("anchor", [
     "section.1.1", "appendix.A", "equation.A", "equation.1.A", "equation.K.2", "AMS.1.1",
 ])
@@ -364,6 +390,7 @@ def test_legacy_equation_grammar_rejects_other_types_and_malformed_destinations(
     assert "Wrong Main reference type" in result.stdout
 
 
+@pytest.mark.latex_export
 @pytest.mark.parametrize("documents", [{"equations": True, "appendix": True}], indirect=True)
 @pytest.mark.parametrize("content", [
     r"\mainequation{main:app:source}",
@@ -376,6 +403,7 @@ def test_legacy_destinations_preserve_object_type_separation(documents, content)
     assert "Wrong Main reference type" in result.stdout
 
 
+@pytest.mark.latex_export
 def test_local_manual_equation_cannot_be_used_as_an_imported_main_equation(documents):
     result = _manual(documents, r"\begin{equation}z=z\label{manual:eq:local}\end{equation}")
     assert result.returncode == 0, result.stdout
@@ -388,6 +416,7 @@ def test_local_manual_equation_cannot_be_used_as_an_imported_main_equation(docum
     assert "Unresolved Main reference" in result.stdout
 
 
+@pytest.mark.latex_export
 @pytest.mark.parametrize("content", [
     r"\mainequation{main:sec:source}",
     r"\mainequation{main:eq:prose}",

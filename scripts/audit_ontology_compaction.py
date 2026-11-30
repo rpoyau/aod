@@ -27,7 +27,7 @@ CONTRACT_SHA256 = {
     "ERROR_BUDGET.json": "8ea33dabcf681e01d459f170b31c10b59fdf9e63ea708c64ac6ed7c1be62a57f",
     "CELL_MEASURE_SPEC.json": "3c3e495357606a73a9bb2a142ec08dd102472eaf455a74e4626960e464ca61c2",
     "AWARENESS_ACTIVE_CAUSAL_SPEC.json": "ad365ac80b4fcc0fc46ceacc76e736fd80941109d85d7f953b02bd54a7b40b54",
-    "CANONICAL_BINDINGS.json": "fcafb41108fe29a7e73365ce9050bc4d61dc85d1510060e1b0c7338f4edc2d11",
+    "CANONICAL_BINDINGS.json": "c25a6ece1bf61ef456096e8017c4e37cbb8f158c40310d2d8a19846bca656173",
     "FOURIER_SCOPE.md": "8cc902c9fd4b7aceb8cb67f4345059eec752bbe0d04e3c2dc79c2fcf36a577e1",
     "HISTORICAL_TOY_SOURCE_STATUS.csv": "dc0f1b94afc71f930929e64caef8d9f9cb49386035706aa2b79b8b9cc0de42d4",
     "METROLOGY_BOUNDARY.md": "553609db18f523faae6d2a53c3465c56ceb9034c6ba1ae3b7a6cff77fdf678af",
@@ -331,7 +331,7 @@ def audit_m3_wavelet_compaction(root, maps, eqs, base_eqs=None):
 
 
 def audit(root, main_files, main_parts, labels, equations, manual_files, manual_labels,
-          manual_parts, manual_equations):
+          manual_parts, manual_equations, *, check_generated_latex=False):
     root = Path(root)
     base_eqs = _baseline_eqs(root)
     contract = json.loads((root / CONTRACT_ROOT / 'CANONICAL_BINDINGS.json').read_text())
@@ -399,8 +399,10 @@ def audit(root, main_files, main_parts, labels, equations, manual_files, manual_
         _require(matches == [(record['surface'], record['path'])],
                  'competing or absent canonical binding ' + record['anchor'])
 
-    # Also verify generated latex/ compatibility formulas & unique signatures when present
-    if (root / 'latex' / 'main.tex').is_file() and (root / 'latex' / 'manual' / 'main.tex').is_file():
+    # Verify optional generated latex/ compatibility formulas only when explicitly requested
+    if check_generated_latex:
+        _require((root / 'latex' / 'main.tex').is_file() and (root / 'latex' / 'manual' / 'main.tex').is_file(),
+                 'generated LaTeX compatibility drivers missing under latex/')
         src = _load_sources_mod()
         l_eqs = {'main': src.latex_equations(root, 'main'), 'manual': src.latex_equations(root, 'manual')}
         for row in groups.values():

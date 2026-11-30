@@ -51,9 +51,16 @@ jobs:
         run: |
           python3 scripts/build_publication.py --outdir dist_latex --check-registry --with-latex
 
-      - name: Audit executed scientific sources (including generated LaTeX build)
+      - name: Audit executed scientific sources (including optional generated LaTeX build)
         run: |
-          python3 scripts/audit_scientific_sources.py . --build-root latex
+          python3 scripts/audit_scientific_sources.py . --check-generated-latex --build-root latex > dist_latex/audit_norm.json
+          python3 -O scripts/audit_scientific_sources.py . --check-generated-latex --build-root latex > dist_latex/audit_opt.json
+          cmp dist_latex/audit_norm.json dist_latex/audit_opt.json
+
+      - name: Run optional LaTeX export and XeLaTeX compatibility tests (normal and -O)
+        run: |
+          python3 -m pytest -q -m latex_export --durations=30
+          python3 -O -m pytest -q -m latex_export --durations=30
 
       - name: Upload optional LaTeX build artifacts
         uses: actions/upload-artifact@v4
@@ -103,11 +110,11 @@ jobs:
           cmp dist_typst/parity_norm/parity_report.json dist_typst/parity_opt/parity_report.json
           cp dist_typst/parity_norm/parity_report.json dist_typst/parity_report.json
 
-      - name: Run Typst, typ2tex, and release-builder tests (normal and -O)
+      - name: Run full Typst + optional LaTeX parity and release-builder tests (normal and -O)
         if: inputs.run_baseline_parity == true
         run: |
-          python3 -m pytest -q tests/test_typst_parity.py tests/test_ci_release_builder.py
-          python3 -O -m pytest -q tests/test_typst_parity.py tests/test_ci_release_builder.py
+          python3 -m pytest -q --with-latex tests/test_typst_parity.py tests/test_ci_release_builder.py
+          python3 -O -m pytest -q --with-latex tests/test_typst_parity.py tests/test_ci_release_builder.py
 
       - name: Verify non-Git source.zip reconstruction for both publication paths from empty latex/
         if: inputs.run_baseline_parity == true

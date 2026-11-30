@@ -24,11 +24,11 @@ record, and matched causal criterion in
 \mainequation{main:eq:awareness-state-factorization},
 \mainequation{main:eq:retained-rebalancing}, and
 \mainequation{main:eq:awareness-active}. All inputs and exact expected results
-reside in \texttt{manual/data/awareness/awareness\_cases.jsonl} and execute through
-the shared runner \texttt{manual/scripts/aod\_awareness.py}:
+reside in \texttt{manual/\allowbreak{}data/\allowbreak{}awareness/\allowbreak{}awareness\_\allowbreak{}cases.jsonl} and execute through
+the shared runner \texttt{manual/\allowbreak{}scripts/\allowbreak{}aod\_\allowbreak{}awareness.py}:
 
 \begin{quote}
-\small \texttt{python3 manual/scripts/aod\_awareness.py --check-data}
+\small \texttt{python3 manual/\allowbreak{}scripts/\allowbreak{}aod\_\allowbreak{}awareness.py --check-data}
 \end{quote}
 
 Actual state and outcome traces constitute separate execution evidence; expected
@@ -368,7 +368,7 @@ $33$, retaining each consumed observation cut.
 
 The original A0--A18 examples share the constructors of
 \secref{sec:m2-awareness-ladder} and its shared runner
-\texttt{manual/scripts/aod\_awareness.py}; their witness and control roles remain
+\texttt{manual/\allowbreak{}scripts/\allowbreak{}aod\_\allowbreak{}awareness.py}; their witness and control roles remain
 explicit below.
 
 {\footnotesize
@@ -409,7 +409,7 @@ The forty-seven new input rows have identities \texttt{R04-NEW-001} through
 control/trace/perturbation fields, expected exact result and falsification
 condition are included in the JSONL data. They are newly authored witnesses.
 The separate nineteen-row historical source roster remains
-\texttt{HOLD\_MISSING\_AUTHENTIC\_SOURCES}. No original script was reconstructed
+\texttt{HOLD\_\allowbreak{}MISSING\_\allowbreak{}AUTHENTIC\_\allowbreak{}SOURCES}. No original script was reconstructed
 from a basename or a former runtime, and these new executions do not satisfy
 historical rerun rows.
 
@@ -417,14 +417,14 @@ historical rerun rows.
 
 \paragraph{Setup.}
 To preserve the forty-seven frozen R04 witness rows byte-for-byte, the companion
-exact-rational runner \texttt{manual/scripts/aod\_awareness\_octaves\_reos.py}
+exact-rational runner \texttt{manual/\allowbreak{}scripts/\allowbreak{}aod\_\allowbreak{}awareness\_\allowbreak{}octaves\_\allowbreak{}reos.py}
 imports \texttt{aod\_awareness.py} and \texttt{aod\_native\_closure\_wave.py}
 directly and executes ten additive witness and hostile-control rows
 (\texttt{M2-OCT-001} through \texttt{M2-OCT-010}) stored in
-\texttt{manual/data/awareness/awareness\_octave\_reos\_cases.jsonl}:
+\texttt{manual/\allowbreak{}data/\allowbreak{}awareness/\allowbreak{}awareness\_\allowbreak{}octave\_\allowbreak{}reos\_\allowbreak{}cases.jsonl}:
 
 \begin{quote}
-\small \texttt{python3 manual/scripts/aod\_awareness\_octaves\_reos.py --check-data}
+\small \texttt{python3 manual/\allowbreak{}scripts/\allowbreak{}aod\_\allowbreak{}awareness\_\allowbreak{}octaves\_\allowbreak{}reos.py --check-data}
 \end{quote}
 
 These D0 exact internal fixtures instantiate
@@ -484,14 +484,21 @@ $\mathbb{Q}$.
   $\lambda_{\kappa^{(1)}}(\rho_{\mathrm{cell}};4,8)=1/32$. Zero control variation
   ($\kappa^{(2)}_1=\kappa^{(2)}_2=20$, \texttt{M2-OCT-006}) and unmatched pressure
   variation ($p=1$ versus $p=2$, \texttt{M2-OCT-007}) are rejected.
-\item \emph{Common-prefix faithful replay versus live-return divergence}
+\item \emph{Common-prefix faithful replay versus response-sensitive live-return divergence}
   (\texttt{M2-OCT-005}): After an identical neutral prefix cut ($k=34$) and the
   same issued command $u=2$, faithful replay of the identical certified
   two-traversal return ($y=2$, $r=0$) reproduces execution bytes identically
   (\texttt{faithful\_replay\_equal=true}), whereas a live four-traversal return
-  ($y_{\mathrm{live}}=4$, $r_{\mathrm{live}}=2$) yields next current $J=2$ and H1
-  continuation $(2,3)$, diverging from the fixed two-traversal playback tape
-  ($y_{\mathrm{play}}=2$, $r_{\mathrm{play}}=0$, $J=0$, $(2,0)$).
+  ($y_{\mathrm{live}}=4$, $r_{\mathrm{live}}=2$) supplies a positive
+  matched response-sensitive replacement witness yielding next current $J=2$
+  and H1 continuation $(2,3)$, diverging from the fixed two-traversal playback
+  tape ($y_{\mathrm{play}}=2$, $r_{\mathrm{play}}=0$, $J=0$, $(2,0)$).
+  By contrast, the matched equal-readout negative control verifies that two
+  distinct certified returns with disjoint event identities on H1 paths
+  $(0,1,0)$ and $(0,2,0)$ (same readout $y=2$ and residual $r=1$, each
+  individually operative under removal) produce identical continuations across
+  cuts $35\dots38$, confirming that distinct certified return provenance
+  alone does not force continuation divergence.
 \end{itemize}
 
 \begin{center}
@@ -524,13 +531,13 @@ Main supplies the distinctions, relations and motif admission conditions
 \mainequation{main:eq:expose-inner-lineage},
 \mainequation{main:eq:shedding-excess},
 \mainequation{main:eq:exoshedding-lift}); the companion native executable trace
-belongs to the separate \texttt{AOD-Net} repository (\texttt{kernel/sadar\_chain\_trace.dec},
+belongs to the separate \texttt{AOD-Net} repository (\texttt{kernel/\allowbreak{}sadar\_\allowbreak{}chain\_\allowbreak{}trace.dec},
 803-byte deterministic output SHA-256
 \texttt{de1a7f35468d6f65dd36df74d4f9a37ae1209074e084a932e245f41b1ea4887d},
 reported in \texttt{AOD-Net} across VM, serialized IR, JIT, AOT, Stage 2 and Stage 3).
 Within this repository, that \texttt{AOD-Net} trace is a carried external-repo
 provenance record and is not replayed locally by
-\texttt{aod\_awareness\_octaves\_reos.py --check-data} (which locally executes
+\texttt{aod\_\allowbreak{}awareness\_\allowbreak{}octaves\_\allowbreak{}reos.py --check-data} (which locally executes
 \texttt{M2-OCT-001}--\texttt{M2-OCT-010}). This Manual records how one single fold
 lineage distinguishes the constructions and marks exactly what remains open to
 observation.
@@ -579,7 +586,7 @@ Cut & Native intervention / event & Observed outcome on lineage \texttt{900029} 
   directed-return question}: At cut 253, \texttt{900029} emits exact surplus
   $2$ while its $B_3$ parents remain byte-identical, with recipient
   admission unobserved (\texttt{emitted\_surplus = 2},
-  \texttt{observed\_recipient\_admissions = 0}). Likewise, the exact joint-port
+  \texttt{observed\_\allowbreak{}recipient\_\allowbreak{}admissions = 0}). Likewise, the exact joint-port
   excess of $406$ ($454-(36+12)=406$) is exact cross-fold arithmetic
   on the active window and does \emph{not} yet demonstrate a directed ring
   return or SADAR respooling to symmetry. The directed-return question stays
@@ -612,7 +619,7 @@ count, acceptance of a same-scale fold, duplicated or substituted descendant
 identity, conflation of sequential slot IDs with lineage provenance, claim of
 unobserved surplus admission or ring-return closure, or zero-variation REOS
 quotient fails \texttt{--check-data} and
-\texttt{tests/test\_awareness\_octaves\_reos.py}.
+\texttt{tests/\allowbreak{}test\_\allowbreak{}awareness\_\allowbreak{}octaves\_\allowbreak{}reos.py}.
 
 \aodprovenance{\mainequation{main:eq:awareness-state-factorization};
 \mainequation{main:eq:retained-rebalancing}; \mainequation{main:eq:awareness-active};
@@ -639,10 +646,10 @@ Declare the complete-state boundary stack across native integer cuts $23\to34$:
 B_{\mathrm{shared}}\to B_{S^+}\to B_{S^{-e}}\to B_{\mathrm{sensor}}\to B_{\mathrm{hold}}.
 \]
 
-Vector \texttt{RC-034} (\texttt{dec\_awareness\_matched\_operativity}), verified by
+Vector \texttt{RC-034} (\texttt{dec\_\allowbreak{}awareness\_\allowbreak{}matched\_\allowbreak{}operativity}), verified by
 \texttt{python3 -B -m manual.engine --sector boundary\_sadar} and
 \texttt{aod-core --verify-vectors --check-zero-float} against
-\texttt{manual/data/boundary\_sadar/awareness\_operativity\_dec\_walk.csv}, executes the
+\texttt{manual/\allowbreak{}data/\allowbreak{}boundary\_\allowbreak{}sadar/\allowbreak{}awareness\_\allowbreak{}operativity\_\allowbreak{}dec\_\allowbreak{}walk.csv}, executes the
 matched-state counterfactual walk in exact zero-float rational arithmetic without
 substituting a numeric zero for structural absence: at cut $23$
 ($B_{\mathrm{shared}}$), recurrent minus independent flux yields $r_e=3-2=1$;
@@ -654,18 +661,18 @@ $0010$ ($J=0/1$), witnessing $\operatorname{Op}_e^{O,H}(S_{33})=1$. For $p=2$,
 $J_{34}^+=1/2$; passive \texttt{ReadOnly} coupling ($q=0$) perturbs the
 cavity by $0/1$, active query ($q=1$ at $p=1$) shifts current to
 $J_{34}=2/1$, and the nineteen-row historical roster stays quarantined at
-$B_{\mathrm{hold}}$ (\texttt{HOLD\_MISSING\_AUTHENTIC\_SOURCES}).
+$B_{\mathrm{hold}}$ (\texttt{HOLD\_\allowbreak{}MISSING\_\allowbreak{}AUTHENTIC\_\allowbreak{}SOURCES}).
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.92\linewidth,height=0.78\textheight,keepaspectratio]{figures/generated/awareness-matched-operativity-feynman.pdf}
-\caption{Boundary-Feynman matched-state operativity walk $S_k^+=(X_k,M_k^C,R_k)$ versus structural removal $S_k^{-e}=(X_k,M_k^C,R_k\setminus\{R_e\})$, strictly-later cut-$34$ branching, and passive sensor zero-perturbation wall (\texttt{RC-034}, \texttt{awareness\_operativity\_dec\_walk.csv}).}
+\caption{Boundary-Feynman matched-state operativity walk $S_k^+=(X_k,M_k^C,R_k)$ versus structural removal $S_k^{-e}=(X_k,M_k^C,R_k\setminus\{R_e\})$, strictly-later cut-$34$ branching, and passive sensor zero-perturbation wall (\texttt{RC-034}, \texttt{awareness\_\allowbreak{}operativity\_\allowbreak{}dec\_\allowbreak{}walk.csv}).}
 \label{fig:manual-awareness-matched-feynman}
 \end{figure}
 
 \begin{table}[H]
 \centering
-\caption{Engine-bound matched-state retained-relation operativity and passive-sensor D.E.C. ledger (\texttt{RC-034}, live from \texttt{awareness\_operativity\_dec\_walk.csv}).}
+\caption{Engine-bound matched-state retained-relation operativity and passive-sensor D.E.C. ledger (\texttt{RC-034}, live from \texttt{awareness\_\allowbreak{}operativity\_\allowbreak{}dec\_\allowbreak{}walk.csv}).}
 \label{tab:manual-awareness-dec-ledger}
 {\scriptsize
 \begin{tabular}{>{\raggedleft\arraybackslash}p{0.050\linewidth}>{\raggedright\arraybackslash}p{0.125\linewidth}>{\raggedright\arraybackslash}p{0.133\linewidth}>{\centering\arraybackslash}p{0.050\linewidth}>{\centering\arraybackslash}p{0.053\linewidth}>{\centering\arraybackslash}p{0.050\linewidth}>{\raggedleft\arraybackslash}p{0.074\linewidth}>{\centering\arraybackslash}p{0.050\linewidth}>{\raggedright\arraybackslash}p{0.240\linewidth}}

@@ -14,6 +14,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 
 from manual.engine.policy import audit_source_tree
 from manual.engine.registry import (
@@ -165,6 +166,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="Optional directory to capture raw Tier-1 stdout/stderr (same path safety guard as --report).",
     )
     parser.add_argument(
+        "--timing-out",
+        type=str,
+        default=None,
+        help="Optional path for integer-ms per-stage and per-sector timing diagnostics (strictly outside deterministic report JSON; same path safety guard as --report).",
+    )
+    parser.add_argument(
         "--repo-root",
         type=Path,
         default=None,
@@ -217,11 +224,18 @@ def main(argv: list[str] | None = None) -> int:
 
     report_path: Path | None = None
     diagnostics_dir: Path | None = None
+    timing_path: Path | None = None
     try:
         if args.report is not None:
             report_path = validate_runtime_output_path(
                 args.report, repo_root, flag_name="--report", expect_dir=False
             )
+        if args.timing_out is not None:
+            timing_path = validate_runtime_output_path(
+                args.timing_out, repo_root, flag_name="--timing-out", expect_dir=False
+            )
+            if report_path is not None and timing_path == report_path:
+                raise ValueError("--timing-out must be distinct from --report")
         if args.diagnostics_dir is not None:
             diagnostics_dir = validate_runtime_output_path(
                 args.diagnostics_dir, repo_root, flag_name="--diagnostics-dir", expect_dir=True
@@ -244,8 +258,12 @@ def main(argv: list[str] | None = None) -> int:
         sys.stderr.write(f"error: {exc}\n")
         return 2
 
+    run_t0_ns = time.monotonic_ns()
+    timing_lines: list[str] = [f"s2_timing optimize={sys.flags.optimize} sectors={len(selected_specs)}"]
+
     # 1. Data coverage audit (executed when running --verify-all; optional otherwise)
     if args.verify_all:
+        st0 = time.monotonic_ns()
         try:
             coverage_audit = verify_data_coverage(repo_root)
         except (ValueError, TypeError, OSError) as exc:
@@ -253,11 +271,14 @@ def main(argv: list[str] | None = None) -> int:
                 "status": "FAIL",
                 "error": _sanitize_error(str(exc), repo_root, diagnostics_dir=diagnostics_dir),
             }
+        cov_ms = (time.monotonic_ns() - st0) // 1_000_000
+        timing_lines.append(f"stage data_coverage status={coverage_audit.get('status')} elapsed_ms={cov_ms}")
     else:
         coverage_audit = {"status": "NOT_REQUESTED"}
 
     # 2. Static AST zero-float policy audit
     if args.check_zero_float:
+        st0 = time.monotonic_ns()
         engine_root = repo_root / "manual" / "engine"
         try:
             zf_audit = audit_source_tree(engine_root)
@@ -266,12 +287,15 @@ def main(argv: list[str] | None = None) -> int:
                 "status": "FAIL",
                 "error": _sanitize_error(str(exc), repo_root, diagnostics_dir=diagnostics_dir),
             }
+        zf_ms = (time.monotonic_ns() - st0) // 1_000_000
+        timing_lines.append(f"stage zero_float_policy status={zf_audit.get('status')} elapsed_ms={zf_ms}")
     else:
         zf_audit = {"status": "NOT_REQUESTED"}
 
     # 3. Golden vectors verification
     vectors_result: dict[str, object] | None = None
     if args.verify_vectors:
+        st0 = time.monotonic_ns()
         try:
             vectors_result = verify_all_vectors(repo_root)
             raw_failures = vectors_result.get("failures")
@@ -305,12 +329,22 @@ def main(argv: list[str] | None = None) -> int:
                     }
                 ],
             }
+        vec_ms = (time.monotonic_ns() - st0) // 1_000_000
+        timing_lines.append(f"stage vectors status={vectors_result.get('status')} elapsed_ms={vec_ms}")
 
     # 4. Execute selected sectors
-    sector_results = [
-        execute_sector(spec, repo_root, diagnostics_dir=diagnostics_dir)
-        for spec in selected_specs
-    ]
+    sector_results: list[dict[str, object]] = []
+    for spec in selected_specs:
+        st0 = time.monotonic_ns()
+        res = execute_sector(spec, repo_root, diagnostics_dir=diagnostics_dir)
+        sec_ms = (time.monotonic_ns() - st0) // 1_000_000
+        timing_lines.append(
+            f"sector {spec.sector_id} tier={spec.tier} outcome={res.get('check_outcome')} elapsed_ms={sec_ms}"
+        )
+        sector_results.append(res)
+
+    total_ms = (time.monotonic_ns() - run_t0_ns) // 1_000_000
+    timing_lines.append(f"total elapsed_ms={total_ms}")
 
     report_obj = build_report(
         sector_results,
@@ -330,6 +364,18 @@ def main(argv: list[str] | None = None) -> int:
             return 2
     else:
         sys.stdout.write(canonical_text)
+
+    if timing_path is not None:
+        try:
+            atomic_write_safe_text(
+                args.timing_out,
+                "\n".join(timing_lines) + "\n",
+                repo_root,
+                flag_name="--timing-out",
+            )
+        except ValueError as exc:
+            sys.stderr.write(f"error: {exc}\n")
+            return 2
 
     failed = (
         report_obj["outcomes_summary"]["FAIL"] > 0

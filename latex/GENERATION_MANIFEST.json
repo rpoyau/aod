@@ -2,7 +2,7 @@
   "schema": "aod.typ2tex.manifest.v1",
   "generator": "scripts/typ2tex.py",
   "generator_version": "1.0.0",
-  "generator_sha256": "2efc360c336fa78c1538820878559f642655d7944c9a86547f658d72afde9beb",
+  "generator_sha256": "2072252eeeb993b7ea22af742c025f2d3c398d2bd18de12a5cfc109006bb19af",
   "figure_exporter_sha256": "0d73b0b5ad97727deb06464bdbc86c5210cbda0b42e851df07ad63d5e851b435",
   "figure_format": "pdf",
   "figure_ppi": null,
@@ -637,7 +637,7 @@
     {
       "path": "typst/manual/sections/00_awareness_fixtures.typ",
       "role": "typst_source",
-      "sha256": "9760d65f2cfcf233aa11f78d6198cae926bed28b2ea8bb0e88e8de752e075525"
+      "sha256": "e768ba106fe10b3f7effca1c40f4305bca99b3f6d8c2da1eef6ca4bbb3551bd9"
     },
     {
       "path": "typst/manual/sections/00_dec_ledger.typ",
@@ -792,7 +792,7 @@
     {
       "path": "typst/sections/08_awareness_learning_mindfulness.typ",
       "role": "typst_source",
-      "sha256": "f43a480d6f59ad6ed16ab97821a18f33561bba03b7187413da7b942c32e274cc"
+      "sha256": "0332a36c4f192a95a882cb8f1b7a043761378bc3680a41f05736c51bc0837fac"
     },
     {
       "path": "wavelet_shedding_simulation.csv",
@@ -987,22 +987,22 @@
       "path": "manual/appendices/A_simulation_fixtures_and_tau_prediction_context.tex",
       "kind": "rendered_tex",
       "source": "typst/manual/appendices/A_simulation_fixtures_and_tau_prediction_context.typ",
-      "sha256": "3e35bdeb4d2635900953f515247376918340ef15a5f8114a7d86902938389323",
-      "bytes": 8642
+      "sha256": "7c98c6bb0d0a92976f7a4180f97814c8b3e6a8c5e842871735402cfdf30d6c95",
+      "bytes": 9045
     },
     {
       "path": "manual/appendices/B_quarantined_external_comparison.tex",
       "kind": "rendered_tex",
       "source": "typst/manual/appendices/B_quarantined_external_comparison.typ",
-      "sha256": "e199aca13b44b870dc50b70a462a45a17622a1d381f285d30466d4c0eceb7670",
-      "bytes": 13105
+      "sha256": "a43b63384686bec2c31b441592a48310c4b12978d086b23cd4af3686cdad0d2e",
+      "bytes": 13365
     },
     {
       "path": "manual/appendices/C_3d_coordinate_phase_cycle_delta3_fixture.tex",
       "kind": "rendered_tex",
       "source": "typst/manual/appendices/C_3d_coordinate_phase_cycle_delta3_fixture.typ",
-      "sha256": "4f17500b2c47d3488137b55c409beb6303e6b40919577561551fa4e15fde2e64",
-      "bytes": 11500
+      "sha256": "7fd3e070248d219a69a12701433b8aa5bb93e607cfa14c50c20f68252a695efb",
+      "bytes": 11708
     },
     {
       "path": "manual/data/derived/sparc_summary_table.tex",
@@ -1449,22 +1449,22 @@
       "path": "manual/sections/00_awareness_fixtures.tex",
       "kind": "rendered_tex",
       "source": "typst/manual/sections/00_awareness_fixtures.typ",
-      "sha256": "bf753b2f6eececd91e73cb87fdcf0092bb3cddf5b8913339f16ffd6d56d34263",
-      "bytes": 41816
+      "sha256": "4538eae0dda75c568a3decd301a1c2328d1219b5f4bb26f9ce4630c6e6a8e94c",
+      "bytes": 43144
     },
     {
       "path": "manual/sections/00_dec_ledger.tex",
       "kind": "rendered_tex",
       "source": "typst/manual/sections/00_dec_ledger.typ",
-      "sha256": "25ad242eab7e037c9d36466f6206cf3641ffdc7e3df16b9d55ec24b9bd9d947c",
-      "bytes": 20861
+      "sha256": "238cea0d39b81fc622de18daa3280b49f839633d672037977db33c79395c3142",
+      "bytes": 21017
     },
     {
       "path": "manual/sections/00_native_closure_wave_temporal_fixtures.tex",
       "kind": "rendered_tex",
       "source": "typst/manual/sections/00_native_closure_wave_temporal_fixtures.typ",
-      "sha256": "3037680da8dcff365f610812c6c1a45ee957c90d3d838efc1a04ac61e24c5dda",
-      "bytes": 20726
+      "sha256": "ca11b08278bd8f53b5831820698a454b4e70491180fdf71aff266f73420ad32a",
+      "bytes": 21194
     },
     {
       "path": "manual/sections/00_scope.tex",
@@ -1477,71 +1477,71 @@
       "path": "manual/sections/01_cell_measures.tex",
       "kind": "rendered_tex",
       "source": "typst/manual/sections/01_cell_measures.typ",
-      "sha256": "e9ce411549a3bedf8dfb63a1d445335c5eb5a94390da75e0511def52683a2d69",
-      "bytes": 16117
+      "sha256": "be38ec59168a401a4ef079bad768846abf023cc8bc2f301d3f9b4c14cc49983a",
+      "bytes": 16442
     },
     {
       "path": "manual/sections/01_rest_energy_prediction.tex",
       "kind": "rendered_tex",
       "source": "typst/manual/sections/01_rest_energy_prediction.typ",
-      "sha256": "874482f883c2459ce359d31896e0951ad5abd21fcf3e464559ab0c900aec5223",
-      "bytes": 33429
+      "sha256": "34c667edb554a648d6ac86ce6bdbfe53495b1ccad02abb0cb8857ccd8d830bcd",
+      "bytes": 34235
     },
     {
       "path": "manual/sections/02_hydrogen_facing_shell_tests.tex",
       "kind": "rendered_tex",
       "source": "typst/manual/sections/02_hydrogen_facing_shell_tests.typ",
-      "sha256": "17548ed807108cef0924276e13051a679537bfb688e6c5be7d5207478d886997",
-      "bytes": 16047
+      "sha256": "8961af09aaade8719b90fe69b270d8d2578e58dc5ccc8521909f6e9caf581eb1",
+      "bytes": 16476
     },
     {
       "path": "manual/sections/02_mapping_error.tex",
       "kind": "rendered_tex",
       "source": "typst/manual/sections/02_mapping_error.typ",
-      "sha256": "1a8c64b5ec3e6d296e496df8a1e92cad373fc10e7790fd5c243e05904748a154",
-      "bytes": 14642
+      "sha256": "4693455bb6254ad053f43879e4da5ad279b7ee994674f3cce766b5a3bbc57470",
+      "bytes": 15045
     },
     {
       "path": "manual/sections/03_short_window_rcd_shedding_fixtures.tex",
       "kind": "rendered_tex",
       "source": "typst/manual/sections/03_short_window_rcd_shedding_fixtures.typ",
-      "sha256": "400d2b6d0beb4827848c06c95dd2a79a5fc105ac458834c763bfb4ae4a9724a3",
-      "bytes": 18837
+      "sha256": "3382c584c44455403f9844867347ffa0e57e54662681fee3197d36c4321ce598",
+      "bytes": 19279
     },
     {
       "path": "manual/sections/03_temporal_observation.tex",
       "kind": "rendered_tex",
       "source": "typst/manual/sections/03_temporal_observation.typ",
-      "sha256": "90ec72ecc4b68ef27b63380efe9f4186e464de51cd7df888a33c9124e9f47ce0",
-      "bytes": 24577
+      "sha256": "761ed96a6d77c96b06038f3558b195fff5146401634d4ebb674d50fb4b0f7193",
+      "bytes": 24889
     },
     {
       "path": "manual/sections/04_boundary_current_applications.tex",
       "kind": "rendered_tex",
       "source": "typst/manual/sections/04_boundary_current_applications.typ",
-      "sha256": "30986ece52704bd11c199ee8f5ca62946cb79c0bee5f56945f8c9639b9b7a9ab",
-      "bytes": 12154
+      "sha256": "7a3d5768d5df9d0cb18b7fd0b1dcaab20003dc0d2f634a26c462f7e9fd07e511",
+      "bytes": 12687
     },
     {
       "path": "manual/sections/05_solar_system_field_tests.tex",
       "kind": "rendered_tex",
       "source": "typst/manual/sections/05_solar_system_field_tests.typ",
-      "sha256": "5032e4cb689ac6a927bc011a5d0652cb457cf05bb73f202a4d917e9e71c48feb",
-      "bytes": 11482
+      "sha256": "d611a203a1e70500a107f81a5c5222cdd5927ea01d071c46343aac0e08f0dc76",
+      "bytes": 11898
     },
     {
       "path": "manual/sections/06_field_dynamics_applications.tex",
       "kind": "rendered_tex",
       "source": "typst/manual/sections/06_field_dynamics_applications.typ",
-      "sha256": "a1dbe4d7334df9dcf1dc38d72c3f210ad880f6d7fed4367f57fc7afc05818ea6",
-      "bytes": 38849
+      "sha256": "0780dfddf086fb8f8581d1c5a27fd3cc86d0df6389f2c6af4f7ed573777a682d",
+      "bytes": 39512
     },
     {
       "path": "manual/sections/07_galactic_lensing_plan.tex",
       "kind": "rendered_tex",
       "source": "typst/manual/sections/07_galactic_lensing_plan.typ",
-      "sha256": "8e7e0f00bac0d0e6cd45aa7f0919f8bfbf5f5508687bf7db86e5a07e5b89b0b2",
-      "bytes": 12919
+      "sha256": "78b11d4fa311e1159700ae7cc88e6a844372b6d7036e71aef800ae804dbd8ccf",
+      "bytes": 13439
     },
     {
       "path": "manual/sections/09_prediction_test_fixture_registry.tex",
@@ -1624,8 +1624,8 @@
       "path": "sections/08_awareness_learning_mindfulness.tex",
       "kind": "rendered_tex",
       "source": "typst/sections/08_awareness_learning_mindfulness.typ",
-      "sha256": "177196bb6ff77a0b3385a8bea6f6b8253c8004493d0f5bd702034bbb175284a2",
-      "bytes": 19524
+      "sha256": "1b69c568b8e63823f6c0aa23aeb2b88319b0c6da0b54a761d671bd6d4ab1fcad",
+      "bytes": 20387
     }
   ]
 }

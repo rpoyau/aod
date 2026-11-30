@@ -1568,18 +1568,23 @@ def test_g7_build_yml_s2_step_ordering_and_172_frozen_hashes_intact():
     workflow = (ROOT / ".github/workflows/build.yml").read_text(encoding="utf-8")
     audit_cmd = "python3 scripts/audit_scientific_sources.py ."
     s2_step = "Verify S2 zero-float reference engine (normal and -O)"
-    s2_norm = "python3 -B -m manual.engine --verify-all --check-zero-float --verify-vectors --report _build/s2/engine_norm.json"
-    s2_opt = "python3 -B -O -m manual.engine --verify-all --check-zero-float --verify-vectors --report _build/s2/engine_opt.json"
+    s2_norm = "python3 -B -m manual.engine --verify-all --check-zero-float --verify-vectors --report _build/s2/engine_norm.json --timing-out _build/s2/timing_norm.txt"
+    s2_opt = "python3 -B -O -m manual.engine --verify-all --check-zero-float --verify-vectors --report _build/s2/engine_opt.json --timing-out _build/s2/timing_opt.txt"
     s2_cmp = "cmp _build/s2/engine_norm.json _build/s2/engine_opt.json"
-    pytest_cmd = "pytest -q | tee tests.txt"
+    pytest_cmd = "pytest -q --durations=30 --junitxml=_build/pytest_junit.xml | tee tests.txt"
     bundle_cmd = "scripts/build_release_bundle.py --outdir dist"
 
     for snippet in (audit_cmd, s2_step, s2_norm, s2_opt, s2_cmp, pytest_cmd, bundle_cmd):
         _check(snippet in workflow, f"missing workflow snippet: {snippet}")
-    _check(workflow.index(audit_cmd) < workflow.index(s2_step))
-    _check(workflow.index(s2_step) < workflow.index(pytest_cmd) < workflow.index(bundle_cmd))
+    pkg_block = workflow.split("package-release:", 1)[1]
+    for dep in ("publication-and-audit", "s2-reference-engine", "rust-s4-core", "test-suite"):
+        _check(f"- {dep}" in pkg_block, f"missing package-release dependency: {dep}")
+    _check(workflow.index(audit_cmd) < workflow.index("package-release:"))
+    _check(workflow.index(s2_step) < workflow.index("package-release:"))
+    _check(workflow.index(pytest_cmd) < workflow.index("package-release:"))
+    _check(workflow.index("package-release:") < workflow.index(bundle_cmd))
 
-    # All 180 pinned frozen_sha256 entries remain byte-identical
+    # All 192 pinned frozen_sha256 entries remain byte-identical
     cb = loads_zero_float((ROOT / "contracts/scientific/CANONICAL_BINDINGS.json").read_text(encoding="utf-8"))
     _check(isinstance(cb, dict))
     frozen = cb["frozen_sha256"]
@@ -1587,6 +1592,32 @@ def test_g7_build_yml_s2_step_ordering_and_172_frozen_hashes_intact():
     for rel, expected_sha in frozen.items():
         actual_sha = hashlib.sha256((ROOT / rel).read_bytes()).hexdigest()
         _check(actual_sha == expected_sha, f"frozen file drifted: {rel}")
+
+
+def test_g7_cli_timing_out_sidecar_is_separate_and_safe(tmp_path: Path):
+    from manual.engine import cli as engine_cli
+
+    rep_plain = tmp_path / "plain.json"
+    rep_timed = tmp_path / "timed.json"
+    timing_file = tmp_path / "timing.txt"
+
+    rc_plain = engine_cli.main(["--sector", "dec_ledger", "--check-zero-float", "--report", str(rep_plain)])
+    rc_timed = engine_cli.main([
+        "--sector", "dec_ledger", "--check-zero-float",
+        "--report", str(rep_timed), "--timing-out", str(timing_file),
+    ])
+    _check(rc_plain == 0 and rc_timed == 0)
+    # Deterministic scientific report bytes must be unaffected by --timing-out
+    _check(rep_plain.read_bytes() == rep_timed.read_bytes())
+    timing_text = timing_file.read_text(encoding="utf-8")
+    _check("sector dec_ledger " in timing_text)
+    _check("stage zero_float_policy " in timing_text)
+    _check("total elapsed_ms=" in timing_text)
+    # Reject aliasing --timing-out with --report or pointing inside protected repo paths
+    rc_alias = engine_cli.main(["--sector", "dec_ledger", "--report", str(rep_timed), "--timing-out", str(rep_timed)])
+    _check(rc_alias != 0)
+    rc_protected = engine_cli.main(["--sector", "dec_ledger", "--timing-out", str(ROOT / "typst/timing.txt")])
+    _check(rc_protected != 0)
 
 
 # ---------------------------------------------------------------------------

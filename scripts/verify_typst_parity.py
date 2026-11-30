@@ -1408,7 +1408,14 @@ def _unescape_latex_code(arg: str) -> str:
     return _LATEX_CODE_UNESCAPE_RE.sub(_repl, arg)
 
 
+_EXTRACT_TEX_CACHE: dict[tuple[str, str, bool], tuple[tuple, tuple[str, ...]]] = {}
+
+
 def extract_tex_ordered(tex_raw: str, fname: str = "", emit_boundaries: bool = False) -> tuple[list[tuple], list[str]]:
+    _cache_key = (hashlib.sha256(tex_raw.encode("utf-8")).hexdigest(), fname, bool(emit_boundaries))
+    _cached = _EXTRACT_TEX_CACHE.get(_cache_key)
+    if _cached is not None:
+        return list(_cached[0]), list(_cached[1])
     t = strip_tex_comments(tex_raw)
     t = re.sub(r"\\endfirsthead.*?\\endhead", "", t, flags=re.S)
     tokens: list[tuple] = []
@@ -1789,6 +1796,7 @@ def extract_tex_ordered(tex_raw: str, fname: str = "", emit_boundaries: bool = F
         buf.append(c)
         i += 1
     flush_buf()
+    _EXTRACT_TEX_CACHE[_cache_key] = (tuple(tokens), tuple(unsup_math))
     return tokens, unsup_math
 
 
@@ -1891,7 +1899,27 @@ def _parse_csv_cell_spec_parity(raw: str, where: str, depth: int = 0) -> dict:
     raise ValueError(f"{where}: unsupported aod-csv-table cell spec kind {kind!r}")
 
 
-def extract_typst_ordered(typ_raw: str, fname: str = "", root: Path | None = None) -> tuple[list[tuple], list[str]]:
+_EXTRACT_TYPST_CACHE: dict[tuple[str, str, bool], tuple[tuple, tuple[str, ...]]] = {}
+
+
+def extract_typst_ordered(
+    typ_raw: str, fname: str = "", root: Path | None = None, *, emit_boundaries: bool = False
+) -> tuple[list[tuple], list[str]]:
+    _is_pure = (
+        "aod-csv-table" not in typ_raw
+        and "csv(" not in typ_raw
+        and "#include" not in typ_raw
+        and "read(" not in typ_raw
+    )
+    _cache_key = (
+        (hashlib.sha256(typ_raw.encode("utf-8")).hexdigest(), fname, bool(emit_boundaries))
+        if _is_pure
+        else None
+    )
+    if _cache_key is not None:
+        _cached = _EXTRACT_TYPST_CACHE.get(_cache_key)
+        if _cached is not None:
+            return list(_cached[0]), list(_cached[1])
     base_root = (ROOT if root is None else Path(root)).resolve()
     t = strip_typst_comments(typ_raw)
     tokens: list[tuple] = []
@@ -1902,6 +1930,11 @@ def extract_typst_ordered(typ_raw: str, fname: str = "", root: Path | None = Non
         if buf:
             _emit_prose_tokens("".join(buf), tokens)
             buf.clear()
+
+    def emit_br() -> None:
+        if emit_boundaries:
+            flush_buf()
+            tokens.append(("BR",))
 
     def emit_math(expr: str) -> None:
         ast_m, u = parse_typst_math_ast(expr)
@@ -2074,12 +2107,16 @@ def extract_typst_ordered(typ_raw: str, fname: str = "", root: Path | None = Non
 
         for h_raw in header_items:
             require(_is_exact_typ_content_block(h_raw), f"{fname}: #aod-csv-table header must be [...]")
+            emit_br()
             buf.append(" ")
             scan_markup(h_raw.strip()[1:-1])
             buf.append(" ")
+            emit_br()
         for r in rows:
             for spec in cell_specs:
+                emit_br()
                 emit_csv_cell(r, spec)
+                emit_br()
         flush_buf()
 
     def scan_code_block(blk: str) -> None:
@@ -2091,9 +2128,11 @@ def extract_typst_ordered(typ_raw: str, fname: str = "", root: Path | None = Non
                 continue
             if blk[i] == "[":
                 inner, i = read_balanced_group(blk, i, "[", "]")
+                emit_br()
                 buf.append(" ")
                 scan_markup(inner)
                 buf.append(" ")
+                emit_br()
                 continue
             i += 1
 
@@ -2118,9 +2157,11 @@ def extract_typst_ordered(typ_raw: str, fname: str = "", root: Path | None = Non
             i += 1
         ordered = (cap_blocks + other_blocks) if is_tbl else (other_blocks + cap_blocks)
         for blk in ordered:
+            emit_br()
             buf.append(" ")
             scan_markup(blk)
             buf.append(" ")
+            emit_br()
 
     def scan_markup(s: str) -> None:
         i = 0
@@ -2214,13 +2255,18 @@ def extract_typst_ordered(typ_raw: str, fname: str = "", root: Path | None = Non
                         continue
                     if name == "aod-flowchart" and paren_arg is not None:
                         flush_buf()
-                        fc_tok, fc_unsup = _extract_typst_flowchart(paren_arg, fname, root=base_root)
-                        tokens.append(fc_tok)
-                        unsup_math.extend(fc_unsup)
+                        if not emit_boundaries:
+                            fc_tok, fc_unsup = _extract_typst_flowchart(paren_arg, fname, root=base_root)
+                            tokens.append(fc_tok)
+                            unsup_math.extend(fc_unsup)
+                        else:
+                            emit_br()
                         continue
                     if name == "aod-csv-table" and paren_arg is not None:
                         flush_buf()
+                        emit_br()
                         emit_csv_table(paren_arg)
+                        emit_br()
                         continue
                     if name == "aod-boxed" and paren_arg is not None:
                         flush_buf()
@@ -2240,58 +2286,83 @@ def extract_typst_ordered(typ_raw: str, fname: str = "", root: Path | None = Non
                             emit_math(paren_arg[m_d + 1:end_d])
                         continue
                     if name == "figure" and paren_arg is not None:
+                        emit_br()
                         flush_buf()
                         scan_figure_args(paren_arg)
                         if bracket_arg is not None:
+                            emit_br()
                             scan_markup(bracket_arg)
+                        emit_br()
                         continue
                     if name == "aod-definition":
+                        emit_br()
                         if paren_arg:
                             mt = re.search(r'title\s*:\s*"', paren_arg)
                             if mt:
                                 val, _ = parse_typ_str_lit(paren_arg, mt.end() - 1)
                                 buf.append(" " + val + " ")
+                                emit_br()
                             mt2 = re.search(r"title\s*:\s*\[", paren_arg)
                             if mt2:
                                 val, _ = read_balanced_group(paren_arg, mt2.end() - 1, "[", "]")
                                 scan_markup(val)
+                                emit_br()
                         if bracket_arg is not None:
                             scan_markup(bracket_arg)
+                        emit_br()
                         continue
                     if name == "aod-noteblock":
+                        emit_br()
                         if paren_arg:
                             p_s = paren_arg.strip()
                             if p_s.startswith('"'):
                                 val, _ = parse_typ_str_lit(p_s, 0)
                                 buf.append(" " + val + " ")
+                                emit_br()
                             elif p_s.startswith("["):
                                 val, _ = read_balanced_group(p_s, 0, "[", "]")
                                 scan_markup(val)
+                                emit_br()
                         if bracket_arg is not None:
                             scan_markup(bracket_arg)
+                        emit_br()
                         continue
                     if name in ("aod-provenance", "aod-literature-note", "aod-remark", "aod-paragraph",
-                                "aod-uncaptioned-longtable", "aod-nowrap", "pad", "align", "emph", "strong",
-                                "footnote", "text", "block", "box", "page"):
+                                "aod-uncaptioned-longtable", "pad", "align", "footnote", "block", "page"):
+                        emit_br()
+                        if bracket_arg is not None:
+                            buf.append(" ")
+                            scan_markup(bracket_arg)
+                            buf.append(" ")
+                        emit_br()
+                        continue
+                    if name in ("aod-nowrap", "emph", "strong", "text", "box"):
                         if bracket_arg is not None:
                             buf.append(" ")
                             scan_markup(bracket_arg)
                             buf.append(" ")
                         continue
                     if name == "aod-panel":
+                        emit_br()
                         if paren_arg:
                             mc = re.search(r"caption\s*:\s*\[", paren_arg)
                             if mc:
                                 val, _ = read_balanced_group(paren_arg, mc.end() - 1, "[", "]")
                                 scan_markup(val)
+                                emit_br()
                         if bracket_arg is not None:
                             scan_markup(bracket_arg)
+                        emit_br()
                         continue
-                    if name == "grid" and paren_arg is not None:
+                    if name in ("grid", "table") and paren_arg is not None:
+                        emit_br()
                         scan_code_block(paren_arg)
+                        emit_br()
                         continue
                     if name in ("aod-anchor", "v", "h", "pagebreak", "colbreak", "image",
                                 "aod-start-appendix", "aod-render-bibliography", "outline"):
+                        if name in ("pagebreak", "colbreak"):
+                            emit_br()
                         continue
                     if name == "SADARop":
                         buf.append(" SADAR ")
@@ -2323,7 +2394,10 @@ def extract_typst_ordered(typ_raw: str, fname: str = "", root: Path | None = Non
             if c == "\\" and i + 1 < end:
                 ch = s[i + 1]
                 i += 2
-                buf.append(" " if ch in " \t\n\r" else ch)
+                if emit_boundaries and ch in " \t\n\r":
+                    emit_br()
+                else:
+                    buf.append(" " if ch in " \t\n\r" else ch)
                 continue
             if c == "@" and (i == 0 or not (s[i - 1].isalnum() or s[i - 1] == "_")):
                 m_at = re.match(r"@((?:tab|fig|sec|eq|app):[A-Za-z0-9:._-]+)", s[i:end])
@@ -2342,11 +2416,29 @@ def extract_typst_ordered(typ_raw: str, fname: str = "", root: Path | None = Non
                 while j < end and s[j] == "=":
                     j += 1
                 if j < end and s[j] == " ":
-                    i = j + 1
+                    if emit_boundaries:
+                        emit_br()
+                        eol = s.find("\n", j + 1)
+                        if eol < 0:
+                            eol = end
+                        scan_markup(s[j + 1:eol])
+                        emit_br()
+                        i = min(eol + 1, end)
+                    else:
+                        i = j + 1
                     continue
             if c in "-+" and (i == 0 or s[i - 1] == "\n") and i + 1 < end and s[i + 1] == " ":
+                emit_br()
                 i += 2
                 continue
+            if emit_boundaries and c == "\n":
+                j = i + 1
+                while j < end and s[j] in " \t":
+                    j += 1
+                if j < end and s[j] == "\n":
+                    emit_br()
+                    i = j + 1
+                    continue
             if c == "*":
                 i += 1
                 continue
@@ -2377,6 +2469,8 @@ def extract_typst_ordered(typ_raw: str, fname: str = "", root: Path | None = Non
 
     scan_markup(t)
     flush_buf()
+    if _cache_key is not None:
+        _EXTRACT_TYPST_CACHE[_cache_key] = (tuple(tokens), tuple(unsup_math))
     return tokens, unsup_math
 
 
@@ -3200,6 +3294,9 @@ POST_BASELINE_COMPACTED_MANUAL_INLINE_MATH: dict[str, frozenset[str]] = {
         'f99e17328d7e31f09149ab7dec73e5d269cde700a94c15998a846f1412948803', 'fae12047a1cc91ef10c912ee69ed44f811572eeb1474b1b3bdf86cbc04b6d57f',
         'fb1bc1a2f979c55766dffaed8fbc5631ab5975904cf516198f244362c4905e4c', 'fd9d8d3237fac207f4204396af34cb2af999908092ce8df438a91af7c5ff5daa',
         'fe1dd3adc44f54e9ee50dce1dff8618fe7c418cbb34e0fc0ea92dfcc5b4786c9',
+        '14931690512769d51f41114fe208d75e9beae6343e0864a4e49cf9c29036cad5',
+        'b1aed52b39a35bb250f25200e8f88b916a9e7f39bfc4e2fa2f9994f892440f18',
+        'e05326c7f8cc2a9baae45b02f7e856a673c80c31618ca21a3277dab872a92905',
     }),
     'typst/manual/sections/00_dec_ledger.typ': frozenset({
         '017627aee6eefd3b485324f41c11e7833ef6f8858543718bc9de9688281ce766', '040cb1b8a19b3bd8bfcb129bc20216bef1532f5cbca953135b27437afd8644b0',
@@ -3529,7 +3626,7 @@ POST_BASELINE_COMPACTED_MANUAL_INLINE_MATH: dict[str, frozenset[str]] = {
 }
 
 POST_BASELINE_COMPACTED_MANUAL_MATH_SEQ_SHA256: dict[str, str] = {
-    'typst/manual/sections/00_awareness_fixtures.typ': '2bf2073ef8c08dfd2c5fe567a31911b2602c9f0c6757ef804a4c346eee3018af',
+    'typst/manual/sections/00_awareness_fixtures.typ': 'defe683071f419ed85e7c37f47393d71dea48be00ab1eec40f4d72c8f6c1196c',
     'typst/manual/sections/00_dec_ledger.typ': 'c68fa4ee44b7d8fc364ce6eab1361791851087dd8cc16071377f76a6b9cf49e5',
     'typst/manual/sections/00_native_closure_wave_temporal_fixtures.typ': '56b2575fcf6f342a8ba9821625a5ae63deda6cad8fc778f6537862ac8781a951',
     'typst/manual/sections/01_cell_measures.typ': '08bae6a1591135a6bfc957014142135d3fabdf000ed0123b114044263fac4da7',
@@ -3557,7 +3654,7 @@ POST_BASELINE_COMPACTED_MANUAL_CLI_TOKENS: dict[str, tuple[str, ...]] = {
 }
 
 POST_BASELINE_COMPACTED_MANUAL_QUALIFIER_COUNTS: dict[str, dict[str, int]] = {
-    'typst/manual/sections/00_awareness_fixtures.typ': {'no': 11, 'not': 15, 'never': 4, 'only': 6, 'without': 11, 'unless': 1, 'none': 0, 'cannot': 8, 'neither': 5, 'nor': 2, 'conditional': 1, 'scoped': 0, 'quarantined': 1, 'declared': 11, 'unresolved': 0, 'absent': 1, 'distinct': 9, 'independent': 3, 'external': 1, 'immutable': 3, 'falsification': 7, 'necessary': 0, 'sufficient': 0},
+    'typst/manual/sections/00_awareness_fixtures.typ': {'no': 11, 'not': 16, 'never': 4, 'only': 6, 'without': 11, 'unless': 1, 'none': 0, 'cannot': 8, 'neither': 5, 'nor': 2, 'conditional': 1, 'scoped': 0, 'quarantined': 1, 'declared': 11, 'unresolved': 0, 'absent': 1, 'distinct': 11, 'independent': 3, 'external': 1, 'immutable': 3, 'falsification': 7, 'necessary': 0, 'sufficient': 0},
     'typst/manual/sections/00_dec_ledger.typ': {'no': 2, 'not': 3, 'never': 0, 'only': 6, 'without': 3, 'unless': 0, 'none': 0, 'cannot': 0, 'neither': 0, 'nor': 0, 'conditional': 3, 'scoped': 0, 'quarantined': 0, 'declared': 18, 'unresolved': 0, 'absent': 0, 'distinct': 2, 'independent': 0, 'external': 1, 'immutable': 0, 'falsification': 3, 'necessary': 0, 'sufficient': 0},
     'typst/manual/sections/00_native_closure_wave_temporal_fixtures.typ': {'no': 2, 'not': 0, 'never': 2, 'only': 6, 'without': 6, 'unless': 0, 'none': 1, 'cannot': 1, 'neither': 2, 'nor': 1, 'conditional': 0, 'scoped': 0, 'quarantined': 0, 'declared': 8, 'unresolved': 0, 'absent': 1, 'distinct': 4, 'independent': 1, 'external': 1, 'immutable': 3, 'falsification': 2, 'necessary': 0, 'sufficient': 1},
     'typst/manual/sections/01_cell_measures.typ': {'no': 3, 'not': 2, 'never': 0, 'only': 2, 'without': 5, 'unless': 0, 'none': 0, 'cannot': 2, 'neither': 1, 'nor': 1, 'conditional': 1, 'scoped': 0, 'quarantined': 1, 'declared': 5, 'unresolved': 0, 'absent': 1, 'distinct': 3, 'independent': 4, 'external': 0, 'immutable': 0, 'falsification': 1, 'necessary': 0, 'sufficient': 0},
@@ -5030,10 +5127,10 @@ def _verify_source_and_content_parity_impl(
                 toc_heading_words[surf].append("|")
             if is_post_unit:
                 gen_p = root / "latex" / tex_rel
-                if gen_p.is_file():
+                if check_generated_latex and gen_p.is_file():
                     b_toks, _ = extract_tex_ordered(gen_p.read_text(encoding="utf-8"), tex_rel, emit_boundaries=True)
                 else:
-                    b_toks = y_toks
+                    b_toks, _ = extract_typst_ordered(typ_text, typ_rel, root=root, emit_boundaries=True)
             else:
                 b_toks, _ = extract_tex_ordered(tex_text, tex_rel, emit_boundaries=True)
             cur_clause: list[str] = []
@@ -5353,9 +5450,17 @@ def extract_tex_equation_numbers(parts: list[tuple[str, str]]) -> tuple[dict[str
 # Gate C: Evaluated & Rendered Publication Parity
 # =============================================================================
 
+_PDFTOTEXT_CACHE: dict[tuple[str, bool], str] = {}
+
+
 def _pdftotext(pdf_path: Path, raw: bool = False) -> str:
+    key = (sha256_file(pdf_path), bool(raw))
+    cached = _PDFTOTEXT_CACHE.get(key)
+    if cached is not None:
+        return cached
     cmd = ["pdftotext"] + (["-raw"] if raw else []) + [str(pdf_path), "-"]
     proc = subprocess.run(cmd, capture_output=True, text=True, check=True)
+    _PDFTOTEXT_CACHE[key] = proc.stdout
     return proc.stdout
 
 
@@ -5420,7 +5525,7 @@ def _typst_math_word_counts(raw_pdf_text: str) -> Counter:
 
 
 def _extract_rendered_bib_entries(raw_pdf_text: str) -> dict[int, str]:
-    m = re.search(r"\nReferences\s*\n", raw_pdf_text)
+    m = re.search(r"(?:^|\n|\x0c)References\s*\n", raw_pdf_text)
     require(m is not None, "References section not found in rendered PDF")
     tail = raw_pdf_text[m.end():]
     lines = []
@@ -5620,6 +5725,45 @@ def _inspect_pdf_links(pdf_path: Path, expected_peer_pdf: str | None = None) -> 
     }
 
 
+def _mainref_to_gotor_semkey(item: dict) -> tuple[str, str]:
+    """Map an evaluated Typst <aod-mainref-use> entry to its canonical peer-link semantic key."""
+    v = item["value"] if "value" in item else item
+    kind = str(v["resolved_kind"])
+    num = str(v["resolved_number"])
+    if kind == "equation":
+        return ("eq", num) if num.isdigit() else ("ams", f"({num})")
+    if kind == "rg-equation":
+        return ("ams", f"({num})")
+    if kind in ("section", "subsection", "subsubsection", "appendix", "table", "figure"):
+        return (kind, num)
+    if kind == "appendix-subsection":
+        return ("subsection", num)
+    if kind == "appendix-subsubsection":
+        return ("subsubsection", num)
+    return (kind, num)
+
+
+def _gotor_dest_to_semkey(
+    dest_name: str,
+    pg_txt: str,
+    nxt_txt: str = "",
+) -> tuple[str, str | tuple[str, ...]]:
+    """Map a resolved hyperref /GoToR /D destination in main.pdf to its canonical semantic key."""
+    m_eq = re.fullmatch(r"equation\.(?:\d+\.)*(\d+)", dest_name)
+    if m_eq:
+        return ("eq", m_eq.group(1))
+    if dest_name.startswith("AMS."):
+        tags = tuple(sorted(set(re.findall(r"\(RG\d+\)", pg_txt)) | set(re.findall(r"\(RG\d+\)", nxt_txt))))
+        return ("ams", tags)
+    m_sec = re.fullmatch(r"(section|subsection|subsubsection|appendix)\.(.+)", dest_name)
+    if m_sec:
+        return (m_sec.group(1), m_sec.group(2))
+    m_tf = re.fullmatch(r"(table|figure)\.(?:caption\.)?(?:\d+\.)*(\d+)", dest_name)
+    if m_tf:
+        return (m_tf.group(1), m_tf.group(2))
+    return ("other", dest_name)
+
+
 def _verify_gotor_peer_destinations(
     manual_links: dict,
     main_links: dict,
@@ -5628,11 +5772,18 @@ def _verify_gotor_peer_destinations(
     baseline_manual_links: dict | None = None,
     baseline_main_links: dict | None = None,
     baseline_main_pages_txt: list[str] | None = None,
+    expected_added_non_ams: frozenset[str] | None = None,
+    expected_added_ams_tags: frozenset[str] | None = None,
+    expected_mainrefs: list[dict] | None = None,
 ) -> dict:
     """Verify every sibling /GoToR /D destination exists in main.pdf and lands on its semantic target.
 
     Explicitly accepts legitimate internal destination renames (e.g. hyperref AMS.63 -> AMS.61)
     provided the destination exists in sibling main.pdf and lands on the same semantic target.
+    When baseline links are supplied, requires both retained shifted baseline targets and all
+    declared post-baseline additions (preventing count-preserving redirection of added targets to
+    duplicates of retained targets). When expected_mainrefs is supplied, enforces 1-to-1 ordered
+    per-reference landing (preventing both redirection and target-set-preserving swaps).
     """
     main_dests: dict[str, int] = main_links["named_destinations"]
     gotor_links: list[tuple[int, str, str]] = manual_links["gotor_peer_links"]
@@ -5694,13 +5845,65 @@ def _verify_gotor_peer_destinations(
         f"Generated LaTeX manual.pdf sibling peer /GoToR /D landing mismatch(es): {landing_mismatches[:10]}",
     )
 
-    # Compare unique semantic targets against baseline peer links when baseline PDFs are supplied
+    # Exact 1-to-1 ordered source-reference-to-annotation landing check when expected_mainrefs is supplied
+    ordered_mainrefs_verified = 0
+    if expected_mainrefs is not None:
+        expected_keys = [_mainref_to_gotor_semkey(it) for it in expected_mainrefs]
+        require(
+            len(gotor_links) == len(expected_keys),
+            f"Generated LaTeX sibling peer /GoToR link count mismatch vs expected mainrefs: "
+            f"got {len(gotor_links)}, expected {len(expected_keys)}",
+        )
+        ams_tag_to_dest: dict[str, str] = {}
+        ams_dest_to_tag: dict[str, str] = {}
+        for idx, ((src_page, _, dest_name), exp_key) in enumerate(zip(gotor_links, expected_keys)):
+            pg1 = main_dests[dest_name]
+            pg_txt = _page_window_text(main_pages_txt, pg1)
+            nxt_txt = _page_window_text(main_pages_txt, pg1 + 1) if pg1 < len(main_pages_txt) else ""
+            got_key = _gotor_dest_to_semkey(dest_name, pg_txt, nxt_txt)
+            if exp_key[0] == "ams":
+                require(
+                    got_key[0] == "ams" and exp_key[1] in got_key[1],
+                    f"Generated LaTeX sibling peer /GoToR ordered reference mismatch at index {idx} "
+                    f"(page {src_page}): expected AMS tag {exp_key[1]!r}, got {dest_name!r} -> {got_key!r}",
+                )
+                prev_dest = ams_tag_to_dest.get(exp_key[1])
+                if prev_dest is not None:
+                    require(
+                        prev_dest == dest_name,
+                        f"Generated LaTeX sibling peer /GoToR AMS tag {exp_key[1]!r} split across "
+                        f"inconsistent destinations {prev_dest!r} and {dest_name!r} at index {idx}",
+                    )
+                else:
+                    prev_tag = ams_dest_to_tag.get(dest_name)
+                    require(
+                        prev_tag is None,
+                        f"Generated LaTeX sibling peer /GoToR AMS destination {dest_name!r} aliased "
+                        f"between distinct expected tags {prev_tag!r} and {exp_key[1]!r} at index {idx}",
+                    )
+                    ams_tag_to_dest[exp_key[1]] = dest_name
+                    ams_dest_to_tag[dest_name] = exp_key[1]
+            else:
+                require(
+                    got_key == exp_key,
+                    f"Generated LaTeX sibling peer /GoToR ordered reference mismatch at index {idx} "
+                    f"(page {src_page}): expected {exp_key!r}, got {dest_name!r} -> {got_key!r}",
+                )
+            ordered_mainrefs_verified += 1
+
+    # Compare unique semantic targets against baseline peer links + required additions when baseline PDFs are supplied
     renamed_internal_destinations: list[dict] = []
     if baseline_manual_links is not None and baseline_main_links is not None and baseline_main_pages_txt is not None:
+        req_added_non_ams = (
+            POST_BASELINE_GOTOR_ADDED_NON_AMS if expected_added_non_ams is None else frozenset(expected_added_non_ams)
+        )
+        req_added_ams_tags = (
+            POST_BASELINE_GOTOR_ADDED_AMS_TAGS if expected_added_ams_tags is None else frozenset(expected_added_ams_tags)
+        )
         base_dests = baseline_main_links["named_destinations"]
         base_gotor_set = {d for _, _, d in baseline_manual_links["gotor_peer_links"] if d}
         gen_gotor_set = {d for _, _, d in gotor_links if d}
-        # Account for declared +3 Main equation numbering shift at >=168 and declared post-baseline additions
+        # Account for declared +3 Main equation numbering shift at >=168 and required post-baseline additions
         base_non_ams = {d for d in base_gotor_set if not d.startswith("AMS.")}
         gen_non_ams = {d for d in gen_gotor_set if not d.startswith("AMS.")}
 
@@ -5713,19 +5916,20 @@ def _verify_gotor_peer_destinations(
             return dest
 
         shifted_base_non_ams = {_shift_base_gotor(d) for d in base_non_ams}
-        missing_non_ams = sorted(shifted_base_non_ams - gen_non_ams)
-        extra_non_ams = gen_non_ams - shifted_base_non_ams
-        unexpected_extra_non_ams = sorted(extra_non_ams - POST_BASELINE_GOTOR_ADDED_NON_AMS)
+        expected_non_ams = shifted_base_non_ams | set(req_added_non_ams)
+        missing_non_ams = sorted(expected_non_ams - gen_non_ams)
+        unexpected_extra_non_ams = sorted(gen_non_ams - expected_non_ams)
         require(
             not missing_non_ams and not unexpected_extra_non_ams,
-            f"Generated LaTeX sibling peer non-AMS destination set mismatch vs baseline: "
+            f"Generated LaTeX sibling peer non-AMS destination set mismatch vs baseline+additions: "
             f"missing={missing_non_ams[:10]}, extra={unexpected_extra_non_ams[:10]}",
         )
         base_ams = sorted(d for d in base_gotor_set if d.startswith("AMS."))
         gen_ams = sorted(d for d in gen_gotor_set if d.startswith("AMS."))
         require(
-            len(base_ams) <= len(gen_ams) <= len(base_ams) + len(POST_BASELINE_GOTOR_ADDED_AMS_TAGS),
-            f"Generated LaTeX sibling peer AMS destination count mismatch: base={base_ams}, gen={gen_ams}",
+            len(gen_ams) == len(base_ams) + len(req_added_ams_tags),
+            f"Generated LaTeX sibling peer AMS destination count mismatch: base={base_ams}, gen={gen_ams}, "
+            f"expected_added_tags={sorted(req_added_ams_tags)}",
         )
         base_ams_tags: dict[str, set[str]] = {}
         for b_d in base_ams:
@@ -5760,17 +5964,26 @@ def _verify_gotor_peer_destinations(
                     "generated_dest": matched_g,
                     "shared_semantic_tags": sorted(b_tags & gen_ams_tags[matched_g]),
                 })
+        covered_added_tags: set[str] = set()
         for extra_g in remaining_gen_ams:
             extra_tags = gen_ams_tags[extra_g]
+            matched_added = extra_tags & set(req_added_ams_tags)
             require(
-                bool(extra_tags & POST_BASELINE_GOTOR_ADDED_AMS_TAGS),
+                bool(matched_added),
                 f"Unexpected post-baseline AMS peer destination {extra_g} -> {sorted(extra_tags)} "
-                f"(allowed added tags: {sorted(POST_BASELINE_GOTOR_ADDED_AMS_TAGS)})",
+                f"(expected added tags: {sorted(req_added_ams_tags)})",
             )
+            covered_added_tags |= matched_added
+        missing_added_ams_tags = sorted(set(req_added_ams_tags) - covered_added_tags)
+        require(
+            not missing_added_ams_tags,
+            f"Missing required post-baseline AMS peer destination tag(s): {missing_added_ams_tags}",
+        )
 
     return {
         "gotor_peer_links_checked": len(gotor_links),
         "unique_peer_destinations_resolved": len(resolved_pages),
+        "ordered_mainrefs_verified": ordered_mainrefs_verified,
         "missing_peer_destinations": 0,
         "landing_mismatches": 0,
         "accepted_internal_destination_renames": renamed_internal_destinations,
@@ -6183,6 +6396,8 @@ RENDERED_LAYOUT_NGRAM_ALLOWLIST: dict[str, frozenset] = {
         "open seat seated duad", "and its exact character", "in this note Fixed",
         "this note Fixed boundary", "note Fixed boundary window", "in this note Duonic",
         "this note Duonic pressure", "note Duonic pressure Clipped",
+        "in this note Independent", "this note Independent gate", "note Independent gate sum",
+        "in this note Motion", "this note Motion Realized", "note Motion Realized later",
     }),
     "manual": frozenset({
         "signed residual tally Status", "proxy required momentum fields",
@@ -6191,6 +6406,12 @@ RENDERED_LAYOUT_NGRAM_ALLOWLIST: dict[str, frozenset] = {
         "Gate audit controls null",
         "CODATA Record Target MeV", "MeV NIST CODATA Record", "NIST CODATA Record Target",
         "external target declared Record", "input gate table Record",
+        "SI STIPULATED GAIN Stage", "STIPULATED GAIN Stage Boundary",
+        "collision shedding debris RD", "duration interface stores RD",
+        "independent flux yields re", "neither structural support RD",
+        "reflection duration ladder RD", "reflection duration ratios RD",
+        "structural support RD nor", "using support scalar RD",
+        "while leaving RD and",
     }),
 }
 # Out-of-source-vocabulary words (>= 4 letters) may not occur more often in the Typst body than
@@ -6219,7 +6440,7 @@ POST_BASELINE_MAIN_EQ_SHIFT_DELTA = 3
 # Exact pinned candidate rendered body glyph counts (computed deterministically on clean Typst PDFs).
 POST_BASELINE_CANDIDATE_GLYPH_COUNTS: dict[str, dict[str, int]] = {
     "main": {
-        "+": 214, "<": 19, ">": 48, "\u2264": 69, "\u2265": 44,
+        "+": 219, "<": 20, ">": 49, "\u2264": 70, "\u2265": 44,
         "\u2194": 58, "\u00d7": 71, "\u221e": 4, "\u2261": 5, "\u2205": 11, "\u2300": 0,
     },
     "manual": {
@@ -6231,6 +6452,12 @@ POST_BASELINE_GLYPH_COMPACTION_SLACK: dict[str, dict[str, int]] = {
     "main": {"\u2194": 5},
     "manual": {},
 }
+# Compacted Manual prose reduced two section-number citations (§1.3: 8->7 in 00_scope,
+# §9.6: 3->2 in 01_rest_energy_prediction) matched by the \d+\.\d+ decimal regex; zero numeric decimal slack.
+POST_BASELINE_COMPACTED_SECTION_REF_SLACK: dict[str, dict[str, int]] = {
+    "main": {},
+    "manual": {"1.3": 1, "9.6": 1},
+}
 
 # Uncaptioned longtable slots that advance LaTeX's table counter without printing "Table N:":
 # Manual has 2 uncaptioned longtables (00_native_closure_wave_temporal_fixtures, 00_awareness_fixtures),
@@ -6240,13 +6467,14 @@ POST_BASELINE_UNCAPTIONED_TABLE_SLOTS: dict[str, tuple[tuple[int, ...], tuple[in
     "manual": ((2, 3), (3, 5)),
 }
 
-# Exact 5 added non-AMS hyperref /GoToR destinations + 1 added AMS (RG9) tag in Manual->Main links.
+# Exact 5 added non-AMS hyperref /GoToR destinations (Section 5: 126, 134; Section 6: 168, 169, 170)
+# + 1 added AMS (RG9) tag in Manual->Main links.
 POST_BASELINE_GOTOR_ADDED_NON_AMS: frozenset[str] = frozenset({
-    "equation.0.126",
-    "equation.0.134",
-    "equation.0.168",
-    "equation.0.169",
-    "equation.0.170",
+    "equation.5.126",
+    "equation.5.134",
+    "equation.6.168",
+    "equation.6.169",
+    "equation.6.170",
 })
 POST_BASELINE_GOTOR_ADDED_AMS_TAGS: frozenset[str] = frozenset({"(RG9)"})
 
@@ -6791,7 +7019,7 @@ def _dehyphenate_with_vocab(t: str, vocab: set[str]) -> str:
 
 def _rendered_body(raw_pdf_text: str) -> str:
     """Text before the LAST 'References' heading (the first match is the table of contents)."""
-    ms = list(re.finditer(r"\nReferences\s*\n", raw_pdf_text))
+    ms = list(re.finditer(r"(?:^|\n|\x0c)References\s*\n", raw_pdf_text))
     return raw_pdf_text[:ms[-1].start()] if ms else raw_pdf_text
 
 
@@ -6974,9 +7202,16 @@ def _verify_figure9_math_attachment(
     }
 
 
+_SCAN_PDF_TEXT_PAINT_CACHE: dict[str, dict] = {}
+
+
 def _scan_pdf_text_paint(pdf_path: Path) -> dict:
     """Every text-showing operator must paint opaque black fill (ca == 1), no zero-area clip,
     render mode 0, and font size >= 4pt."""
+    pdf_sha = sha256_file(pdf_path)
+    cached = _SCAN_PDF_TEXT_PAINT_CACHE.get(pdf_sha)
+    if cached is not None:
+        return dict(cached)
     from pypdf import PdfReader
 
     black = {("g", (0.0,)), ("sc", (0.0,)), ("scn", (0.0,)), ("rg", (0.0, 0.0, 0.0)), ("k", (0.0, 0.0, 0.0, 1.0))}
@@ -7088,12 +7323,47 @@ def _scan_pdf_text_paint(pdf_path: Path) -> dict:
         not bad,
         f"Rendered text in {pdf_path.name} is not opaque black/visible (hidden or recoloured text): {bad}",
     )
-    return {
+    res = {
         "text_show_operators": text_ops,
         "non_black_or_invisible": 0,
         "min_font_size": min_size,
         "alpha_and_clip_checked": True,
     }
+    _SCAN_PDF_TEXT_PAINT_CACHE[pdf_sha] = res
+    return dict(res)
+
+
+def _typst_unit_to_eq_stub_tex(typ_text: str) -> str:
+    """Extract ordered numbered and tagged block equations from a canonical Typst unit as minimal TeX stubs."""
+    cleaned = strip_typst_comments(typ_text)
+    stubs: list[str] = []
+    # 1. Remove unnumbered #math.equation(..., numbering: none, ...) blocks so they are never counted
+    pos = 0
+    out_parts: list[str] = []
+    marker = "#math.equation("
+    while True:
+        idx = cleaned.find(marker, pos)
+        if idx < 0:
+            out_parts.append(cleaned[pos:])
+            break
+        out_parts.append(cleaned[pos:idx])
+        body, end_idx = read_balanced_group(cleaned, idx + len(marker) - 1, "(", ")")
+        if "numbering: none" not in body:
+            out_parts.append(cleaned[idx:end_idx])
+        pos = end_idx
+    visible = "".join(out_parts)
+    # 2. Emit tagged and numbered block equations in source order
+    pat = re.compile(
+        r'#tagged-eq\(\s*"([^"]+)"\s*,\s*\$(?:[^$]|\\\$)*?\$\s*,\s*<([A-Za-z0-9:_-]+)>\s*\)'
+        r'|\$\s+(?:[^$]|\\\$)+?\s+\$\s*<([A-Za-z0-9:_-]+)>',
+        re.S,
+    )
+    for m in pat.finditer(visible):
+        if m.group(1) is not None:
+            stubs.append(f"\\begin{{equation*}}\\tag{{{m.group(1)}}}\\label{{{m.group(2)}}}\\end{{equation*}}")
+        else:
+            stubs.append(f"\\begin{{equation}}\\label{{{m.group(3)}}}\\end{{equation}}")
+    return "\n".join(stubs)
 
 
 def verify_evaluated_and_rendered(
@@ -7106,6 +7376,8 @@ def verify_evaluated_and_rendered(
     baseline_root: Path | None = None,
     generated_latex_main_pdf: Path | None = None,
     generated_latex_manual_pdf: Path | None = None,
+    *,
+    check_generated_latex: bool = True,
 ) -> dict:
     b_root, tmp_base = _resolve_baseline_root(root, baseline_root)
     try:
@@ -7119,6 +7391,7 @@ def verify_evaluated_and_rendered(
             b_root=b_root,
             generated_latex_main_pdf=generated_latex_main_pdf,
             generated_latex_manual_pdf=generated_latex_manual_pdf,
+            check_generated_latex=check_generated_latex,
         )
     finally:
         if tmp_base is not None:
@@ -7135,11 +7408,13 @@ def _verify_evaluated_and_rendered_impl(
     b_root: Path,
     generated_latex_main_pdf: Path | None,
     generated_latex_manual_pdf: Path | None,
+    check_generated_latex: bool = True,
 ) -> dict:
     if gate_b_info is None:
         manifest = json.loads((root / "typst/manifest.json").read_text(encoding="utf-8"))
         gate_b_info = verify_source_and_content_parity(
-            root, manifest, baseline_root=b_root, typst_bin=typst_bin
+            root, manifest, baseline_root=b_root, typst_bin=typst_bin,
+            check_generated_latex=check_generated_latex,
         )
     builder = load_module(root, "aod_build_typst", "scripts/build_typst.py")
     audit_mod = load_module(root, "aod_audit_scientific_sources", "scripts/audit_scientific_sources.py")
@@ -7161,34 +7436,65 @@ def _verify_evaluated_and_rendered_impl(
         "expected_main_pdf_filename": "main.pdf",
     }
 
-    main_entries_raw = builder.run_typst_eval(typst_bin, root, main_src, "<aod-ref-entry>")
-    manual_entries_raw = builder.run_typst_eval(typst_bin, root, manual_src, "<aod-ref-entry>", inputs=manual_inputs)
-    manual_mainrefs_raw = builder.run_typst_eval(typst_bin, root, manual_src, "<aod-mainref-use>", inputs=manual_inputs)
-    main_bib_raw = builder.run_typst_eval(typst_bin, root, main_src, "<aod-bib-entry>")
-    manual_bib_raw = builder.run_typst_eval(typst_bin, root, manual_src, "<aod-bib-entry>", inputs=manual_inputs)
-    main_block_eqs_raw = builder.run_typst_eval(typst_bin, root, main_src, "math.equation.where(block: true)")
-    manual_block_eqs_raw = builder.run_typst_eval(
-        typst_bin, root, manual_src, "math.equation.where(block: true)", inputs=manual_inputs
-    )
+    from concurrent.futures import ThreadPoolExecutor
+
+    def _run_multi_query(doc_path: Path, selectors: dict[str, str], inputs: dict[str, str] | None = None) -> dict[str, list[dict]]:
+        expr = "(" + ", ".join(f"{k}: query({sel})" for k, sel in selectors.items()) + ")"
+        cmd = [typst_bin, "eval", "--root", str(root), expr, "--in", str(doc_path)]
+        for k, v in (inputs or {}).items():
+            cmd.extend(["--input", f"{k}={v}"])
+        proc = subprocess.run(cmd, cwd=root, capture_output=True, text=True)
+        if proc.returncode != 0:
+            raise RuntimeError(f"typst eval failed ({doc_path}):\n{proc.stderr}")
+        return json.loads(proc.stdout)
+
+    main_selectors = {
+        "refs": "<aod-ref-entry>",
+        "bib": "<aod-bib-entry>",
+        "eqs": "math.equation.where(block: true)",
+    }
+    manual_selectors = {
+        "refs": "<aod-ref-entry>",
+        "mainrefs": "<aod-mainref-use>",
+        "bib": "<aod-bib-entry>",
+        "eqs": "math.equation.where(block: true)",
+    }
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        f_main = pool.submit(_run_multi_query, main_src, main_selectors, None)
+        f_manual = pool.submit(_run_multi_query, manual_src, manual_selectors, manual_inputs)
+        main_q = f_main.result()
+        manual_q = f_manual.result()
+    main_entries_raw = main_q["refs"]
+    main_bib_raw = main_q["bib"]
+    main_block_eqs_raw = main_q["eqs"]
+    manual_entries_raw = manual_q["refs"]
+    manual_mainrefs_raw = manual_q["mainrefs"]
+    manual_bib_raw = manual_q["bib"]
+    manual_block_eqs_raw = manual_q["eqs"]
 
     _, main_parts = audit_mod.include_graph(b_root, "main", representation="tex")
     _, manual_parts = audit_mod.include_graph(b_root, "manual", representation="tex")
     base_main_eq_nums, base_main_numbered = extract_tex_equation_numbers(main_parts)
     manifest_data = json.loads((root / "typst/manifest.json").read_text(encoding="utf-8"))
-    ext_main_tex_rels = {
-        e["tex_source"]
+    ext_main_tex_to_typ = {
+        e["tex_source"]: e["typst_target"]
         for e in manifest_data["active_source_map"]
         if e["typst_target"] in POST_BASELINE_MAIN_EXTENSION_UNITS
     }
     ext_main_parts: list[tuple[str, str]] = []
     for rel, txt in main_parts:
-        if rel in ext_main_tex_rels:
-            gen_p = root / "latex" / rel
-            require(
-                gen_p.is_file(),
-                f"Missing generated LaTeX counterpart for post-baseline Main extension unit: latex/{rel}",
-            )
-            ext_main_parts.append((rel, gen_p.read_text(encoding="utf-8")))
+        if rel in ext_main_tex_to_typ:
+            if check_generated_latex:
+                gen_p = root / "latex" / rel
+                require(
+                    gen_p.is_file(),
+                    f"Missing generated LaTeX counterpart for post-baseline Main extension unit: latex/{rel}",
+                )
+                ext_main_parts.append((rel, gen_p.read_text(encoding="utf-8")))
+            else:
+                typ_p = root / ext_main_tex_to_typ[rel]
+                require(typ_p.is_file(), f"Missing canonical Typst Main extension unit: {typ_p}")
+                ext_main_parts.append((rel, _typst_unit_to_eq_stub_tex(typ_p.read_text(encoding="utf-8"))))
         else:
             ext_main_parts.append((rel, txt))
     tex_main_eq_nums, exp_main_numbered = extract_tex_equation_numbers(ext_main_parts)
@@ -7553,13 +7859,14 @@ def _verify_evaluated_and_rendered_impl(
             glyphs = _verify_rendered_glyph_parity(surf, b_body_s, t_body_s)
 
             # (d) Rendered body decimal check (References already verified char-for-char in step (b))
-            m_bref = re.search(r"\nReferences\s*\n", b_raw)
-            m_tref = re.search(r"\nReferences\s*\n", t_raw)
+            m_bref = re.search(r"(?:^|\n|\x0c)References\s*\n", b_raw)
+            m_tref = re.search(r"(?:^|\n|\x0c)References\s*\n", t_raw)
             b_body = b_raw[:m_bref.start()] if m_bref else b_raw
             t_body = t_raw[:m_tref.start()] if m_tref else t_raw
             b_decs = sorted(re.findall(r"(?<![A-Za-z0-9_.])\d+\.\d+(?![A-Za-z0-9_.])", b_body))
             t_decs = sorted(re.findall(r"(?<![A-Za-z0-9_.])\d+\.\d+(?![A-Za-z0-9_.])", t_body))
-            missing_decs = [d for d in set(b_decs) if t_decs.count(d) < b_decs.count(d)]
+            sec_slack = POST_BASELINE_COMPACTED_SECTION_REF_SLACK[surf]
+            missing_decs = [d for d in sorted(set(b_decs)) if b_decs.count(d) - t_decs.count(d) > sec_slack.get(d, 0)]
             require(not missing_decs, f"{surf} rendered decimals missing vs baseline PDF: {missing_decs[:15]}")
 
             # (d2) Clickable external /URI destination set parity vs historical baseline PDF
@@ -7695,6 +8002,9 @@ def _verify_evaluated_and_rendered_impl(
             baseline_manual_links=base_manual_links,
             baseline_main_links=base_main_links,
             baseline_main_pages_txt=base_main_pages_txt,
+            expected_added_non_ams=POST_BASELINE_GOTOR_ADDED_NON_AMS,
+            expected_added_ams_tags=POST_BASELINE_GOTOR_ADDED_AMS_TAGS,
+            expected_mainrefs=manual_mainrefs_raw,
         )
 
         gen_per_doc: dict[str, dict] = {}
@@ -7707,9 +8017,13 @@ def _verify_evaluated_and_rendered_impl(
             require(len(g_raw.strip()) > 20000, f"Generated LaTeX {surf}.pdf text unexpectedly short")
             for forbidden in ("columns: (", "table.header(", "aod-definition", "aod-provenance", "aod-flowchart", "??"):
                 require(forbidden not in g_raw, f"Leaked marker {forbidden!r} in generated LaTeX {surf}.pdf")
-            g_flat_cli = re.sub(r"\s+", " ", g_raw.replace("/\n", "/"))
+            g_flat_cli = re.sub(r"\s+", " ", g_raw.replace("/\n", "/").replace("_\n", "_"))
+            g_stream_cli = re.sub(r"\s+", " ", g_stream.replace("/\n", "/").replace("_\n", "_").replace("-\n", "-"))
             for cmd in sorted(set(gate_b_info["_cli_commands"][surf])):
-                require(cmd in g_flat_cli, f"CLI command missing in generated LaTeX {surf}.pdf: {cmd!r}")
+                require(
+                    cmd in g_flat_cli or cmd in g_stream_cli,
+                    f"CLI command missing in generated LaTeX {surf}.pdf: {cmd!r}",
+                )
 
             outline_boundary_report = _verify_pdf_outlines_and_boundaries(
                 surf, g_pdf, g_raw, baseline_pdf=b_pdf, typst_pdf=t_pdf
@@ -7794,11 +8108,12 @@ def _verify_evaluated_and_rendered_impl(
                     cand_label=f"latex/{surf}.pdf",
                     peer_body_s=_rendered_body(typ_stream_by_surf[surf]),
                 )
-                m_bref = re.search(r"\nReferences\s*\n", b_raw)
-                m_gref = re.search(r"\nReferences\s*\n", g_raw)
+                m_bref = re.search(r"(?:^|\n|\x0c)References\s*\n", b_raw)
+                m_gref = re.search(r"(?:^|\n|\x0c)References\s*\n", g_raw)
                 b_decs = sorted(re.findall(r"(?<![A-Za-z0-9_.])\d+\.\d+(?![A-Za-z0-9_.])", b_raw[:m_bref.start()] if m_bref else b_raw))
                 g_decs = sorted(re.findall(r"(?<![A-Za-z0-9_.])\d+\.\d+(?![A-Za-z0-9_.])", g_raw[:m_gref.start()] if m_gref else g_raw))
-                missing_decs = [d for d in set(b_decs) if g_decs.count(d) < b_decs.count(d)]
+                sec_slack = POST_BASELINE_COMPACTED_SECTION_REF_SLACK[surf]
+                missing_decs = [d for d in sorted(set(b_decs)) if b_decs.count(d) - g_decs.count(d) > sec_slack.get(d, 0)]
                 require(not missing_decs, f"Generated LaTeX {surf} rendered decimals missing vs baseline: {missing_decs[:15]}")
                 g_clause_report = check_clauses_for(
                     surf, g_norm, f"latex/{surf}.pdf", base_norm_by_surf[surf], cap_repeated_headers=True
@@ -7888,6 +8203,8 @@ def run_negative_controls(
     baseline_root: Path | None = None,
     generated_latex_main_pdf: Path | None = None,
     generated_latex_manual_pdf: Path | None = None,
+    *,
+    check_generated_latex: bool = True,
 ) -> dict:
     manifest = json.loads((root / "typst/manifest.json").read_text(encoding="utf-8"))
     results: dict[str, dict] = {}
@@ -7897,6 +8214,7 @@ def run_negative_controls(
             root, typst_bin, manifest, results, b_root,
             baseline_main_pdf, baseline_manual_pdf,
             generated_latex_main_pdf, generated_latex_manual_pdf,
+            check_generated_latex=check_generated_latex,
         )
     finally:
         if tmp_base is not None:
@@ -7913,6 +8231,8 @@ def _run_negative_controls_impl(
     baseline_manual_pdf: Path | None,
     generated_latex_main_pdf: Path | None = None,
     generated_latex_manual_pdf: Path | None = None,
+    *,
+    check_generated_latex: bool = True,
 ) -> dict:
 
     def make_sandbox(tmp: Path, include_figures: bool = True) -> Path:
@@ -7929,17 +8249,22 @@ def _run_negative_controls_impl(
             if (root / "wavelet_shedding_simulation.csv").is_file():
                 shutil.copy2(root / "wavelet_shedding_simulation.csv", sb / "wavelet_shedding_simulation.csv")
             if (root / "manual" / "data").is_dir():
-                shutil.copytree(root / "manual" / "data", sb / "manual" / "data")
-            for gen_rel in (
-                "latex/figures/generated",
-                "latex/manual/figures/generated",
-                "latex/sections",
-                "latex/appendices",
-                "latex/manual/sections",
-                "latex/manual/appendices",
-            ):
-                if (root / gen_rel).is_dir():
-                    shutil.copytree(root / gen_rel, sb / gen_rel, dirs_exist_ok=True)
+                shutil.copytree(
+                    root / "manual" / "data",
+                    sb / "manual" / "data",
+                    ignore=shutil.ignore_patterns("*.gz"),
+                )
+            if check_generated_latex:
+                for gen_rel in (
+                    "latex/figures/generated",
+                    "latex/manual/figures/generated",
+                    "latex/sections",
+                    "latex/appendices",
+                    "latex/manual/sections",
+                    "latex/manual/appendices",
+                ):
+                    if (root / gen_rel).is_dir():
+                        shutil.copytree(root / gen_rel, sb / gen_rel, dirs_exist_ok=True)
         return sb
 
     def expect_rejection(name: str, fn, expect: str = "") -> None:
@@ -8001,6 +8326,7 @@ def _run_negative_controls_impl(
             baseline_main_pdf=baseline_main_pdf,
             baseline_manual_pdf=baseline_manual_pdf,
             baseline_root=b_root,
+            check_generated_latex=check_generated_latex,
         )
 
     # 1a. Changed exact table value
@@ -8158,11 +8484,11 @@ def _run_negative_controls_impl(
     def needs_baselines(name: str) -> None:
         results[name] = {"rejected": None, "skipped": "requires historical baseline PDFs"}
 
-    # 11. R1c: template show rule appends an unsupported claim after every image figure.
+    # 11. R1c: template show rule appends an unsupported claim to every image figure without shifting table breaks.
     with tempfile.TemporaryDirectory() as td:
         sb = make_sandbox(Path(td), include_figures=True)
-        mutate(sb, man_pre, "  body,\n)", "  { show figure.where(kind: image): it => { it; parbreak(); "
-               "[This figure establishes a physical fifth force.]; parbreak() }; body },\n)")
+        mutate(sb, man_pre, "  body,\n)", "  { show figure.where(kind: image): it => { it; "
+               "place(bottom + left, [This figure establishes a physical fifth force.]) }; body },\n)")
         expect_rejection("11a_R1c_template_pin", lambda: verify_typst_evaluation_policy(sb, repin(sb, man_pre)),
                          "Trusted Typst template/driver changed")
         if has_baselines:
@@ -8234,7 +8560,7 @@ def _run_negative_controls_impl(
                '#show: aod-manual-doc\n#show "invalidates replay": "validates replay"\n')
         if has_baselines:
             expect_rejection("16b_R6_rendered_clause", lambda: rendered(sb, Path(td) / "o", gate_b_clean),
-                             "Rendered prose mismatch")
+                             "Rendered prose clause missing")
         else:
             needs_baselines("16b_R6_rendered_clause")
 
@@ -8410,7 +8736,7 @@ def _run_negative_controls_impl(
         )
 
     # 23a & 23b. R2 & R3: generated LaTeX spacing boundary glue & stripped bookmark heading
-    if (root / "latex/GENERATION_MANIFEST.json").is_file():
+    if check_generated_latex and (root / "latex/GENERATION_MANIFEST.json").is_file():
         with tempfile.TemporaryDirectory() as td:
             sb = make_sandbox(Path(td), include_figures=True)
             shutil.copytree(root / "latex", sb / "latex", dirs_exist_ok=True)
@@ -8441,6 +8767,15 @@ def _run_negative_controls_impl(
                 ),
                 "Generated LaTeX bookmark regression",
             )
+    elif not check_generated_latex:
+        results["23a_R2_generated_boundary_glued"] = {
+            "rejected": None,
+            "skipped": "canonical_only (generated latex/ checks disabled)",
+        }
+        results["23b_R3_generated_bookmark_stripped"] = {
+            "rejected": None,
+            "skipped": "canonical_only (generated latex/ checks disabled)",
+        }
 
     # 24a & 24b. S1b: forbidden show rule or unauthorized CSV read inside native vector figure component.
     vf = "typst/lib/figures/manual/higgs_mass_comparison.typ"
@@ -8552,11 +8887,11 @@ def _run_negative_controls_impl(
                 + b"\xff\x00\x00\x00\xff\x00\x00\x00\xff\xff\xff\x00"
                 + b"\nEI\nQ\n"
             )
-            # Clone a real exported vector figure PDF (when present) and append a visible 2x2 RGB inline bitmap
+            # Clone a real exported vector figure PDF (when checking generated LaTeX and present) and append a visible 2x2 RGB inline bitmap
             fig_src = root / "latex/figures/generated/cycle-disturbance-shedding.pdf"
             bad_inline_pdf = Path(td) / "inline_raster_figure.pdf"
             w_inl = PdfWriter()
-            if fig_src.is_file():
+            if check_generated_latex and fig_src.is_file():
                 w_inl.clone_document_from_reader(PdfReader(str(fig_src)))
                 pg_i = w_inl.pages[0]
                 inl_stream = DecodedStreamObject()
@@ -8692,19 +9027,25 @@ def _run_negative_controls_impl(
         )
 
     # 25. R6: unsupported Typst syntax reports real source file:line (not :1)
-    with tempfile.TemporaryDirectory() as td:
-        sb = make_sandbox(Path(td), include_figures=True)
-        t_rel = "typst/sections/03_afc_basis.typ"
-        t_path = sb / t_rel
-        orig_txt = t_path.read_text(encoding="utf-8")
-        expected_line = orig_txt.count("\n") + 2
-        t_path.write_text(orig_txt + "\n#unsupported-phase2-widget(1)\n", encoding="utf-8")
-        t2t = load_module(root, "aod_typ2tex_ctrl25", "scripts/typ2tex.py")
-        expect_rejection(
-            "25_R6_unsupported_syntax_line_number",
-            lambda: t2t.generate_latex_tree(sb, Path(td) / "gen_latex", check_only=False, typst_bin=typst_bin),
-            f"{t_rel}:{expected_line}",
-        )
+    if check_generated_latex:
+        with tempfile.TemporaryDirectory() as td:
+            sb = make_sandbox(Path(td), include_figures=True)
+            t_rel = "typst/sections/03_afc_basis.typ"
+            t_path = sb / t_rel
+            orig_txt = t_path.read_text(encoding="utf-8")
+            expected_line = orig_txt.count("\n") + 2
+            t_path.write_text(orig_txt + "\n#unsupported-phase2-widget(1)\n", encoding="utf-8")
+            t2t = load_module(root, "aod_typ2tex_ctrl25", "scripts/typ2tex.py")
+            expect_rejection(
+                "25_R6_unsupported_syntax_line_number",
+                lambda: t2t.generate_latex_tree(sb, Path(td) / "gen_latex", check_only=False, typst_bin=typst_bin),
+                f"{t_rel}:{expected_line}",
+            )
+    else:
+        results["25_R6_unsupported_syntax_line_number"] = {
+            "rejected": None,
+            "skipped": "canonical_only (typ2tex checks disabled)",
+        }
 
     return results
 
@@ -8723,8 +9064,15 @@ def main() -> int:
     ap.add_argument("--baseline-manual-pdf", default=None, help="Historical 98ddfa0 LaTeX baseline manual.pdf for direct comparison")
     ap.add_argument("--generated-latex-main-pdf", default=None, help="Generated latex/main.pdf built from typ2tex output")
     ap.add_argument("--generated-latex-manual-pdf", default=None, help="Generated latex/manual.pdf built from typ2tex output")
+    ap.add_argument("--canonical-only", action="store_true", help="Verify canonical Typst sources, policies, evaluated outputs, and native PDFs without reading latex/ or invoking typ2tex")
     ap.add_argument("--skip-negative-controls", action="store_true", help="Skip Gate D negative controls (yields non-acceptance partial verdict)")
     args = ap.parse_args()
+
+    require(
+        not (args.canonical_only and (args.generated_latex_main_pdf or args.generated_latex_manual_pdf)),
+        "--canonical-only cannot be combined with --generated-latex-main-pdf or --generated-latex-manual-pdf",
+    )
+    check_gen_latex = not args.canonical_only
 
     root = Path(args.root).resolve()
     outdir = Path(args.outdir)
@@ -8750,7 +9098,8 @@ def main() -> int:
         gate_a = verify_baseline_immutability(root, manifest, baseline_root=b_root)
         gate_a2 = verify_typst_evaluation_policy(root, manifest)
         gate_b_raw = verify_source_and_content_parity(
-            root, manifest, baseline_root=b_root, typst_bin=typst_bin
+            root, manifest, baseline_root=b_root, typst_bin=typst_bin,
+            check_generated_latex=check_gen_latex,
         )
         gate_c = verify_evaluated_and_rendered(
             root, typst_bin, outdir, gate_b_raw,
@@ -8759,6 +9108,7 @@ def main() -> int:
             baseline_root=b_root,
             generated_latex_main_pdf=gen_main,
             generated_latex_manual_pdf=gen_manual,
+            check_generated_latex=check_gen_latex,
         )
         gate_d = (
             {"skipped": True}
@@ -8768,6 +9118,7 @@ def main() -> int:
                 baseline_root=b_root,
                 generated_latex_main_pdf=gen_main,
                 generated_latex_manual_pdf=gen_manual,
+                check_generated_latex=check_gen_latex,
             )
         )
     finally:
@@ -8815,6 +9166,8 @@ def main() -> int:
 
     if not transition_checked:
         verdict = "PARTIAL_NON_ACCEPTANCE_MISSING_TRANSITION_CHECK"
+    elif args.canonical_only:
+        verdict = "PARTIAL_NON_ACCEPTANCE_CANONICAL_ONLY"
     elif not gen_src_checked or not gen_fresh_checked:
         verdict = "PARTIAL_NON_ACCEPTANCE_MISSING_GENERATED_SOURCE_FRESHNESS"
     elif not has_baselines:

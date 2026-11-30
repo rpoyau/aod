@@ -78,6 +78,36 @@ def _extract_pdf_text(pdf_path: Path) -> str:
     return "\n".join((p.extract_text() or "") for p in reader.pages)
 
 
+@pytest.fixture(scope="module")
+def canonical_typst_pdfs(tmp_path_factory):
+    """Build canonical Typst Main and Manual PDFs once for native figure quality and data checks."""
+    spec = importlib.util.spec_from_file_location("aod_bt_s1b", ROOT / "scripts/build_typst.py")
+    bt = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = bt
+    spec.loader.exec_module(bt)
+    try:
+        typst_bin = bt.find_typst(None)
+    except FileNotFoundError:
+        pytest.skip("typst binary required for canonical Typst publication figure checks")
+    outdir = tmp_path_factory.mktemp("s1b_canonical_pub")
+    bt.build_all(
+        root=ROOT,
+        outdir=outdir,
+        typst_bin=typst_bin,
+        write_registry=False,
+        check_registry_only=True,
+    )
+    main_pdf = outdir / "main.pdf"
+    manual_pdf = outdir / "manual.pdf"
+    return {
+        "typst_bin": typst_bin,
+        "main_pdf": main_pdf,
+        "manual_pdf": manual_pdf,
+        "main_text": _extract_pdf_text(main_pdf),
+        "manual_text": _extract_pdf_text(manual_pdf),
+    }
+
+
 def test_s1b_figure_inventory_complete_and_historical_rasters_retained():
     inv = json.loads((ROOT / "typst/figure_inventory.json").read_text(encoding="utf-8"))
     cb = json.loads((ROOT / "contracts/scientific/CANONICAL_BINDINGS.json").read_text(encoding="utf-8"))
@@ -127,13 +157,10 @@ def test_s1b_figure_inventory_complete_and_historical_rasters_retained():
             authored_count += 1
             assert f["raster_path"] is None and f["raster_sha256"] is None
 
-        # Typst component and exported PDF exist and match recorded hashes
+        # Canonical Typst component exists and matches recorded digest
         comp_p = ROOT / f["target_typst_component"]
-        pdf_p = ROOT / f["target_exported_pdf"]
         assert comp_p.is_file()
-        assert pdf_p.is_file()
         assert _sha256(comp_p) == f["typst_component_sha256"]
-        assert _sha256(pdf_p) == f["exported_pdf_sha256"]
 
         # Section file binds this component via #include and preserves the exact <label>
         sec_text = (ROOT / f["typst_section"]).read_text(encoding="utf-8")
@@ -157,8 +184,44 @@ def test_s1b_conceptual_schematics_invent_zero_datasets():
         assert "csv(" not in src, f"Conceptual schematic must not read a dataset: {f['slug']}"
 
 
+def test_s1b_canonical_publications_pure_vector_and_typography(canonical_typst_pdfs):
+    vtp = _load_verifier()
+    exp = _load_exporter()
+    for surf, pdf_key, min_pt in (
+        ("main", "main_pdf", 4.0),
+        ("manual", "manual_pdf", 3.5),
+    ):
+        pdf_p = canonical_typst_pdfs[pdf_key]
+        assert _count_raster_xobjects(pdf_p) == 0
+        info = exp.require_zero_pdf_rasters(pdf_p, f"{surf}.pdf")
+        assert info["raster_image_xobjects"] == 0
+        assert info["inline_raster_images"] == 0
+        assert info["total_raster_images"] == 0
+        paint = vtp._scan_pdf_text_paint(pdf_p)
+        assert paint["non_black_or_invisible"] == 0
+        assert paint["min_font_size"] >= min_pt
+
+    # All 66 native Typst diagram & figure components stay strictly offline (no @preview/@local)
+    components = (
+        sorted((ROOT / "typst/lib/diagrams").glob("*.typ"))
+        + sorted((ROOT / "typst/lib/figures/main").glob("*.typ"))
+        + sorted((ROOT / "typst/lib/figures/manual").glob("*.typ"))
+    )
+    assert len(components) == 66
+    for comp in components:
+        comp_src = comp.read_text(encoding="utf-8")
+        assert "@preview/" not in comp_src and "@local/" not in comp_src
+
+
+@pytest.mark.latex_export
 def test_s1b_all_38_exported_vector_pdfs_invariants():
     vtp = _load_verifier()
+    inv = json.loads((ROOT / "typst/figure_inventory.json").read_text(encoding="utf-8"))
+    for f in inv["figures"]:
+        pdf_p = ROOT / f["target_exported_pdf"]
+        assert pdf_p.is_file()
+        assert _sha256(pdf_p) == f["exported_pdf_sha256"]
+
     gen_manifest = json.loads((ROOT / "latex/GENERATION_MANIFEST.json").read_text(encoding="utf-8"))
     gen_out_sha = {o["path"]: o["sha256"] for o in gen_manifest["outputs"]}
     # Zero staged rasters remain in generated latex/
@@ -225,7 +288,7 @@ def _parse_typ_cell_number(cell: str) -> float:
     return float(cleaned.replace(" ", ""))
 
 
-def test_s1b_all_23_data_backed_figures_match_frozen_sources():
+def test_s1b_all_23_data_backed_figures_match_frozen_sources(canonical_typst_pdfs):
     inv = json.loads((ROOT / "typst/figure_inventory.json").read_text(encoding="utf-8"))
     data_figs = [f for f in inv["figures"] if f["provenance_class"] == "DATA_BACKED_VERIFIED"]
     assert len(data_figs) == 39
@@ -247,15 +310,17 @@ def test_s1b_all_23_data_backed_figures_match_frozen_sources():
             f"CSV mismatch in {f['slug']}: used={sorted(used_csvs)} vs declared={sorted(declared_csvs)}"
         )
 
-    # 2. Exact data, column-binding, axis-bound, and rendered-text checks across ALL 23 DATA_BACKED_VERIFIED figures:
+    manual_text = canonical_typst_pdfs["manual_text"]
+
+    # 2. Exact data, column-binding, axis-bound, and rendered-text checks across ALL DATA_BACKED_VERIFIED figures
+    #    validated directly against the compiled canonical Typst Manual publication PDF (zero latex/ dependency):
     # (a) 90-tick cycle-shedding fixture
     with (ROOT / "wavelet_shedding_simulation.csv").open(encoding="utf-8") as fh:
         w_rows = list(csv.DictReader(fh))
     assert len(w_rows) == 90
     assert max(float(r["shed_excess"]) for r in w_rows) > 0.06
-    t = _extract_pdf_text(ROOT / "latex/manual/figures/generated/cycle-disturbance-shedding-fixture.pdf")
     for tok in ("90 native ticks", "Lead", "Lag", "Post-clipping burden", "Outward remainder", "Local fraction"):
-        assert tok in t
+        assert tok in manual_text
 
     # (b) Brownian 3D phase-cycle delta_3 fixture
     with (ROOT / "manual/data/brownian/brownian_sample_track.csv").open(encoding="utf-8") as fh:
@@ -266,9 +331,8 @@ def test_s1b_all_23_data_backed_figures_match_frozen_sources():
         assert [int(r["observed_count"]) for r in csv.DictReader(fh)] == [0, 0, 4, 4, 0]
     with (ROOT / "manual/data/brownian/octant_delta3.csv").open(encoding="utf-8") as fh:
         assert [int(r["observed_count"]) for r in csv.DictReader(fh)] == [6, 0, 1, 0, 1, 0, 0, 0]
-    t = _extract_pdf_text(ROOT / "latex/manual/figures/generated/coordinate-phase-delta3-wireframe.pdf")
     for tok in ("Integerized 3D trajectory", "Phase counts", "Octant counts", "integer ratios"):
-        assert tok in t
+        assert tok in manual_text
 
     # (c) Higgs trace flow (strict pre-LHC target quarantine + q^p + q formula), saddle signature, and LHC mass comparison
     with (ROOT / "manual/data/higgs/higgs_trace_internal_candidates_selection.csv").open(encoding="utf-8") as fh:
@@ -285,11 +349,8 @@ def test_s1b_all_23_data_backed_figures_match_frozen_sources():
     assert "higgs_external_lhc_mass_comparison_after_freeze.csv" not in tf_src
     assert "higgs_external_map_after_candidate_freeze.csv" in tf_src
     assert "#sel.q ^#sel.p + #sel.q" in tf_src
-    t_tf = _extract_pdf_text(ROOT / "latex/manual/figures/generated/higgs-tritrioseptyro-trace-flow.pdf")
-    for tok in ("3:3:7", "30", "61", "21", "162", "124.928"):
-        assert tok in t_tf
-    t_sad = _extract_pdf_text(ROOT / "latex/manual/figures/generated/higgs-yro-saddle-signature.pdf")
-    assert "+3" in t_sad and "21" in t_sad and "3:3:7" in t_sad
+    for tok in ("3:3:7", "30", "61", "21", "162", "124.928", "+3", "ATLAS+CMS", "CMS"):
+        assert tok in manual_text
     with (ROOT / "manual/data/higgs/higgs_external_lhc_mass_comparison_after_freeze.csv").open(encoding="utf-8") as fh:
         lhc_rows = list(csv.DictReader(fh))
     hm_src = (ROOT / "typst/lib/figures/manual/higgs_mass_comparison.typ").read_text(encoding="utf-8")
@@ -297,8 +358,6 @@ def test_s1b_all_23_data_backed_figures_match_frozen_sources():
     for lr in lhc_rows:
         m_v, s_v = float(lr["mass_GeV"]), float(lr["sigma_GeV"])
         assert hm_ylo < m_v - s_v and m_v + s_v < hm_yhi
-    t_mass = _extract_pdf_text(ROOT / "latex/manual/figures/generated/higgs-mass-comparison.pdf")
-    assert "124.928" in t_mass and "ATLAS+CMS" in t_mass and "CMS" in t_mass
 
     # (d) Double-slit exact 11-bin integer fixture dynamically cross-checked against <tab:manual-dimonhexon-double-slit-fixture>
     ds_sec = (ROOT / "typst/manual/sections/03_short_window_rcd_shedding_fixtures.typ").read_text(encoding="utf-8")
@@ -319,9 +378,8 @@ def test_s1b_all_23_data_backed_figures_match_frozen_sources():
     assert [int(x) for x in _parse_typ_num_tuple(ds_src, "t-no-cross")] == [r[2] for r in parsed_ds]
     assert [int(x) for x in _parse_typ_num_tuple(ds_src, "t-cross")] == [r[3] for r in parsed_ds]
     assert [int(x) for x in _parse_typ_num_tuple(ds_src, "o-comp")] == [r[4] for r in parsed_ds]
-    t_ds = _extract_pdf_text(ROOT / "latex/manual/figures/generated/double-slit-reclosure-fixture.pdf")
     for tok in ("Dimonhexon double-slit reclosure fixture", "two/cross calc", "fixture comparator"):
-        assert tok in t_ds
+        assert tok in manual_text
 
     # (e) Solar-system exact O0 records dynamically cross-checked against <tab:manual-solar-observable-map-results>
     sol_sec = (ROOT / "typst/manual/sections/05_solar_system_field_tests.typ").read_text(encoding="utf-8")
@@ -340,11 +398,8 @@ def test_s1b_all_23_data_backed_figures_match_frozen_sources():
     assert _parse_typ_num_tuple(sol1, "ao-vals") == [r[1] for r in parsed_sol]
     assert _parse_typ_num_tuple(sol1, "tgt-vals") == [r[2] for r in parsed_sol]
     assert _parse_typ_num_tuple(sol2, "errs") == [r[3] for r in parsed_sol]
-    for pdf_name, tok in (
-        ("solar-calculated-vs-target.pdf", "Mercury perihelion"),
-        ("solar-percent-error.pdf", "Solar redshift"),
-    ):
-        assert tok in _extract_pdf_text(ROOT / "latex/manual/figures/generated" / pdf_name)
+    for tok in ("Mercury perihelion", "Solar redshift"):
+        assert tok in manual_text
 
     # (f) SPARC NGC3198 (43 bins) & declaration controls (4 rows): column bindings, axis bounds, and rendered PDF text
     with (ROOT / "manual/data/derived/sparc_five_galaxy_per_bin.csv").open(encoding="utf-8") as fh:
@@ -355,16 +410,16 @@ def test_s1b_all_23_data_backed_figures_match_frozen_sources():
         sparc_ctrl = list(csv.DictReader(fh))
     assert len(sparc_ctrl) == 4
     sparc_checks = [
-        ("sparc_declaration_controls.typ", "sparc-declaration-controls.pdf", ("MAPE_U_percent",),
+        ("sparc_declaration_controls.typ", ("MAPE_U_percent",),
          [float(r["MAPE_U_percent"]) for r in sparc_ctrl], ("SPARC declaration controls", "radial only", "boundary-face slow")),
-        ("sparc_square_speed_comparison.typ", "sparc-square-speed-comparison.pdf", ("r.R", "r.U_obs", "r.U_AO"),
+        ("sparc_square_speed_comparison.typ", ("r.R", "r.U_obs", "r.U_AO"),
          [float(r["U_obs"]) for r in ngc] + [float(r["U_AO"]) for r in ngc], ("SPARC square-speed comparison", "R [kpc]")),
-        ("sparc_square_speed_residuals.typ", "sparc-square-speed-residuals.pdf", ("r.R", "r.Delta_U"),
+        ("sparc_square_speed_residuals.typ", ("r.R", "r.Delta_U"),
          [float(r["Delta_U"]) for r in ngc], ("SPARC square-speed residuals", "primary declaration")),
-        ("sparc_display_speed_view.typ", "sparc-display-speed-view.pdf", ("r.R", "r.Vobs", "r.V_disp"),
+        ("sparc_display_speed_view.typ", ("r.R", "r.Vobs", "r.V_disp"),
          [float(r["Vobs"]) for r in ngc] + [float(r["V_disp"]) for r in ngc], ("Display speed view", "benchmark target speed")),
     ]
-    for typ_name, pdf_name, cols, yvals, toks in sparc_checks:
+    for typ_name, cols, yvals, toks in sparc_checks:
         s_txt = (ROOT / "typst/lib/figures/manual" / typ_name).read_text(encoding="utf-8")
         for c in cols:
             assert c in s_txt, f"Missing column binding {c} in {typ_name}"
@@ -372,9 +427,8 @@ def test_s1b_all_23_data_backed_figures_match_frozen_sources():
         if "r.R" in cols:
             assert xlo <= min(r_vals) and max(r_vals) <= xhi
         assert ylo <= min(yvals) and max(yvals) <= yhi, f"Data clipped in {typ_name}: [{min(yvals)}, {max(yvals)}] vs [{ylo}, {yhi}]"
-        p_txt = _extract_pdf_text(ROOT / "latex/manual/figures/generated" / pdf_name)
         for tok in toks:
-            assert tok in p_txt, f"Missing {tok!r} in {pdf_name}"
+            assert tok in manual_text, f"Missing {tok!r} in canonical manual.pdf ({typ_name})"
 
     # (g) Tau ring diagnostic (4 rows), exact 31/50 = 0.62 missing burden ratio, and declaration controls (4 rows)
     with (ROOT / "manual/data/derived/tau_ring_diagnostic.csv").open(encoding="utf-8") as fh:
@@ -387,26 +441,25 @@ def test_s1b_all_23_data_backed_figures_match_frozen_sources():
         tau_ctrl = list(csv.DictReader(fh))
     assert len(tau_ctrl) == 4
     tau_checks = [
-        ("tau_ring_support_score.typ", "tau-ring-support-score.pdf", ("r.S_tau", "r.S_tau_ring"),
+        ("tau_ring_support_score.typ", ("r.S_tau", "r.S_tau_ring"),
          [float(r["S_tau"]) for r in tau_rows] + [float(r["S_tau_ring"]) for r in tau_rows],
          ("Tau ring support score", "1:2:9", "cell score", "ring score")),
-        ("tau_missing_burden_diagnostic.typ", "tau-missing-burden-diagnostic.pdf", ("r.missing_fraction", 'type: "hline"'),
+        ("tau_missing_burden_diagnostic.typ", ("r.missing_fraction", 'type: "hline"'),
          [float(r["missing_fraction"]) for r in tau_rows] + [31.0 / 50.0],
          ("Tau missing-burden diagnostic", "Tau missing-burden target", "1:2:9")),
-        ("tau_support_residuals.typ", "tau-support-residuals.pdf", ("r.S_tau_ring",),
+        ("tau_support_residuals.typ", ("r.S_tau_ring",),
          [float(r["S_tau_ring"]) for r in tau_rows], ("Tau-support residuals", "primary declaration", "1:2:9")),
-        ("tau_declaration_controls.typ", "tau-declaration-controls.pdf", ("r.winner_margin_percent",),
+        ("tau_declaration_controls.typ", ("r.winner_margin_percent",),
          [float(r["winner_margin_percent"]) for r in tau_ctrl], ("Tau declaration controls", "winner margin", "ring d=3")),
     ]
-    for typ_name, pdf_name, cols, yvals, toks in tau_checks:
+    for typ_name, cols, yvals, toks in tau_checks:
         s_txt = (ROOT / "typst/lib/figures/manual" / typ_name).read_text(encoding="utf-8")
         for c in cols:
             assert c in s_txt, f"Missing {c} in {typ_name}"
         _, (ylo, yhi) = _parse_xlim_ylim(s_txt)
         assert ylo <= min(yvals) and max(yvals) <= yhi, f"Data clipped in {typ_name}"
-        p_txt = _extract_pdf_text(ROOT / "latex/manual/figures/generated" / pdf_name)
         for tok in toks:
-            assert tok in p_txt, f"Missing {tok!r} in {pdf_name}"
+            assert tok in manual_text, f"Missing {tok!r} in canonical manual.pdf ({typ_name})"
 
     # (h) Run-tumble 20-tick 5-panel projection
     with (ROOT / "manual/data/run_tumble/run_tumble_trace_20_ticks.csv").open(encoding="utf-8") as fh:
@@ -416,9 +469,8 @@ def test_s1b_all_23_data_backed_figures_match_frozen_sources():
         assert [int(r["O"]) for r in csv.DictReader(fh)] == [6, 3, 3, 3, 5]
     with (ROOT / "manual/data/run_tumble/run_tumble_octant_delta3.csv").open(encoding="utf-8") as fh:
         assert [int(r["m"]) for r in csv.DictReader(fh)] == [8, 3, 3, 3, 7, 2, 2, 2]
-    t_rt = _extract_pdf_text(ROOT / "latex/manual/figures/generated/run-tumble-trace-3d-projection.pdf")
     for tok in ("Run-tumble tracer-current projection", "mode strip: init/run/tumble", "phase counts", "magnitudes"):
-        assert tok in t_rt
+        assert tok in manual_text
 
     # (i) All 6 Lensing CSV-backed figures (01, 03, 04 heatmap, 05, 06, 07 gate)
     with (ROOT / "manual/data/lensing/toy1_delta3_class_tallies.csv").open(encoding="utf-8") as fh:
@@ -426,83 +478,72 @@ def test_s1b_all_23_data_backed_figures_match_frozen_sources():
     l1_src = (ROOT / "typst/lib/figures/manual/lensing_01_toy1_delta3_class_tallies.typ").read_text(encoding="utf-8")
     _, (l1_lo, l1_hi) = _parse_xlim_ylim(l1_src)
     assert l1_lo <= 0 and max(float(r["T_cross_predicted_tally"]) for r in l1_rows) <= l1_hi
-    assert "Toy 1 exact internal" in _extract_pdf_text(ROOT / "latex/manual/figures/generated/lensing-01-toy1-delta3-class-tallies.pdf")
+    assert "Toy 1 exact internal" in manual_text
 
     with (ROOT / "manual/data/lensing/sparc5_medium_diagnostic_summary.csv").open(encoding="utf-8") as fh:
         l3_rows = list(csv.DictReader(fh))
     l3_src = (ROOT / "typst/lib/figures/manual/lensing_03_sparc5_lens_medium_phase_proxy.typ").read_text(encoding="utf-8")
     _, (l3_lo, l3_hi) = _parse_xlim_ylim(l3_src)
     assert l3_lo <= 0 and max(float(r["max_abs_ΔAγ"]) for r in l3_rows) <= l3_hi
-    t_l3 = _extract_pdf_text(ROOT / "latex/manual/figures/generated/lensing-03-sparc5-lens-medium-phase-proxy.pdf")
-    for g in ("NGC2403", "NGC3198", "NGC6503", "NGC2841", "DDO154"):
-        assert g in t_l3
-
-    t_hm = _extract_pdf_text(ROOT / "latex/manual/figures/generated/lensing-04-sparc5-class-tally-heatmap.pdf")
     for tok in ("NGC2403", "NGC3198", "NGC6503", "NGC2841", "DDO154", "28", "29", "25", "31", "14"):
-        assert tok in t_hm
+        assert tok in manual_text
 
     with (ROOT / "manual/data/lensing/swells_k1_k2_k3_delta3_comparison.csv").open(encoding="utf-8") as fh:
         l5_rows = list(csv.DictReader(fh))
     l5_src = (ROOT / "typst/lib/figures/manual/lensing_05_swells_k_comparison_delta3.typ").read_text(encoding="utf-8")
     _, (l5_lo, l5_hi) = _parse_xlim_ylim(l5_src)
     assert l5_lo <= 0 and max(max(float(r["thetaE_delta3_total_m"]), float(r["sigma_delta3_total_m"])) for r in l5_rows) <= l5_hi
-    t_l5 = _extract_pdf_text(ROOT / "latex/manual/figures/generated/lensing-05-swells-k-comparison-delta3.pdf")
     for tok in ("SWELLS K1/K2/K3", "K1", "K2", "K3"):
-        assert tok in t_l5
+        assert tok in manual_text
 
     with (ROOT / "manual/data/lensing/swells_k1_thetaE_delta3_scores.csv").open(encoding="utf-8") as fh:
         l6_rows = list(csv.DictReader(fh))
     l6_src = (ROOT / "typst/lib/figures/manual/lensing_06_swells_k1_thetae_delta3_tallies.typ").read_text(encoding="utf-8")
     _, (l6_lo, l6_hi) = _parse_xlim_ylim(l6_src)
     assert l6_lo <= 0 and max(max(float(r["T_cross_predicted_tally"]), float(r["O_observed_tally"])) for r in l6_rows) <= l6_hi
-    assert "SWELLS K1" in _extract_pdf_text(ROOT / "latex/manual/figures/generated/lensing-06-swells-k1-thetae-delta3-tallies.pdf")
+    assert "SWELLS K1" in manual_text
 
-    t_k4 = _extract_pdf_text(ROOT / "latex/manual/figures/generated/lensing-07-k4-3d-timeflow-input-gate.pdf")
     for tok in ("3D density fields", "2 fields", "audit controls", "1 field", "velocity and flow fields"):
-        assert tok in t_k4
+        assert tok in manual_text
 
     # (j) Boundary-Full SADAR data-backed figures: Q4 chiral walk, 5-boundary Tau stack, and 10-carrier debris atlas
     with (ROOT / "manual/data/boundary_sadar/dec_chiral_flip_continuous_walk.csv").open(encoding="utf-8") as fh:
         walk_rows = list(csv.DictReader(fh))
     assert len(walk_rows) == 10
-    t_walk = _extract_pdf_text(ROOT / "latex/manual/figures/generated/dec-hinge-slide-chiral-vertex.pdf")
     for tok in ("0000", "0100", "3/7", "1/7", "6/7"):
-        assert tok in t_walk
+        assert tok in manual_text
 
     with (ROOT / "manual/data/boundary_sadar/tau_five_boundary_sadar_trace.csv").open(encoding="utf-8") as fh:
         tau5_rows = list(csv.DictReader(fh))
     assert len(tau5_rows) == 7
-    t_tau5 = _extract_pdf_text(ROOT / "latex/manual/figures/generated/tau-five-boundary-sadar-setup.pdf")
     for tok in ("650/2500", "1850/2500", "19/50", "31/50", "1776.86"):
-        assert tok in t_tau5
+        assert tok in manual_text
 
     with (ROOT / "manual/data/boundary_sadar/rest_energy_sadar_debris_atlas.csv").open(encoding="utf-8") as fh:
         atlas_rows = list(csv.DictReader(fh))
     assert len(atlas_rows) == 10
-    t_atlas = _extract_pdf_text(ROOT / "latex/manual/figures/generated/rest-energy-stability-debris-atlas.pdf")
     for tok in ("8160", "9104", "1020", "408", "917"):
-        assert tok in t_atlas
+        assert tok in manual_text
 
     # (k) All 13 newly added Manual D.E.C. / 5-boundary data-backed vector figures
     new_dec_pdf_checks = [
-        ("native-closure-q4-dec-walk.pdf", ("RC-033", "0000", "0001", "0011")),
-        ("awareness-matched-operativity-feynman.pdf", ("RC-034", "0001", "0010", "ReadOnly")),
-        ("cell-staircase-fold-boundary.pdf", ("RC-035", "833/256", "385/128", "63/256")),
-        ("typed-map-variance-feynman.pdf", ("RC-036", "7/8", "1/64", "1018001/20000")),
-        ("temporal-si-bridge-feynman.pdf", ("RC-037", "9,192,631,770", "5/29", "49/151")),
-        ("short-window-boundary-feynman.pdf", ("RC-038", "393", "27", "183")),
-        ("hydrogen-shell-wavelet-atlas.pdf", ("RC-039", "27/20", "32/27", "256/175")),
-        ("wire-moving-boundary-feynman.pdf", ("RC-032", "13")),
-        ("solar-boundary-scopes-feynman.pdf", ("RC-040", "429799/10000", "HOLD")),
-        ("field-dynamics-boundary-feynman.pdf", ("SD-008", "RC-041", "26.57055342", "209")),
-        ("lensing-ray-boundary-feynman.pdf", ("RC-042", "33", "SWELLS")),
-        ("registry-engine-coverage-atlas.pdf", ("RC-045", "53", "209")),
-        ("qext-quarantine-firewall.pdf", ("SD-007", "SD-004", "0.51099895069", "1776.86")),
+        ("native-closure-q4-dec-walk", ("RC-033", "0000", "0001", "0011")),
+        ("awareness-matched-operativity-feynman", ("RC-034", "0001", "0010", "ReadOnly")),
+        ("cell-staircase-fold-boundary", ("RC-035", "833/256", "385/128", "63/256")),
+        ("typed-map-variance-feynman", ("RC-036", "7/8", "1/64", "1018001/20000")),
+        ("temporal-si-bridge-feynman", ("RC-037", "9,192,631,770", "5/29", "49/151")),
+        ("short-window-boundary-feynman", ("RC-038", "393", "27", "183")),
+        ("hydrogen-shell-wavelet-atlas", ("RC-039", "27/20", "32/27", "256/175")),
+        ("wire-moving-boundary-feynman", ("RC-032", "13")),
+        ("solar-boundary-scopes-feynman", ("RC-040", "429799/10000", "HOLD")),
+        ("field-dynamics-boundary-feynman", ("SD-008", "RC-041", "26.57055342", "209")),
+        ("lensing-ray-boundary-feynman", ("RC-042", "33", "SWELLS")),
+        ("registry-engine-coverage-atlas", ("RC-045", "53", "209")),
+        ("qext-quarantine-firewall", ("SD-007", "SD-004", "0.51099895069", "1776.86")),
     ]
-    for pdf_name, toks in new_dec_pdf_checks:
-        p_txt = _extract_pdf_text(ROOT / "latex/manual/figures/generated" / pdf_name)
+    for slug, toks in new_dec_pdf_checks:
         for tok in toks:
-            assert tok in p_txt, f"Missing {tok!r} in {pdf_name}"
+            assert tok in manual_text, f"Missing {tok!r} in canonical manual.pdf ({slug})"
 
 
 def test_s1b_no_math_escape_typos_and_no_phantom_comment_paths():
@@ -593,7 +634,7 @@ def test_s1b_vector_figure_policy_rejects_bypass_attempts():
     assert any("argument spread is forbidden" in v for v in v_spread)
 
 
-def test_s1b_pdf_raster_xobject_scanner_and_comment_stripped_csv_extractor(tmp_path):
+def test_s1b_pdf_raster_xobject_scanner_and_comment_stripped_csv_extractor(tmp_path, canonical_typst_pdfs):
     pytest.importorskip("pypdf")
     from pypdf import PdfWriter
     from pypdf.generic import DictionaryObject, NameObject, NumberObject, StreamObject
@@ -601,8 +642,8 @@ def test_s1b_pdf_raster_xobject_scanner_and_comment_stripped_csv_extractor(tmp_p
     vtp = _load_verifier()
     exp = _load_exporter()
 
-    # 1. Real exported vector figure PDF must report 0 raster /Image XObjects
-    sample_pdf = ROOT / "latex/figures/generated/fractal-tesseract-q4-witness.pdf"
+    # 1. Canonical compiled Typst publication PDF must report 0 raster /Image XObjects
+    sample_pdf = canonical_typst_pdfs["main_pdf"]
     assert vtp._count_pdf_raster_xobjects(sample_pdf) == 0
     assert vtp._require_zero_pdf_raster_xobjects(sample_pdf, sample_pdf.name) == 0
 
@@ -664,7 +705,7 @@ def test_s1b_pdf_raster_xobject_scanner_and_comment_stripped_csv_extractor(tmp_p
     assert vtp._pure_vector_surfaces(syn_root, manifest) == {"main"}
 
 
-def test_s1b_r2_shared_inline_raster_guard_and_malformed_stream_rejection(tmp_path):
+def test_s1b_r2_shared_inline_raster_guard_and_malformed_stream_rejection(tmp_path, canonical_typst_pdfs):
     """S1B-F2 / R2: shared verifier & exporter guard rejects page, nested Form, Pattern, AP inline images and malformed streams."""
     from pypdf import PdfReader, PdfWriter
     from pypdf.generic import ArrayObject, DecodedStreamObject, DictionaryObject, NameObject, NumberObject
@@ -681,21 +722,24 @@ def test_s1b_r2_shared_inline_raster_guard_and_malformed_stream_rejection(tmp_pa
         + b"\nEI\nQ\n"
     )
 
-    # 1. All 38 committed exported PDFs pass the shared inspector with 0 XObject & 0 inline rasters
-    for fig_pdf in sorted((ROOT / "latex").rglob("*.pdf")):
-        info = exp.require_zero_pdf_rasters(fig_pdf, fig_pdf.name)
+    # 1. Both canonical compiled publication PDFs pass the shared inspector with 0 XObject & 0 inline rasters
+    for surf, key in (("main.pdf", "main_pdf"), ("manual.pdf", "manual_pdf")):
+        info = exp.require_zero_pdf_rasters(canonical_typst_pdfs[key], surf)
         assert info["raster_image_xobjects"] == 0
         assert info["inline_raster_images"] == 0
         assert info["total_raster_images"] == 0
         assert info["streams_inspected"] >= 1
 
-    # 2. Inline-mutated clone of a real 1-page exported figure (preserving text!) fails BOTH exporter._inspect_pdf AND verifier
-    real_fig = ROOT / "latex/figures/generated/cycle-disturbance-shedding.pdf"
-    w_cm, h_cm = exp._extract_vector_figure_dims(ROOT / "typst/lib/figures/main/cycle_disturbance_shedding.typ")
+    # 2. Inline-mutated clone of a real 1-page canonical Typst figure page (preserving text!) fails BOTH exporter & verifier
+    real_main = PdfReader(str(canonical_typst_pdfs["main_pdf"]))
     mut_fig = tmp_path / "figure_inline_raster.pdf"
     w = PdfWriter()
-    w.clone_document_from_reader(PdfReader(str(real_fig)))
+    w.add_page(real_main.pages[0])
     pg = w.pages[0]
+    w_pt = float(pg.mediabox.width)
+    h_pt = float(pg.mediabox.height)
+    w_cm = w_pt * 2.54 / 72.0
+    h_cm = h_pt * 2.54 / 72.0
     st = DecodedStreamObject()
     st.set_data(inline_bitmap)
     st_ref = w._add_object(st)
@@ -703,7 +747,7 @@ def test_s1b_r2_shared_inline_raster_guard_and_malformed_stream_rejection(tmp_pa
     with mut_fig.open("wb") as fh:
         w.write(fh)
     # Raw extracted text remains intact while inline bitmap is detected
-    assert PdfReader(str(mut_fig)).pages[0].extract_text() == PdfReader(str(real_fig)).pages[0].extract_text()
+    assert PdfReader(str(mut_fig)).pages[0].extract_text() == real_main.pages[0].extract_text()
     mut_info = vtp._inspect_pdf_rasters(mut_fig)
     assert mut_info["raster_image_xobjects"] == 0
     assert mut_info["inline_raster_images"] == 1
@@ -768,6 +812,19 @@ def test_s1b_r2_shared_inline_raster_guard_and_malformed_stream_rejection(tmp_pa
         wm.write(fh)
     with pytest.raises(ValueError, match="Uninspectable or malformed PDF content stream"):
         vtp._require_zero_pdf_rasters(mal_pdf, mal_pdf.name)
+
+
+@pytest.mark.latex_export
+def test_s1b_r2_latex_exported_pdfs_zero_rasters():
+    exp = _load_exporter()
+    pdfs = sorted((ROOT / "latex").rglob("*.pdf"))
+    assert len(pdfs) >= 66
+    for fig_pdf in pdfs:
+        info = exp.require_zero_pdf_rasters(fig_pdf, fig_pdf.name)
+        assert info["raster_image_xobjects"] == 0
+        assert info["inline_raster_images"] == 0
+        assert info["total_raster_images"] == 0
+        assert info["streams_inspected"] >= 1
 
 
 def test_s1b_r1_figure9_compiled_math_attachment_and_negative_control(tmp_path):

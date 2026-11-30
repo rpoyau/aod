@@ -279,3 +279,88 @@ def test_p7_frozen_pyramid_cache_is_strictly_immutable_and_reused():
 
     _assert_deep_immutable(c1)
 
+
+def test_f09_distinct_certified_equal_readout_returns_noninjective_control():
+    """F09 negative control: distinct certified returns that are each removal-operative can yield identical continuations."""
+    from dataclasses import replace
+
+    a = m.a
+    n = m.n
+
+    s0, w0, model, _ = a.context()
+    source = w0.waves[1]
+    prefix_input = (a.Input(s0.present.committed, available=()),)
+    pre = a.execute(s0, w0, model, prefix_input)["final"]
+    assert pre.present.committed == 34
+
+    action = a.Action(
+        a.digest((w0.target, 13, Fraction(1), source.identity)),
+        w0.target,
+        13,
+        Fraction(1),
+        source.identity,
+    )
+    old = s0.retained[0].prior
+    assert old.input_commit == 23 and old.retained_at == 24
+
+    paths = ((0, 1, 0), (0, 2, 0))
+    traces = tuple(
+        replace(
+            n.trace("action:" + action.identity, occurrence=i, vertices=path, dwell=0, turn=1, start_index=14 + 4 * i),
+            ancestor=action.identity,
+        )
+        for i, path in enumerate(paths)
+    )
+    certs = tuple(n.certify(trace) for trace in traces)
+
+    # Joint immutable-ledger consistency: disjoint event IDs, non-overlapping intervals, valid joint wave.
+    registry = {c.certificate_digest: c for c in certs}
+    joint_records = tuple((trace, cert, registry) for trace, cert in zip(traces, certs))
+    joint_wave = n.wave(joint_records)
+    assert n.phase_count(joint_records) == 2
+    assert n.validate_wave(joint_wave) is True
+    assert set(traces[0].event_ids).isdisjoint(traces[1].event_ids)
+    assert traces[0].indices[-1] < traces[1].indices[0]
+    assert traces[0].trace_digest != traces[1].trace_digest
+    assert certs[0].certificate_digest != certs[1].certificate_digest
+
+    priors = tuple(
+        replace(
+            old,
+            action=action,
+            action_return=trace,
+            observed=Fraction(2),
+            cross=(Fraction(1),),
+            origin="action",
+        )
+        for trace in traces
+    )
+    world = replace(w0, actions=(action,), prior_commitments=tuple(a.digest(p) for p in priors))
+    states = tuple(replace(pre, retained=(a.retain(p),)) for p in priors)
+    for state in states:
+        a.validate_state(state, world)
+    assert states[0].retained != states[1].retained
+    assert [state.retained[0].value for state in states] == [Fraction(1), Fraction(1)]
+
+    inputs = tuple(a.Input(pre.present.committed + i, available=(source.identity,)) for i in range(4))
+    removed = replace(pre, retained=())
+    removal_effects = tuple(
+        a.matched(state, removed, world, world, model, model, inputs, inputs)["effect"]
+        for state in states
+    )
+    assert removal_effects == (True, True)
+
+    pair = a.matched(states[0], states[1], world, world, model, model, inputs, inputs)
+    outcomes = tuple(a.outcome(a.execute(state, world, model, inputs)["events"]) for state in states)
+    assert pair["effect"] is False
+    assert outcomes[0] == outcomes[1]
+    assert [step[0] for step in outcomes[0]] == [35, 36, 37, 38]
+    assert [step[1] for step in outcomes[0]] == [Fraction(1), Fraction(2), Fraction(3), Fraction(4)]
+    assert [step[2] for step in outcomes[0]] == [(2, 3), (3, 2), (2, 3), (3, 2)]
+
+    # Positive response-sensitive witness M2-OCT-005 remains divergent.
+    pos = m.live_vs_playback()
+    assert pos["faithful_replay_equal"] is True
+    assert pos["playback_diverges"] is True
+
+

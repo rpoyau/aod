@@ -166,13 +166,13 @@
       "display": "D.2",
       "kind": "appendix-subsection",
       "number": "D.2",
-      "page": 57
+      "page": 58
     },
     "app:cycle-shedding-demo-statements": {
       "display": "D.3",
       "kind": "appendix-subsection",
       "number": "D.3",
-      "page": 57
+      "page": 58
     },
     "app:cycle-shedding-demonstration": {
       "display": "D",
@@ -196,7 +196,7 @@
       "display": "A.2",
       "kind": "appendix-subsection",
       "number": "A.2",
-      "page": 53
+      "page": 54
     },
     "app:fractal-address:statements": {
       "display": "A.3",
@@ -250,7 +250,7 @@
       "display": "I.2",
       "kind": "appendix-subsection",
       "number": "I.2",
-      "page": 62
+      "page": 63
     },
     "app:rd-tests:audit": {
       "display": "H.6",
@@ -286,13 +286,13 @@
       "display": "H.4",
       "kind": "appendix-subsection",
       "number": "H.4",
-      "page": 61
+      "page": 62
     },
     "app:rd:eq:branch-hinge-rd": {
       "display": "(186)",
       "kind": "equation",
       "number": "186",
-      "page": 61
+      "page": 62
     },
     "app:rd:eq:path-support": {
       "display": "(187)",
@@ -382,7 +382,7 @@
       "display": "C.3.4",
       "kind": "appendix-subsubsection",
       "number": "C.3.4",
-      "page": 56
+      "page": 57
     },
     "app:stoch-scope": {
       "display": "C.1",
@@ -412,7 +412,7 @@
       "display": "(180)",
       "kind": "equation",
       "number": "180",
-      "page": 56
+      "page": 57
     },
     "app:stochastic:eq:ret-alpha-advantage": {
       "display": "(181)",
@@ -442,7 +442,7 @@
       "display": "F.5",
       "kind": "appendix-subsection",
       "number": "F.5",
-      "page": 60
+      "page": 61
     },
     "app:wave:flux-current": {
       "display": "F.4",
@@ -1864,7 +1864,7 @@
       "display": "7.3",
       "kind": "subsection",
       "number": "7.3",
-      "page": 51
+      "page": 52
     },
     "sec:motif-field-folding": {
       "display": "3",
@@ -2446,7 +2446,7 @@
       "display": "7.6",
       "kind": "subsection",
       "number": "7.6",
-      "page": 52
+      "page": 53
     },
     "subsec:medium-declaration-field-count": {
       "display": "5.11.3",
@@ -2764,6 +2764,6 @@
   "entry_count": 460,
   "main_input_count": 44,
   "main_pdf_filename": "main.pdf",
-  "main_sources_sha256": "5f02c89cf2c88b974180a85baa4105370345fc6fa29dcd01e08a7016ef1c25e6",
+  "main_sources_sha256": "dc5cec68a77b385d51e746a15b54f135561e9c875ac6e7a8e5f60a7f39d5837b",
   "schema": "aod.typst.main-registry.v1"
 }

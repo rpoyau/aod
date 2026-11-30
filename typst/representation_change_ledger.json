@@ -73,7 +73,7 @@
     {
       "contract": "contracts/scientific/CANONICAL_BINDINGS.json",
       "old_sha256": "10ee953f5005054e639993d97d1b1b20bbc4b8b1e0c079d22d9156fd07efbc24",
-      "new_sha256": "fcafb41108fe29a7e73365ce9050bc4d61dc85d1510060e1b0c7338f4edc2d11",
+      "new_sha256": "c25a6ece1bf61ef456096e8017c4e37cbb8f158c40310d2d8a19846bca656173",
       "scope": "representation_path_and_frozen_ledger_only",
       "fields_amended": [
         "ownership[*].path (44 entries; concepts, anchors, depends_on unchanged)",
@@ -295,86 +295,86 @@
     {
       "path": "tests/test_active_scientific_sources.py",
       "old_sha256": "bafff3c6d541902172415a3d72051d03fc40e427f183c564d5cdbd4ce0ce8a6a",
-      "new_sha256": "7a3cfb69fa35621aa9e0c21c73c063f2023210ef82419a9fb1e39df5357f4283",
-      "reason": "Test harness updated to read canonical typst/ and generated latex/ paths instead of retired root editorial TeX"
+      "new_sha256": "3d5580448416a6c4a081007ae0048b8171feb339f5c77d8150b54f898cea8209",
+      "reason": "Test harness updated to verify canonical typst/ sources by default (with optional generated latex/ checks gated behind @pytest.mark.latex_export)"
     },
     {
       "path": "tests/test_ci_release_builder.py",
       "old_sha256": "7c19def3130f8c43a3e82a144ab9a4d2b9a320e131c6837b4f29a0d45ea31da9",
-      "new_sha256": "25a57e0663ee8405e5931da163fbceef86995911c988025ec4a8d659a416ba19",
-      "reason": "Test harness verifies canonical typst/, pure Typst-only default CI workflow, manual-only optional LaTeX workflow, generated latex/, and manifest-declared exported vector diagram/figure PDFs"
+      "new_sha256": "9eeeb515989b85421da4b9520a56e3bffbf1ae6aecedbf0a9e209dbed3d9f01a",
+      "reason": "Test harness verifies canonical typst/, parallel pure-Typst default CI workflow (no optional LaTeX export), manual-only optional LaTeX workflow, and detached source packaging"
     },
     {
       "path": "tests/test_main_container_language_minimalism.py",
       "old_sha256": "002dcc2d854a5bd7bd13cc2a912d969facff4946461140e815b9021c5748f7ad",
-      "new_sha256": "f7b1797718825a2140be3a9afbed6826516852fc8137c2cffa029312748f88bb",
-      "reason": "Test harness updated to read canonical typst/ and generated latex/ paths instead of retired root editorial TeX"
+      "new_sha256": "7924544dfcfa5edada3806e0160a4970d436ca7ab153db0ef4da41e150320d3d",
+      "reason": "Test harness updated to verify canonical typst/ sources by default (with optional generated latex/ checks gated behind @pytest.mark.latex_export)"
     },
     {
       "path": "tests/test_manual_brownian_phase_delta3.py",
       "old_sha256": "f7aec8d26bd9eacbe63600a2b624cc7aaba666a5b74eea25ade706c47aa3f556",
-      "new_sha256": "a30f5d8eed6eb5fb3b28a07f55cb78297d81e44a7538f6da3a0d39eeb57c568f",
-      "reason": "Test harness updated to read canonical typst/ and generated latex/ paths instead of retired root editorial TeX"
+      "new_sha256": "8bf497ab2fb1ad76496dd8e804eca6e36c52a4941682f86ecb13c54bf38b5363",
+      "reason": "Test harness updated to verify canonical typst/ sources by default (with optional generated latex/ checks gated behind @pytest.mark.latex_export)"
     },
     {
       "path": "tests/test_manual_dec_ledger.py",
       "old_sha256": "f37b5533c39526edddaa78a19c7eaf3c0c6d9b905ec5d493aef8b06191763849",
-      "new_sha256": "29bca90b4897f478fb6b5d072222c0a7e4a57d795ffff80630b01e6ba5820c0f",
-      "reason": "Test harness updated to read canonical typst/ and generated latex/ paths instead of retired root editorial TeX"
+      "new_sha256": "52dbb0336e80fbd380d03f3ef391126c2ab93f3782ed07ec11a0e4a06ecc04e3",
+      "reason": "Test harness updated to verify canonical typst/ sources by default (with optional generated latex/ checks gated behind @pytest.mark.latex_export)"
     },
     {
       "path": "tests/test_manual_field_tunnelling.py",
       "old_sha256": "f499e27f050e6a100772bfca665cdea0510416049d2b01408f40803b3a314f7d",
-      "new_sha256": "2d98b6319e16a3eb621a286cf26ad7cedc22a0b06d4ac52cde7f3eb30808e493",
-      "reason": "Test harness updated to read canonical typst/ and generated latex/ paths instead of retired root editorial TeX"
+      "new_sha256": "bf2caf7fdf8853562f53cd371b1da2d3e3494c58a1654b3d5d7fba195ceb2c87",
+      "reason": "Test harness updated to verify canonical typst/ sources by default (with optional generated latex/ checks gated behind @pytest.mark.latex_export)"
     },
     {
       "path": "tests/test_manual_run_tumble_tracer_current.py",
       "old_sha256": "6be2de1c44176917784a24bf01a23ecb3d873c720fff2876d17b0fd2e3c55b53",
-      "new_sha256": "7a1c8bfee54f8df7c55f0325f6ee67d0ed32df073d02091c66d4ee889502e3d7",
-      "reason": "Test harness updated to read canonical typst/ and generated latex/ paths instead of retired root editorial TeX"
+      "new_sha256": "cfc20625fd86722f13d39e2c9432228b39b65f531564c3d8f60cbeff3d76e4a1",
+      "reason": "Test harness updated to verify canonical typst/ sources by default (with optional generated latex/ checks gated behind @pytest.mark.latex_export)"
     },
     {
       "path": "tests/test_manual_sparc_protocol.py",
       "old_sha256": "3115dd4c359615581b838b49e2f8e8fc14816a748da622364dcd0c39cd6ead22",
-      "new_sha256": "068dde6b55259902674712c33201da4d83db56ff1e793b4b2930613a1de50d88",
-      "reason": "Test harness updated to read canonical typst/ and generated latex/ paths instead of retired root editorial TeX"
+      "new_sha256": "eef5662ac3f3fa8199dfca7ab33a3d64d54b134417467430de251f3b3f6929d4",
+      "reason": "Test harness updated to verify canonical typst/ sources by default (with optional generated latex/ checks gated behind @pytest.mark.latex_export)"
     },
     {
       "path": "tests/test_manual_table_grammar_release_polish.py",
       "old_sha256": "b0dcb336d6e496639ff3b19c1074f632aaa982f60bbd74cae7a5b53cbb4ce544",
-      "new_sha256": "f6c7d580d03ce61022481b1ca25749f251dc07fbf309b8f7443459a2d3b68176",
-      "reason": "Test harness updated to read canonical typst/ and generated latex/ paths instead of retired root editorial TeX"
+      "new_sha256": "e59f5482f9b150aab047bd3ec476ca1d0aae3a047005008b6e998b2f5b4d21ab",
+      "reason": "Test harness updated to verify canonical typst/ sources by default (with optional generated latex/ checks gated behind @pytest.mark.latex_export)"
     },
     {
       "path": "tests/test_manual_zenodo_wording_polish.py",
       "old_sha256": "0a4f65dc3032689a1530265491d1ba101dfd60a7b76601e1f35b937ba91f95ba",
-      "new_sha256": "4aa36f13798919ee8b7e38ed7a38e3fc4858c9f4b21c1a1e252e2bf566113cf2",
-      "reason": "Test harness updated to read canonical typst/ and generated latex/ paths instead of retired root editorial TeX"
+      "new_sha256": "2ff1e8e2bd40ac0df04379434a4389feadfa333ec88ced8556330107d710581a",
+      "reason": "Test harness updated to verify canonical typst/ sources by default (with optional generated latex/ checks gated behind @pytest.mark.latex_export)"
     },
     {
       "path": "tests/test_release_naming_hygiene.py",
       "old_sha256": "b3f565d494eafbf06b7acad323035d0edf149be65a3ccd98d013ac25b8f2168c",
-      "new_sha256": "81659285587729003e698f144f33d57b5fb1314758ef941c95abf042234f3e91",
-      "reason": "Test harness updated to read canonical typst/ and generated latex/ paths instead of retired root editorial TeX"
+      "new_sha256": "95a41b426d51a96e3435a10411b5e4a765c3a01d7a2fdff281fc60725960c4a6",
+      "reason": "Test harness updated to verify canonical typst/ sources by default (with optional generated latex/ checks gated behind @pytest.mark.latex_export)"
     },
     {
       "path": "tests/test_sheddic_route_naming.py",
       "old_sha256": "a4595ef26be81423f5f351c4ade24c872ed00dd4720c95a31975089c2ee96ee4",
-      "new_sha256": "ffe2e6d05dd81d8ca5591824aee528e80ea5ecab49b248915fe0b7b9054386a6",
-      "reason": "Test harness updated to read canonical typst/ and generated latex/ paths instead of retired root editorial TeX"
+      "new_sha256": "81ed5d7a396cd01af2d061f917402e6450f2a4f7e5c53ad71800862f2a791133",
+      "reason": "Test harness updated to verify canonical typst/ sources by default (with optional generated latex/ checks gated behind @pytest.mark.latex_export)"
     },
     {
       "path": "tests/test_title_and_table_layout.py",
       "old_sha256": "dedb37c2aee7aeaa664958b4233b9c0dd7a381b992f64c723d0d86d6379b1097",
-      "new_sha256": "aba7c25bcf32b7196fc5b8206460bbdee65ddc3ff967097740ecde3ed0278681",
-      "reason": "Test harness updated to read canonical typst/ and generated latex/ paths instead of retired root editorial TeX"
+      "new_sha256": "e02ad3f5f0a6243a8fb5ca8836f97424612fc073cc97c51695eb8d6aad6fca1d",
+      "reason": "Test harness updated to verify canonical typst/ sources by default (with optional generated latex/ checks gated behind @pytest.mark.latex_export)"
     },
     {
       "path": "tests/test_yro_tritrioseptyro.py",
       "old_sha256": "deb75157001900f0ec00826bf07ebae4cc6653b6b41d56adc30fcaaa2a658215",
-      "new_sha256": "f6c733ed140f6bf41bfad34e893b9f1be356211e7c9c307d4a023455671af146",
-      "reason": "Test harness updated to read canonical typst/ and generated latex/ paths instead of retired root editorial TeX"
+      "new_sha256": "9f61d8d1f9c846bd2c070e69837c4e3002af2f148a0d755e0a0b04bf545ee165",
+      "reason": "Test harness updated to verify canonical typst/ sources by default (with optional generated latex/ checks gated behind @pytest.mark.latex_export)"
     }
   ],
   "summary": {

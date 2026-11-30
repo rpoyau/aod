@@ -558,7 +558,7 @@ def normalize_math(t):
     return re.sub(r'\s+', '', t)
 
 
-def audit(root):
+def audit(root, *, check_generated_latex=False):
     root = Path(root).resolve()
     records = validate_contract_inventory(root)
     mfiles, mparts = include_graph(root, 'main')
@@ -592,8 +592,18 @@ def audit(root):
             for lab in re.findall(r'#(?:eqref|eqnref|secref|appref|figref|tabref|bare-ref)\(\s*"([^"]+)"\s*\)', text):
                 _require(lab in mapping, 'unresolved ' + surf + ' reference ' + lab + ' in ' + path)
 
-    # Guard against forbidden legacy definitions across both canonical Typst and TeX
-    for p in list((root / 'typst').rglob('*.typ')) + list(root.rglob('*.tex')):
+    # Guard against forbidden legacy definitions across canonical Typst and
+    # active non-generated TeX sources (include generated latex/ only when opted in).
+    skip_dirs = {'.git', '_build', 'dist', 'build', 'release', '__pycache__', '.pytest_cache'}
+    if not check_generated_latex:
+        skip_dirs.add('latex')
+    tex_candidates = []
+    for p in root.rglob('*.tex'):
+        rel_parts = p.relative_to(root).parts
+        if any(part in skip_dirs for part in rel_parts[:-1]):
+            continue
+        tex_candidates.append(p)
+    for p in list((root / 'typst').rglob('*.typ')) + tex_candidates:
         text = typst_visible(p.read_text(encoding='utf-8')) if p.suffix == '.typ' else clean(p.read_text(encoding='utf-8'))
         _require(not re.search(r'F\s*(?:_\{[^}]+\}|_\([^)]+\))?\s*=\s*C\^(?:\{\\mathrm\{ret\}|\(upright\("ret"\)\))', text),
                  'parallel field-first definition ' + str(p))
@@ -617,10 +627,15 @@ def audit(root):
         'registered_json': len(records),
         'active_source_specifications': validate_active_specifications(root, records),
     }
-    result['compaction'] = compaction.audit(root, mfiles, mparts, labs, eqs, ufiles, ulabs, uparts, ueqs)
+    result['compaction'] = compaction.audit(
+        root, mfiles, mparts, labs, eqs, ufiles, ulabs, uparts, ueqs,
+        check_generated_latex=check_generated_latex,
+    )
 
-    # Check derivative generated LaTeX compatibility tree when present (after canonical Typst checks)
-    if (root / 'latex' / 'main.tex').is_file() and (root / 'latex' / 'manual' / 'main.tex').is_file():
+    # Check optional derivative generated LaTeX compatibility tree only when explicitly requested
+    if check_generated_latex:
+        _require((root / 'latex' / 'main.tex').is_file() and (root / 'latex' / 'manual' / 'main.tex').is_file(),
+                 'generated LaTeX compatibility drivers missing under latex/')
         lmfiles, lmparts = latex_include_graph(root, 'main')
         lufiles, luparts = latex_include_graph(root, 'manual')
         llabs = latex_label_map(root, 'main')
@@ -773,10 +788,12 @@ if __name__ == '__main__':
     p = argparse.ArgumentParser()
     p.add_argument('root', nargs='?', default=str(Path(__file__).resolve().parents[1]))
     p.add_argument('--build-root')
+    p.add_argument('--check-generated-latex', action='store_true',
+                   help='Also verify optional derivative generated latex/ compatibility sources')
     p.add_argument('--conservation')
     p.add_argument('--reviewed-bindings')
     a = p.parse_args()
-    result = audit(a.root)
+    result = audit(a.root, check_generated_latex=bool(a.check_generated_latex or a.build_root))
     if a.build_root:
         result['actual_build'] = [actual_build(a.root, a.build_root, s) for s in ('main', 'manual')]
     if a.conservation:

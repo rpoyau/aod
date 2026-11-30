@@ -184,14 +184,14 @@ $\delta_{3,k}(T^{\times},O)$ & exact ternary signed residual tally \\
 
 \paragraph{Engine path-pair generator and physical-law separation.}
 Vector \texttt{RC-030} genuinely executes the finite $C_6$ ($(V_6,E_6)$) two-step
-path-pair generator (\texttt{frg\_dimonhexon\_double\_slit\_ring}, tabulated in
-\texttt{manual/data/boundary\_sadar/dimonhexon\_double\_slit\_ring\_paths.csv} and
+path-pair generator (\texttt{frg\_\allowbreak{}dimonhexon\_\allowbreak{}double\_\allowbreak{}slit\_\allowbreak{}ring}, tabulated in
+\texttt{manual/\allowbreak{}data/\allowbreak{}boundary\_\allowbreak{}sadar/\allowbreak{}dimonhexon\_\allowbreak{}double\_\allowbreak{}slit\_\allowbreak{}ring\_\allowbreak{}paths.csv} and
 verified by \texttt{python3 -B -m manual.engine --sector boundary\_sadar} and
 \texttt{aod-core --verify-vectors --check-zero-float}) across symmetric gates
 $g_a=-2,g_b=+2$ and bins $k\in\{-5,\dots,+5\}$ in exact
 zero-float \texttt{TritWord}/\texttt{TritRatio} arithmetic: single-gate path pairs
 burn contiguous optional dwell (\texttt{00} / $0_D$) under hexon aperture
-saturation live via \texttt{TritWord.burn\_contiguous\_dwell} while preserving the
+saturation live via \texttt{TritWord.burn\_\allowbreak{}contiguous\_\allowbreak{}dwell} while preserving the
 mandatory structural hinge (\texttt{11} / $0_H$), two-gate cross-return pairs
 pack into 4-bit \texttt{ChiralPair4} registers, and exact summation reproduces
 $\sum_kT^0_k=410$, $\sum_kC^{\times}_k=38$,
@@ -392,10 +392,10 @@ Declare the short-window clipping and enclosure boundary stack
 B_{\mathrm{core}}\to B_{\omega}\to B_{\mathrm{close}}\to B_{\mathrm{shed}}\to B_{\mathrm{ext}}.
 \]
 
-Vector \texttt{RC-038} (\texttt{dec\_short\_window\_rcd\_clipping}), verified alongside
+Vector \texttt{RC-038} (\texttt{dec\_\allowbreak{}short\_\allowbreak{}window\_\allowbreak{}rcd\_\allowbreak{}clipping}), verified alongside
 \texttt{RC-030} by \texttt{python3 -B -m manual.engine --sector boundary\_sadar} and
 \texttt{aod-core --verify-vectors --check-zero-float} in
-\texttt{manual/data/boundary\_sadar/short\_window\_rcd\_dec\_ledger.csv}, evaluates exact
+\texttt{manual/\allowbreak{}data/\allowbreak{}boundary\_\allowbreak{}sadar/\allowbreak{}short\_\allowbreak{}window\_\allowbreak{}rcd\_\allowbreak{}dec\_\allowbreak{}ledger.csv}, evaluates exact
 single-channel window clipping $\rho^D_{\omega}=\min(RD,|\omega|)$,
 active pressure $p^D=3\rho^D_{\omega}$, pending overhang
 $Q^D=3\max(0,RD-|\omega|)$, and odd-window shedding
@@ -408,13 +408,13 @@ Dimonon window $(1:2,|\omega|=9)$ exceeding $\mathsf{C}_8=24$.
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.92\linewidth,height=0.78\textheight,keepaspectratio]{figures/generated/short-window-boundary-feynman.pdf}
-\caption{Short-window boundary gate $B_{\omega}$ clipping $3RD$ into active pressure $p^D=3\rho^D_{\omega}$ and retained overhang $Q^D$ with exact conservation $p^D+Q^D=3RD$ (\texttt{RC-038}, \texttt{short\_window\_rcd\_dec\_ledger.csv}).}
+\caption{Short-window boundary gate $B_{\omega}$ clipping $3RD$ into active pressure $p^D=3\rho^D_{\omega}$ and retained overhang $Q^D$ with exact conservation $p^D+Q^D=3RD$ (\texttt{RC-038}, \texttt{short\_\allowbreak{}window\_\allowbreak{}rcd\_\allowbreak{}dec\_\allowbreak{}ledger.csv}).}
 \label{fig:manual-short-window-boundary-feynman}
 \end{figure}
 
 \begin{table}[H]
 \centering
-\caption{Engine-bound short-window RCD clipping, overhang conservation, and odd-window shedding D.E.C. ledger (\texttt{RC-038}, live from \texttt{short\_window\_rcd\_dec\_ledger.csv}).}
+\caption{Engine-bound short-window RCD clipping, overhang conservation, and odd-window shedding D.E.C. ledger (\texttt{RC-038}, live from \texttt{short\_\allowbreak{}window\_\allowbreak{}rcd\_\allowbreak{}dec\_\allowbreak{}ledger.csv}).}
 \label{tab:manual-short-window-dec-ledger}
 {\footnotesize
 \begin{tabular}{>{\raggedright\arraybackslash}p{0.088\linewidth}>{\raggedleft\arraybackslash}p{0.072\linewidth}>{\raggedleft\arraybackslash}p{0.076\linewidth}>{\raggedleft\arraybackslash}p{0.076\linewidth}>{\raggedleft\arraybackslash}p{0.072\linewidth}>{\raggedleft\arraybackslash}p{0.080\linewidth}>{\raggedleft\arraybackslash}p{0.092\linewidth}>{\raggedleft\arraybackslash}p{0.124\linewidth}>{\raggedleft\arraybackslash}p{0.120\linewidth}}

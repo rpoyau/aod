@@ -883,7 +883,7 @@ def test_typ2tex_check_and_audit_scientific_sources_sync() -> None:
         text=True,
     )
     proc_aud = subprocess.Popen(
-        [sys.executable, *py_flags, "scripts/audit_scientific_sources.py", "."],
+        [sys.executable, *py_flags, "scripts/audit_scientific_sources.py", ".", "--check-generated-latex"],
         cwd=str(REPO_ROOT),
         env=env,
         stdout=subprocess.PIPE,

@@ -349,11 +349,19 @@ $cal(U)$, evaluating #eqref("eq:awareness-cell-density") or
 #eqref("eq:awareness-reos-response") leaves every realized state $S_k^(+)$ and
 committed trace $Gamma$ invariant. On a common admitted prefix and identical
 prior state $S_k^(+)$, presenting an identical certified return record
-reproduces the subsequent continuation under $cal(U)$ identically; by contrast,
-when two common-prefix executions receive distinct certified return records
-(an identical reference return versus a perturbed return record), their retained
-rebalancing family $R_k$ differs at the committed return cut and the subsequent
-continuation diverges under #eqref("eq:awareness-active").
+reproduces the subsequent continuation under $cal(U)$ identically. By contrast,
+receiving distinct certified return records distinguishes the retained
+rebalancing family $R_k$ at the committed return cut, but distinct certified
+provenance—even when each retained relation is individually operative under
+removal in #eqref("eq:awareness-active")—does not by itself imply continuation
+divergence: a later continuation diverges between two matched common-prefix
+states $S_k^(+)$ and $tilde(S)_k^(+)$ sharing $X_k$ and $M^C_k$ of
+#eqref("eq:awareness-state-factorization") with distinct retained families
+$R_k eq.not tilde(R)_k$ under fixed admitted world, response law $cal(U)$,
+future exogenous realization $E$, outcome projection $O$, and finite horizon
+$H > 0$ only when a matched response-sensitive replacement witness satisfies
+$O(cal(U)^(t - k) (S_k^(+) ; E)) eq.not O(cal(U)^(t - k) (tilde(S)_k^(+) ; E))$
+for some $k < t lt.eq k + H$.
 
 
 #aod-paragraph[Falsification.]
@@ -361,9 +369,13 @@ Zero control variation ($kappa^lr((a))_2 = kappa^lr((a))_1$), an unmatched
 control pair, or a capacity denominator whose scope disagrees with the counted
 cells invalidates #eqref("eq:awareness-cell-density")–#eqref("eq:awareness-reos-response").
 Any observation query that mutates state $S_k^(+)$ or committed trace $Gamma$
-violates passive observation, and equating $rho_(upright("flux")) = 0$ with zero
+violates passive observation, equating $rho_(upright("flux")) = 0$ with zero
 boundary transport fails whenever $rho_(upright("trans"))^(Delta J) > 0$ or
-$rho_(upright("trans"))^(upright("ch")) > 0$.
+$rho_(upright("trans"))^(upright("ch")) > 0$, and inferring continuation
+divergence from distinct certified return records or individual removal
+operativity in #eqref("eq:awareness-active") without a matched
+response-sensitive replacement witness fails whenever two distinct admitted
+returns yield identical projected outcomes under $cal(U)$, $E$, $O$, and $H$.
 
 
 #aod-provenance[#eqref("eq:first-anchor"),

@@ -821,27 +821,6 @@ def check_contract_and_provenance_dag():
                         typ_inversions.append((path, ref, rpath))
         offset += len(text)
     _check(not typ_inversions, f'canonical Typst forward provenance inversions detected: {typ_inversions}')
-
-    # Same DAG check on generated LaTeX Main
-    _, tex_parts = audit.latex_include_graph(ROOT, 'main')
-    offset = 0
-    label_pos = {}
-    for path, text in tex_parts:
-        for match in re.finditer(r'\\label\{([^}]+)\}', text):
-            label_pos[match.group(1)] = (offset + match.start(), path)
-        offset += len(text)
-    offset = 0
-    inversions = []
-    for path, text in tex_parts:
-        for match in re.finditer(r'\\aodprovenance\{((?:[^{}]|\{[^{}]*\})*)\}', text):
-            prov_pos = offset + match.start()
-            for ref in re.findall(r'\\(?:eqref|eqnref|secref|figref|tabref|ref)\{([^}]+)\}', match.group(1)):
-                if ref in label_pos:
-                    rpos, rpath = label_pos[ref]
-                    if rpos > prov_pos and not rpath.startswith('appendices/'):
-                        inversions.append((path, ref, rpath))
-        offset += len(text)
-    _check(not inversions, f'generated LaTeX forward provenance inversions detected: {inversions}')
     return {'m3_wavelet_compaction': comp['m3_wavelet_compaction'], 'forward_provenance_syntax_hits': 0}
 
 
@@ -870,6 +849,29 @@ def test_standalone_exact_checks():
 
 
 if pytest is not None:
+    @pytest.mark.latex_export
+    def test_latex_export_m3_provenance_dag():
+        audit = _load_module('m3_wc_audit_latex', 'scripts/audit_scientific_sources.py')
+        _, tex_parts = audit.latex_include_graph(ROOT, 'main')
+        offset = 0
+        label_pos = {}
+        for path, text in tex_parts:
+            for match in re.finditer(r'\\label\{([^}]+)\}', text):
+                label_pos[match.group(1)] = (offset + match.start(), path)
+            offset += len(text)
+        offset = 0
+        inversions = []
+        for path, text in tex_parts:
+            for match in re.finditer(r'\\aodprovenance\{((?:[^{}]|\{[^{}]*\})*)\}', text):
+                prov_pos = offset + match.start()
+                for ref in re.findall(r'\\(?:eqref|eqnref|secref|figref|tabref|ref)\{([^}]+)\}', match.group(1)):
+                    if ref in label_pos:
+                        rpos, rpath = label_pos[ref]
+                        if rpos > prov_pos and not rpath.startswith('appendices/'):
+                            inversions.append((path, ref, rpath))
+            offset += len(text)
+        _check(not inversions, f'generated LaTeX forward provenance inversions detected: {inversions}')
+
     @pytest.fixture
     def isolated(tmp_path):
         return Path(shutil.copytree(

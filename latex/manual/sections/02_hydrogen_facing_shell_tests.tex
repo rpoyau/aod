@@ -6,8 +6,8 @@
 \paragraph{Setup and calculation card.}
 The declared signed shell ladder generates exact zero-float D0 rational transition
 differences and within-series ratios verified independently by reference-engine vectors
-\texttt{RC-031} (\texttt{hydrogen\_shell\_exact\_series.csv}) and \texttt{RC-039}
-(\texttt{hydrogen\_shell\_dec\_transitions.csv}) across the Lyman, Balmer, and Paschen
+\texttt{RC-031} (\texttt{hydrogen\_\allowbreak{}shell\_\allowbreak{}exact\_\allowbreak{}series.csv}) and \texttt{RC-039}
+(\texttt{hydrogen\_\allowbreak{}shell\_\allowbreak{}dec\_\allowbreak{}transitions.csv}) across the Lyman, Balmer, and Paschen
 series before any external constant or scale enters. Carried wavelength, frequency, and
 energy targets remain quarantined external O0 comparisons at
 $B_{\mathrm{ext}}=\mathsf{Q}_{\mathrm{ext}}$ sharing each series baseline; their
@@ -91,7 +91,7 @@ $4$ & $S_4$ & $16$ & comparison record \\
 \paragraph{Specialization (\texttt{RC-031}).}
 Balmer comparison records fix destination shell $S_2$ ($m=2$). The exact D0 released-pressure
 magnitudes and baseline ratios against $3\to2$ (verified in zero-float rational
-arithmetic by \texttt{RC-031}, \texttt{hydrogen\_shell\_exact\_series.csv}) are
+arithmetic by \texttt{RC-031}, \texttt{hydrogen\_\allowbreak{}shell\_\allowbreak{}exact\_\allowbreak{}series.csv}) are
 
 \[
 \Delta\hat{P}^D(n\to2)=\frac{1}{2^2}-\frac{1}{n^2},\qquad\mathcal{R}_{n\to2}=\frac{\Delta\hat{P}^D(n\to2)}{\Delta\hat{P}^D(3\to2)}.
@@ -169,7 +169,7 @@ $\mathcal{R}^{\lambda,\mathrm{tar}}_{n\to m}$, while its reciprocal
 $\lambda_n/\lambda_{m+1}=1/R_{\mathrm{series}}\le1$ records the
 dimensionless wavelength contraction across the wavelet D.E.C. ledger below.
 External frequency-coordinate and energy export remain downstream. The reference engine
-(\texttt{manual/data/boundary\_sadar/hydrogen\_shell\_exact\_series.csv}, vector
+(\texttt{manual/\allowbreak{}data/\allowbreak{}boundary\_\allowbreak{}sadar/\allowbreak{}hydrogen\_\allowbreak{}shell\_\allowbreak{}exact\_\allowbreak{}series.csv}, vector
 \texttt{RC-031}) evaluates all Lyman ($m=1$), Balmer ($m=2$), and Paschen ($m=3$)
 transitions in reduced exact rational arithmetic prior to quarantined NIST-ASD
 wavelength comparison.
@@ -278,10 +278,10 @@ ratios from quarantined NIST-ASD wavelength targets:
 B_{\mathrm{core}}\to B_{S_n}\to B_{S_m}\to B_{\mathrm{sensor}}\to B_{\mathrm{ext}}=\mathsf{Q}_{\mathrm{ext}}.
 \]
 
-Vector \texttt{RC-039} (\texttt{dec\_hydrogen\_shell\_wavelet\_step}) is verified alongside
+Vector \texttt{RC-039} (\texttt{dec\_\allowbreak{}hydrogen\_\allowbreak{}shell\_\allowbreak{}wavelet\_\allowbreak{}step}) is verified alongside
 \texttt{RC-031} by \texttt{python3 -B -m manual.engine --sector boundary\_sadar} and
 \texttt{aod-core --verify-vectors --check-zero-float} against
-\texttt{manual/data/boundary\_sadar/hydrogen\_shell\_dec\_transitions.csv}. It evaluates exact
+\texttt{manual/\allowbreak{}data/\allowbreak{}boundary\_\allowbreak{}sadar/\allowbreak{}hydrogen\_\allowbreak{}shell\_\allowbreak{}dec\_\allowbreak{}transitions.csv}. It evaluates exact
 dimensionless shell-step pressure differences $\Delta\hat{P}_{n\to m}=1/m^2-1/n^2$,
 baseline-normalized series ratios
 $R_{\mathrm{series}}(n\to m)=\mathcal{R}_{n\to m,\AO}=\Delta\hat{P}_{n\to m}/\Delta\hat{P}_{m+1\to m}\ge1$
@@ -295,13 +295,13 @@ Rydberg constant.
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.92\linewidth,height=0.78\textheight,keepaspectratio]{figures/generated/hydrogen-shell-wavelet-atlas.pdf}
-\caption{Concentric hydrogen shell boundaries $S_1\dots S_6$, outgoing Lyman/Balmer/Paschen wavelet packets across $B_{\mathrm{sensor}}$, and exact within-series rational ratios (\texttt{RC-039}, \texttt{hydrogen\_shell\_dec\_transitions.csv}).}
+\caption{Concentric hydrogen shell boundaries $S_1\dots S_6$, outgoing Lyman/Balmer/Paschen wavelet packets across $B_{\mathrm{sensor}}$, and exact within-series rational ratios (\texttt{RC-039}, \texttt{hydrogen\_\allowbreak{}shell\_\allowbreak{}dec\_\allowbreak{}transitions.csv}).}
 \label{fig:manual-hydrogen-shell-wavelet-atlas}
 \end{figure}
 
 \begin{table}[H]
 \centering
-\caption{Engine-bound exact rational hydrogen shell-transition and wavelet series D.E.C. ledger (\texttt{RC-039}, live from \texttt{hydrogen\_shell\_dec\_transitions.csv}).}
+\caption{Engine-bound exact rational hydrogen shell-transition and wavelet series D.E.C. ledger (\texttt{RC-039}, live from \texttt{hydrogen\_\allowbreak{}shell\_\allowbreak{}dec\_\allowbreak{}transitions.csv}).}
 \label{tab:manual-hydrogen-dec-transitions}
 {\footnotesize
 \begin{tabular}{>{\raggedright\arraybackslash}p{0.112\linewidth}>{\centering\arraybackslash}p{0.092\linewidth}>{\raggedleft\arraybackslash}p{0.116\linewidth}>{\raggedleft\arraybackslash}p{0.116\linewidth}>{\raggedleft\arraybackslash}p{0.116\linewidth}>{\raggedleft\arraybackslash}p{0.124\linewidth}>{\raggedleft\arraybackslash}p{0.124\linewidth}}

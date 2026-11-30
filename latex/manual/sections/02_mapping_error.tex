@@ -172,13 +172,13 @@ $0.002\,\mathrm{Hz}$~\cite{hellwig-hydrogen-1970} also provide a
 single-quantity moment example: treating the reported value as its mean, the identity map
 retains variance $1/250000\,\mathrm{Hz}^2$ without reconstructing component
 covariance or a probability distribution. These routes and reduction controls are
-reproduced by \texttt{python3} \texttt{manual/scripts/aod\_experimental\_comparison.py}
+reproduced by \texttt{python3} \texttt{manual/\allowbreak{}scripts/\allowbreak{}aod\_\allowbreak{}experimental\_\allowbreak{}comparison.py}
 \texttt{--check} from
-\texttt{manual/data/experimental\_comparison/experimental\_input\_comparison.json}.
+\texttt{manual/\allowbreak{}data/\allowbreak{}experimental\_\allowbreak{}comparison/\allowbreak{}experimental\_\allowbreak{}input\_\allowbreak{}comparison.json}.
 
 \paragraph{Falsification: execution checks and mutation guards.}
-Running \texttt{python3 manual/scripts/aod\_mapping\_error.py --check} reconstructs
-\texttt{manual/data/mapping\_error/mapping\_error.json}. The test suite mutates source
+Running \texttt{python3 manual/\allowbreak{}scripts/\allowbreak{}aod\_\allowbreak{}mapping\_\allowbreak{}error.py --check} reconstructs
+\texttt{manual/\allowbreak{}data/\allowbreak{}mapping\_\allowbreak{}error/\allowbreak{}mapping\_\allowbreak{}error.json}. The test suite mutates source
 payloads, input values, upstream execution digests, parameter origins, dimensions, domain
 bounds, projection claims, covariance matrices, missing error components, and purported
 physical completion, executing the affected validator on every mutation with identical
@@ -188,7 +188,7 @@ guards active under Python optimization (\texttt{-O}).
 
 Across the five-boundary stack
 $B_{\mathrm{src}}\to B_{\mathrm{map}}\to B_{\mathrm{joint}}\to B_{\mathrm{role}}\to B_{\mathrm{ext}}$,
-vector \texttt{RC-036} (\texttt{manual/data/boundary\_sadar/typed\_map\_joint\_law\_ledger.csv},
+vector \texttt{RC-036} (\texttt{manual/\allowbreak{}data/\allowbreak{}boundary\_\allowbreak{}sadar/\allowbreak{}typed\_\allowbreak{}map\_\allowbreak{}joint\_\allowbreak{}law\_\allowbreak{}ledger.csv},
 verified by \texttt{python3 -B -m manual.engine} \texttt{--sector} \texttt{boundary\_sadar}
 and \texttt{aod-core} \texttt{--verify-vectors} \texttt{--check-zero-float}) compiles the
 exact rational means, exact pushforward variances, and naive first-order linearized
@@ -200,7 +200,7 @@ and held-out boundary scopes (\figref{fig:manual-typed-map-variance-feynman}).
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.92\linewidth,height=0.78\textheight,keepaspectratio]{figures/generated/typed-map-variance-feynman.pdf}
-\caption{Typed boundary-provenance DAG, evaluation-role firewall, and exact versus linearized variance ratios across all five joint-law fixtures (\texttt{typed\_map\_joint\_law\_ledger.csv}).}
+\caption{Typed boundary-provenance DAG, evaluation-role firewall, and exact versus linearized variance ratios across all five joint-law fixtures (\texttt{typed\_\allowbreak{}map\_\allowbreak{}joint\_\allowbreak{}law\_\allowbreak{}ledger.csv}).}
 \label{fig:manual-typed-map-variance-feynman}
 \end{figure}
 

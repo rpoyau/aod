@@ -317,7 +317,7 @@ reports & phase counts, octant counts, integer ratios, $\delta_3$ \\
 \label{fig:run-tumble-tracer-current-projection}
 \end{figure}
 
-\aodnoteblock{Source artifacts}{The source package includes the deterministic run-tumble generator \texttt{manual/scripts/aod\_run\_tumble\_3d\_trace.py}, the generated trace table, the run-tumble CSV outputs under \texttt{manual/data/run\_tumble}, and the projection figure under \texttt{manual/figures}.}
+\aodnoteblock{Source artifacts}{The source package includes the deterministic run-tumble generator \texttt{manual/\allowbreak{}scripts/\allowbreak{}aod\_\allowbreak{}run\_\allowbreak{}tumble\_\allowbreak{}3d\_\allowbreak{}trace.py}, the generated trace table, the run-tumble CSV outputs under \texttt{manual/data/run\_tumble}, and the projection figure under \texttt{manual/figures}.}
 
 \subsection{SPARC square-speed diagnostic}\label{manual:sparc-square-speed-diagnostic}
 
@@ -421,14 +421,14 @@ Data files, scored outputs, and the regeneration script are included in the sour
 MAPE_{U,g}=\frac{100}{N_g}\sum_j|\frac{\Delta U_{g,j}}{U^{\mathrm{obs}}_{g,j}}|,\qquad U^{\mathrm{obs}}_{g,j}>0.
 \]
 
-Bins are excluded only by a predeclared data-quality rule or by a predeclared denominator floor. Across all $209$ positive-$U^{\mathrm{obs}}$ radial bins of the five-galaxy sample (verified per bin by \texttt{RC-015} and \texttt{RC-016}), the zero-float reference engine (\texttt{manual/data/boundary\_sadar/sparc\_pooled\_primary\_exact.csv}, vector \texttt{SD-008}) evaluates the declared G0 pooled primary score in exact \texttt{TritWord}/\texttt{TritRatio} arithmetic with zero free halo fitting: $MAPE_U=26.57055342\%$ ($230$-digit exact numerator over $228$-digit exact denominator). The four carried declaration-control rows in \texttt{sparc\_declaration\_controls.csv} remain strictly separate legacy comparison records whose variant recipes and aggregation rule are not supplied.
+Bins are excluded only by a predeclared data-quality rule or by a predeclared denominator floor. Across all $209$ positive-$U^{\mathrm{obs}}$ radial bins of the five-galaxy sample (verified per bin by \texttt{RC-015} and \texttt{RC-016}), the zero-float reference engine (\texttt{manual/\allowbreak{}data/\allowbreak{}boundary\_\allowbreak{}sadar/\allowbreak{}sparc\_\allowbreak{}pooled\_\allowbreak{}primary\_\allowbreak{}exact.csv}, vector \texttt{SD-008}) evaluates the declared G0 pooled primary score in exact \texttt{TritWord}/\texttt{TritRatio} arithmetic with zero free halo fitting: $MAPE_U=26.57055342\%$ ($230$-digit exact numerator over $228$-digit exact denominator). The four carried declaration-control rows in \texttt{sparc\_\allowbreak{}declaration\_\allowbreak{}controls.csv} remain strictly separate legacy comparison records whose variant recipes and aggregation rule are not supplied.
 
 \input{data/derived/sparc_summary_table.tex}
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.92\linewidth,height=0.78\textheight,keepaspectratio]{figures/generated/sparc-declaration-controls.pdf}
-\caption{SPARC carried declaration-control scores. The four values in \texttt{sparc\_declaration\_controls.csv} are frozen comparison records; their variant recipes and aggregation rule are not supplied. Primary per-bin and per-galaxy scores are computed separately by the declared map.}
+\caption{SPARC carried declaration-control scores. The four values in \texttt{sparc\_\allowbreak{}declaration\_\allowbreak{}controls.csv} are frozen comparison records; their variant recipes and aggregation rule are not supplied. Primary per-bin and per-galaxy scores are computed separately by the declared map.}
 \label{fig:manual-sparc-controls}
 \end{figure}
 
@@ -455,7 +455,7 @@ Bins are excluded only by a predeclared data-quality rule or by a predeclared de
 
 \subsection{Tau ring diagnostic fixture}\label{manual:tau-ring-diagnostic}
 
-The Tau ring fixture carries frozen $S_{\tau}$, $S_{\tau,\mathrm{ring}}$, missing-fraction, and winner-margin records from \texttt{manual/data/derived/tau\_ring\_diagnostic.csv}.
+The Tau ring fixture carries frozen $S_{\tau}$, $S_{\tau,\mathrm{ring}}$, missing-fraction, and winner-margin records from \texttt{manual/\allowbreak{}data/\allowbreak{}derived/\allowbreak{}tau\_\allowbreak{}ring\_\allowbreak{}diagnostic.csv}.
 
 \[
 \mathcal{K}_{\tau}=\{1:2:8,1:2:9_{\mathrm{yro}},1:2:10,3:3:8\}.
@@ -485,7 +485,7 @@ The missing-burden diagnostic records the exact ratio
 
 \aodnoteblock{Precision note}{Support identities and candidate declarations are exact. Plotted scores are presentation decimals carried by the frozen diagnostic CSV.}
 
-\aodnoteblock{Source artifacts}{The depth-3 rows in \texttt{manual/data/tau/aod\_tau\_fractal\_ring\_summary.csv} preserve this winner. The originating calculation recipe is not supplied. Compact missing fractions and depth-indexed source fractions remain separate records; their adapter is not supplied. The zero-float five-boundary SADAR cavity competition and derived $50$-microslot $Q_4\times\mu$ impedance rotor ($50\times50=2500$ joint microslots yielding $(650,703,1147)/2500\to(19/50,31/50)$ on $X_{\mathrm{exo}}$ / \texttt{\_Exo}) are executed directly in \secref{manual:rest:boundary-sadar-debris} (\texttt{tau\_five\_boundary\_sadar\_trace.csv}, vector \texttt{RC-027}).}
+\aodnoteblock{Source artifacts}{The depth-3 rows in \texttt{manual/\allowbreak{}data/\allowbreak{}tau/\allowbreak{}aod\_\allowbreak{}tau\_\allowbreak{}fractal\_\allowbreak{}ring\_\allowbreak{}summary.csv} preserve this winner. The originating calculation recipe is not supplied. Compact missing fractions and depth-indexed source fractions remain separate records; their adapter is not supplied. The zero-float five-boundary SADAR cavity competition and derived $50$-microslot $Q_4\times\mu$ impedance rotor ($50\times50=2500$ joint microslots yielding $(650,703,1147)/2500\to(19/50,31/50)$ on $X_{\mathrm{exo}}$ / \texttt{\_Exo}) are executed directly in \secref{manual:rest:boundary-sadar-debris} (\texttt{tau\_\allowbreak{}five\_\allowbreak{}boundary\_\allowbreak{}sadar\_\allowbreak{}trace.csv}, vector \texttt{RC-027}).}
 
 \begin{figure}[H]
 \centering
@@ -626,12 +626,12 @@ Declare the field-dynamics five-boundary stack
 B_{Q_4}\to B_{\mathrm{hinge}}\to B_{\mathrm{ring}}\to B_{\mathrm{pool}}\to B_{\mathrm{ext}}.
 \]
 
-Vectors \texttt{RC-041} (\texttt{dec\_run\_tumble\_q4\_stepper}, \texttt{manual/data/boundary\_sadar/run\_tumble\_q4\_dec\_walk.csv}) and \texttt{SD-008} (\texttt{sparc\_pooled\_primary\_exact}, \texttt{manual/data/boundary\_sadar/sparc\_pooled\_primary\_exact.csv}, backed per bin by \texttt{RC-015} and \texttt{RC-016}), verified by \texttt{python3 -B -m manual.engine --sector boundary\_sadar} and \texttt{aod-core --verify-vectors --check-zero-float}, reproduce all $21$ ticks of the $Q_4\to\mathbb{Z}^3$ run-tumble trace directly from the two-step hinge-saturation slide law ($\operatorname{adm}=0$ after two consecutive same-axis steps forces a tumble onto the next axis, closing back to $0000$ at $t=16$ with $Q_4-Q_3=h_4^2\ge0$) alongside the declared G0 exact rational $209$-bin SPARC $U=V^2$ pooled primary score in \texttt{TritWord}/\texttt{TritRatio} arithmetic ($MAPE_U=26.57055342\%$ from a $230$-digit numerator over a $228$-digit denominator, zero free halo fitting).
+Vectors \texttt{RC-041} (\texttt{dec\_run\_tumble\_q4\_stepper}, \texttt{manual/\allowbreak{}data/\allowbreak{}boundary\_\allowbreak{}sadar/\allowbreak{}run\_\allowbreak{}tumble\_\allowbreak{}q4\_\allowbreak{}dec\_\allowbreak{}walk.csv}) and \texttt{SD-008} (\texttt{sparc\_pooled\_primary\_exact}, \texttt{manual/\allowbreak{}data/\allowbreak{}boundary\_\allowbreak{}sadar/\allowbreak{}sparc\_\allowbreak{}pooled\_\allowbreak{}primary\_\allowbreak{}exact.csv}, backed per bin by \texttt{RC-015} and \texttt{RC-016}), verified by \texttt{python3 -B -m manual.engine --sector boundary\_sadar} and \texttt{aod-core --verify-vectors --check-zero-float}, reproduce all $21$ ticks of the $Q_4\to\mathbb{Z}^3$ run-tumble trace directly from the two-step hinge-saturation slide law ($\operatorname{adm}=0$ after two consecutive same-axis steps forces a tumble onto the next axis, closing back to $0000$ at $t=16$ with $Q_4-Q_3=h_4^2\ge0$) alongside the declared G0 exact rational $209$-bin SPARC $U=V^2$ pooled primary score in \texttt{TritWord}/\texttt{TritRatio} arithmetic ($MAPE_U=26.57055342\%$ from a $230$-digit numerator over a $228$-digit denominator, zero free halo fitting).
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.92\linewidth,height=0.78\textheight,keepaspectratio]{figures/generated/field-dynamics-boundary-feynman.pdf}
-\caption{Two-step hinge-saturation $Q_4\to\mathbb{Z}^3$ run-tumble D.E.C. trajectory ($Q_4$ versus projected $Q_3$) and concentric galactic radial-ring SPARC pooled audit (\texttt{RC-041}, \texttt{SD-008}, \texttt{run\_tumble\_q4\_dec\_walk.csv}, \texttt{sparc\_pooled\_primary\_exact.csv}).}
+\caption{Two-step hinge-saturation $Q_4\to\mathbb{Z}^3$ run-tumble D.E.C. trajectory ($Q_4$ versus projected $Q_3$) and concentric galactic radial-ring SPARC pooled audit (\texttt{RC-041}, \texttt{SD-008}, \texttt{run\_tumble\_q4\_dec\_walk.csv}, \texttt{sparc\_\allowbreak{}pooled\_\allowbreak{}primary\_\allowbreak{}exact.csv}).}
 \label{fig:manual-field-dynamics-boundary-feynman}
 \end{figure}
 
