@@ -1330,12 +1330,44 @@ def test_p7_gate_c_baseline_pdf_post_baseline_helpers(tmp_path):
             expected_mainrefs=fake_expected_mainrefs,
         )
     # F10 negative control D: AMS destination aliasing (same AMS.61 serving both RG4 and RG9) must fail ordered check.
-    with pytest.raises(ValueError, match="aliased between distinct expected tags"):
+    with pytest.raises(ValueError, match="Ambiguous AMS destination identity|aliased between distinct expected tags|ordered reference mismatch"):
         vp._verify_gotor_peer_destinations(
             redirected_ams_man,
             fake_gen_main,
             ["(RG4) (RG9) (33) (126) (134)", "(168) (169) (170) (172)"],
             expected_mainrefs=fake_expected_mainrefs,
+        )
+    # F10 negative control E (R04 §5.1): same-page AMS permutation (AMS.64, AMS.61 for expected RG4, RG9) must fail!
+    swapped_ams_links = list(fake_gen_man["gotor_peer_links"])
+    swapped_ams_links[0], swapped_ams_links[1] = swapped_ams_links[1], swapped_ams_links[0]
+    with pytest.raises(ValueError, match="ordered reference mismatch"):
+        vp._verify_gotor_peer_destinations(
+            {"gotor_peer_links": swapped_ams_links},
+            fake_gen_main,
+            ["(RG4) (RG9) (33) (126) (134)", "(168) (169) (170) (172)"],
+            baseline_manual_links=fake_base_man,
+            baseline_main_links=fake_base_main,
+            baseline_main_pages_txt=["(RG4) (33)", "(169)"],
+            expected_added_non_ams=vp.POST_BASELINE_GOTOR_ADDED_NON_AMS,
+            expected_added_ams_tags=vp.POST_BASELINE_GOTOR_ADDED_AMS_TAGS,
+            expected_mainrefs=fake_expected_mainrefs,
+        )
+    # Explicit main.aux AMS bindings: positive passes with aux_newlabel, inverted binding rejects
+    gotor_aux_ok = vp._verify_gotor_peer_destinations(
+        fake_gen_man,
+        fake_gen_main,
+        ["(RG4) (RG9) (33) (126) (134)", "(168) (169) (170) (172)"],
+        expected_mainrefs=fake_expected_mainrefs,
+        ams_dest_bindings={"AMS.61": "(RG4)", "AMS.64": "(RG9)"},
+    )
+    assert gotor_aux_ok["ams_binding_source"] == "aux_newlabel"
+    with pytest.raises(ValueError, match="ordered reference mismatch"):
+        vp._verify_gotor_peer_destinations(
+            fake_gen_man,
+            fake_gen_main,
+            ["(RG4) (RG9) (33) (126) (134)", "(168) (169) (170) (172)"],
+            expected_mainrefs=fake_expected_mainrefs,
+            ams_dest_bindings={"AMS.61": "(RG9)", "AMS.64": "(RG4)"},
         )
     # Undeclared extra non-AMS destination must fail.
     bad_gen_main = {"named_destinations": {**fake_gen_main["named_destinations"], "equation.0.99": 1}}

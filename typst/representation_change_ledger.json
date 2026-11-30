@@ -73,7 +73,7 @@
     {
       "contract": "contracts/scientific/CANONICAL_BINDINGS.json",
       "old_sha256": "10ee953f5005054e639993d97d1b1b20bbc4b8b1e0c079d22d9156fd07efbc24",
-      "new_sha256": "c25a6ece1bf61ef456096e8017c4e37cbb8f158c40310d2d8a19846bca656173",
+      "new_sha256": "8bfb5fa6712260ab36fe599977b3f74eb881cfa6bc8718e0142dbd8410a123a2",
       "scope": "representation_path_and_frozen_ledger_only",
       "fields_amended": [
         "ownership[*].path (44 entries; concepts, anchors, depends_on unchanged)",
@@ -313,7 +313,7 @@
     {
       "path": "tests/test_manual_brownian_phase_delta3.py",
       "old_sha256": "f7aec8d26bd9eacbe63600a2b624cc7aaba666a5b74eea25ade706c47aa3f556",
-      "new_sha256": "8bf497ab2fb1ad76496dd8e804eca6e36c52a4941682f86ecb13c54bf38b5363",
+      "new_sha256": "4e85f0a6a478ae54a2b5bd82592b07f32ca778f18c2a9992eb7a0940f3757fdc",
       "reason": "Test harness updated to verify canonical typst/ sources by default (with optional generated latex/ checks gated behind @pytest.mark.latex_export)"
     },
     {
@@ -337,7 +337,7 @@
     {
       "path": "tests/test_manual_sparc_protocol.py",
       "old_sha256": "3115dd4c359615581b838b49e2f8e8fc14816a748da622364dcd0c39cd6ead22",
-      "new_sha256": "eef5662ac3f3fa8199dfca7ab33a3d64d54b134417467430de251f3b3f6929d4",
+      "new_sha256": "bd65aec2248855892a58eb0f40dd99b0a986512adb2326a285c43a52908533bc",
       "reason": "Test harness updated to verify canonical typst/ sources by default (with optional generated latex/ checks gated behind @pytest.mark.latex_export)"
     },
     {

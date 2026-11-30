@@ -226,34 +226,48 @@ def main(argv: list[str] | None = None) -> int:
     diagnostics_dir: Path | None = None
     timing_path: Path | None = None
     try:
+        reserved_files: dict[Path, str] = {}
+
+        def _reserve_output_file(resolved_path: Path, label: str) -> None:
+            existing = reserved_files.get(resolved_path)
+            if existing is not None:
+                raise ValueError(f"{label} output path collides with {existing}: {resolved_path}")
+            reserved_files[resolved_path] = label
+
         if args.report is not None:
             report_path = validate_runtime_output_path(
                 args.report, repo_root, flag_name="--report", expect_dir=False
             )
+            _reserve_output_file(report_path, "--report")
         if args.timing_out is not None:
             timing_path = validate_runtime_output_path(
                 args.timing_out, repo_root, flag_name="--timing-out", expect_dir=False
             )
-            if report_path is not None and timing_path == report_path:
-                raise ValueError("--timing-out must be distinct from --report")
+            _reserve_output_file(timing_path, "--timing-out")
         if args.diagnostics_dir is not None:
             diagnostics_dir = validate_runtime_output_path(
                 args.diagnostics_dir, repo_root, flag_name="--diagnostics-dir", expect_dir=True
             )
+            if report_path is not None and report_path == diagnostics_dir:
+                raise ValueError("--report must be distinct from --diagnostics-dir")
+            if timing_path is not None and timing_path == diagnostics_dir:
+                raise ValueError("--timing-out must be distinct from --diagnostics-dir")
             for spec in selected_specs:
                 if spec.tier == "tier1_canonical_adapter":
-                    validate_runtime_output_path(
+                    stdout_p = validate_runtime_output_path(
                         diagnostics_dir / f"{spec.sector_id}.stdout.txt",
                         repo_root,
                         flag_name="--diagnostics-dir child",
                         expect_dir=False,
                     )
-                    validate_runtime_output_path(
+                    _reserve_output_file(stdout_p, f"--diagnostics-dir ({spec.sector_id}.stdout.txt)")
+                    stderr_p = validate_runtime_output_path(
                         diagnostics_dir / f"{spec.sector_id}.stderr.txt",
                         repo_root,
                         flag_name="--diagnostics-dir child",
                         expect_dir=False,
                     )
+                    _reserve_output_file(stderr_p, f"--diagnostics-dir ({spec.sector_id}.stderr.txt)")
     except ValueError as exc:
         sys.stderr.write(f"error: {exc}\n")
         return 2

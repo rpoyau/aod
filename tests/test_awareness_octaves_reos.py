@@ -358,9 +358,12 @@ def test_f09_distinct_certified_equal_readout_returns_noninjective_control():
     assert [step[1] for step in outcomes[0]] == [Fraction(1), Fraction(2), Fraction(3), Fraction(4)]
     assert [step[2] for step in outcomes[0]] == [(2, 3), (3, 2), (2, 3), (3, 2)]
 
-    # Positive response-sensitive witness M2-OCT-005 remains divergent.
+    # Positive response-sensitive witness M2-OCT-005 executes a.matched() in a common World and diverges.
     pos = m.live_vs_playback()
+    assert pos["matched_world_verified"] is True
     assert pos["faithful_replay_equal"] is True
     assert pos["playback_diverges"] is True
+    assert pos["live_current"] == Fraction(2) and pos["live_edge"] == [2, 3]
+    assert pos["playback_current"] == Fraction(0) and pos["playback_edge"] == [2, 0]
 
 

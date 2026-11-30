@@ -1615,9 +1615,58 @@ def test_g7_cli_timing_out_sidecar_is_separate_and_safe(tmp_path: Path):
     _check("total elapsed_ms=" in timing_text)
     # Reject aliasing --timing-out with --report or pointing inside protected repo paths
     rc_alias = engine_cli.main(["--sector", "dec_ledger", "--report", str(rep_timed), "--timing-out", str(rep_timed)])
-    _check(rc_alias != 0)
+    _check(rc_alias == 2)
     rc_protected = engine_cli.main(["--sector", "dec_ledger", "--timing-out", str(ROOT / "typst/timing.txt")])
-    _check(rc_protected != 0)
+    _check(rc_protected == 2)
+
+    # F12 controls: --timing-out / --report must never collide with --diagnostics-dir stdout/stderr outputs
+    raw_dir = tmp_path / "raw_diag"
+    metro_rep = tmp_path / "metro_report.json"
+    rc_stdout_col = engine_cli.main([
+        "--sector", "temporal_metrology",
+        "--report", str(metro_rep),
+        "--diagnostics-dir", str(raw_dir),
+        "--timing-out", str(raw_dir / "temporal_metrology.stdout.txt"),
+    ])
+    _check(rc_stdout_col == 2)
+    _check(not (raw_dir / "temporal_metrology.stdout.txt").exists())
+
+    rc_stderr_col = engine_cli.main([
+        "--sector", "temporal_metrology",
+        "--report", str(metro_rep),
+        "--diagnostics-dir", str(raw_dir),
+        "--timing-out", str(raw_dir / "temporal_metrology.stderr.txt"),
+    ])
+    _check(rc_stderr_col == 2)
+    _check(not (raw_dir / "temporal_metrology.stderr.txt").exists())
+
+    rc_rep_diag_col = engine_cli.main([
+        "--sector", "temporal_metrology",
+        "--report", str(raw_dir / "temporal_metrology.stdout.txt"),
+        "--diagnostics-dir", str(raw_dir),
+    ])
+    _check(rc_rep_diag_col == 2)
+
+    # Non-colliding positive control: preserves deterministic report, raw stdout/stderr, and timing sidecar
+    metro_timing = tmp_path / "metro_timing.txt"
+    metro_rep_plain = tmp_path / "metro_report_plain.json"
+    rc_pos_plain = engine_cli.main([
+        "--sector", "temporal_metrology",
+        "--report", str(metro_rep_plain),
+    ])
+    rc_pos_full = engine_cli.main([
+        "--sector", "temporal_metrology",
+        "--report", str(metro_rep),
+        "--diagnostics-dir", str(raw_dir),
+        "--timing-out", str(metro_timing),
+    ])
+    _check(rc_pos_plain == 0 and rc_pos_full == 0)
+    _check(metro_rep.read_bytes() == metro_rep_plain.read_bytes())
+    raw_stdout = (raw_dir / "temporal_metrology.stdout.txt").read_text(encoding="utf-8")
+    _check("temporal metrology report verified" in raw_stdout)
+    _check("s2_timing" not in raw_stdout)
+    _check((raw_dir / "temporal_metrology.stderr.txt").is_file())
+    _check("sector temporal_metrology " in metro_timing.read_text(encoding="utf-8"))
 
 
 # ---------------------------------------------------------------------------

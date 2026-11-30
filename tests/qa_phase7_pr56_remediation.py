@@ -1039,6 +1039,33 @@ def test_qa_p7_b6_b8_verify_typst_parity_gate_b_and_gate_c_hardening(tmp_path: P
         "_verify_gotor_peer_destinations count-preserving redirection of added targets",
         match="non-AMS destination set mismatch",
     )
+    expected_refs_9 = [
+        {"value": {"resolved_kind": "rg-equation", "resolved_number": "RG4"}},
+        {"value": {"resolved_kind": "rg-equation", "resolved_number": "RG9"}},
+        {"value": {"resolved_kind": "equation", "resolved_number": "33"}},
+        {"value": {"resolved_kind": "equation", "resolved_number": "126"}},
+        {"value": {"resolved_kind": "equation", "resolved_number": "134"}},
+        {"value": {"resolved_kind": "equation", "resolved_number": "168"}},
+        {"value": {"resolved_kind": "equation", "resolved_number": "169"}},
+        {"value": {"resolved_kind": "equation", "resolved_number": "170"}},
+        {"value": {"resolved_kind": "equation", "resolved_number": "172"}},
+    ]
+    swapped_ams_g = list(g_man_l["gotor_peer_links"])
+    swapped_ams_g[0], swapped_ams_g[1] = swapped_ams_g[1], swapped_ams_g[0]
+    _expect_raises(
+        ValueError,
+        lambda: vtp._verify_gotor_peer_destinations(
+            {"gotor_peer_links": swapped_ams_g},
+            g_main_l,
+            ["(RG4) (RG9) (33) (126) (134)", "(168) (169) (170) (172)"],
+            baseline_manual_links=b_man_l,
+            baseline_main_links=b_main_l,
+            baseline_main_pages_txt=["(RG4) (33)", "(169)"],
+            expected_mainrefs=expected_refs_9,
+        ),
+        "_verify_gotor_peer_destinations same-page AMS permutation",
+        match="ordered reference mismatch",
+    )
 
     # Helper 10: _check_rendered_prose_clauses
     clauses = [

@@ -88,9 +88,14 @@ def test_brownian_data_outputs_exact_integer_counts():
 def test_brownian_figure_and_registry_present():
     assert (ROOT / 'manual/figures/coordinate_phase_delta3_wireframe.png').exists()
     reg = read('manual/sections/09_prediction_test_fixture_registry.typ')
-    assert '[3D Brownian phase-cycle fixture], [G3/D0], [3D coordinate track fields]' in reg
-    assert '3D coordinate phase-cycle CSVs (Brownian application aliases), integer-ratio audit, and App.~#bare-ref("manual:app:coordinate-phase-cycle-delta3")' in reg or '3D coordinate phase-cycle CSVs (Brownian application aliases), integer-ratio audit, and App.' in reg
-    assert 'manual:app:coordinate-phase-cycle-delta3' in reg
+    brownian_rows = [line for line in reg.splitlines() if '[3D Brownian phase-cycle fixture]' in line]
+    assert len(brownian_rows) == 1
+    row = brownian_rows[0]
+    assert '[3D Brownian phase-cycle fixture], [G3/D0], [3D coordinate track fields]' in row
+    assert re.search(
+        r'3D coordinate phase-cycle CSVs \(Brownian application aliases\), integer-ratio audit, and App\.[ \u00a0~]#bare-ref\("manual:app:coordinate-phase-cycle-delta3"\)',
+        row,
+    )
 
 
 def test_brownian_script_target_and_continuous_summary_quarantine():

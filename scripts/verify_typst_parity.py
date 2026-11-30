@@ -5592,6 +5592,67 @@ def _extract_pdf_named_destinations(reader) -> dict[str, int]:
     return dests
 
 
+def _extract_pdf_named_destination_tops(reader) -> dict[str, float]:
+    """Return mapping of normalized named destination -> PDF top y-coordinate (higher = earlier on page)."""
+    tops: dict[str, float] = {}
+    raw_map = reader.named_destinations or {}
+    for raw_k, dest_obj in raw_map.items():
+        key = _norm_pdf_dest_name(raw_k)
+        if not key:
+            continue
+        top_val = getattr(dest_obj, "top", None)
+        if top_val is not None:
+            try:
+                y_val = float(top_val)
+            except (TypeError, ValueError):
+                y_val = None
+            if y_val is not None:
+                tops[key] = y_val
+                if key.startswith("/"):
+                    tops[key[1:]] = y_val
+    return tops
+
+
+def _parse_aux_ams_bindings(aux_path: Path) -> dict[str, str]:
+    """Parse XeLaTeX/hyperref \\newlabel entries mapping AMS.<n> destinations to exact parenthesized tags."""
+    bindings: dict[str, str] = {}
+    text = aux_path.read_text(encoding="utf-8", errors="replace")
+    # hyperref emits: \newlabel{<label>}{{<tag>}{<page>}{<title>}{<dest>}{<url>}}
+    for m in re.finditer(r"\\newlabel\{([^}]+)\}\{", text):
+        pos = m.end() - 1
+        try:
+            outer, _ = read_balanced_group(text, pos, "{", "}")
+        except Exception:
+            continue
+        fields: list[str] = []
+        i = 0
+        while i < len(outer) and len(fields) < 5:
+            while i < len(outer) and outer[i].isspace():
+                i += 1
+            if i < len(outer) and outer[i] == "{":
+                fld, i = read_balanced_group(outer, i, "{", "}")
+                fields.append(fld.strip())
+            else:
+                break
+        if len(fields) < 4:
+            continue
+        raw_tag, dest = fields[0], fields[3]
+        if not dest.startswith("AMS."):
+            continue
+        cleaned_tag = re.sub(r"\\(?:text|mathrm|operatorname|mathsf)\{([^}]*)\}", r"\1", raw_tag)
+        cleaned_tag = re.sub(r"[{}]", "", cleaned_tag).strip()
+        if not cleaned_tag:
+            continue
+        norm_tag = cleaned_tag if (cleaned_tag.startswith("(") and cleaned_tag.endswith(")")) else f"({cleaned_tag})"
+        prev = bindings.get(dest)
+        require(
+            prev is None or prev == norm_tag,
+            f"Conflicting AMS destination binding in {aux_path.name} for {dest!r}: {prev!r} vs {norm_tag!r}",
+        )
+        bindings[dest] = norm_tag
+    return bindings
+
+
 def _extract_pdf_outlines(pdf_path: Path) -> list[tuple[int, str, int | None]]:
     """Extract full PDF bookmark hierarchy as (depth, normalized_title, target_page_1based)."""
     from pypdf import PdfReader
@@ -5623,6 +5684,7 @@ def _inspect_pdf_links(pdf_path: Path, expected_peer_pdf: str | None = None) -> 
     reader = PdfReader(str(pdf_path))
     n_pages = len(reader.pages)
     named_dests = _extract_pdf_named_destinations(reader)
+    named_dest_tops = _extract_pdf_named_destination_tops(reader)
     page_id_to_num = {id(p): idx for idx, p in enumerate(reader.pages, 1)}
     page_ind_to_num = {
         getattr(p, "indirect_reference", None): idx
@@ -5716,6 +5778,7 @@ def _inspect_pdf_links(pdf_path: Path, expected_peer_pdf: str | None = None) -> 
         "pages": n_pages,
         "internal_links": internal_links,
         "named_destinations": named_dests,
+        "named_destination_tops": named_dest_tops,
         "broken_local_destinations": broken_local_destinations,
         "peer_pdf_links": peer_pdf_links,
         "gotor_peer_links": gotor_peer_links,
@@ -5743,18 +5806,116 @@ def _mainref_to_gotor_semkey(item: dict) -> tuple[str, str]:
     return (kind, num)
 
 
+def _ams_dest_sort_key(dest_name: str, dest_tops: dict[str, float]) -> tuple[int, float, int, str]:
+    """Order AMS.<n> destinations on one page independently of annotation order.
+
+    Higher PDF top y-coordinate appears earlier on the page; when unavailable,
+    hyperref assigns strictly increasing AMS.<n> counters in document order.
+    """
+    m_num = re.fullmatch(r"AMS\.(\d+)", dest_name)
+    num = int(m_num.group(1)) if m_num else 0
+    if dest_name in dest_tops:
+        return (0, -dest_tops[dest_name], num, dest_name)
+    return (1, 0.0, num, dest_name)
+
+
+def _ordered_unique_rg_tags(text: str) -> list[str]:
+    seen: set[str] = set()
+    ordered: list[str] = []
+    for tag in re.findall(r"\(RG\d+\)", text):
+        if tag not in seen:
+            seen.add(tag)
+            ordered.append(tag)
+    return ordered
+
+
+def _resolve_ams_dest_bindings(
+    ams_dests_to_resolve: set[str],
+    main_dests: dict[str, int],
+    main_pages_txt: list[str],
+    *,
+    ams_dest_bindings: dict[str, str] | None = None,
+    dest_tops: dict[str, float] | None = None,
+    expected_ams_tags: set[str] | None = None,
+) -> tuple[dict[str, str], str]:
+    """Independently bind each referenced AMS.<n> destination to a single exact semantic tag.
+
+    Prefers explicit main.aux \\newlabel bindings when supplied (verifying each bound tag
+    renders on the target page window). Otherwise binds each page's referenced AMS.<n>
+    destinations strictly by target-PDF document/vertical order against that page's
+    reading-order (RGn) tags — completely independent of manual.pdf annotation order.
+    """
+    def _page_window_text(pg1: int) -> str:
+        raw = main_pages_txt[pg1 - 1]
+        return re.sub(r"\s+", " ", raw.replace("\xa0", " "))
+
+    resolved: dict[str, str] = {}
+    tops = dest_tops or {}
+    if ams_dest_bindings:
+        for d in sorted(ams_dests_to_resolve):
+            if d in ams_dest_bindings:
+                tag = ams_dest_bindings[d]
+                pg1 = main_dests[d]
+                pg_txt = _page_window_text(pg1)
+                nxt_txt = _page_window_text(pg1 + 1) if pg1 < len(main_pages_txt) else ""
+                require(
+                    tag in pg_txt or tag in nxt_txt,
+                    f"Bound AMS destination {d!r} -> {tag!r} absent from target page {pg1} window in main.pdf",
+                )
+                resolved[d] = tag
+        if len(resolved) == len(ams_dests_to_resolve):
+            return resolved, "aux_newlabel"
+
+    unresolved = ams_dests_to_resolve - set(resolved)
+    by_page: dict[int, list[str]] = {}
+    for d in unresolved:
+        by_page.setdefault(main_dests[d], []).append(d)
+    for pg1, page_dests in sorted(by_page.items()):
+        ordered_dests = sorted(page_dests, key=lambda d: _ams_dest_sort_key(d, tops))
+        pg_txt = _page_window_text(pg1)
+        nxt_txt = _page_window_text(pg1 + 1) if pg1 < len(main_pages_txt) else ""
+        page_tags = _ordered_unique_rg_tags(pg_txt)
+        if len(page_tags) < len(ordered_dests) and nxt_txt:
+            for t in _ordered_unique_rg_tags(nxt_txt):
+                if t not in page_tags:
+                    page_tags.append(t)
+        if expected_ams_tags is not None and len(page_tags) > len(ordered_dests):
+            filtered = [t for t in page_tags if t in expected_ams_tags]
+            if len(filtered) == len(ordered_dests):
+                page_tags = filtered
+        require(
+            len(ordered_dests) == len(page_tags),
+            f"Ambiguous AMS destination identity on main.pdf page {pg1}: "
+            f"destinations={ordered_dests} vs page tags={page_tags} "
+            f"(provide main.aux bindings or 1-to-1 page tags)",
+        )
+        for d, tag in zip(ordered_dests, page_tags):
+            resolved[d] = tag
+
+    source = "aux_newlabel+pdf_page_order" if (ams_dest_bindings and unresolved) else "pdf_page_order"
+    return resolved, source
+
+
 def _gotor_dest_to_semkey(
     dest_name: str,
     pg_txt: str,
     nxt_txt: str = "",
-) -> tuple[str, str | tuple[str, ...]]:
+    *,
+    ams_dest_map: dict[str, str] | None = None,
+) -> tuple[str, str]:
     """Map a resolved hyperref /GoToR /D destination in main.pdf to its canonical semantic key."""
     m_eq = re.fullmatch(r"equation\.(?:\d+\.)*(\d+)", dest_name)
     if m_eq:
         return ("eq", m_eq.group(1))
     if dest_name.startswith("AMS."):
-        tags = tuple(sorted(set(re.findall(r"\(RG\d+\)", pg_txt)) | set(re.findall(r"\(RG\d+\)", nxt_txt))))
-        return ("ams", tags)
+        if ams_dest_map is not None and dest_name in ams_dest_map:
+            return ("ams", ams_dest_map[dest_name])
+        tags = _ordered_unique_rg_tags(pg_txt) or _ordered_unique_rg_tags(nxt_txt)
+        if len(tags) == 1:
+            return ("ams", tags[0])
+        raise ValueError(
+            f"Ambiguous AMS destination {dest_name!r} without independent binding (page tags={tags!r})"
+        )
     m_sec = re.fullmatch(r"(section|subsection|subsubsection|appendix)\.(.+)", dest_name)
     if m_sec:
         return (m_sec.group(1), m_sec.group(2))
@@ -5775,17 +5936,21 @@ def _verify_gotor_peer_destinations(
     expected_added_non_ams: frozenset[str] | None = None,
     expected_added_ams_tags: frozenset[str] | None = None,
     expected_mainrefs: list[dict] | None = None,
+    ams_dest_bindings: dict[str, str] | None = None,
+    baseline_ams_dest_bindings: dict[str, str] | None = None,
 ) -> dict:
     """Verify every sibling /GoToR /D destination exists in main.pdf and lands on its semantic target.
 
     Explicitly accepts legitimate internal destination renames (e.g. hyperref AMS.63 -> AMS.61)
-    provided the destination exists in sibling main.pdf and lands on the same semantic target.
-    When baseline links are supplied, requires both retained shifted baseline targets and all
-    declared post-baseline additions (preventing count-preserving redirection of added targets to
-    duplicates of retained targets). When expected_mainrefs is supplied, enforces 1-to-1 ordered
-    per-reference landing (preventing both redirection and target-set-preserving swaps).
+    provided the destination exists in sibling main.pdf and independently binds to the same exact
+    semantic tag. When baseline links are supplied, requires both retained shifted baseline targets
+    and all declared post-baseline additions (preventing count-preserving redirection of added
+    targets to duplicates of retained targets). When expected_mainrefs is supplied, enforces 1-to-1
+    ordered per-reference landing against independently bound destinations (preventing redirection,
+    numeric swaps, and same-page AMS permutations).
     """
     main_dests: dict[str, int] = main_links["named_destinations"]
+    main_dest_tops: dict[str, float] = main_links.get("named_destination_tops", {})
     gotor_links: list[tuple[int, str, str]] = manual_links["gotor_peer_links"]
     missing_dests: list[tuple[int, str]] = []
     landing_mismatches: list[tuple[int, str, int, str]] = []
@@ -5845,10 +6010,27 @@ def _verify_gotor_peer_destinations(
         f"Generated LaTeX manual.pdf sibling peer /GoToR /D landing mismatch(es): {landing_mismatches[:10]}",
     )
 
+    gen_ams_set = {d for _, _, d in gotor_links if d.startswith("AMS.")}
+    expected_keys = [_mainref_to_gotor_semkey(it) for it in expected_mainrefs] if expected_mainrefs is not None else None
+    expected_ams_tags_set = (
+        {k[1] for k in expected_keys if k[0] == "ams"} if expected_keys is not None else None
+    )
+
+    ams_dest_map: dict[str, str] = {}
+    ams_binding_source = "none"
+    if gen_ams_set and (expected_keys is not None or ams_dest_bindings is not None):
+        ams_dest_map, ams_binding_source = _resolve_ams_dest_bindings(
+            gen_ams_set,
+            main_dests,
+            main_pages_txt,
+            ams_dest_bindings=ams_dest_bindings,
+            dest_tops=main_dest_tops,
+            expected_ams_tags=expected_ams_tags_set,
+        )
+
     # Exact 1-to-1 ordered source-reference-to-annotation landing check when expected_mainrefs is supplied
     ordered_mainrefs_verified = 0
-    if expected_mainrefs is not None:
-        expected_keys = [_mainref_to_gotor_semkey(it) for it in expected_mainrefs]
+    if expected_keys is not None:
         require(
             len(gotor_links) == len(expected_keys),
             f"Generated LaTeX sibling peer /GoToR link count mismatch vs expected mainrefs: "
@@ -5860,10 +6042,10 @@ def _verify_gotor_peer_destinations(
             pg1 = main_dests[dest_name]
             pg_txt = _page_window_text(main_pages_txt, pg1)
             nxt_txt = _page_window_text(main_pages_txt, pg1 + 1) if pg1 < len(main_pages_txt) else ""
-            got_key = _gotor_dest_to_semkey(dest_name, pg_txt, nxt_txt)
+            got_key = _gotor_dest_to_semkey(dest_name, pg_txt, nxt_txt, ams_dest_map=ams_dest_map)
             if exp_key[0] == "ams":
                 require(
-                    got_key[0] == "ams" and exp_key[1] in got_key[1],
+                    got_key == exp_key,
                     f"Generated LaTeX sibling peer /GoToR ordered reference mismatch at index {idx} "
                     f"(page {src_page}): expected AMS tag {exp_key[1]!r}, got {dest_name!r} -> {got_key!r}",
                 )
@@ -5931,49 +6113,60 @@ def _verify_gotor_peer_destinations(
             f"Generated LaTeX sibling peer AMS destination count mismatch: base={base_ams}, gen={gen_ams}, "
             f"expected_added_tags={sorted(req_added_ams_tags)}",
         )
-        base_ams_tags: dict[str, set[str]] = {}
         for b_d in base_ams:
-            b_pg = base_dests.get(b_d)
-            require(b_pg is not None, f"Unresolved baseline AMS peer destination: base={b_d}")
-            base_ams_tags[b_d] = set(re.findall(r"\(RG\d+\)", _page_window_text(baseline_main_pages_txt, b_pg)))
-        gen_ams_tags: dict[str, set[str]] = {}
+            require(base_dests.get(b_d) is not None, f"Unresolved baseline AMS peer destination: base={b_d}")
         for g_d in gen_ams:
-            g_pg = main_dests.get(g_d)
-            require(g_pg is not None, f"Unresolved generated AMS peer destination: gen={g_d}")
-            gen_ams_tags[g_d] = set(re.findall(r"\(RG\d+\)", _page_window_text(main_pages_txt, g_pg)))
+            require(main_dests.get(g_d) is not None, f"Unresolved generated AMS peer destination: gen={g_d}")
+        if not ams_dest_map and gen_ams:
+            ams_dest_map, ams_binding_source = _resolve_ams_dest_bindings(
+                set(gen_ams),
+                main_dests,
+                main_pages_txt,
+                ams_dest_bindings=ams_dest_bindings,
+                dest_tops=main_dest_tops,
+                expected_ams_tags=expected_ams_tags_set,
+            )
+        base_ams_map: dict[str, str] = {}
+        if base_ams:
+            base_ams_map, _ = _resolve_ams_dest_bindings(
+                set(base_ams),
+                base_dests,
+                baseline_main_pages_txt,
+                ams_dest_bindings=baseline_ams_dest_bindings,
+                dest_tops=baseline_main_links.get("named_destination_tops", {}),
+            )
         remaining_gen_ams = list(gen_ams)
         for b_d in base_ams:
-            b_tags = base_ams_tags[b_d]
+            b_tag = base_ams_map[b_d]
             matched_g: str | None = None
-            if b_d in remaining_gen_ams and (not b_tags or bool(b_tags & gen_ams_tags[b_d])):
+            if b_d in remaining_gen_ams and ams_dest_map[b_d] == b_tag:
                 matched_g = b_d
             else:
                 for cand_g in remaining_gen_ams:
-                    if not b_tags or bool(b_tags & gen_ams_tags[cand_g]):
+                    if ams_dest_map[cand_g] == b_tag:
                         matched_g = cand_g
                         break
             require(
                 matched_g is not None,
-                f"AMS peer destination semantic target mismatch: baseline {b_d} -> {sorted(b_tags)}, "
-                f"generated candidates -> {[(g_d, sorted(gen_ams_tags[g_d])) for g_d in remaining_gen_ams]}",
+                f"AMS peer destination semantic target mismatch: baseline {b_d} -> {b_tag!r}, "
+                f"generated candidates -> {[(g_d, ams_dest_map[g_d]) for g_d in remaining_gen_ams]}",
             )
             remaining_gen_ams.remove(matched_g)
             if b_d != matched_g:
                 renamed_internal_destinations.append({
                     "baseline_dest": b_d,
                     "generated_dest": matched_g,
-                    "shared_semantic_tags": sorted(b_tags & gen_ams_tags[matched_g]),
+                    "shared_semantic_tags": [b_tag],
                 })
         covered_added_tags: set[str] = set()
         for extra_g in remaining_gen_ams:
-            extra_tags = gen_ams_tags[extra_g]
-            matched_added = extra_tags & set(req_added_ams_tags)
+            extra_tag = ams_dest_map[extra_g]
             require(
-                bool(matched_added),
-                f"Unexpected post-baseline AMS peer destination {extra_g} -> {sorted(extra_tags)} "
+                extra_tag in req_added_ams_tags,
+                f"Unexpected post-baseline AMS peer destination {extra_g} -> {[extra_tag]} "
                 f"(expected added tags: {sorted(req_added_ams_tags)})",
             )
-            covered_added_tags |= matched_added
+            covered_added_tags.add(extra_tag)
         missing_added_ams_tags = sorted(set(req_added_ams_tags) - covered_added_tags)
         require(
             not missing_added_ams_tags,
@@ -5984,6 +6177,7 @@ def _verify_gotor_peer_destinations(
         "gotor_peer_links_checked": len(gotor_links),
         "unique_peer_destinations_resolved": len(resolved_pages),
         "ordered_mainrefs_verified": ordered_mainrefs_verified,
+        "ams_binding_source": ams_binding_source,
         "missing_peer_destinations": 0,
         "landing_mismatches": 0,
         "accepted_internal_destination_renames": renamed_internal_destinations,
@@ -7995,6 +8189,14 @@ def _verify_evaluated_and_rendered_impl(
             if base_main_pages_txt and base_main_pages_txt[-1] == "":
                 base_main_pages_txt = base_main_pages_txt[:-1]
 
+        gen_aux = generated_latex_main_pdf.with_suffix(".aux")
+        gen_ams_bindings = _parse_aux_ams_bindings(gen_aux) if gen_aux.is_file() else None
+        base_ams_bindings = None
+        if baseline_main_pdf is not None:
+            base_aux = baseline_main_pdf.with_suffix(".aux")
+            if base_aux.is_file():
+                base_ams_bindings = _parse_aux_ams_bindings(base_aux)
+
         peer_dest_report = _verify_gotor_peer_destinations(
             gen_manual_links,
             gen_main_links,
@@ -8005,6 +8207,8 @@ def _verify_evaluated_and_rendered_impl(
             expected_added_non_ams=POST_BASELINE_GOTOR_ADDED_NON_AMS,
             expected_added_ams_tags=POST_BASELINE_GOTOR_ADDED_AMS_TAGS,
             expected_mainrefs=manual_mainrefs_raw,
+            ams_dest_bindings=gen_ams_bindings,
+            baseline_ams_dest_bindings=base_ams_bindings,
         )
 
         gen_per_doc: dict[str, dict] = {}

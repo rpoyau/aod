@@ -714,7 +714,7 @@ def density_reos(mutation: str | None = None) -> dict[str, object]:
 
 
 def live_vs_playback() -> dict[str, object]:
-    """Compare faithful replay equality and live-return vs fixed-tape divergence from a common prefix."""
+    """Compare faithful replay equality and a matched common-world live-vs-tape replacement witness."""
     s0, w0, m, inputs = a.context()
     source = w0.waves[1]
 
@@ -727,28 +727,46 @@ def live_vs_playback() -> dict[str, object]:
     action = a.Action(a.digest((w0.target, 13, Q(2), source.identity)), w0.target, 13, Q(2), source.identity)
     old = s0.retained[0].prior
 
-    # Certified 4-traversal live return (y_live = 4, r = 2) vs certified 2-traversal fixed tape (y_play = 2, r = 0)
+    # Certified 4-traversal live return (y_live = 4, r = 2) vs certified 2-traversal fixed tape (y_play = 2, r = 0),
+    # placed on disjoint non-overlapping intervals so both histories validate jointly in a single common World.
     live_trace = replace(
-        n.trace("action:" + action.identity, vertices=(0, 1, 3, 2, 0), dwell=2, turn=2, start_index=14),
+        n.trace("action:" + action.identity, occurrence=0, vertices=(0, 1, 3, 2, 0), dwell=2, turn=2, start_index=14),
         ancestor=action.identity,
     )
     play_trace = replace(
-        n.trace("action:" + action.identity, vertices=(0, 1, 0), dwell=0, turn=1, start_index=14),
+        n.trace("action:" + action.identity, occurrence=1, vertices=(0, 1, 0), dwell=0, turn=1, start_index=21),
         ancestor=action.identity,
     )
+    live_cert = n.certify(live_trace)
+    play_cert = n.certify(play_trace)
+    require(
+        set(live_trace.event_ids).isdisjoint(play_trace.event_ids),
+        "live and playback return histories must carry disjoint event identities",
+    )
+    require(
+        live_trace.indices[-1] < play_trace.indices[0],
+        "live and playback return intervals must not overlap",
+    )
+    joint_reg = {
+        live_cert.certificate_digest: live_cert,
+        play_cert.certificate_digest: play_cert,
+    }
+    joint_wave = n.wave(((live_trace, live_cert, joint_reg), (play_trace, play_cert, joint_reg)))
+    require(n.validate_wave(joint_wave), "joint live and playback return wave must validate")
 
     p_live = replace(old, action=action, action_return=live_trace, observed=Q(4), cross=(Q(2),), origin="action")
     p_play = replace(old, action=action, action_return=play_trace, observed=Q(2), cross=(Q(0),), origin="action")
 
-    w_live = replace(w0, actions=(action,), prior_commitments=(a.digest(p_live),))
-    w_play = replace(w0, actions=(action,), prior_commitments=(a.digest(p_play),))
+    w_common = replace(w0, actions=(action,), prior_commitments=(a.digest(p_live), a.digest(p_play)))
     s_live = replace(s_pre, retained=(a.retain(p_live),))
     s_play = replace(s_pre, retained=(a.retain(p_play),))
     s_faithful = replace(s_pre, retained=(a.retain(p_play),))
 
-    res_live = a.execute(s_live, w_live, m, next_inp)
-    res_play = a.execute(s_play, w_play, m, next_inp)
-    res_faithful = a.execute(s_faithful, w_play, m, next_inp)
+    matched_pair = a.matched(s_live, s_play, w_common, w_common, m, m, next_inp, next_inp)
+    require(matched_pair["effect"] is True, "matched live-vs-playback witness must diverge under common world")
+    res_live = matched_pair["left"]
+    res_play = matched_pair["right"]
+    res_faithful = a.execute(s_faithful, w_common, m, next_inp)
 
     faithful_replay_equal = a.execution_bytes(res_faithful) == a.execution_bytes(res_play)
     require(faithful_replay_equal, "faithful replay of identical certified return must reproduce execution identically")
@@ -759,6 +777,7 @@ def live_vs_playback() -> dict[str, object]:
     return {
         "common_prefix_cut": s_pre.present.committed,
         "faithful_replay_equal": faithful_replay_equal,
+        "matched_world_verified": True,
         "live_readout": Q(4),
         "playback_readout": Q(2),
         "live_residual": s_live.retained[0].value,
