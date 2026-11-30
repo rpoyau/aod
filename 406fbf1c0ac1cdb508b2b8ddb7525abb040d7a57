@@ -1,0 +1,17 @@
+status: AUTOMATED_VALIDATION_PASSED_PENDING_INDEPENDENT_HUMAN_REVIEW
+bundle: BND-P7-03-R03-CI-OPT-LATEX
+commit: 406fbf1c0ac1cdb508b2b8ddb7525abb040d7a57
+tree: f50a75ff424882d424c124c7136f1aa6502a3f6c
+automated_receipts:
+  - r03_full_47_47_parity_normal_and_opt_byte_identical_parity_report_sha256: 9e9a0210ca5c9d34c7a42cd221ec531eb10e15cb51f40f7ced7c7295e87cece6
+  - r03_full_47_47_build_report_sha256: 27d2b4d135dd8c8bd6e4dc4385a10c5ebf95347e0e3b5f93fdda55db17f8a0f3
+  - audit_scientific_sources_default_normal_vs_opt: PASS (byte-identical)
+  - audit_scientific_sources_check_generated_latex_normal_vs_opt: PASS (byte-identical)
+  - no_latex_and_no_tex_path_isolated_proof: PASS (build_publication + audit normal/-O + 155 passed, 47 deselected)
+  - stale_latex_isolated_proof: PASS (default audit passes; --check-generated-latex rejects)
+  - test_typst_parity_canonical_only: PASS (13 passed, 9 deselected)
+  - remaining_canonical_pytest_suites: PASS (1184 + 238 + 30 anchor = zero failures)
+  - opt_latex_export_marker_subset: PASS (12 passed)
+  - rust_s4_core_offline_locked_debug_vs_release: PASS (48 tests, byte-identical reports)
+  - qa_phase7_pr56_remediation_minus_O: PASS (8 passed)
+human_review_note: Independent human review and PR approval remain distinct from automated validation and are still required before merge (F03).
