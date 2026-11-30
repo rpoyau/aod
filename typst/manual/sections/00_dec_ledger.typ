@@ -243,7 +243,8 @@ Fix the declared boundary/window
 The short-window examples declare neutral reflection, the native count duration
 interface, and a same-domain window, clipping only
 $rho^D = op("dur")(R D bowtie_B R^(upright("asym")) )$ while leaving $R D$ and
-$upright("RCD")$ intact. At cut $B bar.v t$, declare a blocked direct dwell route
+$upright("RCD")$ intact. Declare a discrete cut index $t in bb(Z)_(gt.eq 0)$.
+At cut $B bar.v t$, declare a blocked direct dwell route
 $e_0$ with
 
 #math.equation(block: true, numbering: none, $ op("adm")(e_0 ;B bar.v t) = 0, $)
@@ -343,7 +344,7 @@ and reversing orientation yields exact antisymmetry:
 #math.equation(block: true, numbering: none, $ A_(21) = - 1 slash 3, wide SADARop_B = - 4. $)
 
 
-== Continuous $Q_4$ chiral-flip walk and Disoma Stokes balance <manual:dec-ledger:chiral-flips>
+== Multi-cut $Q_4$ chiral-flip walk and Disoma Stokes balance <manual:dec-ledger:chiral-flips>
 
 #aod-paragraph[Setup and engine verification.]
 The reference engine (#raw("python3 -B -m manual.engine --sector boundary_sadar")

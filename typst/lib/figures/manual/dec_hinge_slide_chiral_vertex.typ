@@ -30,7 +30,7 @@
   #aod-box-tl(0.45, 1.35 + y-off, 8.30, 5.85, [], stroke: 0.8pt + aod-pal.navy, fill: aod-pal.tint-blue, radius: 4pt)
   #aod-box-tl(9.05, 1.35 + y-off, 5.30, 5.85, [], stroke: 0.8pt + aod-pal.purple, fill: aod-pal.tint-purple, radius: 4pt)
   #aod-text(4.60, 1.66 + y-off, [*Interior region $R_(upright("core"))$ (cuts $1 -> 2$)*], size: 8.2pt, box-w: 7.8, box-h: 0.38)
-  #aod-text(11.70, 1.66 + y-off, [*Exterior across $partial_T R_(upright("core"))$ (cut $3$)*], size: 8.2pt, box-w: 5.0, box-h: 0.38)
+  #aod-text(11.70, 1.66 + y-off, [*Exterior across $partial_T R_(upright("core"))$ (cut $2$)*], size: 8.2pt, box-w: 5.0, box-h: 0.38)
 
   // Explicit typed boundary wall partial_T R_core at x = 8.90
   #aod-boundary-wall(8.90, 1.32 + y-off, 8.90, 7.16 + y-off, stroke: 1.35pt + aod-pal.crimson, hatch-side: 1, hatch-count: 10, double-line: true)
@@ -88,7 +88,7 @@
   #aod-box-tl(
     10.22, 2.58 + y-off, 3.85, 2.38,
     [#text(size: 6.9pt)[
-      *Vertex $0100$* \
+      *Vertex $0100$ ($B_(upright("flip")) bar.v 2$)* \
       Chiral flip across $0_H$: \
       *$D_Omega (-1, +1)$* \
       $rho_omega^D = min(5, 2) = 2$ \
@@ -103,14 +103,14 @@
   // Exterior audit note on retained prior history
   #aod-box-tl(
     9.32, 5.26 + y-off, 4.78, 1.66,
-    [#text(size: 6.9pt)[
+    [#text(size: 6.5pt)[
       *No retroactive overwrite:* \
-      Prior interior word $(+1, 0_H, -1)$ remains committed on cuts $1..2$; flipped $(-1, +1)$ applies from cut $3$ onward.
+      Prior interior word $(+1, 0_H, -1)$ stays committed on cuts $1..2$; flipped $D_Omega (-1, +1)$ commits at cut $2$ ($B_(upright("flip")) bar.v 2$) ahead of cut-$3$ Disoma Stokes ($B_(upright("disoma")) bar.v 3$).
     ]],
     stroke: 0.8pt + aod-pal.slate,
     fill: white,
     inset: 4.5pt,
-    leading: 0.36em,
+    leading: 0.32em,
   )
 
   // Bottom exact conservation strip

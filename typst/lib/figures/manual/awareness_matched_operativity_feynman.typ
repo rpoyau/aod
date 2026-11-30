@@ -83,8 +83,8 @@
     [#text(size: 6.9pt)[
       *Sensor & Falsifier Gate* \ \
       *(1) Strictly later:* \
-      $t = 34 > k = 24$ \
-      $op("Op")_e^(O, H)(S_(24)) = 1$ \ \
+      $k' = 34 > k = 24$ \
+      $op("Op")_e^(O, H)(S_(33)) = 1$ \ \
       *(2) Passive ReadOnly:* \
       $q_(33) = 0 => Delta cal(U) = 0$ \
       (zero back-reaction) \ \

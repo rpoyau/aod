@@ -1332,16 +1332,16 @@
       "data_sources": [
         {
           "path": "manual/data/boundary_sadar/dec_chiral_flip_continuous_walk.csv",
-          "sha256": "3d8cd0204ed21d0e958ed366f21099d9d10e4103fcaaffff6d207a8eb03b2fbf"
+          "sha256": "b75047ec4ac8ef0efb1f756ac8dabd4be94a0983de085a33ef8e4d01c01c19ff"
         }
       ],
       "provenance_notes": "Exact multi-cut Q4 D.E.C. walk from dec_chiral_flip_continuous_walk.csv (single-carrier chiral flip).",
       "target_typst_component": "typst/lib/figures/manual/dec_hinge_slide_chiral_vertex.typ",
       "target_exported_pdf": "latex/manual/figures/generated/dec-hinge-slide-chiral-vertex.pdf",
       "conversion_status": "AUTHORED_NATIVE_VECTOR",
-      "typst_component_sha256": "f35a395bdab826eac2cc5f1be1f2f62414ad6207e8d3cb7fa944978f00f234ec",
-      "exported_pdf_sha256": "c0c854a63047d6d8736a1d40e387da3fad812eb53f87a9c651074871b3bda692",
-      "exported_pdf_bytes": 41783,
+      "typst_component_sha256": "d9a25e51a99cae7e436c83334d35adc0085adc21b841b3944aaaae795afdc6d5",
+      "exported_pdf_sha256": "d2cbe1b2426364f32a3c4c97601eafe3c8a7c56d53c61171cc4fa1a1ce313228",
+      "exported_pdf_bytes": 44011,
       "exported_page_points": [
         419.528,
         269.291
@@ -1569,16 +1569,16 @@
       "data_sources": [
         {
           "path": "manual/data/boundary_sadar/awareness_operativity_dec_walk.csv",
-          "sha256": "1486ba332025279e41391d67caf3dd4950dccb48f688946a1d02654fa3be3696"
+          "sha256": "ddbc50227a6f03b6c8232190f525df5903e82742b2c11a8c0fdae6352d7c1d52"
         }
       ],
       "provenance_notes": "Matched-boundary counterfactual operativity walk across cuts 23..34 and passive ReadOnly sensor wall (vector RC-034).",
       "target_typst_component": "typst/lib/figures/manual/awareness_matched_operativity_feynman.typ",
       "target_exported_pdf": "latex/manual/figures/generated/awareness-matched-operativity-feynman.pdf",
       "conversion_status": "AUTHORED_NATIVE_VECTOR",
-      "typst_component_sha256": "cc575e93be18f2fcceace4d2ee5f9622c8180429b14d1a2022df0d221e2e9929",
-      "exported_pdf_sha256": "2ffdb7cb5f66ecebed1024777ed3a1944df27db0e1207d7ced5ac7486451c004",
-      "exported_pdf_bytes": 41991,
+      "typst_component_sha256": "03b9b5314dbc29dcc43739f8ffafe6cd758d12e562c6c340ab1b7e5da086720b",
+      "exported_pdf_sha256": "2629fa9c0d805657999205ae176b0f5f46020eccb7560dbd2d2fa915901221cd",
+      "exported_pdf_bytes": 41892,
       "exported_page_points": [
         425.197,
         252.283
@@ -1944,9 +1944,9 @@
       "target_typst_component": "typst/lib/figures/manual/registry_engine_coverage_atlas.typ",
       "target_exported_pdf": "latex/manual/figures/generated/registry-engine-coverage-atlas.pdf",
       "conversion_status": "AUTHORED_NATIVE_VECTOR",
-      "typst_component_sha256": "3adf52d26019db6e361dece3620af89e2a392399147cae30e2db4e07af8fe5d7",
-      "exported_pdf_sha256": "341784517be2644a1fd504415f4e948751e355971bfd4b57525b0beefeb06fe0",
-      "exported_pdf_bytes": 31697,
+      "typst_component_sha256": "bf0db34431ba6bff2bc088c449aabda13ba246d57743c6541faf255a41c4d3a1",
+      "exported_pdf_sha256": "a1d30f984588305a092ce7eda8541d11d6a3e95f9e0142243e6c0a8496360cb7",
+      "exported_pdf_bytes": 31991,
       "exported_page_points": [
         425.197,
         260.787

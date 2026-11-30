@@ -76,7 +76,7 @@
       "display": "B.2",
       "kind": "appendix-subsection",
       "number": "B.2",
-      "page": 54
+      "page": 55
     },
     "app:cc-filled-shared-enclosures": {
       "display": "B.4.3",
@@ -136,7 +136,7 @@
       "display": "E",
       "kind": "appendix",
       "number": "E",
-      "page": 59
+      "page": 60
     },
     "app:combinatorics-rd-tests": {
       "display": "H",
@@ -154,7 +154,7 @@
       "display": "D.4",
       "kind": "appendix-subsection",
       "number": "D.4",
-      "page": 57
+      "page": 58
     },
     "app:cycle-shedding-demo-scope": {
       "display": "D.1",
@@ -202,7 +202,7 @@
       "display": "A.3",
       "kind": "appendix-subsection",
       "number": "A.3",
-      "page": 53
+      "page": 54
     },
     "app:glossary": {
       "display": "E",
@@ -226,7 +226,7 @@
       "display": "(190)",
       "kind": "equation",
       "number": "190",
-      "page": 62
+      "page": 63
     },
     "app:proto:falsification": {
       "display": "I.4",
@@ -238,7 +238,7 @@
       "display": "I.3",
       "kind": "appendix-subsection",
       "number": "I.3",
-      "page": 62
+      "page": 63
     },
     "app:proto:scope": {
       "display": "I.1",
@@ -262,7 +262,7 @@
       "display": "H.5",
       "kind": "appendix-subsection",
       "number": "H.5",
-      "page": 61
+      "page": 62
     },
     "app:rd-tests:markov-kernel": {
       "display": "H.3",
@@ -316,7 +316,7 @@
       "display": "G",
       "kind": "appendix",
       "number": "G",
-      "page": 60
+      "page": 61
     },
     "app:scoped-flux:eq:afc-pairing": {
       "display": "(184)",
@@ -340,13 +340,13 @@
       "display": "G.1",
       "kind": "appendix-subsection",
       "number": "G.1",
-      "page": 60
+      "page": 61
     },
     "app:scoped-flux:statements": {
       "display": "G.2",
       "kind": "appendix-subsection",
       "number": "G.2",
-      "page": 60
+      "page": 61
     },
     "app:stoch-alpha-advantage": {
       "display": "C.3.3",
@@ -388,7 +388,7 @@
       "display": "C.1",
       "kind": "appendix-subsection",
       "number": "C.1",
-      "page": 55
+      "page": 56
     },
     "app:stoch-setup": {
       "display": "C.2",
@@ -406,7 +406,7 @@
       "display": "C",
       "kind": "appendix",
       "number": "C",
-      "page": 55
+      "page": 56
     },
     "app:stochastic:eq:alpha-advantage": {
       "display": "(180)",
@@ -466,13 +466,13 @@
       "display": "7.1",
       "kind": "subsection",
       "number": "7.1",
-      "page": 50
+      "page": 51
     },
     "def:m3-map": {
       "display": "7.3",
       "kind": "subsection",
       "number": "7.3",
-      "page": 51
+      "page": 52
     },
     "eq:adar-channel": {
       "display": "(102)",
@@ -1204,13 +1204,13 @@
       "display": "(174)",
       "kind": "equation",
       "number": "174",
-      "page": 51
+      "page": 52
     },
     "eq:m3-conditional-si-anchor": {
       "display": "(178)",
       "kind": "equation",
       "number": "178",
-      "page": 52
+      "page": 53
     },
     "eq:m3-cs133-tau-interface": {
       "display": "(179)",
@@ -1240,13 +1240,13 @@
       "display": "(177)",
       "kind": "equation",
       "number": "177",
-      "page": 52
+      "page": 53
     },
     "eq:m3-support-measure": {
       "display": "(171)",
       "kind": "equation",
       "number": "171",
-      "page": 50
+      "page": 51
     },
     "eq:magnitude-current": {
       "display": "(92)",
@@ -1726,7 +1726,7 @@
       "display": "7.3",
       "kind": "subsection",
       "number": "7.3",
-      "page": 51
+      "page": 52
     },
     "prop:m3-finite-law": {
       "display": "7.4",
@@ -1858,7 +1858,7 @@
       "display": "7",
       "kind": "section",
       "number": "7",
-      "page": 50
+      "page": 51
     },
     "sec:m3-maps": {
       "display": "7.3",
@@ -2752,7 +2752,7 @@
       "display": "1",
       "kind": "table",
       "number": "1",
-      "page": 54
+      "page": 55
     },
     "tab:cc-support-enclosure-names": {
       "display": "2",
@@ -2764,6 +2764,6 @@
   "entry_count": 460,
   "main_input_count": 44,
   "main_pdf_filename": "main.pdf",
-  "main_sources_sha256": "a6073d98501f5861d82ea77ec6a4b382d8634e687244b2ea8d6eb526b2111933",
+  "main_sources_sha256": "5f02c89cf2c88b974180a85baa4105370345fc6fa29dcd01e08a7016ef1c25e6",
   "schema": "aod.typst.main-registry.v1"
 }

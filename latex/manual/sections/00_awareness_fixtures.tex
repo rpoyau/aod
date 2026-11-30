@@ -471,17 +471,18 @@ $\mathbb{Q}$.
   opposing-channel probe ($+1$ and $-1$ active together),
   $\rho_{\mathrm{trans}}^{\Delta J}=0$ separates cleanly from
   $\rho_{\mathrm{trans}}^{\mathrm{ch}}=2$. A certified six-closure outer wave committing
-  inside the twenty-cut window yields five derived reference reclosures
+  inside the twenty-cut window yields five derived reference reclosures across
+  window-width controls $\kappa^{(2)}=|\omega|\in\{10,20\}$
   ($\rho_{\mathrm{bip}}(10)=3/10$, $\rho_{\mathrm{bip}}(20)=1/4$,
-  $\lambda_{|\omega|}(\rho_{\mathrm{bip}};10,20)=1/200$), and two validated
+  $\lambda_{\kappa^{(2)}}(\rho_{\mathrm{bip}};10,20)=1/200$), and two validated
   \texttt{SheddingRecord} commitments bound to executed states and events yield
   $\rho_{\mathrm{shed}}(10)=1/5$, $\rho_{\mathrm{shed}}(20)=1/10$ and
-  $\lambda_{|\omega|}(\rho_{\mathrm{shed}};10,20)=1/100$. Across two
-  capacity-bounded admission runs ($R^{(1)}\in\{4,8\}$) over seven admitted
+  $\lambda_{\kappa^{(2)}}(\rho_{\mathrm{shed}};10,20)=1/100$. Across two
+  capacity-bounded admission runs ($\kappa^{(1)}\in\{4,8\}$) over seven admitted
   native $B_0\dots B_3$ cells, occupancy drops from $4/4=1$ to $7/8$
   ($\rho_{\Qfour}=7/16$), giving exact shadow price
-  $\lambda_{R^{(1)}}=1/32$. Zero control variation
-  ($R^{(2)}_1=R^{(2)}_2=20$, \texttt{M2-OCT-006}) and unmatched pressure
+  $\lambda_{\kappa^{(1)}}(\rho_{\mathrm{cell}};4,8)=1/32$. Zero control variation
+  ($\kappa^{(2)}_1=\kappa^{(2)}_2=20$, \texttt{M2-OCT-006}) and unmatched pressure
   variation ($p=1$ versus $p=2$, \texttt{M2-OCT-007}) are rejected.
 \item \emph{Common-prefix faithful replay versus live-return divergence}
   (\texttt{M2-OCT-005}): After an identical neutral prefix cut ($k=34$) and the
@@ -502,9 +503,9 @@ Fixture & Kind & Scope / Control & Exact measured outcome \\
 \texttt{M2-OCT-001} & positive & $B_0\to B_1\to B_2\to B_3$ & $N_{\mathrm{cell}}=7$, $\mathtt{00}_8\to\mathtt{06}_8$, $B_3$ admitted \\
 \texttt{M2-OCT-002} & hostile & Same-scale $B_2$ fold & \texttt{REJECT} ($r_{\mathrm{outer}}\le r_{\mathrm{inner}}$) \\
 \texttt{M2-OCT-003} & positive & Audited $\operatorname{Expose}^{\downarrow}$ on $B_3$ & $X=1$, all $B_2/B_1/B_0$ IDs exact, top $=2$ \\
-\texttt{M2-OCT-004} & positive & Event-derived densities \& REOS & $\rho_{\mathrm{flux}}=0$, $\lambda_{R^{(1)}}=1/32$, $\lambda_{\mathrm{bip}}=1/200$ \\
+\texttt{M2-OCT-004} & positive & Event-derived densities \& REOS & $\rho_{\mathrm{flux}}=0$, $\lambda_{\kappa^{(1)}}=1/32$, $\lambda_{\kappa^{(2)}}(\rho_{\mathrm{bip}})=1/200$ \\
 \texttt{M2-OCT-005} & positive & Faithful replay vs. live ($u=2$) & Faithful exact; live $(2,3)$ vs. tape $(2,0)$ \\
-\texttt{M2-OCT-006} & hostile & $R^{(2)}_1=R^{(2)}_2=20$ & \texttt{REJECT} (zero control variation) \\
+\texttt{M2-OCT-006} & hostile & $\kappa^{(2)}_1=\kappa^{(2)}_2=20$ & \texttt{REJECT} (zero control variation) \\
 \texttt{M2-OCT-007} & hostile & Unmatched $p=1$ vs. $p=2$ & \texttt{REJECT} (unmatched intervention) \\
 \texttt{M2-OCT-008} & hostile & Duplicated $B_1$ after expose & \texttt{REJECT} (lost $B_1$ descendant ID) \\
 \texttt{M2-OCT-009} & hostile & 2 individually valid sub. $B_2$ & \texttt{REJECT} ($B_1$ parents differ) \\
@@ -523,12 +524,16 @@ Main supplies the distinctions, relations and motif admission conditions
 \mainequation{main:eq:expose-inner-lineage},
 \mainequation{main:eq:shedding-excess},
 \mainequation{main:eq:exoshedding-lift}); the companion native executable trace
-belongs to \texttt{AOD-Net} (\texttt{kernel/sadar\_chain\_trace.dec}, 803-byte
-deterministic output SHA-256
+belongs to the separate \texttt{AOD-Net} repository (\texttt{kernel/sadar\_chain\_trace.dec},
+803-byte deterministic output SHA-256
 \texttt{de1a7f35468d6f65dd36df74d4f9a37ae1209074e084a932e245f41b1ea4887d},
-verified independently across VM, serialized IR, JIT, AOT, Stage 2 and Stage 3).
-This Manual records how one single fold lineage distinguishes the constructions
-and marks exactly what remains open to observation.
+reported in \texttt{AOD-Net} across VM, serialized IR, JIT, AOT, Stage 2 and Stage 3).
+Within this repository, that \texttt{AOD-Net} trace is a carried external-repo
+provenance record and is not replayed locally by
+\texttt{aod\_awareness\_octaves\_reos.py --check-data} (which locally executes
+\texttt{M2-OCT-001}--\texttt{M2-OCT-010}). This Manual records how one single fold
+lineage distinguishes the constructions and marks exactly what remains open to
+observation.
 
 \paragraph{Single-lineage chain (\texttt{900029}, cuts 176--275).}
 Tracing one continuous native history over two sensory ports (port 50 cues and
@@ -670,7 +675,7 @@ Cut $k$ & Branch mode & State $S_k$ & $v$ & $e$ & $v_e$ & $J_k$ & $\operatorname
 23 & \texttt{shared\_\allowbreak{}contact} & \texttt{(\allowbreak{}X\_\allowbreak{}23,\allowbreak{} M\_\allowbreak{}23\textasciicircum{}C,\allowbreak{} \{\})} & \texttt{0000} & \texttt{e\_\allowbreak{}cross} & \texttt{0000} & \texttt{0/\allowbreak{}1} & 1 & \texttt{recurrent\_\allowbreak{}3\_\allowbreak{}minus\_\allowbreak{}indep\_\allowbreak{}2} \\
 24 & \texttt{S\_\allowbreak{}plus\_\allowbreak{}retained} & \texttt{(\allowbreak{}X\_\allowbreak{}24,\allowbreak{} M\_\allowbreak{}24\textasciicircum{}C,\allowbreak{} \{r\_\allowbreak{}e=1\})} & \texttt{0000} & \texttt{0\_\allowbreak{}H} & \texttt{0000} & \texttt{0/\allowbreak{}1} & 1 & \texttt{commit\_\allowbreak{}r\_\allowbreak{}e\_\allowbreak{}to\_\allowbreak{}R\_\allowbreak{}24} \\
 24 & \texttt{S\_\allowbreak{}minus\_\allowbreak{}e\_\allowbreak{}removed} & \texttt{(\allowbreak{}X\_\allowbreak{}24,\allowbreak{} M\_\allowbreak{}24\textasciicircum{}C,\allowbreak{} \{\})} & \texttt{0000} & \texttt{0\_\allowbreak{}H} & \texttt{0000} & \texttt{0/\allowbreak{}1} & 1 & \texttt{structural\_\allowbreak{}absence\_\allowbreak{}no\_\allowbreak{}zero\_\allowbreak{}fill} \\
-33 & \texttt{matched\_\allowbreak{}boundary\_\allowbreak{}p1} & \texttt{S\_\allowbreak{}33\textasciicircum{}+\allowbreak{} vs S\_\allowbreak{}33\textasciicircum{}\{-e\}} & \texttt{0000} & \texttt{0\_\allowbreak{}H} & \texttt{0000} & \texttt{1/\allowbreak{}1 vs 0/\allowbreak{}1} & 1 & \texttt{matched\_\allowbreak{}X\_\allowbreak{}M\_\allowbreak{}pressure\_\allowbreak{}p1} \\
+33 & \texttt{matched\_\allowbreak{}boundary\_\allowbreak{}p1} & \texttt{S\_\allowbreak{}33\textasciicircum{}+\allowbreak{} vs S\_\allowbreak{}33\textasciicircum{}\{-e\}} & \texttt{0000} & \texttt{0\_\allowbreak{}H} & \texttt{0000} & \texttt{0/\allowbreak{}1 vs 0/\allowbreak{}1} & 1 & \texttt{matched\_\allowbreak{}X\_\allowbreak{}M\_\allowbreak{}pressure\_\allowbreak{}p1} \\
 34 & \texttt{response\_\allowbreak{}p1\_\allowbreak{}retained} & \texttt{S\_\allowbreak{}34\textasciicircum{}+\allowbreak{}(\allowbreak{}p=1)} & \texttt{0000} & \texttt{e0} & \texttt{0001} & \texttt{1/\allowbreak{}1} & 1 & \texttt{selector\_\allowbreak{}pos\_\allowbreak{}branch\_\allowbreak{}0001\_\allowbreak{}Op1} \\
 34 & \texttt{response\_\allowbreak{}p1\_\allowbreak{}removed} & \texttt{S\_\allowbreak{}34\textasciicircum{}\{-e\}(\allowbreak{}p=1)} & \texttt{0000} & \texttt{e1} & \texttt{0010} & \texttt{0/\allowbreak{}1} & 1 & \texttt{selector\_\allowbreak{}nonpos\_\allowbreak{}branch\_\allowbreak{}0010\_\allowbreak{}Op1} \\
 34 & \texttt{response\_\allowbreak{}p2\_\allowbreak{}and\_\allowbreak{}sensor} & \texttt{S\_\allowbreak{}34\textasciicircum{}+\allowbreak{}(\allowbreak{}p=2,\allowbreak{} q=0)} & \texttt{0000} & \texttt{e0} & \texttt{0001} & \texttt{1/\allowbreak{}2} & 1 & \texttt{passive\_\allowbreak{}sensor\_\allowbreak{}delta\_\allowbreak{}0\_\allowbreak{}1\_\allowbreak{}active\_\allowbreak{}q\_\allowbreak{}2\_\allowbreak{}1} \\

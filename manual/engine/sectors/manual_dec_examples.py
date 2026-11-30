@@ -460,7 +460,7 @@ def build_awareness_operativity_csv_rows() -> list[dict[str, str]]:
             "vertex_v": "0000",
             "edge_e": "0_H",
             "target_ve": "0000",
-            "current_J": "1/1 vs 0/1",
+            "current_J": "0/1 vs 0/1",
             "adm": "1",
             "route_outcome": "matched_X_M_pressure_p1",
         },

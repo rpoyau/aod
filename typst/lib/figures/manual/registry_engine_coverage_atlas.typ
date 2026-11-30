@@ -30,16 +30,17 @@
 
   #aod-box-tl(
     0.62, 2.08 + y-off, 2.95, 1.85,
-    [#text(size: 6.8pt)[
+    [#text(size: 6.3pt)[
       *S2 Reference Engine:* \
       Pure Python $bb(Z) slash bb(Q)$ \
-      $18$ verified sectors \
+      $17$ verified sectors \
+      $18$ manual/data/ subdirs \
       Normal $==$ $-O$ byte parity
     ]],
     stroke: 0.85pt + aod-pal.blue,
     fill: white,
-    inset: 3.5pt,
-    leading: 0.36em,
+    inset: 2.5pt,
+    leading: 0.34em,
   )
   #aod-box-tl(
     4.12, 2.08 + y-off, 2.95, 1.85,

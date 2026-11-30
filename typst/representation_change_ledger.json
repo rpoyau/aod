@@ -73,7 +73,7 @@
     {
       "contract": "contracts/scientific/CANONICAL_BINDINGS.json",
       "old_sha256": "10ee953f5005054e639993d97d1b1b20bbc4b8b1e0c079d22d9156fd07efbc24",
-      "new_sha256": "024ce50e583bd5a405aedcfc1d7f74c6260a631526f85f4863b7b803b5e557ef",
+      "new_sha256": "fcafb41108fe29a7e73365ce9050bc4d61dc85d1510060e1b0c7338f4edc2d11",
       "scope": "representation_path_and_frozen_ledger_only",
       "fields_amended": [
         "ownership[*].path (44 entries; concepts, anchors, depends_on unchanged)",
@@ -168,7 +168,7 @@
     },
     {
       "path": "manual/data/boundary_sadar/awareness_operativity_dec_walk.csv",
-      "sha256": "1486ba332025279e41391d67caf3dd4950dccb48f688946a1d02654fa3be3696",
+      "sha256": "ddbc50227a6f03b6c8232190f525df5903e82742b2c11a8c0fdae6352d7c1d52",
       "reason": "Deterministic zero-float Boundary-Full AOmegaD SADAR reference engine CSV fixture (Sector boundary_sadar)"
     },
     {
@@ -188,7 +188,7 @@
     },
     {
       "path": "manual/data/boundary_sadar/dec_chiral_flip_continuous_walk.csv",
-      "sha256": "3d8cd0204ed21d0e958ed366f21099d9d10e4103fcaaffff6d207a8eb03b2fbf",
+      "sha256": "b75047ec4ac8ef0efb1f756ac8dabd4be94a0983de085a33ef8e4d01c01c19ff",
       "reason": "Deterministic zero-float Boundary-Full AOmegaD SADAR reference engine CSV fixture (Sector boundary_sadar)"
     },
     {

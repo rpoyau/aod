@@ -776,10 +776,15 @@ def eval_sadar_hadron_debris_and_higgs_saddle(inputs: dict[str, object]) -> dict
     rd_32 = _support_rd_single_hinge(debris_p, debris_q)  # 21
     c_sup_32_w = TritWord.from_int(debris_p) + TritWord.from_int(debris_q)  # 5
     seated_duad_pair = ChiralPair4.from_lanes(TRIT_ALPHA, TRIT_HINGE)
-    open_duon_pair = ChiralPair4.from_lanes(TRIT_ALPHA, TRIT_OMEGA)
+    open_duon_pair = ChiralPair4.from_lanes(TRIT_DWELL, TRIT_HINGE)
     require(
-        seated_duad_pair.has_hinge and not open_duon_pair.has_hinge,
-        "E2^+- seated duad and E2^0 open duon must differ by structural hinge",
+        seated_duad_pair.has_hinge
+        and open_duon_pair.has_hinge
+        and seated_duad_pair.lo_lane == TRIT_ALPHA
+        and open_duon_pair.lo_lane == TRIT_DWELL
+        and seated_duad_pair.net_charge == 1
+        and open_duon_pair.net_charge == 0,
+        "E2^+- seated duad and E2^0 open duon must both preserve structural 0_H and differ strictly by seat occupancy / shell chirality",
     )
 
     debris_ladder: list[dict[str, object]] = []
@@ -1325,7 +1330,7 @@ def build_boundary_sadar_tables(repo_root: Path) -> dict[str, str]:
         is_dwell = cand["is_optional_dwell"]
         target_v = v0_init if sigma == 0 else Q4_NEIGHBORS[v0_init][slot]
         if is_dwell == 1:
-            route, chi_lbl, note = "hinge", "0_H_seated", "structural_hinge"
+            route, chi_lbl, note = "dwell", "0_D_optional", "optional_dwell_before_block"
         elif target_v < 4:
             route, chi_lbl, note = "returned", dion_before_lbl, "inside_R_core"
         else:

@@ -22,7 +22,7 @@
     {
       "path": "manual/data/boundary_sadar/awareness_operativity_dec_walk.csv",
       "role": "table_data_csv",
-      "sha256": "1486ba332025279e41391d67caf3dd4950dccb48f688946a1d02654fa3be3696"
+      "sha256": "ddbc50227a6f03b6c8232190f525df5903e82742b2c11a8c0fdae6352d7c1d52"
     },
     {
       "path": "manual/data/boundary_sadar/cell_measures_staircase_fold_dec.csv",
@@ -42,7 +42,7 @@
     {
       "path": "manual/data/boundary_sadar/dec_chiral_flip_continuous_walk.csv",
       "role": "figure_data_csv",
-      "sha256": "3d8cd0204ed21d0e958ed366f21099d9d10e4103fcaaffff6d207a8eb03b2fbf"
+      "sha256": "b75047ec4ac8ef0efb1f756ac8dabd4be94a0983de085a33ef8e4d01c01c19ff"
     },
     {
       "path": "manual/data/boundary_sadar/hydrogen_shell_dec_transitions.csv",
@@ -362,7 +362,7 @@
     {
       "path": "typst/lib/figures/manual/awareness_matched_operativity_feynman.typ",
       "role": "typst_vector_figure",
-      "sha256": "cc575e93be18f2fcceace4d2ee5f9622c8180429b14d1a2022df0d221e2e9929"
+      "sha256": "03b9b5314dbc29dcc43739f8ffafe6cd758d12e562c6c340ab1b7e5da086720b"
     },
     {
       "path": "typst/lib/figures/manual/cell_staircase_fold_boundary.typ",
@@ -392,7 +392,7 @@
     {
       "path": "typst/lib/figures/manual/dec_hinge_slide_chiral_vertex.typ",
       "role": "typst_vector_figure",
-      "sha256": "f35a395bdab826eac2cc5f1be1f2f62414ad6207e8d3cb7fa944978f00f234ec"
+      "sha256": "d9a25e51a99cae7e436c83334d35adc0085adc21b841b3944aaaae795afdc6d5"
     },
     {
       "path": "typst/lib/figures/manual/double_slit_cross_return_setup.typ",
@@ -512,7 +512,7 @@
     {
       "path": "typst/lib/figures/manual/registry_engine_coverage_atlas.typ",
       "role": "typst_vector_figure",
-      "sha256": "3adf52d26019db6e361dece3620af89e2a392399147cae30e2db4e07af8fe5d7"
+      "sha256": "bf0db34431ba6bff2bc088c449aabda13ba246d57743c6541faf255a41c4d3a1"
     },
     {
       "path": "typst/lib/figures/manual/rest_energy_stability_debris_atlas.typ",
@@ -637,22 +637,22 @@
     {
       "path": "typst/manual/sections/00_awareness_fixtures.typ",
       "role": "typst_source",
-      "sha256": "9dceaba9c58ff212a382f9af67d87166d4aa797008faaf2f57d1d80d1d9f7000"
+      "sha256": "9760d65f2cfcf233aa11f78d6198cae926bed28b2ea8bb0e88e8de752e075525"
     },
     {
       "path": "typst/manual/sections/00_dec_ledger.typ",
       "role": "typst_source",
-      "sha256": "133b552f7532ea3cf84e67a763db34b1e389ad8d46ff753dea39aa40b4298c95"
+      "sha256": "b9013aba1de07efe9251b140a3b70725993cc48c39b37b05f695f08b41713915"
     },
     {
       "path": "typst/manual/sections/00_native_closure_wave_temporal_fixtures.typ",
       "role": "typst_source",
-      "sha256": "0fac152c48805cd114e70c991a4b5468e2e27be2e497b8845f9c0528bc4383ee"
+      "sha256": "ac69bd2f5360678f8d1d8b892a567c1380687f3704a80d078c9c5a9ec2696ab3"
     },
     {
       "path": "typst/manual/sections/00_scope.typ",
       "role": "typst_source",
-      "sha256": "f23411ec76a482c8fc08880677991778bc19676e88ba63052882045480f49bf3"
+      "sha256": "670aea9d0077c706b07eb7631f6f26d30e282a2ac8e52d610dab5e2c61a12cb8"
     },
     {
       "path": "typst/manual/sections/01_cell_measures.typ",
@@ -662,7 +662,7 @@
     {
       "path": "typst/manual/sections/01_rest_energy_prediction.typ",
       "role": "typst_source",
-      "sha256": "e2eb12fd9ad72c565605983851d02ffb97b984618bf7b4fe4fcd4ae83af617cb"
+      "sha256": "d5748cdf73eb8f15adedffbbd8fcc70bf996e03b19ae4cc9a4ef71c0e1bce4d6"
     },
     {
       "path": "typst/manual/sections/02_hydrogen_facing_shell_tests.typ",
@@ -792,7 +792,7 @@
     {
       "path": "typst/sections/08_awareness_learning_mindfulness.typ",
       "role": "typst_source",
-      "sha256": "ee28a0ce6e2cefd77c9b3402457770ff8d6e980c953fc9f7cad4b7d64da3e93e"
+      "sha256": "f43a480d6f59ad6ed16ab97821a18f33561bba03b7187413da7b942c32e274cc"
     },
     {
       "path": "wavelet_shedding_simulation.csv",
@@ -1050,15 +1050,15 @@
       "path": "manual/figures/generated/FIGURE_MANIFEST.json",
       "kind": "figure_manifest",
       "source": "scripts/export_typst_figures.py",
-      "sha256": "b5ef47c9d28e66bff77a37dc336b68ab8367c8dbb0ee14c016f32a5488446d91",
+      "sha256": "875201be737ae218126b634df13c551e4b291e0da4272aa18bcdf209fa465d91",
       "bytes": 71752
     },
     {
       "path": "manual/figures/generated/awareness-matched-operativity-feynman.pdf",
       "kind": "exported_vector_figure",
       "source": "typst/lib/figures/manual/awareness_matched_operativity_feynman.typ",
-      "sha256": "2ffdb7cb5f66ecebed1024777ed3a1944df27db0e1207d7ced5ac7486451c004",
-      "bytes": 41991
+      "sha256": "2629fa9c0d805657999205ae176b0f5f46020eccb7560dbd2d2fa915901221cd",
+      "bytes": 41892
     },
     {
       "path": "manual/figures/generated/boundary-current-spine.pdf",
@@ -1106,8 +1106,8 @@
       "path": "manual/figures/generated/dec-hinge-slide-chiral-vertex.pdf",
       "kind": "exported_vector_figure",
       "source": "typst/lib/figures/manual/dec_hinge_slide_chiral_vertex.typ",
-      "sha256": "c0c854a63047d6d8736a1d40e387da3fad812eb53f87a9c651074871b3bda692",
-      "bytes": 41783
+      "sha256": "d2cbe1b2426364f32a3c4c97601eafe3c8a7c56d53c61171cc4fa1a1ce313228",
+      "bytes": 44011
     },
     {
       "path": "manual/figures/generated/double-slit-cross-return-setup.pdf",
@@ -1281,8 +1281,8 @@
       "path": "manual/figures/generated/registry-engine-coverage-atlas.pdf",
       "kind": "exported_vector_figure",
       "source": "typst/lib/figures/manual/registry_engine_coverage_atlas.typ",
-      "sha256": "341784517be2644a1fd504415f4e948751e355971bfd4b57525b0beefeb06fe0",
-      "bytes": 31697
+      "sha256": "a1d30f984588305a092ce7eda8541d11d6a3e95f9e0142243e6c0a8496360cb7",
+      "bytes": 31991
     },
     {
       "path": "manual/figures/generated/rest-energy-stability-debris-atlas.pdf",
@@ -1449,29 +1449,29 @@
       "path": "manual/sections/00_awareness_fixtures.tex",
       "kind": "rendered_tex",
       "source": "typst/manual/sections/00_awareness_fixtures.typ",
-      "sha256": "223e534c6bba083eeb6e576f5b1b7f43d16bd01f530187467c1bec478029179a",
-      "bytes": 41379
+      "sha256": "bf753b2f6eececd91e73cb87fdcf0092bb3cddf5b8913339f16ffd6d56d34263",
+      "bytes": 41816
     },
     {
       "path": "manual/sections/00_dec_ledger.tex",
       "kind": "rendered_tex",
       "source": "typst/manual/sections/00_dec_ledger.typ",
-      "sha256": "8ffcefed93ff291ffd3615ff194c11a850968ba8bdc180909e55d68c408be1c0",
-      "bytes": 20808
+      "sha256": "25ad242eab7e037c9d36466f6206cf3641ffdc7e3df16b9d55ec24b9bd9d947c",
+      "bytes": 20861
     },
     {
       "path": "manual/sections/00_native_closure_wave_temporal_fixtures.tex",
       "kind": "rendered_tex",
       "source": "typst/manual/sections/00_native_closure_wave_temporal_fixtures.typ",
-      "sha256": "33f61cfe78db09570fcdd4310d2997ac26176b6ec6ae8867cf33f59991c79817",
-      "bytes": 20635
+      "sha256": "3037680da8dcff365f610812c6c1a45ee957c90d3d838efc1a04ac61e24c5dda",
+      "bytes": 20726
     },
     {
       "path": "manual/sections/00_scope.tex",
       "kind": "rendered_tex",
       "source": "typst/manual/sections/00_scope.typ",
-      "sha256": "751235d28f65ee08350eed72e4be1edf431432a441fac1c730e477a8a9ea4d9e",
-      "bytes": 20272
+      "sha256": "2cd177c272dc7cb2d7045a346be2b901b89f393cb336631a05c1e04fee4d6bf0",
+      "bytes": 20897
     },
     {
       "path": "manual/sections/01_cell_measures.tex",
@@ -1484,8 +1484,8 @@
       "path": "manual/sections/01_rest_energy_prediction.tex",
       "kind": "rendered_tex",
       "source": "typst/manual/sections/01_rest_energy_prediction.typ",
-      "sha256": "1c3b5bb1b8e948bdea8023960e1c60eb1eba4901f18f4a2c798a19f3517ae007",
-      "bytes": 33266
+      "sha256": "874482f883c2459ce359d31896e0951ad5abd21fcf3e464559ab0c900aec5223",
+      "bytes": 33429
     },
     {
       "path": "manual/sections/02_hydrogen_facing_shell_tests.tex",
@@ -1624,8 +1624,8 @@
       "path": "sections/08_awareness_learning_mindfulness.tex",
       "kind": "rendered_tex",
       "source": "typst/sections/08_awareness_learning_mindfulness.typ",
-      "sha256": "5eadc17b2687cb9320d07bd387d1c017b8b6657fab14e8830215911157e32808",
-      "bytes": 16559
+      "sha256": "177196bb6ff77a0b3385a8bea6f6b8253c8004493d0f5bd702034bbb175284a2",
+      "bytes": 19524
     }
   ]
 }

@@ -278,8 +278,10 @@ the $(2, 1)$ Monon ($M 1$); the reflected $1 + 3$ path yields $(4, 1)$ ($M 2$);
 cuts $(0, 10, 20)$ yield two beats of separation $10$ with $n_F = 1$ ($M 3$);
 $op("Fold")^(arrow.t)$ adds one outer cycle while preserving the inner wave ($M 4$)
 alongside antisymmetric AFC swap fluxes $(+ 1 slash 2, - 1 slash 2)$ ($M 5$); and
-the downstream $bb(Z)_4$ DFT maps $(1, 0, - 1, 0)$ to $hat(x) = (0, 2, 0, 2)$
-with exact $bb(Z)[i]$ inverse residual $0 slash 1$ without certifying closure ($M 6$).
+at $N = 4$ the downstream $bb(Z)_4$ DFT maps $(1, 0, - 1, 0)$ to the unnormalized
+DFT sum $N hat(x) = (0, 2, 0, 2)$ (equivalently $1 slash N$-normalized
+$hat(x) = (0, 1 slash 2, 0, 1 slash 2)$) with exact $bb(Z)[i]$ inverse residual
+$0 slash 1$ without certifying closure ($M 6$).
 
 
 #figure(

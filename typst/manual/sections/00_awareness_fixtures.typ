@@ -500,17 +500,18 @@ $bb(Q)$.
   opposing-channel probe ($+ 1$ and $- 1$ active together),
   $rho_(upright("trans"))^(Delta J) = 0$ separates cleanly from
   $rho_(upright("trans"))^(upright("ch")) = 2$. A certified six-closure outer wave committing
-  inside the twenty-cut window yields five derived reference reclosures
+  inside the twenty-cut window yields five derived reference reclosures across
+  window-width controls $kappa^lr((2)) = bar.v omega bar.v in brace.l 10, 20 brace.r$
   ($rho_(upright("bip"))(10) = 3 slash 10$, $rho_(upright("bip"))(20) = 1 slash 4$,
-  $lambda_(bar.v omega bar.v)(rho_(upright("bip")) ; 10, 20) = 1 slash 200$), and two validated
+  $lambda_(kappa^lr((2)))(rho_(upright("bip")) ; 10, 20) = 1 slash 200$), and two validated
   #raw("SheddingRecord") commitments bound to executed states and events yield
   $rho_(upright("shed"))(10) = 1 slash 5$, $rho_(upright("shed"))(20) = 1 slash 10$ and
-  $lambda_(bar.v omega bar.v)(rho_(upright("shed")) ; 10, 20) = 1 slash 100$. Across two
-  capacity-bounded admission runs ($R^lr((1)) in brace.l 4, 8 brace.r$) over seven admitted
+  $lambda_(kappa^lr((2)))(rho_(upright("shed")) ; 10, 20) = 1 slash 100$. Across two
+  capacity-bounded admission runs ($kappa^lr((1)) in brace.l 4, 8 brace.r$) over seven admitted
   native $B_0 dots.h B_3$ cells, occupancy drops from $4 slash 4 = 1$ to $7 slash 8$
   ($rho_(Qfour) = 7 slash 16$), giving exact shadow price
-  $lambda_(R^lr((1))) = 1 slash 32$. Zero control variation
-  ($R^lr((2))_1 = R^lr((2))_2 = 20$, #raw("M2-OCT-006")) and unmatched pressure
+  $lambda_(kappa^lr((1)))(rho_(upright("cell")) ; 4, 8) = 1 slash 32$. Zero control variation
+  ($kappa^lr((2))_1 = kappa^lr((2))_2 = 20$, #raw("M2-OCT-006")) and unmatched pressure
   variation ($p = 1$ versus $p = 2$, #raw("M2-OCT-007")) are rejected.
 - #emph[Common-prefix faithful replay versus live-return divergence]
   (#raw("M2-OCT-005")): After an identical neutral prefix cut ($k = 34$) and the
@@ -538,9 +539,9 @@ $bb(Q)$.
     [#raw("M2-OCT-001")], [positive], [$B_0 arrow.r B_1 arrow.r B_2 arrow.r B_3$], [$N_(upright("cell")) = 7$, $mono("00")_8 arrow.r mono("06")_8$, $B_3$ admitted],
     [#raw("M2-OCT-002")], [hostile], [Same-scale $B_2$ fold], [#raw("REJECT") ($r_(upright("outer")) lt.eq r_(upright("inner"))$)],
     [#raw("M2-OCT-003")], [positive], [Audited $op("Expose")^(arrow.b)$ on $B_3$], [$X = 1$, all $B_2 slash B_1 slash B_0$ IDs exact, top $= 2$],
-    [#raw("M2-OCT-004")], [positive], [Event-derived densities & REOS], [$rho_(upright("flux")) = 0$, $lambda_(R^lr((1))) = 1 slash 32$, $lambda_(upright("bip")) = 1 slash 200$],
+    [#raw("M2-OCT-004")], [positive], [Event-derived densities & REOS], [$rho_(upright("flux")) = 0$, $lambda_(kappa^lr((1))) = 1 slash 32$, $lambda_(kappa^lr((2)))(rho_(upright("bip"))) = 1 slash 200$],
     [#raw("M2-OCT-005")], [positive], [Faithful replay vs. live ($u = 2$)], [Faithful exact; live $(2, 3)$ vs. tape $(2, 0)$],
-    [#raw("M2-OCT-006")], [hostile], [$R^lr((2))_1 = R^lr((2))_2 = 20$], [#raw("REJECT") (zero control variation)],
+    [#raw("M2-OCT-006")], [hostile], [$kappa^lr((2))_1 = kappa^lr((2))_2 = 20$], [#raw("REJECT") (zero control variation)],
     [#raw("M2-OCT-007")], [hostile], [Unmatched $p = 1$ vs. $p = 2$], [#raw("REJECT") (unmatched intervention)],
     [#raw("M2-OCT-008")], [hostile], [Duplicated $B_1$ after expose], [#raw("REJECT") (lost $B_1$ descendant ID)],
     [#raw("M2-OCT-009")], [hostile], [2 individually valid sub. $B_2$], [#raw("REJECT") ($B_1$ parents differ)],
@@ -560,12 +561,16 @@ Main supplies the distinctions, relations and motif admission conditions
 #mainequation("main:eq:expose-inner-lineage"),
 #mainequation("main:eq:shedding-excess"),
 #mainequation("main:eq:exoshedding-lift")); the companion native executable trace
-belongs to #raw("AOD-Net") (#raw("kernel/sadar_chain_trace.dec"), 803-byte
-deterministic output SHA-256
+belongs to the separate #raw("AOD-Net") repository (#raw("kernel/sadar_chain_trace.dec"),
+803-byte deterministic output SHA-256
 #raw("de1a7f35468d6f65dd36df74d4f9a37ae1209074e084a932e245f41b1ea4887d"),
-verified independently across VM, serialized IR, JIT, AOT, Stage 2 and Stage 3).
-This Manual records how one single fold lineage distinguishes the constructions
-and marks exactly what remains open to observation.
+reported in #raw("AOD-Net") across VM, serialized IR, JIT, AOT, Stage 2 and Stage 3).
+Within this repository, that #raw("AOD-Net") trace is a carried external-repo
+provenance record and is not replayed locally by
+#raw("aod_awareness_octaves_reos.py --check-data") (which locally executes
+#raw("M2-OCT-001")–#raw("M2-OCT-010")). This Manual records how one single fold
+lineage distinguishes the constructions and marks exactly what remains open to
+observation.
 
 
 #aod-paragraph[Single-lineage chain (#raw("900029"), cuts 176–275).]

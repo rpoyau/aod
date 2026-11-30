@@ -989,10 +989,16 @@ pub fn op_sadar_hadron_debris_and_higgs_saddle(
     let rd_32 = support_rd_single_hinge(3, debris_q)?;
     let c_sup_32_w = TritWord::from_i64(parent_p).add(&TritWord::from_i64(debris_q));
     let seated_duad_pair = ChiralPair4::from_lanes(TRIT_ALPHA, TRIT_HINGE)?;
-    let open_duon_pair = ChiralPair4::from_lanes(TRIT_ALPHA, TRIT_OMEGA)?;
-    if !seated_duad_pair.has_hinge() || open_duon_pair.has_hinge() {
+    let open_duon_pair = ChiralPair4::from_lanes(TRIT_DWELL, TRIT_HINGE)?;
+    if !seated_duad_pair.has_hinge()
+        || !open_duon_pair.has_hinge()
+        || seated_duad_pair.lo_lane() != TRIT_ALPHA
+        || open_duon_pair.lo_lane() != TRIT_DWELL
+        || seated_duad_pair.net_charge() != 1
+        || open_duon_pair.net_charge() != 0
+    {
         return Err(CoreError::ValueError(
-            "E2^+- seated duad and E2^0 open duon must differ by structural hinge".to_string(),
+            "E2^+- seated duad and E2^0 open duon must both preserve structural 0_H and differ strictly by seat occupancy / shell chirality".to_string(),
         ));
     }
 

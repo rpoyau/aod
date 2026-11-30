@@ -93,7 +93,7 @@
       "surface": "main",
       "tex_sha256": "310b4860c1710b8191725d9c40ff1fc05bd45a7ed818f0891e1fbd8fa58feae1",
       "tex_source": "sections/08_awareness_learning_mindfulness.tex",
-      "typst_sha256": "ee28a0ce6e2cefd77c9b3402457770ff8d6e980c953fc9f7cad4b7d64da3e93e",
+      "typst_sha256": "f43a480d6f59ad6ed16ab97821a18f33561bba03b7187413da7b942c32e274cc",
       "typst_target": "typst/sections/08_awareness_learning_mindfulness.typ"
     },
     {
@@ -189,7 +189,7 @@
       "surface": "manual",
       "tex_sha256": "8e5d10ce8eee0afab0be9e32458408d67cd0facd52ef4a3fc209d7cbbb269b09",
       "tex_source": "manual/sections/00_scope.tex",
-      "typst_sha256": "f23411ec76a482c8fc08880677991778bc19676e88ba63052882045480f49bf3",
+      "typst_sha256": "670aea9d0077c706b07eb7631f6f26d30e282a2ac8e52d610dab5e2c61a12cb8",
       "typst_target": "typst/manual/sections/00_scope.typ"
     },
     {
@@ -197,7 +197,7 @@
       "surface": "manual",
       "tex_sha256": "7ef27143a761dda2461cd225fffe818772d4f63a4777b37198dae55ff7676f66",
       "tex_source": "manual/sections/00_native_closure_wave_temporal_fixtures.tex",
-      "typst_sha256": "0fac152c48805cd114e70c991a4b5468e2e27be2e497b8845f9c0528bc4383ee",
+      "typst_sha256": "ac69bd2f5360678f8d1d8b892a567c1380687f3704a80d078c9c5a9ec2696ab3",
       "typst_target": "typst/manual/sections/00_native_closure_wave_temporal_fixtures.typ"
     },
     {
@@ -205,7 +205,7 @@
       "surface": "manual",
       "tex_sha256": "e2df403490df0f1b3d940c39d37436b8267281034b6f7adcc15808c572859e33",
       "tex_source": "manual/sections/00_awareness_fixtures.tex",
-      "typst_sha256": "9dceaba9c58ff212a382f9af67d87166d4aa797008faaf2f57d1d80d1d9f7000",
+      "typst_sha256": "9760d65f2cfcf233aa11f78d6198cae926bed28b2ea8bb0e88e8de752e075525",
       "typst_target": "typst/manual/sections/00_awareness_fixtures.typ"
     },
     {
@@ -213,7 +213,7 @@
       "surface": "manual",
       "tex_sha256": "934828daf766319e71eda3c4b89411b9a53dfc59d9d6774debbc7aa0657d3277",
       "tex_source": "manual/sections/00_dec_ledger.tex",
-      "typst_sha256": "133b552f7532ea3cf84e67a763db34b1e389ad8d46ff753dea39aa40b4298c95",
+      "typst_sha256": "b9013aba1de07efe9251b140a3b70725993cc48c39b37b05f695f08b41713915",
       "typst_target": "typst/manual/sections/00_dec_ledger.typ"
     },
     {
@@ -253,7 +253,7 @@
       "surface": "manual",
       "tex_sha256": "40e6af142bfca8d4d97f8f48c50337f7c7d0099954d4e349dea09a9a76c40469",
       "tex_source": "manual/sections/01_rest_energy_prediction.tex",
-      "typst_sha256": "e2eb12fd9ad72c565605983851d02ffb97b984618bf7b4fe4fcd4ae83af617cb",
+      "typst_sha256": "d5748cdf73eb8f15adedffbbd8fcc70bf996e03b19ae4cc9a4ef71c0e1bce4d6",
       "typst_target": "typst/manual/sections/01_rest_energy_prediction.typ"
     },
     {
@@ -612,7 +612,7 @@
     "typst/lib/diagrams/short_window_setup.typ": "3cdb64d913ab775862d82a893550572d4bdfb09e95b6c52e9e18e964a01642c0",
     "typst/lib/diagrams/solar_system_spine.typ": "fb6418553d4ca17aa3ec4fa3cb23b04a13964c1fb8a422351dc069f0c2e6d04d"
   },
-  "figure_inventory_sha256": "1a76872163e3cd35cac6848be79f62f297d93b0b61f98b08372c440b343b6a7d",
+  "figure_inventory_sha256": "0296f276ce9ee538762b79036af1d6caccbb8b9dd03aa573f6877c672a9c5b5a",
   "historical_tex_snapshots_excluded": [
     "manual/data/historical_metrology/historical_target/sections/06_wave_state_relational_time.tex",
     "manual/data/temporal_anchor/source/baseline/input/upstream/appendices/H_combinatorics_rd_tests.tex",
@@ -743,13 +743,13 @@
     "typst/lib/figures/main/sadar_b_scoped_afc_flux.typ": "e96b402226947976a8820c5a2ea84c36e1bd0c89544b57f554a76624d8351912",
     "typst/lib/figures/main/sadar_boundary_relative_balance.typ": "afbe5a574a4595076f6b0720fe2007a06b31f804b9b245de002ca229feea965b",
     "typst/lib/figures/main/support_enclosure_retention.typ": "389fa90e2377edf9262bc1442f701fd72e4147a8d6c1c38a1589b81bae9ee2b5",
-    "typst/lib/figures/manual/awareness_matched_operativity_feynman.typ": "cc575e93be18f2fcceace4d2ee5f9622c8180429b14d1a2022df0d221e2e9929",
+    "typst/lib/figures/manual/awareness_matched_operativity_feynman.typ": "03b9b5314dbc29dcc43739f8ffafe6cd758d12e562c6c340ab1b7e5da086720b",
     "typst/lib/figures/manual/cell_staircase_fold_boundary.typ": "a74b294eef1e99b0f3dc73520e8e845e4838a794b359f258f74f1150ddb267b2",
     "typst/lib/figures/manual/chiral_flip_boundary_stokes.typ": "67010f7711cf7f3758c35793f44dc2d39b59b193a5a5d78246d3836905d34963",
     "typst/lib/figures/manual/collision_shedding_debris_feynman.typ": "5614c38870cdf25826c31a573c00dcc5681615e24c89e063e681d24fed21bf2f",
     "typst/lib/figures/manual/coordinate_phase_delta3_wireframe.typ": "b780045e120ccd112de818df4c5fe57ca32bd8a3e590636f236d73e4a0ceeae1",
     "typst/lib/figures/manual/cycle_disturbance_shedding_fixture.typ": "c71df388e2ce3e59edef4abee05624f9230a4e420e379891e0f07eff8aa7e1b2",
-    "typst/lib/figures/manual/dec_hinge_slide_chiral_vertex.typ": "f35a395bdab826eac2cc5f1be1f2f62414ad6207e8d3cb7fa944978f00f234ec",
+    "typst/lib/figures/manual/dec_hinge_slide_chiral_vertex.typ": "d9a25e51a99cae7e436c83334d35adc0085adc21b841b3944aaaae795afdc6d5",
     "typst/lib/figures/manual/double_slit_cross_return_setup.typ": "dc4eaac4a8047177d6766b41f5fb68796d2609aa30e64fc6574165fd350f0f2f",
     "typst/lib/figures/manual/double_slit_reclosure_fixture.typ": "fc698f113b5d54a2fd8603866ef6d63ddf24b508be1cf0f590615da2f0c1660a",
     "typst/lib/figures/manual/field_count_scope.typ": "6525f6b86def2573d5fbe5048fe84639078469a000ae77ce53633c41d0460c94",
@@ -773,7 +773,7 @@
     "typst/lib/figures/manual/lensing_ray_boundary_feynman.typ": "c5d00e968f537f5502a567075a375fb8daca779095c440ea7eaa2ec7e9ec6c71",
     "typst/lib/figures/manual/native_closure_q4_dec_walk.typ": "6b5af5448e23cbf0cf449115fa2fca935e45f30abd739b7f96f7c672c997964f",
     "typst/lib/figures/manual/qext_quarantine_firewall.typ": "945b2da27032bacb244886dfa393411505c0c9e92e1d23bd8d60174846a33635",
-    "typst/lib/figures/manual/registry_engine_coverage_atlas.typ": "3adf52d26019db6e361dece3620af89e2a392399147cae30e2db4e07af8fe5d7",
+    "typst/lib/figures/manual/registry_engine_coverage_atlas.typ": "bf0db34431ba6bff2bc088c449aabda13ba246d57743c6541faf255a41c4d3a1",
     "typst/lib/figures/manual/rest_energy_stability_debris_atlas.typ": "11e640423ce2b6ed28db4c7ab89e5fff137c598abfe791ed8e8210e794c56ab7",
     "typst/lib/figures/manual/run_tumble_trace_3d_projection.typ": "9e84d6d17e0eba18af34b5d5847611095c90baeed57b08440056b5a56c71bc76",
     "typst/lib/figures/manual/short_window_boundary_feynman.typ": "4a8bcd3e6289c326d345236f41c36281f4b5e3c41ff2878f02384633f2e546d8",
