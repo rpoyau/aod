@@ -66,6 +66,7 @@ write_set = [
   "typst/lib/main_registry.json",
   "typst/figure_inventory.json",
   "typst/representation_change_ledger.json",
+  "scripts/audit_ontology_compaction.py",
   "scripts/verify_typst_parity.py",
 ]
 
