@@ -1,0 +1,66 @@
+bundle_id = "BND-P7-02"
+milestone_id = "M4_5-uow-overhaul"
+phase_id = "P7-pr56-review-remediation"
+parent_bundle = "BND-P7-01"
+base_commit = "b1f397bdafc07e56754b2933579d2172f2a2f8ef"
+
+[objective]
+summary = "Close PR #56 review blockers B6 & B8 and moderate engine/Rust/script hardening: fix verify_typst_parity.py Gate C & Gate D has_baselines=True branch for .github/workflows/latex.yml, eliminate Gate B line 4991 wildcard continue, harden POST_BASELINE_COMPACTED_MAIN_UNITS with math AST SHA-256 & qualifier pins, harden aod_awareness_octaves_reos.py & tier1_adapters.py & Rust S4 checked i64/n bounds/allow_exponent parity, and fix RC-031 note + engine/Rust READMEs."
+deliverables = [
+  "Blocker B6 (verify_typst_parity.py Gate C & Gate D has_baselines=True support for .github/workflows/latex.yml run_baseline_parity=true): Update all 7 strict 98ddfa0 baseline-PDF equality assertions in scripts/verify_typst_parity.py so running with --baseline-main-pdf / --baseline-manual-pdf / --generated-latex-*-pdf passes cleanly while STILL enforcing strict baseline preservation for every pre-baseline unit and rejecting genuine mutations in Gate D controls (9, 11b, 12b, 16b): (1) Table/Figure number sets: require b_nums <= t_nums and b_nums <= g_nums (and t_nums == g_nums) for post-baseline extended surfaces rather than strict b_nums == t_nums; (2) resolved label checks in b_flat: exclude POST_BASELINE_MAIN_LABELS and POST_BASELINE_MANUAL_LABELS from the 98ddfa0 baseline-PDF text requirement while still requiring all 460+283 labels in candidate Typst & generated LaTeX PDFs; (3) rendered glyph parity: account cleanly for post-baseline extension/compacted units (verify candidate Typst == generated LaTeX glyph counts, and require baseline glyphs <= candidate + declared deltas without false failures from new M4.5/P6 equations); (4) Main inline citation sequence: allow the declared post-baseline +1 citation delta (22 -> 23) while requiring exact candidate Typst == generated LaTeX citation parity and baseline subsequence preservation; (5) Manual->Main display check in baseline PDF: check baseline 172 pre-baseline Manual->Main displays in baseline PDF and all 188 displays in candidate Typst & generated LaTeX PDFs; (6) _verify_gotor_peer_destinations: require base_non_ams <= gen_non_ams with exact difference matching post-baseline Manual->Main targets; (7) _verify_pdf_outlines_and_boundaries: compare Main outline against baseline using the declared compacted/extended heading set (accounting for 06_field compaction + 08_awareness additions) while enforcing strict Typst == generated LaTeX outline parity, and confirm Gate D controls 9, 11b, 12b, 16b reject mutations cleanly under has_baselines=True.",
+  "Blocker B8 (Harden Gate B in scripts/verify_typst_parity.py): (1) Eliminate the wildcard continue on line 4991 (if tag == 'replace' and (i2 - i1) == 1 and (j2 - j1) == 1 and yg_toks[j1] in b_tex_math_set: continue) which skipped g_toks[i1] completely unchecked; replace it with exact targeted AST normalization or an explicit tiny frozenset allowlist of ONLY the verified benign (g_tok, yg_tok) wrapping pairs so ANY 1-token corruption emitted by typ2tex.py fails Gate B immediately; (2) harden POST_BASELINE_COMPACTED_MAIN_UNITS (05_curl_closure_duon_current.typ, 06_wave_state_relational_time.typ, 06_field.typ) with pinned math AST sequence SHA-256 and SCIENTIFIC_QUALIFIERS count floors matching POST_BASELINE_COMPACTED_MANUAL_UNITS.",
+  "Moderate #4a (Harden manual/scripts/aod_awareness_octaves_reos.py & awareness Tier-1 binding): (1) In aod_awareness_octaves_reos.py, reject unknown mutation strings in octave_ladder() and density_reos() (and unexpected args in live_vs_playback() and lineage_slot_reuse_guard()) with AdmissionError instead of silently falling through to PASS; (2) in audit_exposed_hierarchy(), require set(derived.keys()) == set(expected_by_scale.keys()); (3) in main(), reject JSON floats/NaN/Infinity via parse_float/parse_constant, verify per-row row['source_sha256'] == live_script_sha, and enforce strict type-safe equality (no 1 == True or 1 == 1.0) in execute_row(); (4) safely memoize the immutable _build_octave_pyramid() result (verified frozen/immutable tuples & dataclasses only) so --check-data avoids recomputing the identical pyramid 6 times (cutting runtime dramatically while staying 100% deterministic & side-effect-free); (5) refresh source_sha256 in all 10 rows of manual/data/awareness/awareness_octave_reos_cases.jsonl and _AWARENESS_OCTAVES_REOS_SCRIPT_SHA256 in manual/engine/sectors/tier1_adapters.py; (6) update awareness.bound_source_operation in manual/engine/registry.py to note '(nested: manual/scripts/aod_awareness_octaves_reos.py --check-data)' and enforce shared integer monotonic_ns() timeout budget across both awareness subprocesses in manual/engine/sectors/tier1_adapters.py (zero floats, zero '/' division; update timeout spy check in tests/test_s2_reference_engine.py accordingly).",
+  "Moderate #4b (Rust S4 hardening & Python/Rust parity): (1) In crates/aod-core/src/manual_dec_ops.rs, add an explicit RC035_MAX_TESSERACT_N upper-bound guard (e.g. 64) in op_dec_cell_measures_staircase_fold / tesseract_4d_counts_route_a/b to prevent i64 n*n overflow and O(n^4) DoS, and replace unchecked i64 arithmetic across RC-033, RC-034, RC-036, RC-038, RC-039, RC-042 with checked_* ops returning CoreError::ValueError on overflow; (2) in crates/aod-core/src/sadar_sim.rs, replace unchecked i64 arithmetic (op_hydrogen_shell_series_exact n_val*n_val, lead_lag, tx_k - o_k, dz.abs(), m_sum) with checked_* ops returning CoreError::ValueError, and align allow_exponent = false (lines 1268, 1270, 1617-1625) to match Python boundary_sadar.py; (3) add integration tests in crates/aod-core/tests/integration_vectors.rs for RC-035 level bound rejection, i64 overflow rejection, and scientific-notation rejection.",
+  "Minor polish & new targeted tests: Fix RC-031 overflow_note Balmer fractions in manual/engine/vectors/rational_core.jsonl (1/1, 27/20, 189/125, 8/5, limit 9/5); update manual/engine/README.md (124 -> 137 regular files) and crates/aod-core/README.md (40 -> 53 S4 golden vectors); add test_p7_gate_b_rejects_one_token_tex_corruption_and_pins_compacted_main and test_p7_gate_c_baseline_pdf_post_baseline_helpers in tests/test_typst_parity.py; add negative control tests in tests/test_awareness_octaves_reos.py (unknown mutation, extra scale, float JSON, bad row hash); add explicit .uow/ exclusion assertion in tests/test_ci_release_builder.py.",
+]
+
+[scope]
+read_only = [
+  ".github/workflows/latex.yml",
+  "manual/engine/policy.py",
+  "manual/engine/cli.py",
+  "manual/engine/sectors/boundary_sadar.py",
+  "manual/engine/sectors/manual_dec_examples.py",
+  "scripts/typ2tex.py",
+  "scripts/build_release_bundle.py",
+  "typst/manifest.json",
+  "typst/lib/main_registry.json",
+  "typst/representation_change_ledger.json",
+]
+write_set = [
+  "scripts/verify_typst_parity.py",
+  "manual/scripts/aod_awareness_octaves_reos.py",
+  "manual/data/awareness/awareness_octave_reos_cases.jsonl",
+  "manual/engine/registry.py",
+  "manual/engine/sectors/tier1_adapters.py",
+  "manual/engine/vectors/rational_core.jsonl",
+  "manual/engine/README.md",
+  "crates/aod-core/src/manual_dec_ops.rs",
+  "crates/aod-core/src/sadar_sim.rs",
+  "crates/aod-core/tests/integration_vectors.rs",
+  "crates/aod-core/README.md",
+  "tests/test_typst_parity.py",
+  "tests/test_awareness_octaves_reos.py",
+  "tests/test_s2_reference_engine.py",
+  "tests/test_ci_release_builder.py",
+]
+
+[invariants]
+inherited = true
+bundle_rules = [
+  "Zero floats, zero bare assert statements, and zero forbidden experimental namespace tokens in manual/engine/, scripts/verify_typst_parity.py, manual/scripts/aod_awareness_octaves_reos.py, and tests/test_s2_reference_engine.py",
+  "crates/aod-core/ remains 100% std-only, #![forbid(unsafe_code)], zero warnings under RUSTFLAGS='-D warnings', debug == release byte-identical reports",
+  "Zero edits to any Typst/LaTeX manuscript file, any frozen test, any archived 98ddfa0 baseline file, or frozen R04 awareness_cases.jsonl/aod_awareness.py",
+  "verify_typst_parity.py remains byte-identical across normal and -O Python and preserves all 44/44 runnable negative controls plus Gate C/D has_baselines=True compatibility",
+  "Zero _build/ or cache artifacts left in worktree",
+]
+
+[validation]
+commands = [
+  "python3 -B scripts/audit_scientific_sources.py .",
+  "CARGO_TARGET_DIR=_build/cargo-target RUSTFLAGS=\"-D warnings\" cargo test --manifest-path crates/aod-core/Cargo.toml --offline --locked && CARGO_TARGET_DIR=_build/cargo-target cargo run --manifest-path crates/aod-core/Cargo.toml --offline --locked -- --verify-vectors --check-zero-float --report _build/s4_dbg.json && CARGO_TARGET_DIR=_build/cargo-target cargo run --manifest-path crates/aod-core/Cargo.toml --offline --locked --release -- --verify-vectors --check-zero-float --report _build/s4_rel.json && cmp _build/s4_dbg.json _build/s4_rel.json && rm -rf _build",
+  "mkdir -p _build/s2_p702 && python3 -B -m manual.engine --sector awareness --sector boundary_sadar --check-zero-float --verify-vectors --report _build/s2_p702/norm.json && python3 -B -O -m manual.engine --sector awareness --sector boundary_sadar --check-zero-float --verify-vectors --report _build/s2_p702/opt.json && cmp _build/s2_p702/norm.json _build/s2_p702/opt.json && rm -rf _build",
+  "python3 -B -m pytest -p no:cacheprovider -q tests/test_awareness_octaves_reos.py tests/test_ci_release_builder.py tests/test_s2_reference_engine.py::test_g1_dual_data_coverage_17_subdirs_116_files_plus_root tests/test_s2_reference_engine.py::test_g2_awareness_octaves_reos_subprocess_and_negative_controls tests/test_typst_parity.py::test_typst_baseline_immutability_and_narrow_engineering_amendments tests/test_typst_parity.py::test_typst_complete_active_graph_equations_tables_prose_and_qualifiers tests/test_typst_parity.py::test_p7_gate_b_rejects_one_token_tex_corruption_and_pins_compacted_main tests/test_typst_parity.py::test_p7_gate_c_baseline_pdf_post_baseline_helpers",
+  "PATH=\"$HOME/.local/bin:$PATH\" python3 -B scripts/verify_typst_parity.py --root . --outdir _build/p702_norm --skip-negative-controls && PATH=\"$HOME/.local/bin:$PATH\" python3 -B -O scripts/verify_typst_parity.py --root . --outdir _build/p702_opt --skip-negative-controls && cmp _build/p702_norm/parity_report.json _build/p702_opt/parity_report.json && rm -rf _build",
+]
+max_retries = 2
