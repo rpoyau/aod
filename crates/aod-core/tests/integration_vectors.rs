@@ -1742,4 +1742,185 @@ fn test_rc044_coordinate_phase_3d_walk_trit_ratio_and_bit_order_parity() {
     );
 }
 
+#[test]
+fn test_p7_rc035_bounds_checked_i64_overflow_and_no_exponent() {
+    use aod_core::manual_dec_ops::{tesseract_4d_orthant_counts, RC035_MAX_TESSERACT_N};
+
+    // 1. RC-035 tesseract refinement level upper bound (n > RC035_MAX_TESSERACT_N) rejected cleanly
+    assert_eq!(RC035_MAX_TESSERACT_N, 64);
+    assert!(matches!(
+        tesseract_4d_orthant_counts(RC035_MAX_TESSERACT_N + 1),
+        Err(CoreError::ValueError(_))
+    ));
+    assert!(matches!(
+        tesseract_4d_orthant_counts(i64::MAX),
+        Err(CoreError::ValueError(_))
+    ));
+    for bad_rc035 in [
+        r#"{"edge_num":3,"edge_den":2,"levels":[65],"machin_terms":8}"#,
+        r#"{"edge_num":3,"edge_den":2,"levels":[1,2,1000000000],"machin_terms":8}"#,
+        r#"{"edge_num":3,"edge_den":2,"levels":[0],"machin_terms":8}"#,
+    ] {
+        let j = parse_json(bad_rc035).expect("parse bad_rc035");
+        let res = eval_operation("dec_cell_measures_staircase_fold", j.as_object().unwrap());
+        assert!(
+            matches!(res, Err(CoreError::ValueError(_))),
+            "expected RC-035 level bound ValueError for {}, got {:?}",
+            bad_rc035,
+            res
+        );
+    }
+
+    // 2. Checked i64 overflow rejections across RC-033, RC-034, RC-036, RC-038, RC-039, RC-042
+    let overflow_cases: [(&str, &str); 13] = [
+        // RC-033 cadence_span overflow and Z4 DFT overflow
+        (
+            "dec_native_closure_wave_fold",
+            r#"{"dwell_m":2,"beat_separations":[9223372036854775807,2],"harmonic_signal":[1,0,-1,0]}"#,
+        ),
+        (
+            "dec_native_closure_wave_fold",
+            r#"{"dwell_m":2,"beat_separations":[10,10],"harmonic_signal":[9223372036854775807,9223372036854775807,0,0]}"#,
+        ),
+        // RC-034 target_seps, peer_seps, retained_rebalancing_r, gain*r_e, and active_query+gain*r_e overflow
+        (
+            "dec_awareness_matched_operativity",
+            r#"{"target_seps":[9223372036854775807,1,1],"peer_seps":[7,7,7],"recurrent_flux":3,"independent_flux":2,"gain":1,"pressures":[1],"active_query":1}"#,
+        ),
+        (
+            "dec_awareness_matched_operativity",
+            r#"{"target_seps":[10,10,10],"peer_seps":[9223372036854775807,1,1],"recurrent_flux":3,"independent_flux":2,"gain":1,"pressures":[1],"active_query":1}"#,
+        ),
+        (
+            "dec_awareness_matched_operativity",
+            r#"{"target_seps":[10,10,10],"peer_seps":[7,7,7],"recurrent_flux":9223372036854775807,"independent_flux":-1,"gain":1,"pressures":[1],"active_query":1}"#,
+        ),
+        (
+            "dec_awareness_matched_operativity",
+            r#"{"target_seps":[10,10,10],"peer_seps":[7,7,7],"recurrent_flux":4,"independent_flux":2,"gain":9223372036854775807,"pressures":[1],"active_query":1}"#,
+        ),
+        (
+            "dec_awareness_matched_operativity",
+            r#"{"target_seps":[10,10,10],"peer_seps":[7,7,7],"recurrent_flux":3,"independent_flux":2,"gain":9223372036854775807,"pressures":[1],"active_query":1}"#,
+        ),
+        // RC-036 composed_fg = 4 * x_in overflow
+        (
+            "dec_typed_maps_exact_laws",
+            r#"{"x_in":9223372036854775807,"delta_small_den":100,"a_orig_den":1000,"eps_den":1000,"del_orig_den":1000000}"#,
+        ),
+        // RC-038 c3 * RD overflow
+        (
+            "dec_short_window_rcd_clipping",
+            r#"{"windows":[6],"c3":9223372036854775807,"c_close":18}"#,
+        ),
+        // RC-039 n*n overflow
+        (
+            "dec_hydrogen_shell_wavelet_step",
+            r#"{"transitions":[[4000000000,2]]}"#,
+        ),
+        // RC-042 t0 + c_x, tx - comp, and i64::MIN abs overflow
+        (
+            "dec_lensing_ray_chiral_delta3",
+            r#"{"shells":[{"k":1,"s_base":9223372036854775807,"c_cross":1,"chiral_flip":0,"comparator":0}]}"#,
+        ),
+        (
+            "dec_lensing_ray_chiral_delta3",
+            r#"{"shells":[{"k":1,"s_base":0,"c_cross":0,"chiral_flip":0,"comparator":-9223372036854775808}]}"#,
+        ),
+        (
+            "dec_lensing_ray_chiral_delta3",
+            r#"{"shells":[{"k":1,"s_base":5000000000000000000,"c_cross":0,"chiral_flip":0,"comparator":0},{"k":2,"s_base":5000000000000000000,"c_cross":0,"chiral_flip":0,"comparator":0}]}"#,
+        ),
+    ];
+    for (op, payload) in overflow_cases {
+        let j = parse_json(payload).expect("parse overflow case");
+        let res = eval_operation(op, j.as_object().unwrap());
+        assert!(
+            matches!(res, Err(CoreError::ValueError(_))),
+            "expected checked i64 overflow ValueError for {} ({}), got {:?}",
+            op,
+            payload,
+            res
+        );
+    }
+
+    // 3. Checked i64 overflow rejections in sadar_sim.rs
+    let sadar_overflow_cases: [(&str, &str); 4] = [
+        (
+            "sadar_pp_tau_five_boundary",
+            r#"{"lead_lag":9223372036854775807,"window_duons":3}"#,
+        ),
+        (
+            "frg_dimonhexon_double_slit_ring",
+            r#"{"screen_half_span":5,"hexon_cap":6,"comparator_O":[-9223372036854775808,0,0,0,0,0,0,0,0,0,0]}"#,
+        ),
+        (
+            "frg_dimonhexon_double_slit_ring",
+            r#"{"screen_half_span":5,"hexon_cap":6,"comparator_O":[5000000000000000000,5000000000000000000,0,0,0,0,0,0,0,0,0]}"#,
+        ),
+        (
+            "hydrogen_shell_series_exact",
+            r#"{"dest_shell_m":2,"upper_shells":[4000000000]}"#,
+        ),
+    ];
+    for (op, payload) in sadar_overflow_cases {
+        let j = parse_json(payload).expect("parse sadar overflow case");
+        let res = eval_operation(op, j.as_object().unwrap());
+        assert!(
+            matches!(res, Err(CoreError::ValueError(_))),
+            "expected sadar_sim checked i64 overflow ValueError for {} ({}), got {:?}",
+            op,
+            payload,
+            res
+        );
+    }
+
+    // 4. Scientific-notation rejection (allow_exponent = false) matching Python boundary_sadar.py
+    let sparc_sci_cases = [
+        r#"{"bins":[{"V_obs":"2.45e1","V_gas":"0.0","V_disk":"23.21","V_bul":"0.0","r_kpc":"0.16"}]}"#,
+        r#"{"bins":[{"V_obs":"24.5","V_gas":"1e-2","V_disk":"23.21","V_bul":"0.0","r_kpc":"0.16"}]}"#,
+        r#"{"bins":[{"V_obs":"24.5","V_gas":"0.0","V_disk":"2.321e1","V_bul":"0.0","r_kpc":"0.16"}]}"#,
+        r#"{"bins":[{"V_obs":"24.5","V_gas":"0.0","V_disk":"23.21","V_bul":"1e0","r_kpc":"0.16"}]}"#,
+        r#"{"bins":[{"V_obs":"24.5","V_gas":"0.0","V_disk":"23.21","V_bul":"0.0","r_kpc":"1.6e-1"}]}"#,
+    ];
+    for payload in sparc_sci_cases {
+        let j = parse_json(payload).expect("parse sparc sci");
+        let res = eval_operation("sparc_pooled_primary_exact", j.as_object().unwrap());
+        assert!(
+            matches!(res, Err(CoreError::ValueError(_))),
+            "expected scientific-notation rejection in sparc_pooled_primary_exact for {}, got {:?}",
+            payload,
+            res
+        );
+    }
+
+    let make_qext_payload = |t_val: &str, s_val: &str| -> String {
+        let mut items = Vec::with_capacity(9);
+        items.push(format!(
+            r#"{{"species":"e_minus","target_MeV":"{}","sigma_MeV":"{}"}}"#,
+            t_val, s_val
+        ));
+        for idx in 1..9 {
+            items.push(format!(
+                r#"{{"species":"sp_{}","target_MeV":"100.0","sigma_MeV":"0.1"}}"#,
+                idx
+            ));
+        }
+        format!(r#"{{"targets":[{}]}}"#, items.join(","))
+    };
+    for (t_val, s_val) in [("5.11e-1", "0.001"), ("0.511", "1e-3")] {
+        let payload = make_qext_payload(t_val, s_val);
+        let j = parse_json(&payload).expect("parse qext sci");
+        let res = eval_operation("sadar_rest_energy_qext", j.as_object().unwrap());
+        assert!(
+            matches!(res, Err(CoreError::ValueError(_))),
+            "expected scientific-notation rejection in sadar_rest_energy_qext for ({}, {}), got {:?}",
+            t_val,
+            s_val,
+            res
+        );
+    }
+}
+
+
 

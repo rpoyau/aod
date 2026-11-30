@@ -163,3 +163,119 @@ def test_hostile_same_scale_duplicate_substituted_descendant_and_reos_controls_a
         m.density_reos(mutation="zero_control_variation")
     with pytest.raises(m.AdmissionError, match="non-retained coordinates differ"):
         m.density_reos(mutation="unmatched_control")
+
+
+def test_p7_unknown_mutations_and_unexpected_args_rejected():
+    with pytest.raises(m.AdmissionError, match="unknown octave_ladder mutation"):
+        m.octave_ladder(mutation="nonexistent_mutation")
+    with pytest.raises(m.AdmissionError, match="unknown octave_ladder mutation"):
+        m.octave_ladder(mutation=123)  # type: ignore[arg-type]
+    with pytest.raises(m.AdmissionError, match="unknown density_reos mutation"):
+        m.density_reos(mutation="nonexistent_mutation")
+    with pytest.raises(m.AdmissionError, match="unknown density_reos mutation"):
+        m.density_reos(mutation=True)  # type: ignore[arg-type]
+
+    with pytest.raises(m.AdmissionError, match="unexpected arguments for live_vs_playback"):
+        m.run_case("live_vs_playback", {"mutation": "ignored"})
+    with pytest.raises(m.AdmissionError, match="unexpected arguments for lineage_slot_reuse_guard"):
+        m.run_case("lineage_slot_reuse_guard", {"extra": 1})
+    with pytest.raises(m.AdmissionError, match="unexpected arguments for octave_ladder"):
+        m.run_case("octave_ladder", {"extra": 1})
+    with pytest.raises(m.AdmissionError, match="unexpected arguments for density_reos"):
+        m.run_case("density_reos", {"extra": 1})
+
+
+def test_p7_audit_exposed_hierarchy_rejects_extra_or_missing_scales():
+    pyr = m._cached_octave_pyramid()
+    expected = dict(pyr.expected_descendants)
+    assert m.audit_exposed_hierarchy(pyr.exposed_b2, expected) == expected
+
+    # Missing scale from expected_by_scale (derived has an extra scale B0)
+    missing_b0 = {2: expected[2], 1: expected[1]}
+    with pytest.raises(m.AdmissionError, match="exposed hierarchy scales differ from expected scales"):
+        m.audit_exposed_hierarchy(pyr.exposed_b2, missing_b0)
+
+    # Extra scale in expected_by_scale not present in derived
+    extra_b3 = {**expected, 3: ("fake-b3",)}
+    with pytest.raises(m.AdmissionError, match="exposed hierarchy scales differ from expected scales"):
+        m.audit_exposed_hierarchy(pyr.exposed_b2, extra_b3)
+
+
+def test_p7_json_float_nan_inf_and_bad_row_hash_rejected(tmp_path: Path):
+    live_sha = hashlib.sha256((ROOT / "manual/scripts/aod_awareness_octaves_reos.py").read_bytes()).hexdigest()
+
+    for bad_token in ("1.5", "NaN", "Infinity", "-Infinity"):
+        bad_file = tmp_path / f"bad_{bad_token}.jsonl"
+        bad_file.write_text(f'{{"fixture_id":"X","source_sha256":"{live_sha}","val":{bad_token}}}\n', encoding="utf-8")
+        with pytest.raises(m.AdmissionError, match="JSON float or non-finite literal forbidden"):
+            m.load_case_rows(bad_file, expected_source_sha=live_sha)
+
+    bad_hash_file = tmp_path / "bad_hash.jsonl"
+    row_copy = dict(ROWS[0])
+    row_copy["source_sha256"] = "0" * 64
+    bad_hash_file.write_text(json.dumps(row_copy) + "\n", encoding="utf-8")
+    with pytest.raises(m.AdmissionError, match="source_sha256 mismatch"):
+        m.load_case_rows(bad_hash_file, expected_source_sha=live_sha)
+    with pytest.raises(m.AdmissionError, match="source_sha256 mismatch"):
+        m.main(["--check-data", "--data", str(bad_hash_file)])
+
+
+def test_p7_strict_type_safe_equality_rejects_bool_int_and_float_coercion():
+    assert m._strict_json_equal(1, 1) is True
+    assert m._strict_json_equal(True, True) is True
+    assert m._strict_json_equal(1, True) is False
+    assert m._strict_json_equal(0, False) is False
+    assert m._strict_json_equal(1, float("1.0")) is False
+    assert m._strict_json_equal({"a": [1, 0]}, {"a": [True, 0]}) is False
+
+    # Mutate expected_exact integer 1 -> True in M2-OCT-001 (q4_units: 1)
+    row_bool_for_int = json.loads(json.dumps(ROWS[0]))
+    assert row_bool_for_int["expected_exact"]["q4_units"] == 1
+    row_bool_for_int["expected_exact"]["q4_units"] = True
+    res_bool = m.execute_row(row_bool_for_int)
+    assert res_bool["verdict"] == "PASS"
+    assert res_bool["expected_matched"] is False
+
+    # Mutate expected_exact integer 1 -> 1.0 in M2-OCT-001 (q4_units: 1)
+    row_float_for_int = json.loads(json.dumps(ROWS[0]))
+    row_float_for_int["expected_exact"]["q4_units"] = float("1.0")
+    res_float = m.execute_row(row_float_for_int)
+    assert res_float["verdict"] == "PASS"
+    assert res_float["expected_matched"] is False
+
+    # Mutate expected_exact bool True -> 1 in M2-OCT-001 (b1_match_effect: True)
+    row_int_for_bool = json.loads(json.dumps(ROWS[0]))
+    assert row_int_for_bool["expected_exact"]["b1_match_effect"] is True
+    row_int_for_bool["expected_exact"]["b1_match_effect"] = 1
+    res_int = m.execute_row(row_int_for_bool)
+    assert res_int["verdict"] == "PASS"
+    assert res_int["expected_matched"] is False
+
+
+def test_p7_frozen_pyramid_cache_is_strictly_immutable_and_reused():
+    import dataclasses
+
+    c1 = m._cached_octave_pyramid()
+    c2 = m._cached_octave_pyramid()
+    assert c1 is c2
+    assert isinstance(c1, m._OctavePyramidCache)
+
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        c1.b2_start = 999  # type: ignore[misc]
+
+    def _assert_deep_immutable(obj: object, path: str = "$") -> None:
+        if obj is None or type(obj) in (bool, int, str, bytes, Fraction):
+            return
+        if type(obj) is tuple:
+            for idx, item in enumerate(obj):
+                _assert_deep_immutable(item, f"{path}[{idx}]")
+            return
+        if dataclasses.is_dataclass(obj) and not isinstance(obj, type):
+            assert obj.__dataclass_params__.frozen, f"unfrozen dataclass at {path}"
+            for field in dataclasses.fields(obj):
+                _assert_deep_immutable(getattr(obj, field.name), f"{path}.{field.name}")
+            return
+        raise AssertionError(f"mutable or non-allowlisted node at {path}: {type(obj).__name__}")
+
+    _assert_deep_immutable(c1)
+

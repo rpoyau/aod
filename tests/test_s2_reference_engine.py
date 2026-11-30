@@ -340,11 +340,19 @@ def test_g2_awareness_octaves_reos_subprocess_and_negative_controls(monkeypatch,
     r04_stdout, oct_stdout = captured_stdouts
     _check(recorded[0][0][-2:] == [str((ROOT / "manual/scripts/aod_awareness.py").resolve()), "--check-data"])
     _check(recorded[1][0][-2:] == [str((ROOT / oct_script_rel).resolve()), "--check-data"])
-    for argv, env, timeout_val in recorded:
+    for argv, env, _timeout_val in recorded:
         _check("-B" in argv)
         _check(env.get("PYTHONDONTWRITEBYTECODE") == "1")
         _check(argv.count("-O") == sys.flags.optimize)
-        _check(timeout_val == 123, f"timeout not propagated: {timeout_val!r}")
+    _check(recorded[0][2] == 123, f"subprocess #1 timeout not propagated: {recorded[0][2]!r}")
+    _check(
+        type(recorded[1][2]) is int and 1 <= recorded[1][2] <= 123,
+        f"subprocess #2 shared remaining timeout invalid: {recorded[1][2]!r}",
+    )
+    _check(
+        "(nested: manual/scripts/aod_awareness_octaves_reos.py --check-data)"
+        in spec.bound_source_operation
+    )
     _check(len(res["input_digests"]) == 8)
     _check(res["input_digests"][oct_script_rel] == tier1_adapters._AWARENESS_OCTAVES_REOS_SCRIPT_SHA256)
     _check(oct_data_rel in res["input_digests"])
@@ -531,6 +539,42 @@ def test_g2_awareness_octaves_reos_subprocess_and_negative_controls(monkeypatch,
     bad_sha_payload["source_sha256"] = "0" * 64
     with pytest.raises(ValueError, match="frozen pinned digest"):
         _run_with_mock_oct(json.dumps(bad_sha_payload), "")
+
+    # 9. Shared integer monotonic_ns() timeout budget and exhaustion before subprocess #2
+    clock_ticks = iter((1_000_000_000_000, 1_030_500_000_000))
+    budget_timeouts: list[object] = []
+
+    def budget_run(argv, *args, **kwargs):
+        budget_timeouts.append(kwargs.get("timeout"))
+        if len(budget_timeouts) == 1:
+            return subprocess.CompletedProcess(argv, 0, stdout=r04_stdout, stderr="")
+        return subprocess.CompletedProcess(argv, 0, stdout=oct_stdout, stderr="")
+
+    with monkeypatch.context() as mp:
+        mp.setattr(tier1_adapters.time, "monotonic_ns", lambda: next(clock_ticks))
+        mp.setattr(tier1_adapters.subprocess, "run", budget_run)
+        res_budget = tier1_adapters.run_tier1_sector(spec, ROOT, timeout_seconds=100)
+    _check(res_budget["check_outcome"] == "PASS")
+    _check(len(budget_timeouts) == 2)
+    _check(budget_timeouts[0] == 100)
+    _check(type(budget_timeouts[1]) is int and budget_timeouts[1] == 70, f"got {budget_timeouts[1]!r}")
+
+    exhausted_ticks = iter((2_000_000_000_000, 2_100_000_000_000))
+    exhausted_calls: list[list[str]] = []
+
+    def exhausted_run(argv, *args, **kwargs):
+        exhausted_calls.append(list(argv))
+        return subprocess.CompletedProcess(argv, 0, stdout=r04_stdout, stderr="")
+
+    with monkeypatch.context() as mp:
+        mp.setattr(tier1_adapters.time, "monotonic_ns", lambda: next(exhausted_ticks))
+        mp.setattr(tier1_adapters.subprocess, "run", exhausted_run)
+        with pytest.raises(subprocess.TimeoutExpired):
+            tier1_adapters.run_tier1_sector(spec, ROOT, timeout_seconds=100)
+    _check(
+        len(exhausted_calls) == 1,
+        f"subprocess #2 must not spawn when budget exhausted; calls={len(exhausted_calls)}",
+    )
 
 
 def test_g2_temporal_anchor_validator_and_negative_controls(monkeypatch):

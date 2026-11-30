@@ -1,11 +1,11 @@
 {
   "bundle_id": "BND-P7-02",
-  "status": "PLANNED",
+  "status": "VALIDATED",
   "worktree_path": "/home/antigravity/rpoyau/wt-BND-P7-02",
   "branch": "uow/BND-P7-02",
   "base_commit": "b1f397bdafc07e56754b2933579d2172f2a2f8ef",
-  "head_commit": "cf207d45f1b07a6eb9453880d55abcc1bdb5a7e2",
+  "head_commit": "57f8ed1efc75e0bc7473e84d080e41b767e8ee3e",
   "retries_used": 0,
   "max_retries": 2,
-  "updated_at": "2026-11-30T01:49:03Z"
+  "updated_at": "2026-11-30T03:10:14Z"
 }

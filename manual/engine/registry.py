@@ -178,7 +178,7 @@ SECTOR_SPECS: tuple[SectorSpec, ...] = (
         sector_id="awareness",
         adapter_id="tier1.awareness",
         tier="tier1_canonical_adapter",
-        bound_source_operation="manual/scripts/aod_awareness.py --check-data",
+        bound_source_operation="manual/scripts/aod_awareness.py --check-data (nested: manual/scripts/aod_awareness_octaves_reos.py --check-data)",
         invocation=("manual/scripts/aod_awareness.py", "--check-data"),
         input_paths=(
             "contracts/scientific/AWARENESS_ACTIVE_CAUSAL_SPEC.json",

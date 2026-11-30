@@ -12,6 +12,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import time
 import zlib
 
 from manual.engine.numeric import parse_exact_int, require
@@ -26,7 +27,7 @@ _AWARENESS_SCRIPT_SHA256: str = (
     "d480397d0948513cd7a9f8fc9a1f2c1a0ef82d160f3306a892a7642cc0069a15"
 )
 _AWARENESS_OCTAVES_REOS_SCRIPT_SHA256: str = (
-    "3125237978a306b75fc01627ead4d5f2fc407578ded8e41a5ec34c4530b12844"
+    "b92515d9409256ff85ad0aae0f20be31a791300ca9beb3414bb4f27ffca0dd60"
 )
 
 _WAVELET_CHECK_GROUPS: tuple[str, ...] = (
@@ -139,6 +140,7 @@ def _validate_awareness(
     pre_digests: dict[str, str],
     *,
     timeout_seconds: int | None = None,
+    deadline_ns: int | None = None,
 ) -> tuple[dict[str, int], dict[str, object]]:
     root = Path(repo_root).resolve()
     data = loads_zero_float(stdout)
@@ -200,7 +202,18 @@ def _validate_awareness(
         "--check-data",
     ]
     oct_env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
-    oct_timeout = _DEFAULT_TIMEOUT_SECONDS if timeout_seconds is None else timeout_seconds
+    if deadline_ns is not None:
+        remaining_ns = deadline_ns - time.monotonic_ns()
+        if remaining_ns <= 0:
+            raise subprocess.TimeoutExpired(
+                oct_argv,
+                _DEFAULT_TIMEOUT_SECONDS if timeout_seconds is None else timeout_seconds,
+            )
+        oct_timeout = (remaining_ns + 999_999_999) // 1_000_000_000
+        if timeout_seconds is not None and oct_timeout > timeout_seconds:
+            oct_timeout = timeout_seconds
+    else:
+        oct_timeout = _DEFAULT_TIMEOUT_SECONDS if timeout_seconds is None else timeout_seconds
     oct_proc = subprocess.run(
         oct_argv,
         cwd=root,
@@ -752,6 +765,11 @@ def run_tier1_sector(
         if timeout_seconds is not None
         else (_ANCHOR_TIMEOUT_SECONDS if spec.sector_id == "temporal_anchor" else _DEFAULT_TIMEOUT_SECONDS)
     )
+    require(
+        type(effective_timeout) is int and effective_timeout > 0,
+        f"timeout_seconds must be a positive int, got {effective_timeout!r}",
+    )
+    deadline_ns = time.monotonic_ns() + effective_timeout * 1_000_000_000
 
     proc = subprocess.run(
         argv,
@@ -821,7 +839,11 @@ def run_tier1_sector(
 
     if spec.sector_id == "awareness":
         verified_counts, residuals_summary = _VALIDATORS[spec.sector_id](
-            root, proc.stdout, pre_digests, timeout_seconds=effective_timeout
+            root,
+            proc.stdout,
+            pre_digests,
+            timeout_seconds=effective_timeout,
+            deadline_ns=deadline_ns,
         )
     else:
         verified_counts, residuals_summary = _VALIDATORS[spec.sector_id](

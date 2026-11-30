@@ -17,6 +17,29 @@ use crate::CoreError;
 
 const POPCOUNT_4BIT: [i64; 16] = [0, 1, 1, 2, 1, 2, 2, 3, 1, 2, 2, 3, 2, 3, 3, 4];
 
+/// Upper bound on 4D tesseract refinement level `n` in `RC-035` to prevent `i64` overflow and `O(n^4)` DoS.
+pub const RC035_MAX_TESSERACT_N: i64 = 64;
+
+fn checked_add_i64(a: i64, b: i64, ctx: &str) -> Result<i64, CoreError> {
+    a.checked_add(b)
+        .ok_or_else(|| CoreError::ValueError(format!("i64 addition overflow in {}", ctx)))
+}
+
+fn checked_sub_i64(a: i64, b: i64, ctx: &str) -> Result<i64, CoreError> {
+    a.checked_sub(b)
+        .ok_or_else(|| CoreError::ValueError(format!("i64 subtraction overflow in {}", ctx)))
+}
+
+fn checked_mul_i64(a: i64, b: i64, ctx: &str) -> Result<i64, CoreError> {
+    a.checked_mul(b)
+        .ok_or_else(|| CoreError::ValueError(format!("i64 multiplication overflow in {}", ctx)))
+}
+
+fn checked_abs_i64(a: i64, ctx: &str) -> Result<i64, CoreError> {
+    a.checked_abs()
+        .ok_or_else(|| CoreError::ValueError(format!("i64 abs overflow in {}", ctx)))
+}
+
 fn pair_json(q: &BigRat) -> JsonValue {
     let [n, d] = q.canonical_pair();
     JsonValue::Array(vec![JsonValue::Str(n), JsonValue::Str(d)])
@@ -171,10 +194,10 @@ fn isqrt_floor(n: i64) -> Result<i64, CoreError> {
 
 fn isqrt_ceil(n: i64) -> Result<i64, CoreError> {
     let fl = isqrt_floor(n)?;
-    if fl * fl == n {
+    if checked_mul_i64(fl, fl, "isqrt_ceil fl*fl")? == n {
         Ok(fl)
     } else {
-        Ok(fl + 1)
+        checked_add_i64(fl, 1, "isqrt_ceil fl+1")
     }
 }
 
@@ -228,8 +251,9 @@ fn arctan_unit_enclosure(inv_x: i64, terms: usize) -> Result<(BigRat, BigRat), C
         ));
     }
     let mut acc = BigRat::zero();
-    let x_sq = BigInt::from_i64(inv_x * inv_x);
-    let mut p = BigInt::from_i64(inv_x);
+    let x_bi = BigInt::from_i64(inv_x);
+    let x_sq = &x_bi * &x_bi;
+    let mut p = x_bi;
     for k in 0..terms {
         let coeff = BigInt::from_usize(2 * k + 1);
         let den = &coeff * &p;
@@ -323,9 +347,14 @@ pub fn op_dec_native_closure_wave_fold(
         0
     };
 
-    let closures = (seps.len() as i64) + 1;
-    let beats = closures - 1;
-    let cadence_span: i64 = seps.iter().sum();
+    let seps_len_i64 = i64::try_from(seps.len())
+        .map_err(|_| CoreError::ValueError("beat_separations length exceeds i64".to_string()))?;
+    let closures = checked_add_i64(seps_len_i64, 1, "RC-033 closures")?;
+    let beats = seps_len_i64;
+    let mut cadence_span: i64 = 0;
+    for &s in &seps {
+        cadence_span = checked_add_i64(cadence_span, s, "RC-033 cadence_span")?;
+    }
 
     let mem_hi = BigRat::from_i64_pair(3, 4)?;
     let mem_lo = BigRat::from_i64_pair(1, 4)?;
@@ -340,10 +369,10 @@ pub fn op_dec_native_closure_wave_fold(
         let mut i_acc = 0i64;
         for (n, &x_n) in sig.iter().enumerate() {
             match (k * n) % 4 {
-                0 => r_acc += x_n,
-                1 => i_acc -= x_n,
-                2 => r_acc -= x_n,
-                _ => i_acc += x_n,
+                0 => r_acc = checked_add_i64(r_acc, x_n, "RC-033 z4_dft re")?,
+                1 => i_acc = checked_sub_i64(i_acc, x_n, "RC-033 z4_dft im")?,
+                2 => r_acc = checked_sub_i64(r_acc, x_n, "RC-033 z4_dft re")?,
+                _ => i_acc = checked_add_i64(i_acc, x_n, "RC-033 z4_dft im")?,
             }
         }
         re_hat[k] = r_acc;
@@ -359,20 +388,20 @@ pub fn op_dec_native_closure_wave_fold(
             let ik = im_hat[k];
             match (k * n) % 4 {
                 0 => {
-                    r_sum += rk;
-                    i_sum += ik;
+                    r_sum = checked_add_i64(r_sum, rk, "RC-033 z4_idft re")?;
+                    i_sum = checked_add_i64(i_sum, ik, "RC-033 z4_idft im")?;
                 }
                 1 => {
-                    r_sum -= ik;
-                    i_sum += rk;
+                    r_sum = checked_sub_i64(r_sum, ik, "RC-033 z4_idft re")?;
+                    i_sum = checked_add_i64(i_sum, rk, "RC-033 z4_idft im")?;
                 }
                 2 => {
-                    r_sum -= rk;
-                    i_sum -= ik;
+                    r_sum = checked_sub_i64(r_sum, rk, "RC-033 z4_idft re")?;
+                    i_sum = checked_sub_i64(i_sum, ik, "RC-033 z4_idft im")?;
                 }
                 _ => {
-                    r_sum += ik;
-                    i_sum -= rk;
+                    r_sum = checked_add_i64(r_sum, ik, "RC-033 z4_idft re")?;
+                    i_sum = checked_sub_i64(i_sum, rk, "RC-033 z4_idft im")?;
                 }
             }
         }
@@ -430,11 +459,11 @@ pub fn op_dec_awareness_matched_operativity(
     }
     let mut t_sum = 0i64;
     for v in t_arr {
-        t_sum += parse_i64_elem(v, "target_sep")?;
+        t_sum = checked_add_i64(t_sum, parse_i64_elem(v, "target_sep")?, "RC-034 target_seps")?;
     }
     let mut p_sum = 0i64;
     for v in p_arr {
-        p_sum += parse_i64_elem(v, "peer_sep")?;
+        p_sum = checked_add_i64(p_sum, parse_i64_elem(v, "peer_sep")?, "RC-034 peer_seps")?;
     }
 
     let phi_rec = require_i64(inputs, "recurrent_flux")?;
@@ -458,15 +487,16 @@ pub fn op_dec_awareness_matched_operativity(
         pressures.push(p);
     }
 
-    let cut_contact = p_sum + 2;
-    let cut_retain = cut_contact + 1;
-    let cut_boundary = t_sum + 3;
-    let cut_response = cut_boundary + 1;
-    let r_e = phi_rec - phi_ind;
+    let cut_contact = checked_add_i64(p_sum, 2, "RC-034 cut_contact")?;
+    let cut_retain = checked_add_i64(cut_contact, 1, "RC-034 cut_retain")?;
+    let cut_boundary = checked_add_i64(t_sum, 3, "RC-034 cut_boundary")?;
+    let cut_response = checked_add_i64(cut_boundary, 1, "RC-034 cut_response")?;
+    let r_e = checked_sub_i64(phi_rec, phi_ind, "RC-034 retained_rebalancing_r")?;
+    let gain_r_e = checked_mul_i64(gain, r_e, "RC-034 gain*r_e")?;
 
     let mut families = Vec::with_capacity(pressures.len());
     for &p in &pressures {
-        let j_ret = BigRat::from_i64_pair(gain * r_e, p)?;
+        let j_ret = BigRat::from_i64_pair(gain_r_e, p)?;
         let j_rem = BigRat::zero();
         let diff = &j_ret - &j_rem;
         let v_ret = if j_ret.is_positive() {
@@ -496,7 +526,8 @@ pub fn op_dec_awareness_matched_operativity(
     }
 
     let passive_delta = BigRat::zero();
-    let j_active_p0 = BigRat::from_i64_pair(q_act + gain * r_e, pressures[0])?;
+    let q_plus_gain_r_e = checked_add_i64(q_act, gain_r_e, "RC-034 active_query+gain*r_e")?;
+    let j_active_p0 = BigRat::from_i64_pair(q_plus_gain_r_e, pressures[0])?;
 
     let mut out = BTreeMap::new();
     out.insert("cut_contact".to_string(), int_json(cut_contact));
@@ -846,29 +877,35 @@ pub fn eval_cellular_fold_chain_map(
 }
 
 fn tesseract_4d_counts_route_a(n: i64) -> Result<(i64, i64, i64), CoreError> {
-    if n < 1 {
-        return Err(CoreError::ValueError("level must be >= 1".to_string()));
+    if !(1..=RC035_MAX_TESSERACT_N).contains(&n) {
+        return Err(CoreError::ValueError(format!(
+            "level must be in 1..={}, got {}",
+            RC035_MAX_TESSERACT_N, n
+        )));
     }
-    let n_sq = n * n;
+    let n_sq = checked_mul_i64(n, n, "RC-035 route_a n*n")?;
     let mut n_in: i64 = 0;
     let mut n_out: i64 = 0;
     for a in 0..n {
-        let a2 = a * a;
-        let ap2 = (a + 1) * (a + 1);
+        let a2 = checked_mul_i64(a, a, "RC-035 route_a a*a")?;
+        let ap1 = checked_add_i64(a, 1, "RC-035 route_a a+1")?;
+        let ap2 = checked_mul_i64(ap1, ap1, "RC-035 route_a (a+1)^2")?;
         for b in a..n {
-            let ab2 = a2 + b * b;
+            let ab2 = checked_add_i64(a2, checked_mul_i64(b, b, "RC-035 route_a b*b")?, "RC-035 route_a ab2")?;
             if ab2 >= n_sq {
                 break;
             }
-            let abp2 = ap2 + (b + 1) * (b + 1);
+            let bp1 = checked_add_i64(b, 1, "RC-035 route_a b+1")?;
+            let abp2 = checked_add_i64(ap2, checked_mul_i64(bp1, bp1, "RC-035 route_a (b+1)^2")?, "RC-035 route_a abp2")?;
             for c in b..n {
-                let abc2 = ab2 + c * c;
+                let abc2 = checked_add_i64(ab2, checked_mul_i64(c, c, "RC-035 route_a c*c")?, "RC-035 route_a abc2")?;
                 if abc2 >= n_sq {
                     break;
                 }
-                let abcp2 = abp2 + (c + 1) * (c + 1);
+                let cp1 = checked_add_i64(c, 1, "RC-035 route_a c+1")?;
+                let abcp2 = checked_add_i64(abp2, checked_mul_i64(cp1, cp1, "RC-035 route_a (c+1)^2")?, "RC-035 route_a abcp2")?;
                 for d in c..n {
-                    let s_min = abc2 + d * d;
+                    let s_min = checked_add_i64(abc2, checked_mul_i64(d, d, "RC-035 route_a d*d")?, "RC-035 route_a s_min")?;
                     if s_min >= n_sq {
                         break;
                     }
@@ -883,9 +920,11 @@ fn tesseract_4d_counts_route_a(n: i64) -> Result<(i64, i64, i64), CoreError> {
                     } else {
                         24
                     };
-                    n_out += mult;
-                    if abcp2 + (d + 1) * (d + 1) <= n_sq {
-                        n_in += mult;
+                    n_out = checked_add_i64(n_out, mult, "RC-035 route_a n_out")?;
+                    let dp1 = checked_add_i64(d, 1, "RC-035 route_a d+1")?;
+                    let s_max = checked_add_i64(abcp2, checked_mul_i64(dp1, dp1, "RC-035 route_a (d+1)^2")?, "RC-035 route_a s_max")?;
+                    if s_max <= n_sq {
+                        n_in = checked_add_i64(n_in, mult, "RC-035 route_a n_in")?;
                     }
                 }
             }
@@ -894,14 +933,14 @@ fn tesseract_4d_counts_route_a(n: i64) -> Result<(i64, i64, i64), CoreError> {
 
     let mut n3_out: i64 = 0;
     for a in 0..n {
-        let a2 = a * a;
+        let a2 = checked_mul_i64(a, a, "RC-035 route_a3 a*a")?;
         for b in a..n {
-            let ab2 = a2 + b * b;
+            let ab2 = checked_add_i64(a2, checked_mul_i64(b, b, "RC-035 route_a3 b*b")?, "RC-035 route_a3 ab2")?;
             if ab2 >= n_sq {
                 break;
             }
             for c in b..n {
-                if ab2 + c * c >= n_sq {
+                if checked_add_i64(ab2, checked_mul_i64(c, c, "RC-035 route_a3 c*c")?, "RC-035 route_a3 abc2")? >= n_sq {
                     break;
                 }
                 let m3: i64 = if a == c {
@@ -911,7 +950,7 @@ fn tesseract_4d_counts_route_a(n: i64) -> Result<(i64, i64, i64), CoreError> {
                 } else {
                     6
                 };
-                n3_out += m3;
+                n3_out = checked_add_i64(n3_out, m3, "RC-035 route_a3 n3_out")?;
             }
         }
     }
@@ -919,31 +958,39 @@ fn tesseract_4d_counts_route_a(n: i64) -> Result<(i64, i64, i64), CoreError> {
 }
 
 fn tesseract_4d_counts_route_b(n: i64) -> Result<(i64, i64, i64), CoreError> {
-    if n < 1 {
-        return Err(CoreError::ValueError("level must be >= 1".to_string()));
+    if !(1..=RC035_MAX_TESSERACT_N).contains(&n) {
+        return Err(CoreError::ValueError(format!(
+            "level must be in 1..={}, got {}",
+            RC035_MAX_TESSERACT_N, n
+        )));
     }
-    let n_sq = n * n;
+    let n_sq = checked_mul_i64(n, n, "RC-035 route_b n*n")?;
     let mut n_in: i64 = 0;
     let mut n_out: i64 = 0;
     let mut n3_out: i64 = 0;
     for a in 0..n {
-        let a2 = a * a;
-        let ap2 = (a + 1) * (a + 1);
+        let a2 = checked_mul_i64(a, a, "RC-035 route_b a*a")?;
+        let ap1 = checked_add_i64(a, 1, "RC-035 route_b a+1")?;
+        let ap2 = checked_mul_i64(ap1, ap1, "RC-035 route_b (a+1)^2")?;
         for b in 0..n {
-            let ab2 = a2 + b * b;
+            let ab2 = checked_add_i64(a2, checked_mul_i64(b, b, "RC-035 route_b b*b")?, "RC-035 route_b ab2")?;
             if ab2 >= n_sq {
                 continue;
             }
-            let abp2 = ap2 + (b + 1) * (b + 1);
+            let bp1 = checked_add_i64(b, 1, "RC-035 route_b b+1")?;
+            let abp2 = checked_add_i64(ap2, checked_mul_i64(bp1, bp1, "RC-035 route_b (b+1)^2")?, "RC-035 route_b abp2")?;
             for c in 0..n {
-                let r_out = n_sq - ab2 - c * c;
+                let c2 = checked_mul_i64(c, c, "RC-035 route_b c*c")?;
+                let r_out = checked_sub_i64(checked_sub_i64(n_sq, ab2, "RC-035 route_b r_out1")?, c2, "RC-035 route_b r_out")?;
                 if r_out > 0 {
-                    n3_out += 1;
-                    n_out += isqrt_ceil(r_out)?;
+                    n3_out = checked_add_i64(n3_out, 1, "RC-035 route_b n3_out")?;
+                    n_out = checked_add_i64(n_out, isqrt_ceil(r_out)?, "RC-035 route_b n_out")?;
                 }
-                let r_in = n_sq - abp2 - (c + 1) * (c + 1);
+                let cp1 = checked_add_i64(c, 1, "RC-035 route_b c+1")?;
+                let cp2 = checked_mul_i64(cp1, cp1, "RC-035 route_b (c+1)^2")?;
+                let r_in = checked_sub_i64(checked_sub_i64(n_sq, abp2, "RC-035 route_b r_in1")?, cp2, "RC-035 route_b r_in")?;
                 if r_in > 0 {
-                    n_in += isqrt_floor(r_in)?;
+                    n_in = checked_add_i64(n_in, isqrt_floor(r_in)?, "RC-035 route_b n_in")?;
                 }
             }
         }
@@ -994,8 +1041,11 @@ pub fn op_dec_cell_measures_staircase_fold(
     let mut levels: Vec<i64> = Vec::with_capacity(lvls_arr.len());
     for v in lvls_arr {
         let n = parse_i64_elem(v, "level")?;
-        if n < 1 {
-            return Err(CoreError::ValueError("level must be >= 1".to_string()));
+        if !(1..=RC035_MAX_TESSERACT_N).contains(&n) {
+            return Err(CoreError::ValueError(format!(
+                "level must be in 1..={}, got {}",
+                RC035_MAX_TESSERACT_N, n
+            )));
         }
         levels.push(n);
     }
@@ -1016,18 +1066,28 @@ pub fn op_dec_cell_measures_staircase_fold(
     let mut st_rows = Vec::with_capacity(levels.len());
     let mut disk_bounds_by_n: BTreeMap<i64, (TritRatio, TritRatio)> = BTreeMap::new();
     for &n in &levels {
-        let n_sq = n * n;
+        let n_sq = checked_mul_i64(n, n, "RC-035 disk n*n")?;
         let mut u_sum = 0i64;
         let mut l_sum = 0i64;
         for i in 0..n {
-            u_sum += isqrt_ceil(n_sq - i * i)?;
-            let rem = n_sq - (i + 1) * (i + 1);
+            let i_sq = checked_mul_i64(i, i, "RC-035 disk i*i")?;
+            u_sum = checked_add_i64(
+                u_sum,
+                isqrt_ceil(checked_sub_i64(n_sq, i_sq, "RC-035 disk rem_u")?)?,
+                "RC-035 disk u_sum",
+            )?;
+            let ip1 = checked_add_i64(i, 1, "RC-035 disk i+1")?;
+            let rem = checked_sub_i64(
+                n_sq,
+                checked_mul_i64(ip1, ip1, "RC-035 disk (i+1)^2")?,
+                "RC-035 disk rem_l",
+            )?;
             if rem > 0 {
-                l_sum += isqrt_floor(rem)?;
+                l_sum = checked_add_i64(l_sum, isqrt_floor(rem)?, "RC-035 disk l_sum")?;
             }
         }
-        let a_minus = TritRatio::from_i64_pair(4 * l_sum, n_sq)?;
-        let a_plus = TritRatio::from_i64_pair(4 * u_sum, n_sq)?;
+        let a_minus = TritRatio::from_i64_pair(checked_mul_i64(4, l_sum, "RC-035 4*l_sum")?, n_sq)?;
+        let a_plus = TritRatio::from_i64_pair(checked_mul_i64(4, u_sum, "RC-035 4*u_sum")?, n_sq)?;
         let disc = tr_8.sub(&tr_2.mul(&a_plus));
         disk_bounds_by_n.insert(n, (a_minus.clone(), a_plus.clone()));
         let mut rm = BTreeMap::new();
@@ -1134,7 +1194,7 @@ pub fn op_dec_cell_measures_staircase_fold(
         };
 
         if let Some(prev) = t4_ratios.last() {
-            if n == 2 * prev.n {
+            if prev.n.checked_mul(2) == Some(n) {
                 if prev.v4_minus > v4_minus
                     || v4_plus > prev.v4_plus
                     || v4_width >= prev.v4_width
@@ -1361,7 +1421,7 @@ pub fn op_dec_typed_maps_exact_laws(
 
     let one = BigRat::one();
     let two = BigRat::from_i64(2);
-    let composed_fg = 4 * x_in;
+    let composed_fg = checked_mul_i64(4, x_in, "RC-036 composed_fg")?;
 
     let d = BigRat::from_i64_pair(1, d_small_den)?;
     let t_end = one.checked_div(&(&(&one - &d) * &(&one + &d)))?;
@@ -2361,17 +2421,27 @@ pub fn op_dec_short_window_rcd_clipping(
     let supports: [(&str, i64); 3] = [("1:2", 9), ("3:3", 61), ("3:4", 137)];
     let mut records = Vec::with_capacity(supports.len() * windows.len());
     for &(fam, rd) in &supports {
+        let c3_rd = checked_mul_i64(c3, rd, "RC-038 c3*RD")?;
         for &w in &windows {
             let rho_w = if rd < w { rd } else { w };
-            let p_d = c3 * rho_w;
-            let over = if rd > w { rd - w } else { 0 };
-            let q_d = c3 * over;
-            if p_d + q_d != c3 * rd {
+            let p_d = checked_mul_i64(c3, rho_w, "RC-038 p_D")?;
+            let over = if rd > w {
+                checked_sub_i64(rd, w, "RC-038 rd-w")?
+            } else {
+                0
+            };
+            let q_d = checked_mul_i64(c3, over, "RC-038 Q_D")?;
+            let p_plus_q = checked_add_i64(p_d, q_d, "RC-038 p_D+Q_D")?;
+            if p_plus_q != c3_rd {
                 return Err(CoreError::ValueError(
                     "short-window conservation violated".to_string(),
                 ));
             }
-            let x_sh = if p_d > c_close { p_d - c_close } else { 0 };
+            let x_sh = if p_d > c_close {
+                checked_sub_i64(p_d, c_close, "RC-038 X_shed")?
+            } else {
+                0
+            };
             let mut rm = BTreeMap::new();
             rm.insert("support".to_string(), str_json(fam));
             rm.insert("RD".to_string(), int_json(rd));
@@ -2423,10 +2493,13 @@ pub fn op_dec_hydrogen_shell_wavelet_step(
                 "require n > m >= 1 in shell transition".to_string(),
             ));
         }
-        let dp = &BigRat::from_i64_pair(1, m * m)? - &BigRat::from_i64_pair(1, n * n)?;
-        let m_base = m + 1;
+        let m_sq = checked_mul_i64(m, m, "RC-039 m*m")?;
+        let n_sq = checked_mul_i64(n, n, "RC-039 n*n")?;
+        let m_base = checked_add_i64(m, 1, "RC-039 m+1")?;
+        let m_base_sq = checked_mul_i64(m_base, m_base, "RC-039 (m+1)^2")?;
+        let dp = &BigRat::from_i64_pair(1, m_sq)? - &BigRat::from_i64_pair(1, n_sq)?;
         let dp_base =
-            &BigRat::from_i64_pair(1, m * m)? - &BigRat::from_i64_pair(1, m_base * m_base)?;
+            &BigRat::from_i64_pair(1, m_sq)? - &BigRat::from_i64_pair(1, m_base_sq)?;
         let r_series = dp.checked_div(&dp_base)?;
         let lam_ratio = BigRat::one().checked_div(&r_series)?;
         let series_name = match m {
@@ -2439,8 +2512,8 @@ pub fn op_dec_hydrogen_shell_wavelet_step(
         rm.insert("n".to_string(), int_json(n));
         rm.insert("m".to_string(), int_json(m));
         rm.insert("series".to_string(), str_json(&series_name));
-        rm.insert("r_n_over_r1".to_string(), int_json(n * n));
-        rm.insert("r_m_over_r1".to_string(), int_json(m * m));
+        rm.insert("r_n_over_r1".to_string(), int_json(n_sq));
+        rm.insert("r_m_over_r1".to_string(), int_json(m_sq));
         rm.insert("delta_P_hat".to_string(), pair_json(&dp));
         rm.insert("R_to_series_base".to_string(), pair_json(&r_series));
         rm.insert("wavelength_over_base".to_string(), pair_json(&lam_ratio));
@@ -2615,10 +2688,10 @@ pub fn op_dec_lensing_ray_chiral_delta3(
         }
         if flip == 1 {
             chi_state = -chi_state;
-            flips_total += 1;
+            flips_total = checked_add_i64(flips_total, 1, "RC-042 flips_total")?;
         }
-        let tx = t0 + c_x;
-        let dz = tx - comp;
+        let tx = checked_add_i64(t0, c_x, "RC-042 T_cross")?;
+        let dz = checked_sub_i64(tx, comp, "RC-042 Delta_Z")?;
         let sgn = if dz > 0 {
             1
         } else if dz < 0 {
@@ -2626,8 +2699,8 @@ pub fn op_dec_lensing_ray_chiral_delta3(
         } else {
             0
         };
-        let mag = dz.abs();
-        total_m += mag;
+        let mag = checked_abs_i64(dz, "RC-042 delta3_m")?;
+        total_m = checked_add_i64(total_m, mag, "RC-042 delta3_total_m")?;
 
         let mut sm = BTreeMap::new();
         sm.insert("k".to_string(), int_json(k));

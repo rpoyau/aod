@@ -3100,6 +3100,39 @@ POST_BASELINE_COMPACTED_MAIN_INLINE_MATH: dict[str, frozenset] = {
     }),
 }
 
+POST_BASELINE_COMPACTED_MAIN_MATH_SEQ_SHA256: dict[str, str] = {
+    'typst/sections/05_curl_closure_duon_current.typ': 'a1d8c38d04752ae41c1e80be5931ba00cfeb88175e9ffa48f8251a74ebbae435',
+    'typst/sections/06_field.typ': 'f4d2cfd65cb128038bcb11eb8fe923838683de5fabce988883b3c25e644e9264',
+    'typst/sections/06_wave_state_relational_time.typ': '7b139c9d191d038d4f660b57dc576b232987982b6366187f3c8e042dd50916e4',
+}
+
+POST_BASELINE_COMPACTED_MAIN_QUALIFIER_COUNTS: dict[str, dict[str, int]] = {
+    'typst/sections/05_curl_closure_duon_current.typ': {'no': 2, 'not': 5, 'never': 1, 'only': 1, 'without': 0, 'unless': 0, 'none': 2, 'cannot': 2, 'neither': 1, 'nor': 1, 'conditional': 2, 'scoped': 1, 'quarantined': 0, 'declared': 9, 'unresolved': 1, 'absent': 1, 'distinct': 2, 'independent': 0, 'external': 0, 'immutable': 0, 'falsification': 0, 'necessary': 0, 'sufficient': 0},
+    'typst/sections/06_field.typ': {'no': 6, 'not': 13, 'never': 1, 'only': 5, 'without': 1, 'unless': 0, 'none': 0, 'cannot': 1, 'neither': 1, 'nor': 1, 'conditional': 0, 'scoped': 3, 'quarantined': 0, 'declared': 71, 'unresolved': 4, 'absent': 0, 'distinct': 7, 'independent': 3, 'external': 1, 'immutable': 1, 'falsification': 1, 'necessary': 0, 'sufficient': 0},
+    'typst/sections/06_wave_state_relational_time.typ': {'no': 3, 'not': 4, 'never': 2, 'only': 8, 'without': 4, 'unless': 0, 'none': 0, 'cannot': 0, 'neither': 3, 'nor': 1, 'conditional': 1, 'scoped': 2, 'quarantined': 0, 'declared': 17, 'unresolved': 1, 'absent': 4, 'distinct': 4, 'independent': 1, 'external': 2, 'immutable': 2, 'falsification': 4, 'necessary': 0, 'sufficient': 0},
+}
+
+# Strict 3-triple allowlist of verified benign text-wrapping AST differences between
+# generated LaTeX and canonical Typst (A\Omega / \delta_3 inside display \text{...}).
+# Any other 1-token difference emitted by typ2tex.py fails Gate B immediately.
+GENERATED_TEX_TYPST_BENIGN_MATH_PAIRS: frozenset[tuple[str, tuple, tuple]] = frozenset({
+    (
+        'manual/sections/00_scope.tex',
+        ('MATH', ('seq', (('text', 'A'), ('sym', 'Omega'), ('text', 'side: integers / fractions'), ('op', ','), ('text', 'external side: value'), ('sym', 'pm'), ('text', 'declared uncertainty'), ('op', '.')))),
+        ('MATH', ('seq', (('text', 'AOmega side: integers / fractions'), ('op', ','), ('text', 'external side: value'), ('sym', 'pm'), ('text', 'declared uncertainty'), ('op', '.')))),
+    ),
+    (
+        'manual/sections/01_rest_energy_prediction.tex',
+        ('MATH', ('seq', (('text', 'AFC run'), ('op', '->'), ('text', 'read-only trace'), ('op', '->'), ('text', 'A'), ('sym', 'Omega'), ('text', 'route-status naming'), ('op', '.')))),
+        ('MATH', ('seq', (('text', 'AFC run'), ('op', '->'), ('text', 'read-only trace'), ('op', '->'), ('text', 'AOmega route-status naming'), ('op', '.')))),
+    ),
+    (
+        'manual/sections/06_field_dynamics_applications.tex',
+        ('MATH', ('seq', (('text', 'medium setup'), ('op', '->'), ('text', 'flip/fizz classification'), ('op', '->'), ('text', 'range-prioritized SADAR'), ('op', ','), ('text', 'capacity seating'), ('op', '->'), ('text', 'orbital retention'), ('op', '->'), ('sub', ('sym', 'delta'), ('num', '3')), ('text', 'class tally'), ('op', ','), ('text', 'optional'), ('sym', 'U'), ('text', 'diagnostic'), ('op', '.')))),
+        ('MATH', ('seq', (('text', 'medium setup'), ('op', '->'), ('text', 'flip/fizz classification'), ('op', '->'), ('text', 'range-prioritized SADAR'), ('op', ','), ('text', 'capacity seating'), ('op', '->'), ('text', 'orbital retention'), ('op', '->'), ('text', 'delta_3 class tally'), ('op', ','), ('text', 'optional'), ('sym', 'U'), ('text', 'diagnostic'), ('op', '.')))),
+    ),
+})
+
 POST_BASELINE_COMPACTED_MANUAL_UNITS = frozenset({
     'typst/manual/sections/00_awareness_fixtures.typ',
     'typst/manual/sections/00_dec_ledger.typ',
@@ -4700,6 +4733,40 @@ def _verify_source_and_content_parity_impl(
     qualifier_totals: dict[str, int] = {q: 0 for q in SCIENTIFIC_QUALIFIERS}
     prose_clauses_by_surface: dict[str, list[tuple[str, str]]] = {"main": [], "manual": []}
     cli_commands_by_surface: dict[str, list[str]] = {"main": [], "manual": []}
+    active_source_vocab: set[str] = set()
+    post_baseline_tex_rels: set[str] = set()
+    post_baseline_token_streams: dict[str, list[list[str]]] = {"main": [], "manual": []}
+    toc_heading_words: dict[str, list[str]] = {"main": [], "manual": []}
+
+    all_post_baseline_units = (
+        POST_BASELINE_MAIN_EXTENSION_UNITS
+        | POST_BASELINE_MANUAL_EXTENSION_UNITS
+        | POST_BASELINE_COMPACTED_MANUAL_UNITS
+        | POST_BASELINE_COMPACTED_MAIN_UNITS
+    )
+
+    def _collect_math_ast_words(node, *, include_sym: bool) -> list[str]:
+        words: list[str] = []
+        if isinstance(node, tuple):
+            if len(node) == 2 and isinstance(node[1], str):
+                if node[0] == "text" or (include_sym and node[0] == "sym"):
+                    parts = re.findall(r"[A-Za-z]+", node[1])
+                    words.extend(parts)
+                    if include_sym and len(parts) > 1:
+                        words.append("".join(parts))
+            else:
+                child_parts: list[str] = []
+                for item in node:
+                    sub = _collect_math_ast_words(item, include_sym=include_sym)
+                    words.extend(sub)
+                    child_parts.extend(sub)
+                if include_sym:
+                    for k in (2, 3):
+                        for idx_w in range(len(child_parts) - k + 1):
+                            joined = "".join(child_parts[idx_w:idx_w + k])
+                            if 4 <= len(joined) <= 24:
+                                words.append(joined)
+        return words
 
     inv_map_all = _load_figure_inventory_map(root)
     authored_pdf_rels = {
@@ -4748,16 +4815,44 @@ def _verify_source_and_content_parity_impl(
                 f"Ordered content/math parity mismatch in {tex_rel} vs {typ_rel}: "
                 f"figure sequence changed base={base_imgs} vs typ={cand_imgs}",
             )
-            base_math_set = (
-                {tk for tk in t_toks if tk[0] == "MATH"}
-                | POST_BASELINE_COMPACTED_MAIN_INLINE_MATH.get(typ_rel, frozenset())
-            )
+            base_math_set = {tk for tk in t_toks if tk[0] == "MATH"}
+            pinned_extra_math = POST_BASELINE_COMPACTED_MAIN_INLINE_MATH.get(typ_rel, frozenset())
+            actual_extra_math: set = set()
+            y_math_seq: list[str] = []
             for mtk in y_toks:
-                if mtk[0] == "MATH" and mtk not in base_math_set:
-                    raise ValueError(
-                        f"Ordered content/math parity mismatch in {tex_rel} vs {typ_rel}: "
-                        f"unverified math AST in compacted Main unit: {mtk!r}"
-                    )
+                if mtk[0] == "MATH":
+                    y_math_seq.append(_math_ast_sha256(mtk))
+                    if mtk not in base_math_set:
+                        if mtk not in pinned_extra_math:
+                            raise ValueError(
+                                f"Ordered content/math parity mismatch in {tex_rel} vs {typ_rel}: "
+                                f"unverified math AST in compacted Main unit: {mtk!r}"
+                            )
+                        actual_extra_math.add(mtk)
+            require(
+                actual_extra_math == pinned_extra_math,
+                f"Ordered content/math parity mismatch in {tex_rel} vs {typ_rel}: "
+                f"pinned compacted Main inline math AST missing "
+                f"({len(pinned_extra_math - actual_extra_math)} missing)",
+            )
+            actual_math_seq_sha = hashlib.sha256("\n".join(y_math_seq).encode("utf-8")).hexdigest()
+            require(
+                actual_math_seq_sha == POST_BASELINE_COMPACTED_MAIN_MATH_SEQ_SHA256[typ_rel],
+                f"Ordered content/math parity mismatch in {tex_rel} vs {typ_rel}: "
+                f"math AST sequence digest changed in compacted Main unit",
+            )
+            cand_qual_counts = {q: 0 for q in SCIENTIFIC_QUALIFIERS}
+            for tk in y_toks:
+                if tk[0] == "W":
+                    lw = tk[1].lower()
+                    if lw in cand_qual_counts:
+                        cand_qual_counts[lw] += 1
+            expected_qual_counts = POST_BASELINE_COMPACTED_MAIN_QUALIFIER_COUNTS[typ_rel]
+            require(
+                cand_qual_counts == expected_qual_counts,
+                f"Ordered content/math parity mismatch in {tex_rel} vs {typ_rel}: "
+                f"scientific qualifier count mismatch expected={expected_qual_counts} vs actual={cand_qual_counts}",
+            )
         elif typ_rel in POST_BASELINE_COMPACTED_MANUAL_UNITS:
             base_imgs = [tk for tk in t_toks if tk[0] == "IMG"]
             cand_imgs = [tk for tk in y_toks if tk[0] == "IMG" and tk[1] not in authored_pdf_rels]
@@ -4859,21 +4954,81 @@ def _verify_source_and_content_parity_impl(
                 total_image_bindings += 1
 
         surf = entry["surface"]
+        is_post_unit = typ_rel in all_post_baseline_units
+        if is_post_unit:
+            post_baseline_tex_rels.add(tex_rel)
+        unit_stream_with_breaks: list[str] = []
+        unit_stream_dense: list[str] = []
         for tk in y_toks:
             if tk[0] == "W":
                 lw = tk[1].lower()
                 if lw in qualifier_totals:
                     qualifier_totals[lw] += 1
-            elif tk[0] == "CODE" and "--" in tk[1]:
-                cli_commands_by_surface[surf].append(tk[1])
+                w_parts = re.findall(r"[A-Za-z]+", tk[1])
+                active_source_vocab.update(w_parts)
+                if is_post_unit:
+                    unit_stream_with_breaks.extend(w_parts)
+                    unit_stream_dense.extend(w_parts)
+            elif tk[0] == "CODE":
+                if "--" in tk[1]:
+                    cli_commands_by_surface[surf].append(tk[1])
+                c_parts = re.findall(r"[A-Za-z]+", tk[1])
+                active_source_vocab.update(c_parts)
+                if is_post_unit:
+                    unit_stream_with_breaks.extend(c_parts)
+                    unit_stream_dense.extend(c_parts)
+            elif tk[0] == "FLOWCHART":
+                active_source_vocab.update(re.findall(r"[A-Za-z]+", str(tk[1])))
+            elif tk[0] == "MATH" and is_post_unit:
+                active_source_vocab.update(_collect_math_ast_words(tk[1], include_sym=True))
+                m_text_words = _collect_math_ast_words(tk[1], include_sym=False)
+                if m_text_words:
+                    unit_stream_with_breaks.extend(m_text_words)
+                    unit_stream_dense.extend(m_text_words)
+                else:
+                    unit_stream_with_breaks.append("|")
+            elif tk[0] == "REF" and is_post_unit:
+                ref_id = str(tk[1])
+                if ref_id.startswith("main:"):
+                    ref_words = ["Main"]
+                    if ":sec:" in ref_id or ":subsec:" in ref_id:
+                        ref_words.append("Section")
+                    elif ":app:" in ref_id:
+                        ref_words.append("Appendix")
+                    elif ":tab:" in ref_id:
+                        ref_words.append("Table")
+                    elif ":fig:" in ref_id:
+                        ref_words.append("Figure")
+                elif ref_id.startswith("tab:"):
+                    ref_words = ["Table"]
+                elif ref_id.startswith("fig:"):
+                    ref_words = ["Figure"]
+                elif ref_id.startswith(("sec:", "subsec:")):
+                    ref_words = ["Section"]
+                elif ref_id.startswith("app:"):
+                    ref_words = ["Appendix"]
+                else:
+                    ref_words = []
+                if ref_words:
+                    unit_stream_with_breaks.extend(ref_words)
+                    unit_stream_dense.extend(ref_words)
+                unit_stream_with_breaks.append("|")
+            elif tk[0] == "P" and is_post_unit:
+                unit_stream_with_breaks.append(tk[1])
+            elif is_post_unit:
+                unit_stream_with_breaks.append("|")
+
+        if is_post_unit:
+            post_baseline_token_streams[surf].append(unit_stream_with_breaks)
+            post_baseline_token_streams[surf].append(unit_stream_dense)
 
         if tex_rel not in IMMUTABLE_MANUAL_TABLES:
-            if typ_rel in (
-                POST_BASELINE_MAIN_EXTENSION_UNITS
-                | POST_BASELINE_MANUAL_EXTENSION_UNITS
-                | POST_BASELINE_COMPACTED_MANUAL_UNITS
-                | POST_BASELINE_COMPACTED_MAIN_UNITS
-            ):
+            for hm in re.finditer(r"^=+\s+(.+)$", strip_typst_comments(typ_text), re.M):
+                h_txt = re.sub(r"<[^>]+>", " ", hm.group(1))
+                h_txt = re.sub(r"\$[^$]*\$", " | ", h_txt)
+                toc_heading_words[surf].extend(re.findall(r"[A-Za-z]+|\|", h_txt))
+                toc_heading_words[surf].append("|")
+            if is_post_unit:
                 gen_p = root / "latex" / tex_rel
                 if gen_p.is_file():
                     b_toks, _ = extract_tex_ordered(gen_p.read_text(encoding="utf-8"), tex_rel, emit_boundaries=True)
@@ -4974,8 +5129,6 @@ def _verify_source_and_content_parity_impl(
                 | POST_BASELINE_COMPACTED_MAIN_UNITS
             ):
                 continue
-            b_tex_toks, _ = extract_tex_ordered((b_root / tex_rel).read_text(encoding="utf-8"), tex_rel)
-            b_tex_math_set = {tk for tk in b_tex_toks if tk[0] == "MATH"}
             g_tex_text = (latex_root / tex_rel).read_text(encoding="utf-8")
             y_gen_text = _inline_typst_diagram_includes(
                 root, typ_rel, (root / typ_rel).read_text(encoding="utf-8"), for_generated_latex=True
@@ -4989,7 +5142,12 @@ def _verify_source_and_content_parity_impl(
                 for tag, i1, i2, j1, j2 in sm.get_opcodes():
                     if tag == "equal":
                         continue
-                    if tag == "replace" and (i2 - i1) == 1 and (j2 - j1) == 1 and yg_toks[j1] in b_tex_math_set:
+                    if (
+                        tag == "replace"
+                        and (i2 - i1) == 1
+                        and (j2 - j1) == 1
+                        and (tex_rel, g_toks[i1], yg_toks[j1]) in GENERATED_TEX_TYPST_BENIGN_MATH_PAIRS
+                    ):
                         continue
                     ctx_g = g_toks[max(0, i1 - 3):min(len(g_toks), i2 + 3)]
                     ctx_y = yg_toks[max(0, j1 - 3):min(len(yg_toks), j2 + 3)]
@@ -5145,6 +5303,10 @@ def _verify_source_and_content_parity_impl(
         "generated_latex_parity": gen_latex_report,
         "_prose_clauses": prose_clauses_by_surface,
         "_cli_commands": cli_commands_by_surface,
+        "_post_baseline_tex_rels": frozenset(post_baseline_tex_rels),
+        "_active_source_vocab": active_source_vocab,
+        "_post_baseline_token_streams": post_baseline_token_streams,
+        "_toc_heading_words": toc_heading_words,
     }
 
 
@@ -5538,38 +5700,73 @@ def _verify_gotor_peer_destinations(
         base_dests = baseline_main_links["named_destinations"]
         base_gotor_set = {d for _, _, d in baseline_manual_links["gotor_peer_links"] if d}
         gen_gotor_set = {d for _, _, d in gotor_links if d}
-        # Allow legitimate internal AMS.* counter renames when tagged equation landings match
+        # Account for declared +3 Main equation numbering shift at >=168 and declared post-baseline additions
         base_non_ams = {d for d in base_gotor_set if not d.startswith("AMS.")}
         gen_non_ams = {d for d in gen_gotor_set if not d.startswith("AMS.")}
+
+        def _shift_base_gotor(dest: str) -> str:
+            m_eq_s = re.fullmatch(r"(equation\.(?:\d+\.)*)(\d+)", dest)
+            if m_eq_s:
+                eq_num = int(m_eq_s.group(2))
+                if eq_num >= POST_BASELINE_MAIN_EQ_SHIFT_START:
+                    return f"{m_eq_s.group(1)}{eq_num + POST_BASELINE_MAIN_EQ_SHIFT_DELTA}"
+            return dest
+
+        shifted_base_non_ams = {_shift_base_gotor(d) for d in base_non_ams}
+        missing_non_ams = sorted(shifted_base_non_ams - gen_non_ams)
+        extra_non_ams = gen_non_ams - shifted_base_non_ams
+        unexpected_extra_non_ams = sorted(extra_non_ams - POST_BASELINE_GOTOR_ADDED_NON_AMS)
         require(
-            gen_non_ams == base_non_ams,
+            not missing_non_ams and not unexpected_extra_non_ams,
             f"Generated LaTeX sibling peer non-AMS destination set mismatch vs baseline: "
-            f"missing={sorted(base_non_ams - gen_non_ams)[:10]}, extra={sorted(gen_non_ams - base_non_ams)[:10]}",
+            f"missing={missing_non_ams[:10]}, extra={unexpected_extra_non_ams[:10]}",
         )
         base_ams = sorted(d for d in base_gotor_set if d.startswith("AMS."))
         gen_ams = sorted(d for d in gen_gotor_set if d.startswith("AMS."))
         require(
-            len(base_ams) == len(gen_ams),
+            len(base_ams) <= len(gen_ams) <= len(base_ams) + len(POST_BASELINE_GOTOR_ADDED_AMS_TAGS),
             f"Generated LaTeX sibling peer AMS destination count mismatch: base={base_ams}, gen={gen_ams}",
         )
-        for b_d, g_d in zip(base_ams, gen_ams):
+        base_ams_tags: dict[str, set[str]] = {}
+        for b_d in base_ams:
             b_pg = base_dests.get(b_d)
+            require(b_pg is not None, f"Unresolved baseline AMS peer destination: base={b_d}")
+            base_ams_tags[b_d] = set(re.findall(r"\(RG\d+\)", _page_window_text(baseline_main_pages_txt, b_pg)))
+        gen_ams_tags: dict[str, set[str]] = {}
+        for g_d in gen_ams:
             g_pg = main_dests.get(g_d)
-            require(b_pg is not None and g_pg is not None, f"Unresolved AMS peer destination: base={b_d}, gen={g_d}")
-            b_tags = set(re.findall(r"\(RG\d+\)", _page_window_text(baseline_main_pages_txt, b_pg)))
-            g_tags = set(re.findall(r"\(RG\d+\)", _page_window_text(main_pages_txt, g_pg)))
-            if b_tags:
-                require(
-                    bool(b_tags & g_tags),
-                    f"AMS peer destination semantic target mismatch: baseline {b_d} -> {sorted(b_tags)}, "
-                    f"generated {g_d} -> {sorted(g_tags)}",
-                )
-            if b_d != g_d:
+            require(g_pg is not None, f"Unresolved generated AMS peer destination: gen={g_d}")
+            gen_ams_tags[g_d] = set(re.findall(r"\(RG\d+\)", _page_window_text(main_pages_txt, g_pg)))
+        remaining_gen_ams = list(gen_ams)
+        for b_d in base_ams:
+            b_tags = base_ams_tags[b_d]
+            matched_g: str | None = None
+            if b_d in remaining_gen_ams and (not b_tags or bool(b_tags & gen_ams_tags[b_d])):
+                matched_g = b_d
+            else:
+                for cand_g in remaining_gen_ams:
+                    if not b_tags or bool(b_tags & gen_ams_tags[cand_g]):
+                        matched_g = cand_g
+                        break
+            require(
+                matched_g is not None,
+                f"AMS peer destination semantic target mismatch: baseline {b_d} -> {sorted(b_tags)}, "
+                f"generated candidates -> {[(g_d, sorted(gen_ams_tags[g_d])) for g_d in remaining_gen_ams]}",
+            )
+            remaining_gen_ams.remove(matched_g)
+            if b_d != matched_g:
                 renamed_internal_destinations.append({
                     "baseline_dest": b_d,
-                    "generated_dest": g_d,
-                    "shared_semantic_tags": sorted(b_tags & g_tags),
+                    "generated_dest": matched_g,
+                    "shared_semantic_tags": sorted(b_tags & gen_ams_tags[matched_g]),
                 })
+        for extra_g in remaining_gen_ams:
+            extra_tags = gen_ams_tags[extra_g]
+            require(
+                bool(extra_tags & POST_BASELINE_GOTOR_ADDED_AMS_TAGS),
+                f"Unexpected post-baseline AMS peer destination {extra_g} -> {sorted(extra_tags)} "
+                f"(allowed added tags: {sorted(POST_BASELINE_GOTOR_ADDED_AMS_TAGS)})",
+            )
 
     return {
         "gotor_peer_links_checked": len(gotor_links),
@@ -5701,11 +5898,100 @@ def _verify_rendered_pdf_boundaries(surf: str, gen_pdf: Path, gen_raw: str) -> d
     return measured_gaps
 
 
+def _normalize_outline_for_parity(
+    outline: list[tuple[int, str, int | None]] | list[tuple[int, str]] | tuple,
+) -> list[tuple[int, str]]:
+    """Normalize PDF bookmark hierarchy to relative depth (min_depth -> 0) and engine-neutral titles."""
+    raw_seq: list[tuple[int, str]] = [(int(item[0]), str(item[1])) for item in outline]
+    if not raw_seq:
+        return []
+    min_depth = min(d for d, _ in raw_seq)
+    norm_seq: list[tuple[int, str]] = []
+    for d, title in raw_seq:
+        s = re.sub(r"^(?:[A-Z]|\d+)(?:\.\d+)*\.?\s+", "", title.strip())
+        s = s.replace("\u2194\ufe0e", "<->").replace("\u2194", "<->")
+        s = s.replace("\u03a9", "Omega").replace("\u03b4", "delta")
+        s = s.replace("\u2212", "-").replace("\u2013", "-").replace("\u2014", "-").replace("--", "-")
+        s = s.replace("\u201c", '"').replace("\u201d", '"').replace("\u2018", "'").replace("\u2019", "'")
+        s = re.sub(r"0\|\s*-\s*", "0|- ", s)
+        s = re.sub(r"A\s*<->\s*Omega", "A<->Omega", s)
+        s = re.sub(r"\s+", " ", s).strip()
+        norm_seq.append((d - min_depth, s))
+    if norm_seq and norm_seq[-1] == (0, "References"):
+        norm_seq = norm_seq[:-1]
+    return norm_seq
+
+
+def _verify_outline_hierarchy_against_baseline(
+    surf: str,
+    base_seq: list[tuple[int, str]] | tuple,
+    gen_seq: list[tuple[int, str]] | tuple,
+    *,
+    typ_seq: list[tuple[int, str]] | tuple | None = None,
+) -> dict[str, int]:
+    """Compare PDF outline hierarchy/titles vs historical 98ddfa0 baseline and optional peer Typst outline."""
+    base_rel = _normalize_outline_for_parity(base_seq)
+    gen_rel = _normalize_outline_for_parity(gen_seq)
+    require(bool(base_rel) and bool(gen_rel), f"Empty normalized outline sequence for {surf}")
+
+    base_top = [x for x in base_rel if x[0] == 0]
+    gen_top = [x for x in gen_rel if x[0] == 0]
+    require(
+        gen_top == base_top,
+        f"Generated LaTeX {surf}.pdf top-level outline mismatch vs baseline: "
+        f"base={base_top} vs gen={gen_top}",
+    )
+
+    if surf == "main":
+        unexpected_removed = sorted(set(base_rel) - set(gen_rel) - POST_BASELINE_MAIN_OUTLINE_REMOVED)
+        unexpected_added = sorted(set(gen_rel) - set(base_rel) - POST_BASELINE_MAIN_OUTLINE_ADDED)
+        require(
+            not unexpected_removed and not unexpected_added,
+            f"Generated LaTeX main.pdf outline heading set mismatch vs declared post-baseline delta: "
+            f"unexpected_removed={unexpected_removed[:10]}, unexpected_added={unexpected_added[:10]}",
+        )
+        base_filtered = [x for x in base_rel if x not in POST_BASELINE_MAIN_OUTLINE_REMOVED]
+        gen_filtered = [x for x in gen_rel if x not in POST_BASELINE_MAIN_OUTLINE_ADDED]
+        require(
+            base_filtered == gen_filtered,
+            f"Generated LaTeX main.pdf filtered outline hierarchy/order mismatch vs baseline "
+            f"(base_filtered={len(base_filtered)}, gen_filtered={len(gen_filtered)})",
+        )
+    else:
+        it = iter(gen_rel)
+        missing_outline = [item for item in base_rel if not any(cand == item for cand in it)]
+        require(
+            not missing_outline,
+            f"Generated LaTeX {surf}.pdf outline hierarchy/title order mismatch vs baseline "
+            f"(base={len(base_rel)}, gen={len(gen_rel)}): missing_or_reordered={missing_outline[:10]}",
+        )
+
+    typ_matched = 0
+    if typ_seq is not None:
+        typ_rel = _normalize_outline_for_parity(typ_seq)
+        require(
+            typ_rel == gen_rel,
+            f"Typst vs generated LaTeX {surf}.pdf normalized outline mismatch: "
+            f"typst={len(typ_rel)} vs gen={len(gen_rel)}, "
+            f"typ_only={sorted(set(typ_rel) - set(gen_rel))[:8]}, "
+            f"gen_only={sorted(set(gen_rel) - set(typ_rel))[:8]}",
+        )
+        typ_matched = len(typ_rel)
+
+    return {
+        "baseline_entries": len(base_rel),
+        "generated_entries": len(gen_rel),
+        "typst_peer_entries_matched": typ_matched,
+    }
+
+
 def _verify_pdf_outlines_and_boundaries(
     surf: str,
     gen_pdf: Path,
     gen_raw: str,
     baseline_pdf: Path | None = None,
+    *,
+    typst_pdf: Path | None = None,
 ) -> dict:
     """Verify full PDF outline hierarchy/titles (R3) and rendered glyph-position spacing/unit boundaries (R2)."""
     gen_outline = _extract_pdf_outlines(gen_pdf)
@@ -5731,29 +6017,29 @@ def _verify_pdf_outlines_and_boundaries(
                 f"Generated LaTeX {surf}.pdf contains symbol-stripped bookmark title: {forbidden_stripped!r}",
             )
 
+    typ_seq: list[tuple[int, str]] | None = None
+    if typst_pdf is not None:
+        typ_outline = _extract_pdf_outlines(typst_pdf)
+        typ_seq = [(d, t) for d, t, _ in typ_outline]
+
     baseline_outline_matched = False
+    typst_outline_matched = False
+    gen_seq = [(d, t) for d, t, _ in gen_outline]
     if baseline_pdf is not None:
         base_outline = _extract_pdf_outlines(baseline_pdf)
         base_seq = [(d, t) for d, t, _ in base_outline]
-        gen_seq = [(d, t) for d, t, _ in gen_outline]
-        base_top = [x for x in base_seq if x[0] == 1]
-        gen_top = [x for x in gen_seq if x[0] == 1]
-        require(
-            gen_top == base_top,
-            f"Generated LaTeX {surf}.pdf top-level outline mismatch vs baseline: "
-            f"base={base_top} vs gen={gen_top}",
-        )
-        # Main compacted micro-subsections in 06_field.typ (gen_seq subsequence of base_seq);
-        # Manual added post-baseline subsections (base_seq subsequence of gen_seq).
-        sub_seq, sup_seq = (gen_seq, base_seq) if surf == "main" else (base_seq, gen_seq)
-        it = iter(sup_seq)
-        missing_outline = [item for item in sub_seq if not any(cand == item for cand in it)]
-        require(
-            not missing_outline,
-            f"Generated LaTeX {surf}.pdf outline hierarchy/title order mismatch vs baseline "
-            f"(base={len(base_seq)}, gen={len(gen_seq)}): missing_or_reordered={missing_outline[:10]}",
-        )
+        _verify_outline_hierarchy_against_baseline(surf, base_seq, gen_seq, typ_seq=typ_seq)
         baseline_outline_matched = True
+        typst_outline_matched = typ_seq is not None
+    elif typ_seq is not None:
+        typ_rel = _normalize_outline_for_parity(typ_seq)
+        gen_rel = _normalize_outline_for_parity(gen_seq)
+        require(
+            typ_rel == gen_rel,
+            f"Typst vs generated LaTeX {surf}.pdf normalized outline mismatch: "
+            f"typst={len(typ_rel)} vs gen={len(gen_rel)}",
+        )
+        typst_outline_matched = True
 
     measured_gaps = _verify_rendered_pdf_boundaries(surf, gen_pdf, gen_raw)
 
@@ -5762,6 +6048,7 @@ def _verify_pdf_outlines_and_boundaries(
         "broken_outline_targets": 0,
         "required_math_bookmarks_verified": len(REQUIRED_PDF_BOOKMARK_TITLES[surf]),
         "baseline_outline_hierarchy_matched": baseline_outline_matched,
+        "typst_outline_hierarchy_matched": typst_outline_matched,
         "rendered_boundaries_verified": True,
         "rendered_boundary_gaps_pt": measured_gaps,
     }
@@ -5921,6 +6208,567 @@ RENDERED_OOV_EXCESS_ALLOWLIST: dict[str, dict[str, int]] = {
 # OpenType Latin Modern Math scriptScriptPercentScaleDown = 50%: allowlisted 7.0pt/7.5pt tables
 # legitimately emit nested math script-scripts at 3.5pt/3.75pt, while microscopic attacks stay < 3.5pt.
 MIN_RENDERED_TEXT_SIZE = 3.5
+
+# --- P7 / B6: post-baseline Gate C constants and pure XeLaTeX-free verification helpers ---
+
+# Main added 3 numbered equations in 08_awareness_learning_mindfulness.typ at (168), (169), (170),
+# shifting all 20 subsequent pre-baseline Main equations (168..187 -> 171..190) by +3.
+POST_BASELINE_MAIN_EQ_SHIFT_START = 168
+POST_BASELINE_MAIN_EQ_SHIFT_DELTA = 3
+
+# Exact pinned candidate rendered body glyph counts (computed deterministically on clean Typst PDFs).
+POST_BASELINE_CANDIDATE_GLYPH_COUNTS: dict[str, dict[str, int]] = {
+    "main": {
+        "+": 214, "<": 19, ">": 48, "\u2264": 69, "\u2265": 44,
+        "\u2194": 58, "\u00d7": 71, "\u221e": 4, "\u2261": 5, "\u2205": 11, "\u2300": 0,
+    },
+    "manual": {
+        "+": 525, "<": 21, ">": 64, "\u2264": 42, "\u2265": 31,
+        "\u2194": 106, "\u00d7": 139, "\u221e": 7, "\u2261": 4, "\u2205": 4, "\u2300": 0,
+    },
+}
+POST_BASELINE_GLYPH_COMPACTION_SLACK: dict[str, dict[str, int]] = {
+    "main": {"\u2194": 5},
+    "manual": {},
+}
+
+# Uncaptioned longtable slots that advance LaTeX's table counter without printing "Table N:":
+# Manual has 2 uncaptioned longtables (00_native_closure_wave_temporal_fixtures, 00_awareness_fixtures),
+# which shifted from table counter slots (2, 3) in 98ddfa0 to (3, 5) after inserting new Chapter 1 tables.
+POST_BASELINE_UNCAPTIONED_TABLE_SLOTS: dict[str, tuple[tuple[int, ...], tuple[int, ...]]] = {
+    "main": ((), ()),
+    "manual": ((2, 3), (3, 5)),
+}
+
+# Exact 5 added non-AMS hyperref /GoToR destinations + 1 added AMS (RG9) tag in Manual->Main links.
+POST_BASELINE_GOTOR_ADDED_NON_AMS: frozenset[str] = frozenset({
+    "equation.0.126",
+    "equation.0.134",
+    "equation.0.168",
+    "equation.0.169",
+    "equation.0.170",
+})
+POST_BASELINE_GOTOR_ADDED_AMS_TAGS: frozenset[str] = frozenset({"(RG9)"})
+
+# Exact 6 new unique Manual->Main ref_ids added post-baseline (83 baseline -> 89 current unique targets).
+POST_BASELINE_MANUAL_ADDED_MAINREF_IDS: frozenset[str] = frozenset({
+    "main:eq:awareness-cell-density",
+    "main:eq:awareness-iterated-carriage",
+    "main:eq:awareness-reos-response",
+    "main:eq:exoshedding-lift",
+    "main:eq:frg-identity-two-gate",
+    "main:eq:frg-return-relation",
+})
+
+# Exact post-baseline bracketed-number additions in rendered body text:
+# Main added 1 inline citation [7, 8] in 08_awareness_learning_mindfulness;
+# Manual kept all 36 \cite calls identical and added 9 non-citation numeric intervals/lists.
+POST_BASELINE_MAIN_CITE_ADDED = "[7, 8]"
+POST_BASELINE_MANUAL_BRACKET_ADDED: dict[str, int] = {
+    "[900027, 900028]": 1,
+    "[77, 88]": 1,
+    "[0, 1]": 5,
+    "[1, 2]": 1,
+    "[0, 30]": 1,
+}
+
+# Exact declared Main PDF outline heading delta vs 98ddfa0 (06_field compaction + 08_awareness additions).
+POST_BASELINE_MAIN_OUTLINE_REMOVED: frozenset[tuple[int, str]] = frozenset({
+    (2, "E4 tetron"),
+    (2, "Hexon"),
+    (2, "Octon"),
+    (2, "Decon"),
+    (2, "Higher even enclosures"),
+    (2, "Filled shared enclosure"),
+    (2, "Definition and normalization"),
+    (2, "Orthogonality"),
+    (2, "Inversion and uniqueness"),
+    (2, "Linearity"),
+    (2, "Shift and modulation"),
+    (2, "Convolution and product"),
+    (2, "Correlation and power"),
+    (2, "Parseval"),
+    (2, "Real traces and standing coordinates"),
+    (2, "Recurrence subgroup"),
+    (2, "Direct products"),
+    (2, "Spine audit"),
+    (2, "Boundary audit"),
+    (2, "SADAR audit"),
+    (2, "Seat/enclosure routing audit"),
+    (2, "Sheddic path audit"),
+    (2, "Symbol audit"),
+    (2, "Cycle and polyrhythm audit"),
+    (2, "Fusion closure audit"),
+    (2, "Fractal field ring-gate audit"),
+    (2, "Naming audit"),
+    (2, "Wave audit"),
+})
+POST_BASELINE_MAIN_OUTLINE_ADDED: frozenset[tuple[int, str]] = frozenset({
+    (2, "Transform, orthogonality, and inversion"),
+    (2, "Algebraic, convolution, correlation, and Parseval identities"),
+    (2, "Real symmetry, recurrence subgroup, and product factorization"),
+    (2, "Spine, boundary, SADAR, and routing audits"),
+    (2, "Cycle, fusion, ring-gate, naming, and wave audits"),
+    (1, "Iterated octave carriage and top-down exposure"),
+    (1, "Finite cell densities and boundary-control response"),
+})
+
+
+def _expected_post_baseline_float_delta(surf: str, prefix: str) -> int:
+    labels = POST_BASELINE_MAIN_LABELS if surf == "main" else POST_BASELINE_MANUAL_LABELS
+    lbl_prefix = "tab:" if prefix == "Table" else "fig:"
+    return sum(1 for lbl in labels if lbl.startswith(lbl_prefix))
+
+
+def _verify_baseline_float_number_sets(
+    surf: str,
+    prefix: str,
+    b_nums: list[int],
+    cand_nums: list[int],
+    *,
+    cand_label: str = "typst",
+    peer_cand_nums: list[int] | None = None,
+    expected_delta: int | None = None,
+    base_uncaptioned_slots: tuple[int, ...] = (),
+    cand_uncaptioned_slots: tuple[int, ...] = (),
+) -> None:
+    """Verify Table/Figure rendered numbering vs historical baseline + peer candidate strict equality."""
+    delta = _expected_post_baseline_float_delta(surf, prefix) if expected_delta is None else expected_delta
+    b_sorted = sorted(set(b_nums))
+    c_sorted = sorted(set(cand_nums))
+    require(
+        len(c_sorted) == len(b_sorted) + delta,
+        f"{surf} rendered {prefix} count delta mismatch ({cand_label}): "
+        f"base={len(b_sorted)}, cand={len(c_sorted)}, expected_delta={delta}",
+    )
+    b_unc = set(base_uncaptioned_slots)
+    c_unc = set(cand_uncaptioned_slots)
+    require(
+        not (set(b_sorted) & b_unc),
+        f"{surf} baseline {prefix} uncaptioned slots unexpectedly captioned: {sorted(set(b_sorted) & b_unc)}",
+    )
+    require(
+        not (set(c_sorted) & c_unc),
+        f"{surf} candidate {prefix} uncaptioned slots unexpectedly captioned ({cand_label}): "
+        f"{sorted(set(c_sorted) & c_unc)}",
+    )
+    b_full = sorted(set(b_sorted) | b_unc)
+    c_full = sorted(set(c_sorted) | c_unc)
+    require(
+        b_full == list(range(1, len(b_full) + 1)),
+        f"{surf} baseline {prefix} numbering non-contiguous: {b_full}",
+    )
+    require(
+        c_full == list(range(1, len(c_full) + 1)),
+        f"{surf} candidate {prefix} numbering non-contiguous ({cand_label}): {c_full}",
+    )
+    require(
+        set(b_full) <= set(c_full),
+        f"{surf} rendered {prefix} numbering regression ({cand_label}): "
+        f"missing={sorted(set(b_full) - set(c_full))}",
+    )
+    if not b_unc and not c_unc:
+        require(
+            set(b_sorted) <= set(c_sorted),
+            f"{surf} rendered {prefix} numbering drift vs historical LaTeX PDF ({cand_label}): "
+            f"base={b_sorted} vs cand={c_sorted}",
+        )
+    if peer_cand_nums is not None:
+        peer_sorted = sorted(set(peer_cand_nums))
+        require(
+            c_sorted == peer_sorted,
+            f"{surf} rendered {prefix} numbering mismatch between Typst and generated LaTeX ({cand_label}): "
+            f"cand={c_sorted} vs peer={peer_sorted}",
+        )
+
+
+def _expand_tex_document_body(tex_root: Path, surf: str) -> str:
+    """Recursively expand \\input{...} in TeX document order and return text after \\begin{document}."""
+    main_rel = "main.tex" if surf == "main" else "manual/main.tex"
+    base_dir = tex_root if surf == "main" else tex_root / "manual"
+    seen: set[Path] = set()
+
+    def _expand(p: Path) -> str:
+        resolved = p.resolve()
+        if resolved in seen or not resolved.is_file():
+            return ""
+        seen.add(resolved)
+        txt = strip_tex_comments(resolved.read_text(encoding="utf-8"))
+
+        def _rep(m: re.Match) -> str:
+            rel = m.group(1).strip()
+            rel_tex = rel if rel.endswith(".tex") else f"{rel}.tex"
+            cand = base_dir / rel_tex
+            if not cand.is_file():
+                cand = resolved.parent / rel_tex
+            return _expand(cand)
+
+        return re.sub(r"\\input\{([^}]+)\}", _rep, txt)
+
+    full = _expand(tex_root / main_rel)
+    m_doc = re.search(r"\\begin\{document\}", full)
+    return full[m_doc.end():] if m_doc else full
+
+
+def _extract_tex_baseline_anchor_numbers(
+    tex_root: Path,
+    surf: str,
+    audit_mod=None,
+) -> dict[str, tuple[str, str]]:
+    """Compute exact (kind, number) for every label in a TeX document tree in true document order."""
+    if audit_mod is None:
+        audit_mod = load_module(ROOT, "aod_audit_scientific_sources", "scripts/audit_scientific_sources.py")
+    _, parts = audit_mod.include_graph(tex_root, surf, representation="tex")
+    eq_nums, _ = extract_tex_equation_numbers(parts)
+    out: dict[str, tuple[str, str]] = {}
+    for lbl, num in eq_nums.items():
+        kind = "rg-equation" if str(num).startswith("RG") else "equation"
+        out[lbl] = (kind, str(num))
+
+    full = _expand_tex_document_body(tex_root, surf)
+    sec = sub = ssub = 0
+    in_app = False
+    app_idx = 0
+    tbl = fig = 0
+    pat = re.compile(
+        r"(\\appendix\b)"
+        r"|\\(section|subsection|subsubsection)(\*?)(?:\[[^\]]*\])?\{"
+        r"|\\begin\{(table\*?|longtable|figure\*?)\}"
+        r"|\\end\{(table\*?|longtable|figure\*?)\}"
+        r"|\\label\{([^}]+)\}"
+    )
+    cur_kind: str | None = None
+    cur_num: str | None = None
+    env_stack: list[tuple[str, int]] = []
+    for m in pat.finditer(full):
+        if m.group(1):
+            in_app = True
+            sec = sub = ssub = 0
+        elif m.group(2):
+            cmd, star = m.group(2), m.group(3)
+            if star:
+                cur_kind, cur_num = None, None
+                continue
+            if not in_app:
+                if cmd == "section":
+                    sec += 1
+                    sub = 0
+                    ssub = 0
+                    cur_kind, cur_num = "section", f"{sec}"
+                elif cmd == "subsection":
+                    sub += 1
+                    ssub = 0
+                    cur_kind, cur_num = "subsection", f"{sec}.{sub}"
+                else:
+                    ssub += 1
+                    cur_kind, cur_num = "subsubsection", f"{sec}.{sub}.{ssub}"
+            else:
+                if cmd == "section":
+                    app_idx += 1
+                    sub = 0
+                    ssub = 0
+                    cur_kind, cur_num = "appendix", chr(ord("A") + app_idx - 1)
+                elif cmd == "subsection":
+                    sub += 1
+                    ssub = 0
+                    cur_kind, cur_num = "appendix-subsection", f"{chr(ord('A') + app_idx - 1)}.{sub}"
+                else:
+                    ssub += 1
+                    cur_kind, cur_num = "appendix-subsubsection", f"{chr(ord('A') + app_idx - 1)}.{sub}.{ssub}"
+        elif m.group(4):
+            if m.group(4).startswith("figure"):
+                fig += 1
+                env_stack.append(("figure", fig))
+            else:
+                tbl += 1
+                env_stack.append(("table", tbl))
+        elif m.group(5):
+            if env_stack:
+                env_stack.pop()
+        elif m.group(6):
+            lbl = m.group(6)
+            if lbl in out:
+                continue
+            if env_stack:
+                out[lbl] = (env_stack[-1][0], str(env_stack[-1][1]))
+            elif cur_kind is not None and cur_num is not None:
+                out[lbl] = (cur_kind, cur_num)
+    return out
+
+
+def _anchor_needle(kind: str, num: str) -> str:
+    if kind == "table":
+        return f"Table {num}:"
+    if kind == "figure":
+        return f"Figure {num}:"
+    if kind in ("equation", "rg-equation"):
+        return f"({num})"
+    return f"{num} "
+
+
+def _verify_resolved_anchor_presence(
+    surf: str,
+    entries_map: dict[str, dict],
+    cand_flat: str,
+    *,
+    cand_label: str = "typst",
+    base_flat: str | None = None,
+    base_anchor_numbers: dict[str, tuple[str, str]] | None = None,
+) -> dict[str, int]:
+    """Verify all candidate resolved anchors in cand_flat, and pre-baseline anchors (with 98ddfa0 numbers) in base_flat."""
+    post_labels = POST_BASELINE_MAIN_LABELS if surf == "main" else POST_BASELINE_MANUAL_LABELS
+    cand_checked = 0
+    base_checked = 0
+    for lbl, e in sorted(entries_map.items()):
+        k, num = str(e["kind"]), str(e["number"])
+        needle = _anchor_needle(k, num)
+        require(
+            needle in cand_flat,
+            f"{surf} resolved anchor {lbl} ({k} {num}) absent from {cand_label} PDF: {needle!r}",
+        )
+        cand_checked += 1
+        if base_flat is not None and lbl not in post_labels:
+            if base_anchor_numbers is not None:
+                require(
+                    lbl in base_anchor_numbers,
+                    f"{surf} pre-baseline label {lbl} missing from extracted 98ddfa0 baseline anchor map",
+                )
+                bk, bnum = base_anchor_numbers[lbl]
+            else:
+                bk, bnum = k, num
+                if surf == "main" and k == "equation" and bnum.isdigit():
+                    n_int = int(bnum)
+                    if n_int >= POST_BASELINE_MAIN_EQ_SHIFT_START + POST_BASELINE_MAIN_EQ_SHIFT_DELTA:
+                        bnum = str(n_int - POST_BASELINE_MAIN_EQ_SHIFT_DELTA)
+            b_needle = _anchor_needle(bk, bnum)
+            require(
+                b_needle in base_flat,
+                f"{surf} pre-baseline anchor {lbl} ({bk} {bnum}) absent from historical baseline PDF: {b_needle!r}",
+            )
+            base_checked += 1
+    return {
+        "candidate_anchors_verified": cand_checked,
+        "baseline_anchors_verified": base_checked,
+    }
+
+
+def _verify_rendered_glyph_parity(
+    surf: str,
+    b_body_s: str,
+    t_body_s: str,
+    *,
+    g_body_s: str | None = None,
+    expected_candidate_counts: dict[str, int] | None = None,
+    compaction_slack: dict[str, int] | None = None,
+) -> dict[str, int]:
+    """Verify rendered operator/relation glyph counts against pinned candidate counts, baseline floors, and peer LaTeX."""
+    exp_map = POST_BASELINE_CANDIDATE_GLYPH_COUNTS[surf] if expected_candidate_counts is None else expected_candidate_counts
+    slack_map = POST_BASELINE_GLYPH_COMPACTION_SLACK[surf] if compaction_slack is None else compaction_slack
+    glyphs: dict[str, int] = {}
+    for g in RENDERED_GLYPH_PARITY_SET:
+        bcount = b_body_s.count(g)
+        tcount = t_body_s.count(g)
+        slack = slack_map.get(g, 0)
+        if g in exp_map:
+            exp_c = exp_map[g]
+            require(
+                tcount == exp_c,
+                f"Rendered glyph {g!r} count differs in {surf}.pdf: "
+                f"expected={exp_c} vs typst={tcount} (base={bcount})",
+            )
+        require(
+            bcount <= tcount + slack,
+            f"Rendered glyph {g!r} count differs in {surf}.pdf: "
+            f"base={bcount} exceeds typst={tcount} + slack={slack}",
+        )
+        if g_body_s is not None:
+            gcount = g_body_s.count(g)
+            require(
+                gcount == tcount,
+                f"Rendered glyph {g!r} count differs in latex/{surf}.pdf vs {surf}.pdf: "
+                f"gen={gcount} vs typst={tcount}",
+            )
+        glyphs[g] = tcount
+    return glyphs
+
+
+def _norm_bracket_cite(tok: str) -> str:
+    return re.sub(r"\s*,\s*", ", ", tok.strip())
+
+
+def _verify_rendered_citation_sequence(
+    surf: str,
+    b_body_s: str,
+    cand_body_s: str,
+    *,
+    cand_label: str = "typst",
+    peer_body_s: str | None = None,
+    expected_added: dict[str, int] | None = None,
+) -> list[str]:
+    """Verify baseline bracketed citations remain an ordered subsequence, only declared additions occur, and peers match."""
+    b_cites = [_norm_bracket_cite(x) for x in re.findall(r"\[\d+(?:,\s*\d+)*\]", b_body_s)]
+    c_cites = [_norm_bracket_cite(x) for x in re.findall(r"\[\d+(?:,\s*\d+)*\]", cand_body_s)]
+    if expected_added is None:
+        exp_added_counter = (
+            Counter({POST_BASELINE_MAIN_CITE_ADDED: 1})
+            if surf == "main"
+            else Counter(POST_BASELINE_MANUAL_BRACKET_ADDED)
+        )
+    else:
+        exp_added_counter = Counter({_norm_bracket_cite(k): v for k, v in expected_added.items()})
+
+    added_cites: list[str] = []
+    bi = 0
+    for tok in c_cites:
+        if bi < len(b_cites) and tok == b_cites[bi]:
+            bi += 1
+        else:
+            added_cites.append(tok)
+    first_missing = b_cites[bi] if bi < len(b_cites) else None
+    require(
+        bi == len(b_cites),
+        f"{surf} rendered inline citation subsequence mismatch vs baseline PDF ({cand_label}): "
+        f"matched={bi}/{len(b_cites)}, first_missing={first_missing!r}",
+    )
+    require(
+        Counter(added_cites) == exp_added_counter,
+        f"{surf} rendered inline citation post-baseline delta mismatch ({cand_label}): "
+        f"expected_added={dict(exp_added_counter)} vs actual_added={dict(Counter(added_cites))}",
+    )
+    if peer_body_s is not None:
+        peer_cites = [_norm_bracket_cite(x) for x in re.findall(r"\[\d+(?:,\s*\d+)*\]", peer_body_s)]
+        require(
+            c_cites == peer_cites,
+            f"{surf} rendered inline citation sequence mismatch between {cand_label} and peer PDF: "
+            f"cand={len(c_cites)} vs peer={len(peer_cites)}",
+        )
+    return c_cites
+
+
+def _verify_manual_mainref_displays(
+    manual_mainrefs_raw: list[dict],
+    cand_manual_flat: str,
+    *,
+    base_manual_flat: str | None = None,
+    gen_manual_flat: str | None = None,
+    base_main_anchors: dict[str, tuple[str, str]] | None = None,
+) -> dict[str, int]:
+    """Verify all 188 Manual->Main displays in candidate/gen Manual PDFs and pre-baseline displays in 98ddfa0 Manual PDF."""
+    cand_matched = 0
+    gen_matched = 0
+    base_matched = 0
+    for item in manual_mainrefs_raw:
+        v = item["value"]
+        disp = str(v["resolved_display"])
+        ref_id = str(v["ref_id"])
+        raw_id = str(v.get("raw_id") or ref_id.removeprefix("main:"))
+        require(
+            disp in cand_manual_flat,
+            f"Resolved Manual->Main reference {disp!r} ({ref_id}) not found in candidate Manual PDF",
+        )
+        cand_matched += 1
+        if gen_manual_flat is not None:
+            require(
+                disp in gen_manual_flat,
+                f"Resolved Manual->Main reference {disp!r} ({ref_id}) not found in generated LaTeX Manual PDF",
+            )
+            gen_matched += 1
+        if base_manual_flat is not None and ref_id not in POST_BASELINE_MANUAL_ADDED_MAINREF_IDS:
+            cur_num = str(v.get("resolved_number", ""))
+            kind = str(v.get("resolved_kind", ""))
+            base_disp = disp
+            if base_main_anchors is not None and raw_id in base_main_anchors:
+                _, b_num = base_main_anchors[raw_id]
+                if cur_num and b_num != cur_num:
+                    base_disp = disp.replace(f"({cur_num})", f"({b_num})", 1) if f"({cur_num})" in disp else disp.replace(cur_num, b_num, 1)
+            elif kind == "equation" and cur_num.isdigit():
+                n_int = int(cur_num)
+                if n_int >= POST_BASELINE_MAIN_EQ_SHIFT_START + POST_BASELINE_MAIN_EQ_SHIFT_DELTA:
+                    b_num = str(n_int - POST_BASELINE_MAIN_EQ_SHIFT_DELTA)
+                    base_disp = disp.replace(f"({cur_num})", f"({b_num})", 1) if f"({cur_num})" in disp else disp.replace(cur_num, b_num, 1)
+            require(
+                base_disp in base_manual_flat,
+                f"Resolved pre-baseline Manual->Main reference {base_disp!r} (current {disp!r}, {ref_id}) "
+                f"not found in baseline Manual PDF",
+            )
+            base_matched += 1
+    return {
+        "candidate_displays_matched": cand_matched,
+        "generated_latex_displays_matched": gen_matched,
+        "baseline_displays_matched": base_matched,
+    }
+
+
+def _check_rendered_prose_clauses(
+    prose_clauses: list[tuple[str, str]],
+    cand_norm: str,
+    cand_label: str,
+    b_norm: str | None,
+    *,
+    cap_repeated_headers: bool = False,
+    post_baseline_tex_rels: frozenset[str] = frozenset(),
+) -> dict:
+    """Verify source prose clauses against baseline PDF (count parity) or post-baseline candidate rendering."""
+    def _clause_variants(sent: str) -> list[str]:
+        out_v = [" " + sent + " "]
+        if " SADAR " in out_v[0]:
+            out_v.append(out_v[0].replace(" SADAR ", " S "))
+        return out_v
+
+    all_sents = [
+        (src_rel, sent)
+        for src_rel, clause in prose_clauses
+        for sent in _split_sentence_clauses(clause)
+    ]
+    sent_src_counts = Counter(sent for _, sent in all_sents)
+    total = anchored = post_verified = typst_only = 0
+    unverified: list[str] = []
+    for src_rel, sent in all_sents:
+        total += 1
+        variants = _clause_variants(sent)
+        hit = None
+        if b_norm is not None:
+            hit = next((v for v in variants if b_norm.count(v) >= 1), None)
+        if hit is not None:
+            bc, tc = b_norm.count(hit), cand_norm.count(hit)
+            expected_min = min(bc, sent_src_counts[sent]) if cap_repeated_headers else bc
+            require(
+                tc >= expected_min,
+                f"Rendered prose mismatch in {cand_label} (from {src_rel}): "
+                f"clause {sent!r} count base={bc} (expected>={expected_min}) vs candidate={tc}",
+            )
+            anchored += 1
+            continue
+        if b_norm is not None and src_rel in post_baseline_tex_rels:
+            if any(v in cand_norm for v in variants):
+                post_verified += 1
+            else:
+                if any(w.lower() in SCIENTIFIC_QUALIFIERS for w in sent.split()):
+                    require(
+                        False,
+                        f"Rendered prose clause missing in {cand_label} (possible #show rule mutation, "
+                        f"from {src_rel}): {sent!r}",
+                    )
+                unverified.append(f"{src_rel}: {sent[:120]}")
+            continue
+        if b_norm is None and any(w.lower() in SCIENTIFIC_QUALIFIERS for w in sent.split()):
+            require(
+                any(v in cand_norm for v in variants),
+                f"Rendered prose clause missing in {cand_label} (possible #show rule mutation, "
+                f"from {src_rel}): {sent!r}",
+            )
+        if any(v in cand_norm for v in variants):
+            typst_only += 1
+        else:
+            unverified.append(f"{src_rel}: {sent[:120]}")
+    return {
+        "source_clauses_total": total,
+        "baseline_anchored": anchored,
+        "post_baseline_verified": post_verified,
+        "typst_rendering_verified_only": typst_only,
+        "unverified": len(unverified),
+        "unverified_samples": unverified[:10],
+    }
 
 
 def _source_prose_vocab(gate_b_info: dict) -> set[str]:
@@ -6475,58 +7323,36 @@ def _verify_evaluated_and_rendered_impl(
         else None
     )
 
-    def clause_variants(sent: str) -> list[str]:
-        out = [" " + sent + " "]
-        if " SADAR " in out[0]:
-            out.append(out[0].replace(" SADAR ", " S "))
-        return out
+    post_baseline_tex_rels = gate_b_info.get("_post_baseline_tex_rels", frozenset())
+    oov_vocab = vocab | gate_b_info.get("_active_source_vocab", set())
 
     def check_clauses_for(
         surf: str, cand_norm: str, cand_label: str, b_norm: str | None, *, cap_repeated_headers: bool = False
     ) -> dict:
         """Every source prose clause is verified against the baseline PDF (count parity) or,
-        failing a baseline anchor, against the candidate rendering; others are reported."""
-        all_sents = [
-            (src_rel, sent)
-            for src_rel, clause in gate_b_info["_prose_clauses"][surf]
-            for sent in _split_sentence_clauses(clause)
-        ]
-        sent_src_counts = Counter(sent for _, sent in all_sents)
-        total = anchored = typst_only = 0
-        unverified: list[str] = []
-        for src_rel, sent in all_sents:
-            total += 1
-            variants = clause_variants(sent)
-            hit = None
-            if b_norm is not None:
-                hit = next((v for v in variants if b_norm.count(v) >= 1), None)
-            if hit is not None:
-                bc, tc = b_norm.count(hit), cand_norm.count(hit)
-                expected_min = min(bc, sent_src_counts[sent]) if cap_repeated_headers else bc
-                require(
-                    tc >= expected_min,
-                    f"Rendered prose mismatch in {cand_label} (from {src_rel}): "
-                    f"clause {sent!r} count base={bc} (expected>={expected_min}) vs candidate={tc}",
-                )
-                anchored += 1
-                continue
-            if b_norm is None and any(w.lower() in SCIENTIFIC_QUALIFIERS for w in sent.split()):
-                require(
-                    any(v in cand_norm for v in variants),
-                    f"Rendered prose clause missing in {cand_label} (possible #show rule mutation, "
-                    f"from {src_rel}): {sent!r}",
-                )
-            if any(v in cand_norm for v in variants):
-                typst_only += 1
-            else:
-                unverified.append(f"{src_rel}: {sent[:120]}")
-        return {
-            "source_clauses_total": total,
-            "baseline_anchored": anchored,
-            "typst_rendering_verified_only": typst_only,
-            "unverified": len(unverified),
-            "unverified_samples": unverified[:10],
+        for declared post-baseline units, against the candidate rendering; others are reported."""
+        return _check_rendered_prose_clauses(
+            gate_b_info["_prose_clauses"][surf],
+            cand_norm,
+            cand_label,
+            b_norm,
+            cap_repeated_headers=cap_repeated_headers,
+            post_baseline_tex_rels=post_baseline_tex_rels,
+        )
+
+    typ_stream_by_surf = {"main": typ_main_stream, "manual": typ_manual_stream}
+    typ_flat_by_surf = {
+        "main": re.sub(r"\s+", " ", typ_main_raw.replace("\xa0", " ")),
+        "manual": re.sub(r"\s+", " ", typ_manual_raw.replace("\xa0", " ")),
+    }
+    typ_float_nums: dict[str, dict[str, list[int]]] = {
+        surf: {
+            prefix: sorted({int(x) for x in re.findall(rf"\b{prefix}\s+(\d+)\s*:", typ_flat_by_surf[surf])})
+            for prefix in ("Table", "Figure")
         }
+        for surf in ("main", "manual")
+    }
+    entries_map_by_surf = {"main": typ_main_map, "manual": typ_manual_map}
 
     baseline_pdf_report: dict[str, object] = {"performed": False}
     base_norm_by_surf: dict[str, str] | None = None
@@ -6554,37 +7380,42 @@ def _verify_evaluated_and_rendered_impl(
             "main": " " + _norm_rendered_text_tokens(base_main_stream, is_typst=False, vocab=vocab) + " ",
             "manual": " " + _norm_rendered_text_tokens(base_manual_stream, is_typst=False, vocab=vocab) + " ",
         }
+        base_anchor_numbers = {
+            s: _extract_tex_baseline_anchor_numbers(b_root, s, audit_mod=audit_mod)
+            for s in ("main", "manual")
+        }
 
         per_doc: dict[str, dict] = {}
         for surf, b_pdf, t_pdf, b_raw, t_raw, b_stream, t_stream, entries_map in (
             ("main", baseline_main_pdf, typ_main_pdf, base_main_raw, typ_main_raw, base_main_stream, typ_main_stream, typ_main_map),
             ("manual", baseline_manual_pdf, typ_manual_pdf, base_manual_raw, typ_manual_raw, base_manual_stream, typ_manual_stream, typ_manual_map),
         ):
-            # (a) Exact Table & Figure & Label resolved numbers vs historical XeLaTeX PDF
+            # (a) Post-baseline-aware Table & Figure number sets & resolved anchor presence vs 98ddfa0 PDF
             b_flat = re.sub(r"\s+", " ", b_raw.replace("\xa0", " "))
-            t_flat = re.sub(r"\s+", " ", t_raw.replace("\xa0", " "))
+            t_flat = typ_flat_by_surf[surf]
             for prefix in ("Table", "Figure"):
                 b_nums = sorted({int(x) for x in re.findall(rf"\b{prefix}\s+(\d+)\s*:", b_flat)})
-                t_nums = sorted({int(x) for x in re.findall(rf"\b{prefix}\s+(\d+)\s*:", t_flat)})
-                require(
-                    b_nums == t_nums,
-                    f"{surf} rendered {prefix} numbering drift vs historical LaTeX PDF: "
-                    f"base={b_nums} vs typst={t_nums}",
+                t_nums = typ_float_nums[surf][prefix]
+                b_uncap, c_uncap = (
+                    POST_BASELINE_UNCAPTIONED_TABLE_SLOTS[surf] if prefix == "Table" else ((), ())
                 )
-            for lbl, e in sorted(entries_map.items()):
-                k, num = e["kind"], e["number"]
-                if k == "table":
-                    needle = f"Table {num}:"
-                elif k == "figure":
-                    needle = f"Figure {num}:"
-                elif k in ("equation", "rg-equation"):
-                    needle = f"({num})"
-                else:
-                    needle = f"{num} "
-                require(
-                    needle in b_flat,
-                    f"{surf} resolved anchor {lbl} ({k} {num}) absent from historical baseline PDF: {needle!r}",
+                _verify_baseline_float_number_sets(
+                    surf,
+                    prefix,
+                    b_nums,
+                    t_nums,
+                    cand_label=f"{surf}.pdf",
+                    base_uncaptioned_slots=b_uncap,
+                    cand_uncaptioned_slots=c_uncap,
                 )
+            anchor_report = _verify_resolved_anchor_presence(
+                surf,
+                entries_map,
+                t_flat,
+                cand_label=f"{surf}.pdf",
+                base_flat=b_flat,
+                base_anchor_numbers=base_anchor_numbers[surf],
+            )
 
             # (b) Complete case-sensitive rendered bibliography entry-by-entry comparison!
             b_bib = _extract_rendered_bib_entries(b_stream)
@@ -6603,11 +7434,13 @@ def _verify_evaluated_and_rendered_impl(
                 )
 
             # (c) Source clause -> rendered prose, in order-free count parity against the historical
-            #     XeLaTeX PDF (vocabulary-bound de-hyphenation), with Typst-rendering fallback.
-            clause_report = check_clauses_for(surf, typ_norm_by_surf[surf], f"{surf}.pdf", base_norm_by_surf[surf])
+            #     XeLaTeX PDF (vocabulary-bound de-hyphenation), with post-baseline unit verification.
+            clause_report = check_clauses_for(
+                surf, typ_norm_by_surf[surf], f"{surf}.pdf", base_norm_by_surf[surf], cap_repeated_headers=True
+            )
 
             # (c2) Bidirectional: every 4-gram of source-vocabulary words in the rendered Typst
-            #      body must occur in the historical baseline body or in the source clauses, so
+            #      body must occur in the historical baseline body or in active content sources, so
             #      evaluation-time insertions (show/figure/caption rules) are rejected.
             #      For S1b native vector figures (which replaced textless historical rasters),
             #      each pinned standalone exported vector figure PDF token sequence must occur
@@ -6615,6 +7448,13 @@ def _verify_evaluated_and_rendered_impl(
             #      with a non-word boundary before 4-gram and OOV checks.
             src_words = [w for _, c in gate_b_info["_prose_clauses"][surf] for w in c.split()]
             src_grams = set(_run_ngrams(_vocab_runs(src_words, vocab)))
+            for p_stream in gate_b_info.get("_post_baseline_token_streams", {}).get(surf, []):
+                src_grams.update(_run_ngrams(_vocab_runs(p_stream, vocab)))
+            toc_words = gate_b_info.get("_toc_heading_words", {}).get(surf, [])
+            if toc_words:
+                src_grams.update(_run_ngrams(_vocab_runs(toc_words, vocab)))
+                src_grams.update(_run_ngrams(_vocab_runs([w for w in toc_words if w != "|"], vocab)))
+
             b_body_s, t_body_s = _rendered_body(b_stream), _rendered_body(t_stream)
             b_tokens = _norm_rendered_text_tokens(b_body_s, is_typst=False, vocab=vocab).split()
             t_tokens = _norm_rendered_text_tokens(t_body_s, is_typst=True).split()
@@ -6672,7 +7512,7 @@ def _verify_evaluated_and_rendered_impl(
             t_grams = _run_ngrams(_vocab_runs(t_tokens_non_fig, vocab))
             layout_allow = RENDERED_LAYOUT_NGRAM_ALLOWLIST[surf]
             novel = [g for g in t_grams if g not in base_grams and g not in src_grams and g not in layout_allow]
-            # Words outside the source vocabulary (>= 4 letters) must not exceed their baseline count.
+            # Words outside the active content vocabulary (>= 4 letters) must not exceed their baseline count.
             b_alpha = Counter(x for x in b_tokens if x.isalpha())
             for k in (2, 3):
                 for i in range(len(b_tokens) - k + 1):
@@ -6689,11 +7529,11 @@ def _verify_evaluated_and_rendered_impl(
             cand = {
                 w: t_alpha[w] - t_math.get(w, 0)
                 for w in t_alpha
-                if len(w) >= OOV_WORD_MIN_LEN and w not in vocab
+                if len(w) >= OOV_WORD_MIN_LEN and w not in oov_vocab
             }
             cand = {w: n for w, n in cand.items() if n - b_alpha[w] > oov_allow.get(w, 0)}
             if cand:
-                b_oov_tokens = [x for x in b_tokens if x.isalpha() and x not in vocab]
+                b_oov_tokens = [x for x in b_tokens if x.isalpha() and x not in oov_vocab]
                 for w in cand:
                     b_alpha[w] += sum(x.count(w) for x in b_oov_tokens if x != w)
             oov_excess = sorted(
@@ -6709,17 +7549,8 @@ def _verify_evaluated_and_rendered_impl(
             )
             layout_hits = sorted({g for g in t_grams if g in layout_allow and g not in base_grams and g not in src_grams})
 
-            # (c3) Exact rendered relation/operator glyph parity against historical baseline + pinned vector figures.
-            glyphs = {}
-            for g in RENDERED_GLYPH_PARITY_SET:
-                bcount = b_body_s.count(g)
-                fig_delta = sum(fs.count(g) for fs in fig_streams)
-                tcount = t_body_s.count(g)
-                require(
-                    bcount + fig_delta == tcount,
-                    f"Rendered glyph {g!r} count differs in {surf}.pdf: base={bcount} + vec_figs={fig_delta} vs typst={tcount}",
-                )
-                glyphs[g] = tcount
+            # (c3) Exact rendered relation/operator glyph parity against pinned candidate counts & baseline floors.
+            glyphs = _verify_rendered_glyph_parity(surf, b_body_s, t_body_s)
 
             # (d) Rendered body decimal check (References already verified char-for-char in step (b))
             m_bref = re.search(r"\nReferences\s*\n", b_raw)
@@ -6742,25 +7573,20 @@ def _verify_evaluated_and_rendered_impl(
                 f"missing={sorted(set(b_uris) - set(t_uris))}, extra={sorted(set(t_uris) - set(b_uris))}",
             )
 
-            # (d3) Exact inline citation bracket sequence parity vs historical baseline PDF
-            b_cites = re.findall(r"\[\d+(?:,\s*\d+)*\]", b_body_s)
-            t_cites = re.findall(r"\[\d+(?:,\s*\d+)*\]", t_body_s)
-            require(
-                b_cites == t_cites,
-                f"{surf} rendered inline citation sequence mismatch vs baseline PDF: "
-                f"base={len(b_cites)} vs typst={len(t_cites)}",
-            )
+            # (d3) Post-baseline-aware inline citation bracket sequence parity vs historical baseline PDF
+            t_cites = _verify_rendered_citation_sequence(surf, b_body_s, t_body_s, cand_label=f"{surf}.pdf")
 
             per_doc[surf] = {
                 "rendered_tables_matched": len(re.findall(r"\bTable\s+\d+\s*:", t_flat)),
                 "rendered_figures_matched": len(re.findall(r"\bFigure\s+\d+\s*:", t_flat)),
+                "resolved_anchors_verified": anchor_report,
                 "rendered_bib_entries_exact": len(t_bib),
                 "rendered_inline_citations_exact": len(t_cites),
                 "rendered_external_uris_exact": len(t_uris),
                 "rendered_prose_clauses": clause_report,
                 "rendered_insertion_ngrams_checked": len(t_grams),
                 "rendered_insertion_novel_ngrams": 0,
-                "rendered_oov_words_checked": sum(1 for w in t_alpha if len(w) >= OOV_WORD_MIN_LEN and w not in vocab),
+                "rendered_oov_words_checked": sum(1 for w in t_alpha if len(w) >= OOV_WORD_MIN_LEN and w not in oov_vocab),
                 "rendered_oov_excess_beyond_allowlist": 0,
                 "rendered_layout_allowlisted_ngrams": layout_hits,
                 "rendered_glyph_parity": glyphs,
@@ -6768,14 +7594,14 @@ def _verify_evaluated_and_rendered_impl(
                 "vector_figures_verbatim_matched": vector_figures_verbatim_matched,
             }
 
-        # (e) Verify all 172 Manual->Main reference displays appear in baseline Manual PDF
+        # (e) Verify all 188 Manual->Main displays in candidate Manual PDF & pre-baseline displays in 98ddfa0 Manual PDF
         base_manual_flat = re.sub(r"\s+", " ", base_manual_raw.replace("\xa0", " "))
-        for item in manual_mainrefs_raw:
-            disp = item["value"]["resolved_display"]
-            require(
-                disp in base_manual_flat,
-                f"Resolved Manual->Main reference {disp!r} ({item['value']['ref_id']}) not found in baseline Manual PDF",
-            )
+        mainref_display_report = _verify_manual_mainref_displays(
+            manual_mainrefs_raw,
+            typ_flat_by_surf["manual"],
+            base_manual_flat=base_manual_flat,
+            base_main_anchors=base_anchor_numbers["main"],
+        )
 
         baseline_pdf_report = {
             "performed": True,
@@ -6783,7 +7609,8 @@ def _verify_evaluated_and_rendered_impl(
             "baseline_manual_pdf_sha256": sha256_file(baseline_manual_pdf),
             "results": {
                 **per_doc,
-                "manual_mainref_displays_matched_in_baseline_pdf": len(manual_mainrefs_raw),
+                "manual_mainref_displays_matched_in_baseline_pdf": mainref_display_report["baseline_displays_matched"],
+                "manual_mainref_displays_matched_in_candidate_pdf": mainref_display_report["candidate_displays_matched"],
             },
         }
     else:
@@ -6796,7 +7623,7 @@ def _verify_evaluated_and_rendered_impl(
         }
 
     # Verify generated LaTeX compatibility PDFs (local destinations, sibling /GoToR /D landings,
-    # complete outlines, rendered spacing/unit boundaries, and baseline parity).
+    # complete outlines, rendered spacing/unit boundaries, and baseline + peer Typst parity).
     generated_latex_pdf_report: dict[str, object] = {"performed": False}
     require(
         (generated_latex_main_pdf is None) == (generated_latex_manual_pdf is None),
@@ -6871,9 +7698,9 @@ def _verify_evaluated_and_rendered_impl(
         )
 
         gen_per_doc: dict[str, dict] = {}
-        for surf, g_pdf, b_pdf in (
-            ("main", generated_latex_main_pdf, baseline_main_pdf),
-            ("manual", generated_latex_manual_pdf, baseline_manual_pdf),
+        for surf, g_pdf, b_pdf, t_pdf in (
+            ("main", generated_latex_main_pdf, baseline_main_pdf, typ_main_pdf),
+            ("manual", generated_latex_manual_pdf, baseline_manual_pdf, typ_manual_pdf),
         ):
             g_raw = gen_main_raw if surf == "main" else _pdftotext(g_pdf, raw=False)
             g_stream = _pdftotext(g_pdf, raw=True)
@@ -6884,7 +7711,9 @@ def _verify_evaluated_and_rendered_impl(
             for cmd in sorted(set(gate_b_info["_cli_commands"][surf])):
                 require(cmd in g_flat_cli, f"CLI command missing in generated LaTeX {surf}.pdf: {cmd!r}")
 
-            outline_boundary_report = _verify_pdf_outlines_and_boundaries(surf, g_pdf, g_raw, baseline_pdf=b_pdf)
+            outline_boundary_report = _verify_pdf_outlines_and_boundaries(
+                surf, g_pdf, g_raw, baseline_pdf=b_pdf, typst_pdf=t_pdf
+            )
             g_rasters = (
                 _require_zero_pdf_rasters(g_pdf, f"latex/{surf}.pdf")
                 if surf in pure_vector_surfs else _inspect_pdf_rasters(g_pdf)
@@ -6893,6 +7722,13 @@ def _verify_evaluated_and_rendered_impl(
             g_norm = " " + _norm_rendered_text_tokens(g_stream, is_typst=False, vocab=vocab) + " "
             g_flat = re.sub(r"\s+", " ", g_raw.replace("\xa0", " "))
             g_links = gen_main_links if surf == "main" else gen_manual_links
+            g_anchor_report = _verify_resolved_anchor_presence(
+                surf, entries_map_by_surf[surf], g_flat, cand_label=f"latex/{surf}.pdf"
+            )
+            if surf == "manual":
+                _verify_manual_mainref_displays(
+                    manual_mainrefs_raw, typ_flat_by_surf["manual"], gen_manual_flat=g_flat
+                )
             entry: dict[str, object] = {
                 "pages": g_links["pages"],
                 "pdf_sha256": sha256_file(g_pdf),
@@ -6903,6 +7739,7 @@ def _verify_evaluated_and_rendered_impl(
                 "local_links_checked": g_links["internal_links"],
                 "broken_local_destinations": 0,
                 "named_destinations_count": len(g_links["named_destinations"]),
+                "resolved_anchors_verified": g_anchor_report,
                 "outlines_and_boundaries": outline_boundary_report,
             }
             if b_pdf is not None and base_norm_by_surf is not None:
@@ -6912,9 +7749,18 @@ def _verify_evaluated_and_rendered_impl(
                 for prefix in ("Table", "Figure"):
                     b_nums = sorted({int(x) for x in re.findall(rf"\b{prefix}\s+(\d+)\s*:", b_flat)})
                     g_nums = sorted({int(x) for x in re.findall(rf"\b{prefix}\s+(\d+)\s*:", g_flat)})
-                    require(
-                        b_nums == g_nums,
-                        f"Generated LaTeX {surf} {prefix} numbering drift vs baseline: base={b_nums} vs gen={g_nums}",
+                    b_uncap, c_uncap = (
+                        POST_BASELINE_UNCAPTIONED_TABLE_SLOTS[surf] if prefix == "Table" else ((), ())
+                    )
+                    _verify_baseline_float_number_sets(
+                        surf,
+                        prefix,
+                        b_nums,
+                        g_nums,
+                        cand_label=f"latex/{surf}.pdf",
+                        peer_cand_nums=typ_float_nums[surf][prefix],
+                        base_uncaptioned_slots=b_uncap,
+                        cand_uncaptioned_slots=c_uncap,
                     )
                 b_bib = _extract_rendered_bib_entries(b_stream)
                 g_bib = _extract_rendered_bib_entries(g_stream)
@@ -6935,12 +7781,18 @@ def _verify_evaluated_and_rendered_impl(
                     f"Generated LaTeX {surf} external /URI mismatch vs baseline: "
                     f"missing={sorted(set(b_uris) - set(g_uris))}, extra={sorted(set(g_uris) - set(b_uris))}",
                 )
-                b_cites = re.findall(r"\[\d+(?:,\s*\d+)*\]", _rendered_body(b_stream))
-                g_cites = re.findall(r"\[\d+(?:,\s*\d+)*\]", _rendered_body(g_stream))
-                require(
-                    b_cites == g_cites,
-                    f"Generated LaTeX {surf} inline citation sequence mismatch vs baseline: "
-                    f"base={len(b_cites)} vs gen={len(g_cites)}",
+                g_glyphs = _verify_rendered_glyph_parity(
+                    surf,
+                    _rendered_body(b_stream),
+                    _rendered_body(typ_stream_by_surf[surf]),
+                    g_body_s=_rendered_body(g_stream),
+                )
+                g_cites = _verify_rendered_citation_sequence(
+                    surf,
+                    _rendered_body(b_stream),
+                    _rendered_body(g_stream),
+                    cand_label=f"latex/{surf}.pdf",
+                    peer_body_s=_rendered_body(typ_stream_by_surf[surf]),
                 )
                 m_bref = re.search(r"\nReferences\s*\n", b_raw)
                 m_gref = re.search(r"\nReferences\s*\n", g_raw)
@@ -6957,6 +7809,7 @@ def _verify_evaluated_and_rendered_impl(
                     "rendered_bib_entries_exact": len(g_bib),
                     "rendered_inline_citations_exact": len(g_cites),
                     "rendered_external_uris_exact": len(g_uris),
+                    "rendered_glyph_parity": g_glyphs,
                     "rendered_decimals_matched": len(b_decs),
                     "rendered_prose_clauses": g_clause_report,
                 })
@@ -7942,7 +8795,7 @@ def main() -> int:
         if has_gen_latex:
             for surf in ("main", "manual"):
                 gcr = gate_c["generated_latex_pdf_comparison"]["results"][surf]["rendered_prose_clauses"]
-                gen_unverified_clauses += gcr["unverified"]
+                gen_unverified_clauses += gcr["unverified"] + gcr["typst_rendering_verified_only"]
 
     missing_acceptance_requirements: list[str] = []
     if not transition_checked:

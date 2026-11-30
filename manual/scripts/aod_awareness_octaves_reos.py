@@ -9,12 +9,14 @@ Run `--check-data` to verify all rows in
 from __future__ import annotations
 
 import argparse
+import functools
 import hashlib
 import json
 import sys
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from fractions import Fraction
 from pathlib import Path
+from typing import NoReturn
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
@@ -89,6 +91,13 @@ def audit_exposed_hierarchy(
 
     walk(exposed_waves)
     derived = {scale: tuple(ids) for scale, ids in sorted(seen_by_scale.items())}
+    require(
+        set(derived.keys()) == set(expected_by_scale.keys()),
+        (
+            f"exposed hierarchy scales differ from expected scales: "
+            f"got {sorted(derived.keys())} expected {sorted(expected_by_scale.keys())}"
+        ),
+    )
     for scale in sorted(expected_by_scale):
         expected_ids = expected_by_scale[scale]
         require(
@@ -180,8 +189,50 @@ def _construct_substituted_b2_waves(
     }
 
 
-def _build_octave_pyramid(mutation: str | None = None) -> dict[str, object]:
-    """Construct the certified 4-octave (B0 -> B1 -> B2 -> B3) hierarchy and shedding witness."""
+_OCTAVE_LADDER_MUTATIONS: frozenset[str] = frozenset(
+    {
+        "top_down_expose",
+        "same_scale_b2",
+        "duplicate_b1_descendant",
+        "substituted_b1_descendant",
+    }
+)
+
+_DENSITY_REOS_MUTATIONS: frozenset[str] = frozenset(
+    {
+        "zero_control_variation",
+        "unmatched_control",
+    }
+)
+
+
+@dataclass(frozen=True)
+class _OctavePyramidCache:
+    """Strictly immutable cached 4-octave (B0 -> B1 -> B2 -> B3) hierarchy nodes."""
+
+    b0: tuple[n.Wave, n.Wave]
+    b1: tuple[n.Wave, n.Wave]
+    b2: tuple[n.Wave, n.Wave]
+    b2_start: int
+    b1_match_effect: bool
+    b2_match_effect: bool
+    b3_pos_admitted: bool
+    b3_rem_admitted: bool
+    b3_restored_equal: bool
+    b3_shedding: n.SheddingRecord
+    b3_res_shedding: n.SheddingRecord
+    b3_restored_shedding_digest_equal: bool
+    b3_top_trace: n.Trace
+    b3_top_cert: n.Certificate
+    exposed_b2: tuple[n.Wave, ...]
+    derived_descendants: tuple[tuple[int, tuple[str, ...]], ...]
+    expected_descendants: tuple[tuple[int, tuple[str, ...]], ...]
+    active_cells: tuple[tuple[int, str], ...]
+
+
+@functools.lru_cache(maxsize=1)
+def _cached_octave_pyramid() -> _OctavePyramidCache:
+    """Construct and memoize the clean certified 4-octave hierarchy as strictly immutable nodes."""
     base = a.contact_chain()
     b0_a, b0_b = base["positive"]["outer_one"]["inner"]
     b1_wave = base["positive"]["higher"]
@@ -214,14 +265,6 @@ def _build_octave_pyramid(mutation: str | None = None) -> dict[str, object]:
         )
     )
     require(n.validate_wave(b2_wave) and n.validate_wave(b2_peer), "invalid B2 recurrent waves")
-
-    if mutation == "same_scale_b2":
-        impostor_outer = n.certified(
-            n.outer_trace((b2_wave, b2_peer), "b2-impostor", 0, "B2", 2, start_index=b2_start + 50),
-            "outer",
-            inner=(b2_wave, b2_peer),
-        )
-        n.fold((b2_wave, b2_peer), impostor_outer)
 
     b2_contacts = n.contacts(b2_peer, b2_wave)
     k_b2 = max(e.committed for e in b2_contacts)
@@ -267,7 +310,7 @@ def _build_octave_pyramid(mutation: str | None = None) -> dict[str, object]:
         0: (b0_a.identity, b0_b.identity),
     }
 
-    def offer_b3(state: a.State, tamper_mode: str | None = None) -> dict[str, object]:
+    def offer_b3(state: a.State) -> dict[str, object]:
         later, event = a.transition(state, b2_world, m, b2_inputs[0])
         if event["current"] <= 0:
             return {"admitted": False, "event": event, "shedding": None}
@@ -292,22 +335,6 @@ def _build_octave_pyramid(mutation: str | None = None) -> dict[str, object]:
             target_scale=b2_wave.scale,
         )
         exposed_b2 = n.expose(b3_fold, sheddic)
-        if tamper_mode == "duplicate_b1_descendant":
-            # Hostile tamper (M2-OCT-008): duplicate b1_wave and drop b1_peer inside the exposed B2 wave!
-            bad_certs = tuple(replace(c, inner_waves=(b1_wave, b1_wave)) for c in exposed_b2[0].certificates)
-            tampered_b2 = (replace(exposed_b2[0], certificates=bad_certs), exposed_b2[1])
-            audit_exposed_hierarchy(tampered_b2, expected_descendants)
-        elif tamper_mode == "substituted_b1_descendant":
-            # Hostile tamper (M2-OCT-009): construct two distinct, individually valid B2 waves
-            # over (b1_wave, b1_sub) so each substitute wave passes n.validate_wave individually
-            # and every scale has cardinality 2, proving rejection occurs specifically because
-            # their B1 parents differ from the committed ancestry (b1_wave, b1_peer).
-            sub = _construct_substituted_b2_waves(b0_a, b0_b, b1_wave, b1_peer)
-            require(
-                sub["b2_sub_a_valid"] and sub["b2_sub_b_valid"] and sub["b1_sub_valid"],
-                "both substitute waves must validate individually",
-            )
-            audit_exposed_hierarchy(sub["substitute_b2_waves"], expected_descendants)
         derived_descendants = audit_exposed_hierarchy(exposed_b2, expected_descendants)
         return {
             "admitted": True,
@@ -318,11 +345,14 @@ def _build_octave_pyramid(mutation: str | None = None) -> dict[str, object]:
             "derived_descendants": derived_descendants,
         }
 
-    tamper_mode = mutation if mutation in ("duplicate_b1_descendant", "substituted_b1_descendant") else None
-    b3_pos = offer_b3(b2_state, tamper_mode=tamper_mode)
+    b3_pos = offer_b3(b2_state)
     b3_rem = offer_b3(replace(b2_state, retained=()))
     b3_res = offer_b3(replace(b2_state, retained=(b2_ret,)))
-    require(a.digest(b3_pos) == a.digest(b3_res), "exact B3 restoration changed outcome or shedding digest")
+    b3_restored_equal = a.digest(b3_pos) == a.digest(b3_res)
+    require(b3_restored_equal, "exact B3 restoration changed outcome or shedding digest")
+
+    b3_top_trace = b3_pos["fold"]["outer"][0]
+    b3_top_cert = b3_pos["fold"]["outer"][1]
 
     # Actual active native cell roster before top-peel (7 admitted cells across B0..B3):
     active_cells: tuple[tuple[int, str], ...] = (
@@ -332,33 +362,76 @@ def _build_octave_pyramid(mutation: str | None = None) -> dict[str, object]:
         (b1_peer.scale, b1_peer.identity),
         (b2_wave.scale, b2_wave.identity),
         (b2_peer.scale, b2_peer.identity),
-        (b3_pos["fold"]["outer"][0].scale, b3_pos["fold"]["outer"][1].certificate_digest),
+        (b3_top_trace.scale, b3_top_cert.certificate_digest),
     )
-    return {
-        "base": base,
-        "b0": (b0_a, b0_b),
-        "b1": (b1_wave, b1_peer),
-        "b2": (b2_wave, b2_peer),
-        "b2_match": b2_match,
-        "b3_pos": b3_pos,
-        "b3_rem": b3_rem,
-        "b3_res": b3_res,
-        "active_cells": active_cells,
-    }
+    return _OctavePyramidCache(
+        b0=(b0_a, b0_b),
+        b1=(b1_wave, b1_peer),
+        b2=(b2_wave, b2_peer),
+        b2_start=b2_start,
+        b1_match_effect=bool(base["higher_match"]["effect"]),
+        b2_match_effect=bool(b2_match["effect"]),
+        b3_pos_admitted=bool(b3_pos["admitted"]),
+        b3_rem_admitted=bool(b3_rem["admitted"]),
+        b3_restored_equal=b3_restored_equal,
+        b3_shedding=b3_pos["shedding"],
+        b3_res_shedding=b3_res["shedding"],
+        b3_restored_shedding_digest_equal=a.digest(b3_pos["shedding"]) == a.digest(b3_res["shedding"]),
+        b3_top_trace=b3_top_trace,
+        b3_top_cert=b3_top_cert,
+        exposed_b2=tuple(b3_pos["exposed_b2"]),
+        derived_descendants=tuple(sorted(b3_pos["derived_descendants"].items())),
+        expected_descendants=tuple(sorted(expected_descendants.items())),
+        active_cells=active_cells,
+    )
+
+
+def _build_octave_pyramid(mutation: str | None = None) -> _OctavePyramidCache:
+    """Return the certified 4-octave (B0 -> B1 -> B2 -> B3) hierarchy and apply any declared mutation."""
+    require(
+        mutation is None or (type(mutation) is str and mutation in _OCTAVE_LADDER_MUTATIONS),
+        f"unknown octave_ladder mutation: {mutation!r}",
+    )
+    pyr = _cached_octave_pyramid()
+    if mutation == "same_scale_b2":
+        b2_wave, b2_peer = pyr.b2
+        impostor_outer = n.certified(
+            n.outer_trace((b2_wave, b2_peer), "b2-impostor", 0, "B2", 2, start_index=pyr.b2_start + 50),
+            "outer",
+            inner=(b2_wave, b2_peer),
+        )
+        n.fold((b2_wave, b2_peer), impostor_outer)
+    elif mutation == "duplicate_b1_descendant":
+        # Hostile tamper (M2-OCT-008): duplicate b1_wave and drop b1_peer inside the exposed B2 wave!
+        b1_wave, _b1_peer = pyr.b1
+        expected_desc = dict(pyr.expected_descendants)
+        bad_certs = tuple(replace(c, inner_waves=(b1_wave, b1_wave)) for c in pyr.exposed_b2[0].certificates)
+        tampered_b2 = (replace(pyr.exposed_b2[0], certificates=bad_certs), pyr.exposed_b2[1])
+        audit_exposed_hierarchy(tampered_b2, expected_desc)
+    elif mutation == "substituted_b1_descendant":
+        # Hostile tamper (M2-OCT-009): construct two distinct, individually valid B2 waves
+        # over (b1_wave, b1_sub) so each substitute wave passes n.validate_wave individually
+        # and every scale has cardinality 2, proving rejection occurs specifically because
+        # their B1 parents differ from the committed ancestry (b1_wave, b1_peer).
+        b0_a, b0_b = pyr.b0
+        b1_wave, b1_peer = pyr.b1
+        expected_desc = dict(pyr.expected_descendants)
+        sub = _construct_substituted_b2_waves(b0_a, b0_b, b1_wave, b1_peer)
+        require(
+            sub["b2_sub_a_valid"] and sub["b2_sub_b_valid"] and sub["b1_sub_valid"],
+            "both substitute waves must validate individually",
+        )
+        audit_exposed_hierarchy(sub["substitute_b2_waves"], expected_desc)
+    return pyr
 
 
 def octave_ladder(mutation: str | None = None) -> dict[str, object]:
     """Build a 4-octave (B0 -> B1 -> B2 -> B3) chain-carriage ladder with audited top-down Expose↓."""
     pyr = _build_octave_pyramid(mutation=mutation)
-    base = pyr["base"]
-    b0_a, b0_b = pyr["b0"]
-    b1_wave, b1_peer = pyr["b1"]
-    b2_wave, b2_peer = pyr["b2"]
-    b2_match = pyr["b2_match"]
-    b3_pos = pyr["b3_pos"]
-    b3_rem = pyr["b3_rem"]
-    b3_res = pyr["b3_res"]
-    active_cells: tuple[tuple[int, str], ...] = pyr["active_cells"]
+    b0_a, b0_b = pyr.b0
+    b1_wave, b1_peer = pyr.b1
+    b2_wave, b2_peer = pyr.b2
+    active_cells = pyr.active_cells
 
     rung_counts = {
         f"B{r}": sum(1 for sc, _cid in active_cells if sc == r)
@@ -368,22 +441,22 @@ def octave_ladder(mutation: str | None = None) -> dict[str, object]:
     q4_units = (total_cells + 15) // 16
 
     if mutation == "top_down_expose":
-        desc = b3_pos["derived_descendants"]
-        b3_id = b3_pos["fold"]["outer"][1].certificate_digest
+        desc = dict(pyr.derived_descendants)
+        b3_id = pyr.b3_top_cert.certificate_digest
         # Derive active octave dynamically from the remaining active cells after peeling B3!
         remaining_active = tuple((sc, cid) for sc, cid in active_cells if cid != b3_id)
         active_after_peel = max(sc for sc, _cid in remaining_active)
         return {
-            "b3_shedding_status": b3_pos["shedding"].status,
-            "b3_shedding_surplus": b3_pos["shedding"].surplus,
-            "b3_shedding_route": b3_pos["shedding"].route,
+            "b3_shedding_status": pyr.b3_shedding.status,
+            "b3_shedding_surplus": pyr.b3_shedding.surplus,
+            "b3_shedding_route": pyr.b3_shedding.route,
             "exposed_b2_count": len(desc[2]),
             "preserved_b1_count": len(desc[1]),
             "preserved_b0_count": len(desc[0]),
             "inner_b2_identities_match": desc[2] == (b2_wave.identity, b2_peer.identity),
             "inner_b1_identities_match": desc[1] == (b1_wave.identity, b1_peer.identity),
             "inner_b0_identities_match": desc[0] == (b0_a.identity, b0_b.identity),
-            "restored_shedding_digest_equal": a.digest(b3_pos["shedding"]) == a.digest(b3_res["shedding"]),
+            "restored_shedding_digest_equal": pyr.b3_restored_shedding_digest_equal,
             "active_octave_after_top_peel": active_after_peel,
         }
 
@@ -396,11 +469,11 @@ def octave_ladder(mutation: str | None = None) -> dict[str, object]:
         "total_cells": total_cells,
         "q4_units": q4_units,
         "octal_coord_span": octal_coord_span(total_cells),
-        "b1_match_effect": base["higher_match"]["effect"],
-        "b2_match_effect": b2_match["effect"],
-        "b3_positive_admitted": b3_pos["admitted"],
-        "b3_removed_admitted": b3_rem["admitted"],
-        "b3_restored_equal": a.digest(b3_pos) == a.digest(b3_res),
+        "b1_match_effect": pyr.b1_match_effect,
+        "b2_match_effect": pyr.b2_match_effect,
+        "b3_positive_admitted": pyr.b3_pos_admitted,
+        "b3_removed_admitted": pyr.b3_rem_admitted,
+        "b3_restored_equal": pyr.b3_restored_equal,
     }
 
 
@@ -489,6 +562,10 @@ def density_reos(mutation: str | None = None) -> dict[str, object]:
     - Cell occupancy across two real capacity-bounded admission runs (`R^(1) in {4, 8}`) over
       7 admitted native B0..B3 cells.
     """
+    require(
+        mutation is None or (type(mutation) is str and mutation in _DENSITY_REOS_MUTATIONS),
+        f"unknown density_reos mutation: {mutation!r}",
+    )
     s, w, m, _base_inputs = a.context(peers=2, values=(1, -1))
     ids = tuple(x.identity for x in w.waves[1:])
     k0 = s.present.committed
@@ -709,9 +786,9 @@ MEASURED_SLOT_900029_REUSE_PAIRS: tuple[tuple[int, int], ...] = (
 def substituted_b1_descendant_control() -> dict[str, object]:
     """Return the M2-OCT-009 substitute waves and ancestry comparison prior to rejection."""
     pyr = _build_octave_pyramid()
-    b0_a, b0_b = pyr["b0"]
-    b1_wave, b1_peer = pyr["b1"]
-    b2_wave, b2_peer = pyr["b2"]
+    b0_a, b0_b = pyr.b0
+    b1_wave, b1_peer = pyr.b1
+    b2_wave, b2_peer = pyr.b2
     sub = _construct_substituted_b2_waves(b0_a, b0_b, b1_wave, b1_peer)
     sub["expected_descendants"] = {
         2: (b2_wave.identity, b2_peer.identity),
@@ -733,11 +810,10 @@ def lineage_slot_reuse_guard() -> dict[str, object]:
       eight pairwise-distinct motifs and provenance digests all differing from `top_digest`.
     """
     pyr = _build_octave_pyramid()
-    b0_a, b0_b = pyr["b0"]
-    b3_pos = pyr["b3_pos"]
-    top_cert = b3_pos["fold"]["outer"][1]
+    b0_a, b0_b = pyr.b0
+    top_cert = pyr.b3_top_cert
     top_digest = top_cert.certificate_digest
-    top_surplus = Q(b3_pos["shedding"].surplus)
+    top_surplus = Q(pyr.b3_shedding.surplus)
     committed_top_parent_lineages = [w.lineage for w in top_cert.inner_waves]
     slot_tag = "slot:900029"
 
@@ -776,7 +852,7 @@ def lineage_slot_reuse_guard() -> dict[str, object]:
 
     return {
         "shared_slot_tag": slot_tag,
-        "top_fold_scale": b3_pos["fold"]["outer"][0].scale,
+        "top_fold_scale": pyr.b3_top_trace.scale,
         "committed_top_parent_lineages": committed_top_parent_lineages,
         "reuse_ordered_parent_pairs": reuse_ordered_parent_pairs,
         "reuse_run_count": len(reuse_digests),
@@ -790,29 +866,74 @@ def lineage_slot_reuse_guard() -> dict[str, object]:
     }
 
 
+def _reject_json_float(token: str) -> NoReturn:
+    """Reject IEEE-754 floats, NaN, and Infinity literals in JSON payloads."""
+    raise AdmissionError(f"JSON float or non-finite literal forbidden: {token!r}")
+
+
+def _loads_zero_float(text: str) -> object:
+    """Parse JSON strictly rejecting floats, NaN, and Infinity."""
+    require(type(text) is str, "JSON input must be str")
+    return json.loads(
+        text,
+        parse_float=_reject_json_float,
+        parse_constant=_reject_json_float,
+    )
+
+
+def _strict_json_equal(left: object, right: object) -> bool:
+    """Recursive type-strict equality rejecting bool/int or int/float coercions."""
+    if type(left) is not type(right):
+        return False
+    if isinstance(left, dict):
+        if set(left.keys()) != set(right.keys()):
+            return False
+        return all(_strict_json_equal(left[k], right[k]) for k in left)
+    if isinstance(left, (list, tuple)):
+        return len(left) == len(right) and all(
+            _strict_json_equal(a_item, b_item) for a_item, b_item in zip(left, right)
+        )
+    return left == right
+
+
 def run_case(op: str, args: dict[str, object]) -> dict[str, object]:
+    require(isinstance(args, dict), f"inputs must be a JSON object for {op!r}")
     if op == "octave_ladder":
+        extra = sorted(set(args.keys()) - {"mutation"})
+        require(not extra, f"unexpected arguments for octave_ladder: {extra}")
         return octave_ladder(args.get("mutation"))  # type: ignore[arg-type]
     if op == "density_reos":
+        extra = sorted(set(args.keys()) - {"mutation"})
+        require(not extra, f"unexpected arguments for density_reos: {extra}")
         return density_reos(args.get("mutation"))  # type: ignore[arg-type]
     if op == "live_vs_playback":
+        require(not args, f"unexpected arguments for live_vs_playback: {sorted(args.keys())}")
         return live_vs_playback()
     if op == "lineage_slot_reuse_guard":
+        require(not args, f"unexpected arguments for lineage_slot_reuse_guard: {sorted(args.keys())}")
         return lineage_slot_reuse_guard()
     raise AdmissionError(f"unknown octave/REOS fixture operation: {op}")
 
 
 def execute_row(row: dict[str, object]) -> dict[str, object]:
     try:
-        value = a.encode(run_case(str(row["operation"]), dict(row["inputs"])))  # type: ignore[arg-type]
+        require(isinstance(row, dict), "fixture row must be a JSON object")
+        op = row.get("operation")
+        require(type(op) is str and bool(op), f"invalid fixture operation: {op!r}")
+        inputs = row.get("inputs")
+        require(isinstance(inputs, dict), f"fixture inputs must be a JSON object for {op!r}")
+        value = a.encode(run_case(op, inputs))
         verdict = "PASS"
         error = None
     except (AdmissionError, ValueError) as exc:
         value = None
         verdict = "REJECT"
         error = str(exc)
-    expected_matched = verdict == row["expected_verdict"] and (
-        verdict == "REJECT" or value == row["expected_exact"]
+    expected_verdict = row.get("expected_verdict")
+    expected_matched = (
+        type(expected_verdict) is str
+        and verdict == expected_verdict
+        and (verdict == "REJECT" or _strict_json_equal(value, row.get("expected_exact")))
     )
     return {
         "fixture_id": row["fixture_id"],
@@ -824,17 +945,46 @@ def execute_row(row: dict[str, object]) -> dict[str, object]:
     }
 
 
-def main() -> int:
+def load_case_rows(
+    path: Path,
+    *,
+    expected_source_sha: str | None = None,
+) -> list[dict[str, object]]:
+    """Load JSONL fixture rows rejecting floats/NaN/Infinity and verifying per-row source_sha256."""
+    rows: list[dict[str, object]] = []
+    for idx, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+        if not line.strip():
+            continue
+        row = _loads_zero_float(line)
+        require(isinstance(row, dict), f"JSONL row {idx} must be a JSON object")
+        if expected_source_sha is not None:
+            row_sha = row.get("source_sha256")
+            require(
+                type(row_sha) is str and row_sha == expected_source_sha,
+                f"row {row.get('fixture_id', idx)} source_sha256 mismatch: "
+                f"got {row_sha!r} expected {expected_source_sha!r}",
+            )
+        rows.append(row)
+    return rows
+
+
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--check-data", action="store_true")
-    parser.parse_args()
-    path = Path(__file__).resolve().parents[1] / "data/awareness/awareness_octave_reos_cases.jsonl"
-    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    parser.add_argument("--data", type=Path, default=None)
+    args = parser.parse_args(argv)
+    path = (
+        args.data
+        if args.data is not None
+        else Path(__file__).resolve().parents[1] / "data/awareness/awareness_octave_reos_cases.jsonl"
+    )
+    live_script_sha = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+    rows = load_case_rows(path, expected_source_sha=live_script_sha)
     results = [execute_row(row) for row in rows]
     print(
         json.dumps(
             {
-                "source_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+                "source_sha256": live_script_sha,
                 "results": results,
             },
             indent=2,

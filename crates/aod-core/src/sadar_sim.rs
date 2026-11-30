@@ -27,6 +27,26 @@ const TAU_ROTOR_CAP_4D: i64 = (4 * TAU_ROTOR_MICROSLOTS) as i64;
 
 const POPCOUNT_4BIT: [i64; 16] = [0, 1, 1, 2, 1, 2, 2, 3, 1, 2, 2, 3, 2, 3, 3, 4];
 
+fn checked_add_i64(a: i64, b: i64, ctx: &str) -> Result<i64, CoreError> {
+    a.checked_add(b)
+        .ok_or_else(|| CoreError::ValueError(format!("i64 addition overflow in {}", ctx)))
+}
+
+fn checked_sub_i64(a: i64, b: i64, ctx: &str) -> Result<i64, CoreError> {
+    a.checked_sub(b)
+        .ok_or_else(|| CoreError::ValueError(format!("i64 subtraction overflow in {}", ctx)))
+}
+
+fn checked_mul_i64(a: i64, b: i64, ctx: &str) -> Result<i64, CoreError> {
+    a.checked_mul(b)
+        .ok_or_else(|| CoreError::ValueError(format!("i64 multiplication overflow in {}", ctx)))
+}
+
+fn checked_abs_i64(a: i64, ctx: &str) -> Result<i64, CoreError> {
+    a.checked_abs()
+        .ok_or_else(|| CoreError::ValueError(format!("i64 abs overflow in {}", ctx)))
+}
+
 fn q4_neighbor(v: usize, slot: usize) -> usize {
     v ^ (1usize << slot)
 }
@@ -254,11 +274,12 @@ fn support_pi(p: u32, q: i64) -> Result<i64, CoreError> {
     let qp = q
         .checked_pow(p)
         .ok_or_else(|| CoreError::ValueError("q^p overflow".to_string()))?;
-    Ok(qp + q)
+    checked_add_i64(qp, q, "support_pi qp+q")
 }
 
 fn support_rd_single_hinge(p: u32, q: i64) -> Result<i64, CoreError> {
-    Ok(2 * support_pi(p, q)? + 1)
+    let two_pi = checked_mul_i64(2, support_pi(p, q)?, "support_rd 2*Pi")?;
+    checked_add_i64(two_pi, 1, "support_rd 2*Pi+1")
 }
 
 // ---------------------------------------------------------------------------
@@ -703,13 +724,16 @@ fn run_deterministic_q4_cavity_trace(
                     early_coupling_cut = raw_cut_lanes.len() as i64;
                     let rho_ab = 9i64.min(6i64);
                     let p_ab = 3 * rho_ab;
+                    let num_a = checked_mul_i64(2, lead_lag, "sadar_cavity 2*lead_lag")?;
+                    let lead_plus_2 = checked_add_i64(lead_lag, 2, "sadar_cavity lead_lag+2")?;
+                    let den_a = checked_mul_i64(6, lead_plus_2, "sadar_cavity 6*(lead_lag+2)")?;
                     let a_ab = TritRatio::new(
-                        TritWord::from_i64(2 * lead_lag),
-                        TritWord::from_i64(6 * (lead_lag + 2)),
+                        TritWord::from_i64(num_a),
+                        TritWord::from_i64(den_a),
                     )?;
                     let p_ab_r = TritRatio::new(TritWord::from_i64(p_ab), TritWord::one())?;
                     sadar_attention_total = sadar_attention_total.add(&p_ab_r.mul(&a_ab));
-                    stokes_cross += p_ab;
+                    stokes_cross = checked_add_i64(stokes_cross, p_ab, "sadar_cavity stokes_cross")?;
                 } else {
                     raw_cut_lanes.push(TRIT_DWELL);
                 }
@@ -1271,9 +1295,9 @@ pub fn op_sadar_rest_energy_qext(
         let tobj = require_obj(tv, "target")?;
         let species = require_str(tobj, "species")?;
         let e_mev =
-            TritRatio::from_bigrat(&parse_printed_rational(require_str(tobj, "target_MeV")?, true, true)?);
+            TritRatio::from_bigrat(&parse_printed_rational(require_str(tobj, "target_MeV")?, false, false)?);
         let sig_mev =
-            TritRatio::from_bigrat(&parse_printed_rational(require_str(tobj, "sigma_MeV")?, true, true)?);
+            TritRatio::from_bigrat(&parse_printed_rational(require_str(tobj, "sigma_MeV")?, false, false)?);
         if e_mev.sign() <= 0 || sig_mev.sign() <= 0 {
             return Err(CoreError::ValueError(format!(
                 "non-positive target/sigma for {}",
@@ -1406,24 +1430,37 @@ pub fn op_frg_dimonhexon_double_slit_ring(
         }
         let cross_word = TritWord::from_chiral_pairs(&cross_pairs, None)?;
         let cx_k = (cross_word.alpha_count() as i64) - (cross_word.omega_count() as i64);
-        let tx_k = t0_k + cx_k;
+        let tx_k = checked_add_i64(t0_k, cx_k, "RC-030 T_cross_k")?;
         let o_k = require_json_int(&comp[idx], "O_k")?
             .to_i64()
             .ok_or_else(|| CoreError::ValueError("O_k out of i64 range".to_string()))?;
-        let dz = tx_k - o_k;
+        let dz = checked_sub_i64(tx_k, o_k, "RC-030 Delta_Z_k")?;
+        let mag = checked_abs_i64(dz, "RC-030 |Delta_Z_k|")?;
 
         s_bins.push(s_k);
         t0_bins.push(t0_k);
         cx_bins.push(cx_k);
         tx_bins.push(tx_k);
         dz_bins.push(dz);
-        m_sum += dz.abs();
+        m_sum = checked_add_i64(m_sum, mag, "RC-030 sum_m_k")?;
     }
 
-    let sum_t0: i64 = t0_bins.iter().sum();
-    let sum_cx: i64 = cx_bins.iter().sum();
-    let sum_tx: i64 = tx_bins.iter().sum();
-    let sum_dz: i64 = dz_bins.iter().sum();
+    let mut sum_t0 = 0i64;
+    for &v in &t0_bins {
+        sum_t0 = checked_add_i64(sum_t0, v, "RC-030 sum_T0")?;
+    }
+    let mut sum_cx = 0i64;
+    for &v in &cx_bins {
+        sum_cx = checked_add_i64(sum_cx, v, "RC-030 sum_C_cross")?;
+    }
+    let mut sum_tx = 0i64;
+    for &v in &tx_bins {
+        sum_tx = checked_add_i64(sum_tx, v, "RC-030 sum_T_cross")?;
+    }
+    let mut sum_dz = 0i64;
+    for &v in &dz_bins {
+        sum_dz = checked_add_i64(sum_dz, v, "RC-030 sum_Delta_Z")?;
+    }
 
     let mut out = BTreeMap::new();
     out.insert(
@@ -1465,11 +1502,13 @@ pub fn op_hydrogen_shell_series_exact(
         ));
     }
 
-    let base_n = dest_m + 1;
-    let inv_m2 = TritRatio::new(TritWord::one(), TritWord::from_i64(dest_m * dest_m))?;
+    let base_n = checked_add_i64(dest_m, 1, "RC-031 base_n")?;
+    let dest_m_sq = checked_mul_i64(dest_m, dest_m, "RC-031 dest_m*dest_m")?;
+    let base_n_sq = checked_mul_i64(base_n, base_n, "RC-031 base_n*base_n")?;
+    let inv_m2 = TritRatio::new(TritWord::one(), TritWord::from_i64(dest_m_sq))?;
     let dp_base = inv_m2.sub(&TritRatio::new(
         TritWord::one(),
-        TritWord::from_i64(base_n * base_n),
+        TritWord::from_i64(base_n_sq),
     )?);
     let limit_ratio = inv_m2.checked_div(&dp_base)?;
 
@@ -1483,9 +1522,10 @@ pub fn op_hydrogen_shell_series_exact(
                 "upper shell n must exceed destination shell m".to_string(),
             ));
         }
+        let n_sq = checked_mul_i64(n_val, n_val, "RC-031 n_val*n_val")?;
         let dp = inv_m2.sub(&TritRatio::new(
             TritWord::one(),
-            TritWord::from_i64(n_val * n_val),
+            TritWord::from_i64(n_sq),
         )?);
         let ratio = dp.checked_div(&dp_base)?;
         let mut tobj = BTreeMap::new();
@@ -1620,15 +1660,15 @@ pub fn op_sparc_pooled_primary_exact(
     for bv in bins {
         let bobj = require_obj(bv, "sparc_bin")?;
         let v_obs =
-            TritRatio::from_bigrat(&parse_printed_rational(require_str(bobj, "V_obs")?, true, true)?);
+            TritRatio::from_bigrat(&parse_printed_rational(require_str(bobj, "V_obs")?, false, false)?);
         let v_gas =
-            TritRatio::from_bigrat(&parse_printed_rational(require_str(bobj, "V_gas")?, true, true)?);
+            TritRatio::from_bigrat(&parse_printed_rational(require_str(bobj, "V_gas")?, false, false)?);
         let v_disk =
-            TritRatio::from_bigrat(&parse_printed_rational(require_str(bobj, "V_disk")?, true, true)?);
+            TritRatio::from_bigrat(&parse_printed_rational(require_str(bobj, "V_disk")?, false, false)?);
         let v_bul =
-            TritRatio::from_bigrat(&parse_printed_rational(require_str(bobj, "V_bul")?, true, true)?);
+            TritRatio::from_bigrat(&parse_printed_rational(require_str(bobj, "V_bul")?, false, false)?);
         let r_kpc =
-            TritRatio::from_bigrat(&parse_printed_rational(require_str(bobj, "r_kpc")?, true, true)?);
+            TritRatio::from_bigrat(&parse_printed_rational(require_str(bobj, "r_kpc")?, false, false)?);
 
         if v_obs.sign() != 0 {
             // Canonical declared G0 SPARC law matching tier2_exact.py:

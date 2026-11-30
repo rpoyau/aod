@@ -942,3 +942,350 @@ def test_phase2_r6_atomic_install_rollback_preserves_prior_outputs(tmp_path):
         t2t.generate_latex_tree(ROOT, gen_dir, check_only=False, typst_bin=typst_bin, before_commit_hook=fail_hook)
     assert snapshot_tree(gen_dir) == before_tex
 
+
+def test_p7_gate_b_rejects_one_token_tex_corruption_and_pins_compacted_main(tmp_path):
+    """B8: Gate B rejects 1-token generated-LaTeX corruption (no wildcard continue) and pins compacted Main units."""
+    vp = _load_module("aod_verify_typst_parity", "scripts/verify_typst_parity.py")
+    mat = _load_module("aod_materialize_latex_baseline", "scripts/materialize_latex_baseline.py")
+    manifest = json.loads((ROOT / "typst/manifest.json").read_text(encoding="utf-8"))
+
+    # Confirm the benign wrapping allowlist is strictly the exact 3 verified triples.
+    assert len(vp.GENERATED_TEX_TYPST_BENIGN_MATH_PAIRS) == 3
+    assert {row[0] for row in vp.GENERATED_TEX_TYPST_BENIGN_MATH_PAIRS} == {
+        "manual/sections/00_scope.tex",
+        "manual/sections/01_rest_energy_prediction.tex",
+        "manual/sections/06_field_dynamics_applications.tex",
+    }
+    assert set(vp.POST_BASELINE_COMPACTED_MAIN_MATH_SEQ_SHA256) == vp.POST_BASELINE_COMPACTED_MAIN_UNITS
+    assert set(vp.POST_BASELINE_COMPACTED_MAIN_QUALIFIER_COUNTS) == vp.POST_BASELINE_COMPACTED_MAIN_UNITS
+
+    b_root = tmp_path / "baseline_98ddfa0"
+    mat.materialize_baseline(ROOT, b_root)
+
+    def make_tree(dest: Path, *, include_latex: bool) -> Path:
+        for d in ("typst", "scripts"):
+            shutil.copytree(ROOT / d, dest / d, ignore=shutil.ignore_patterns("__pycache__"))
+        shutil.copy2(ROOT / "refs.bib", dest / "refs.bib")
+        (dest / "manual").mkdir()
+        shutil.copy2(ROOT / "manual" / "refs.bib", dest / "manual" / "refs.bib")
+        shutil.copytree(ROOT / "figures_jpg", dest / "figures_jpg")
+        shutil.copytree(ROOT / "manual" / "figures", dest / "manual" / "figures")
+        shutil.copytree(ROOT / "manual" / "data", dest / "manual" / "data")
+        if include_latex:
+            shutil.copytree(ROOT / "latex", dest / "latex")
+        return dest
+
+    # 1. Mutate a single generated-LaTeX math token whose Typst counterpart is in 98ddfa0 baseline math set
+    #    (the exact class of 1-token corruption previously bypassed by the removed wildcard continue).
+    sb_tex = make_tree(tmp_path / "corrupt_gen_tex", include_latex=True)
+    p_tex = sb_tex / "latex/sections/08_awareness_learning_mindfulness.tex"
+    orig_tex = p_tex.read_text(encoding="utf-8")
+    assert orig_tex.count("$e$") == 1
+    p_tex.write_text(orig_tex.replace("$e$", "$999$", 1), encoding="utf-8")
+    with pytest.raises(ValueError, match="Generated LaTeX vs Typst ordered content/math parity mismatch"):
+        vp.verify_source_and_content_parity(sb_tex, manifest, baseline_root=b_root, check_generated_latex=True)
+
+    # 2. Swap two baseline math ASTs in a compacted Main unit: same math set, different sequence SHA-256!
+    sb_seq = make_tree(tmp_path / "compacted_main_seq", include_latex=False)
+    p_curl = sb_seq / "typst/sections/05_curl_closure_duon_current.typ"
+    orig_curl = p_curl.read_text(encoding="utf-8")
+    assert orig_curl.count("$gamma$") == 1 and orig_curl.count("$B$") == 1
+    swapped = orig_curl.replace("$gamma$", "@@SWAP_TMP@@", 1).replace("$B$", "$gamma$", 1).replace("@@SWAP_TMP@@", "$B$", 1)
+    p_curl.write_text(swapped, encoding="utf-8")
+    with pytest.raises(ValueError, match="math AST sequence digest changed in compacted Main unit"):
+        vp.verify_source_and_content_parity(sb_seq, manifest, baseline_root=b_root, check_generated_latex=False)
+
+    # 3. Alter a scientific qualifier count ('never' -> 'rarely') in a compacted Main unit.
+    sb_qual = make_tree(tmp_path / "compacted_main_qual", include_latex=False)
+    p_wave = sb_qual / "typst/sections/06_wave_state_relational_time.typ"
+    orig_wave = p_wave.read_text(encoding="utf-8")
+    target_phrase = "localization never promotes an open"
+    assert orig_wave.count(target_phrase) == 1
+    p_wave.write_text(orig_wave.replace(target_phrase, "localization rarely promotes an open", 1), encoding="utf-8")
+    with pytest.raises(ValueError, match="scientific qualifier count mismatch"):
+        vp.verify_source_and_content_parity(sb_qual, manifest, baseline_root=b_root, check_generated_latex=False)
+
+
+def test_p7_gate_c_baseline_pdf_post_baseline_helpers(tmp_path, monkeypatch):
+    """B6 & Option-B .uow/ check: XeLaTeX-free tests for all post-baseline Gate C helpers + source.zip .uow/ exclusion."""
+    import zipfile
+
+    vp = _load_module("aod_verify_typst_parity", "scripts/verify_typst_parity.py")
+    mat = _load_module("aod_materialize_latex_baseline", "scripts/materialize_latex_baseline.py")
+
+    # 1. _verify_baseline_float_number_sets: Main (delta 0/0), Manual Tables (+17 with uncaptioned longtable slots),
+    #    Manual Figures (+19), plus negative rejections.
+    vp._verify_baseline_float_number_sets("main", "Table", [1, 2, 3], [1, 2, 3], peer_cand_nums=[1, 2, 3])
+    vp._verify_baseline_float_number_sets("main", "Figure", list(range(1, 14)), list(range(1, 14)), peer_cand_nums=list(range(1, 14)))
+    base_man_tables = [i for i in range(1, 44) if i not in (2, 3)]
+    cand_man_tables = [i for i in range(1, 61) if i not in (3, 5)]
+    vp._verify_baseline_float_number_sets(
+        "manual",
+        "Table",
+        base_man_tables,
+        cand_man_tables,
+        peer_cand_nums=cand_man_tables,
+        base_uncaptioned_slots=(2, 3),
+        cand_uncaptioned_slots=(3, 5),
+    )
+    vp._verify_baseline_float_number_sets("manual", "Figure", list(range(1, 35)), list(range(1, 54)), peer_cand_nums=list(range(1, 54)))
+    with pytest.raises(ValueError, match="count delta mismatch"):
+        vp._verify_baseline_float_number_sets("manual", "Figure", list(range(1, 35)), list(range(1, 53)))
+    with pytest.raises(ValueError, match="mismatch between Typst and generated LaTeX"):
+        vp._verify_baseline_float_number_sets("main", "Table", [1, 2, 3], [1, 2, 3], peer_cand_nums=[1, 2])
+    with pytest.raises(ValueError, match="non-contiguous"):
+        vp._verify_baseline_float_number_sets("manual", "Figure", list(range(1, 35)), list(range(1, 53)) + [55])
+
+    # 2. _extract_tex_baseline_anchor_numbers + _verify_resolved_anchor_presence (including Main +3 eq shift).
+    b_root = tmp_path / "baseline_98ddfa0"
+    mat.materialize_baseline(ROOT, b_root)
+    base_main_anchors = vp._extract_tex_baseline_anchor_numbers(b_root, "main")
+    base_manual_anchors = vp._extract_tex_baseline_anchor_numbers(b_root, "manual")
+    assert len(base_main_anchors) == 455
+    assert len(base_manual_anchors) == 227
+    assert base_main_anchors["eq:m3-cubical-boundary"] == ("equation", "169")
+    gen_main_anchors = vp._extract_tex_baseline_anchor_numbers(ROOT / "latex", "main")
+    main_reg = json.loads((ROOT / "typst/lib/main_registry.json").read_text(encoding="utf-8"))
+    assert len(gen_main_anchors) == len(main_reg["entries"]) == 460
+    for lbl, ent in main_reg["entries"].items():
+        assert gen_main_anchors[lbl] == (ent["kind"], str(ent["number"])), lbl
+
+    sample_entries = {
+        "eq:awareness-iterated-carriage": {"kind": "equation", "number": "168"},
+        "eq:m3-cubical-boundary": {"kind": "equation", "number": "172"},
+        "subsec:awareness-octaves": {"kind": "subsection", "number": "6.6"},
+    }
+    res_anc = vp._verify_resolved_anchor_presence(
+        "main",
+        sample_entries,
+        cand_flat="6.6 Iterated (168) and (172) ok",
+        base_flat="baseline has (169) only",
+        base_anchor_numbers=base_main_anchors,
+    )
+    assert res_anc == {"candidate_anchors_verified": 3, "baseline_anchors_verified": 1}
+    with pytest.raises(ValueError, match="absent from typst PDF"):
+        vp._verify_resolved_anchor_presence("main", sample_entries, cand_flat="6.6 only (172)")
+    with pytest.raises(ValueError, match="absent from historical baseline PDF"):
+        vp._verify_resolved_anchor_presence(
+            "main", sample_entries, cand_flat="6.6 (168) (172)", base_flat="no eq here", base_anchor_numbers=base_main_anchors
+        )
+
+    # 3. _verify_rendered_glyph_parity: pinned counts, compaction slack, peer equality, Control 12b diagnostic.
+    def _synth_body(counts: dict[str, int]) -> str:
+        return " ".join(g * n for g, n in counts.items())
+
+    main_cand_body = _synth_body(vp.POST_BASELINE_CANDIDATE_GLYPH_COUNTS["main"])
+    main_base_counts = dict(vp.POST_BASELINE_CANDIDATE_GLYPH_COUNTS["main"])
+    main_base_counts["\u2194"] += 5  # exact allowed slack=5 from 06_field compaction
+    main_base_counts["+"] -= 10
+    glyph_ok = vp._verify_rendered_glyph_parity("main", _synth_body(main_base_counts), main_cand_body, g_body_s=main_cand_body)
+    assert glyph_ok == vp.POST_BASELINE_CANDIDATE_GLYPH_COUNTS["main"]
+
+    man_cand_body = _synth_body(vp.POST_BASELINE_CANDIDATE_GLYPH_COUNTS["manual"])
+    with pytest.raises(ValueError, match="Rendered glyph '\\+'"):
+        vp._verify_rendered_glyph_parity("manual", man_cand_body, man_cand_body + "+")
+    main_base_too_high = dict(main_base_counts)
+    main_base_too_high["\u2194"] += 1  # exceeds slack=5
+    with pytest.raises(ValueError, match="exceeds typst"):
+        vp._verify_rendered_glyph_parity("main", _synth_body(main_base_too_high), main_cand_body)
+    with pytest.raises(ValueError, match="latex/main.pdf vs main.pdf"):
+        vp._verify_rendered_glyph_parity("main", _synth_body(main_base_counts), main_cand_body, g_body_s=main_cand_body + "+")
+
+    # 4. _verify_rendered_citation_sequence: comma normalization, Main +1 [7, 8], Manual +9 brackets, peer parity.
+    c_main = vp._verify_rendered_citation_sequence(
+        "main",
+        "Intro [1] mid [7,8] end [3]",
+        "Intro [1] mid [7, 8] added [7, 8] end [3]",
+        peer_body_s="Intro [1] mid [7,8] added [7,8] end [3]",
+    )
+    assert c_main == ["[1]", "[7, 8]", "[7, 8]", "[3]"]
+    with pytest.raises(ValueError, match="post-baseline delta mismatch"):
+        vp._verify_rendered_citation_sequence("main", "a [1]", "a [1] [9]")
+    with pytest.raises(ValueError, match="subsequence mismatch"):
+        vp._verify_rendered_citation_sequence("main", "a [1] [2]", "a [1] [7, 8]")
+    with pytest.raises(ValueError, match="between typst and peer PDF"):
+        vp._verify_rendered_citation_sequence("main", "a [1]", "a [1] [7, 8]", peer_body_s="a [1] [7, 9]")
+    man_extras = " ".join(k for k, cnt in vp.POST_BASELINE_MANUAL_BRACKET_ADDED.items() for _ in range(cnt))
+    c_man = vp._verify_rendered_citation_sequence(
+        "manual",
+        "cites [2] and [10]",
+        f"cites [2] {man_extras} and [10]",
+        peer_body_s=f"cites [2] {man_extras.replace(', ', ',')} and [10]",
+    )
+    assert len(c_man) == 11
+    with pytest.raises(ValueError, match="post-baseline delta mismatch"):
+        vp._verify_rendered_citation_sequence("manual", "cites [2]", f"cites [2] {man_extras} [99]")
+
+    # 5. _verify_manual_mainref_displays: 172 pre-baseline (with +3 eq shift) + 188 candidate/gen displays.
+    fake_refs = [
+        {"value": {"ref_id": "main:eq:m3-cubical-boundary", "raw_id": "eq:m3-cubical-boundary", "resolved_kind": "equation", "resolved_number": "172", "resolved_display": "Main (172)"}},
+        {"value": {"ref_id": "main:eq:awareness-iterated-carriage", "raw_id": "eq:awareness-iterated-carriage", "resolved_kind": "equation", "resolved_number": "168", "resolved_display": "Main (168)"}},
+    ]
+    mr_ok = vp._verify_manual_mainref_displays(
+        fake_refs,
+        cand_manual_flat="uses Main (172) and Main (168)",
+        base_manual_flat="baseline cites Main (169) only",
+        gen_manual_flat="gen cites Main (172) and Main (168)",
+        base_main_anchors=base_main_anchors,
+    )
+    assert mr_ok == {"candidate_displays_matched": 2, "generated_latex_displays_matched": 2, "baseline_displays_matched": 1}
+    with pytest.raises(ValueError, match="not found in baseline Manual PDF"):
+        vp._verify_manual_mainref_displays(
+            fake_refs,
+            cand_manual_flat="Main (172) Main (168)",
+            base_manual_flat="baseline missing eq169",
+            base_main_anchors=base_main_anchors,
+        )
+    with pytest.raises(ValueError, match="not found in generated LaTeX Manual PDF"):
+        vp._verify_manual_mainref_displays(fake_refs, cand_manual_flat="Main (172) Main (168)", gen_manual_flat="Main (172)")
+
+    # 6. _normalize_outline_for_parity + _verify_outline_hierarchy_against_baseline (Main & Manual, Typst == LaTeX).
+    base_main_out = [
+        (1, "Specific distinction"),
+        (2, "Field section"),
+        (3, "E2± duad"),
+        (3, "E4 tetron"),
+        (3, "Spine audit"),
+        (1, "A<->Omega Field Fractal Properties"),
+    ]
+    gen_main_out = [
+        (1, "Specific distinction"),
+        (2, "Field section"),
+        (3, "E2± duad"),
+        (3, "Spine, boundary, SADAR, and routing audits"),
+        (2, "Iterated octave carriage and top-down exposure"),
+        (1, "A<->Omega Field Fractal Properties"),
+    ]
+    typ_main_out = [
+        (0, "1 Specific distinction"),
+        (1, "5.7 Field section"),
+        (2, "5.7.3 E2± duad"),
+        (2, "5.17.1 Spine, boundary, SADAR, and routing audits"),
+        (1, "6.6 Iterated octave carriage and top-down exposure"),
+        (0, "J A\u2194\ufe0e \u03a9 Field Fractal Properties"),
+        (0, "References"),
+    ]
+    out_ok = vp._verify_outline_hierarchy_against_baseline("main", base_main_out, gen_main_out, typ_seq=typ_main_out)
+    assert out_ok["typst_peer_entries_matched"] == 6
+    with pytest.raises(ValueError, match="outline heading set mismatch"):
+        vp._verify_outline_hierarchy_against_baseline("main", base_main_out, gen_main_out + [(2, "Undeclared New Heading")])
+    with pytest.raises(ValueError, match="Typst vs generated LaTeX main.pdf normalized outline mismatch"):
+        vp._verify_outline_hierarchy_against_baseline("main", base_main_out, gen_main_out, typ_seq=typ_main_out[:-2] + [(0, "J Wrong Title")])
+
+    vp._verify_outline_hierarchy_against_baseline(
+        "manual",
+        [(1, "Scope"), (2, "0|- scope")],
+        [(1, "Scope"), (2, "0|- scope"), (2, "Five-boundary D.E.C. execution spine and chapter index")],
+        typ_seq=[(0, "1 Scope"), (1, "9.1 0| \u2212 scope"), (1, "1.5 Five-boundary D.E.C. execution spine and chapter index"), (0, "References")],
+    )
+    with pytest.raises(ValueError, match="missing_or_reordered"):
+        vp._verify_outline_hierarchy_against_baseline("manual", [(1, "Scope"), (2, "Missing Base Sub")], [(1, "Scope")])
+
+    # 7. _verify_gotor_peer_destinations: shifted >=168 non-AMS + 5 added non-AMS + (RG9) AMS addition.
+    fake_base_main = {"named_destinations": {"AMS.63": 1, "equation.0.33": 1, "equation.0.169": 2}}
+    fake_base_man = {"gotor_peer_links": [(1, "main.pdf", "AMS.63"), (1, "main.pdf", "equation.0.33"), (1, "main.pdf", "equation.0.169")]}
+    fake_gen_main = {
+        "named_destinations": {
+            "AMS.61": 1, "AMS.64": 1,
+            "equation.0.33": 1, "equation.0.126": 1, "equation.0.134": 1,
+            "equation.0.168": 2, "equation.0.169": 2, "equation.0.170": 2, "equation.0.172": 2,
+        }
+    }
+    fake_gen_man = {
+        "gotor_peer_links": [
+            (1, "main.pdf", d)
+            for d in ("AMS.61", "AMS.64", "equation.0.33", "equation.0.126", "equation.0.134", "equation.0.168", "equation.0.169", "equation.0.170", "equation.0.172")
+        ]
+    }
+    gotor_ok = vp._verify_gotor_peer_destinations(
+        fake_gen_man,
+        fake_gen_main,
+        ["(RG4) (RG9) (33) (126) (134)", "(168) (169) (170) (172)"],
+        baseline_manual_links=fake_base_man,
+        baseline_main_links=fake_base_main,
+        baseline_main_pages_txt=["(RG4) (33)", "(169)"],
+    )
+    assert gotor_ok["missing_peer_destinations"] == 0
+    assert gotor_ok["accepted_internal_destination_renames"] == [{
+        "baseline_dest": "AMS.63",
+        "generated_dest": "AMS.61",
+        "shared_semantic_tags": ["(RG4)"],
+    }]
+    # Undeclared extra non-AMS destination must fail.
+    bad_gen_main = {"named_destinations": {**fake_gen_main["named_destinations"], "equation.0.99": 1}}
+    bad_gen_man = {"gotor_peer_links": [*fake_gen_man["gotor_peer_links"], (1, "main.pdf", "equation.0.99")]}
+    with pytest.raises(ValueError, match="non-AMS destination set mismatch"):
+        vp._verify_gotor_peer_destinations(
+            bad_gen_man, bad_gen_main,
+            ["(RG4) (RG9) (33) (99) (126) (134)", "(168) (169) (170) (172)"],
+            baseline_manual_links=fake_base_man, baseline_main_links=fake_base_main,
+            baseline_main_pages_txt=["(RG4) (33)", "(169)"],
+        )
+    # Undeclared extra AMS tag (RG1 instead of RG9) must fail.
+    with pytest.raises(ValueError, match="Unexpected post-baseline AMS peer destination"):
+        vp._verify_gotor_peer_destinations(
+            fake_gen_man, fake_gen_main,
+            ["(RG4) (RG1) (33) (126) (134)", "(168) (169) (170) (172)"],
+            baseline_manual_links=fake_base_man, baseline_main_links=fake_base_main,
+            baseline_main_pages_txt=["(RG4) (33)", "(169)"],
+        )
+
+    # 8. _check_rendered_prose_clauses: cap_repeated_headers=True, post_baseline_verified vs typst_only,
+    #    and Control 9 / 16b mutation rejection.
+    clauses = [
+        ("manual/sections/00_awareness_fixtures.tex", "fixtures supply no physical uncertainty model."),
+        ("manual/sections/00_scope.tex", "exact five boundary rational ledger closes cleanly."),
+    ]
+    post_rels = frozenset({"manual/sections/00_awareness_fixtures.tex", "manual/sections/00_scope.tex"})
+    cl_ok = vp._check_rendered_prose_clauses(
+        clauses,
+        cand_norm=" fixtures supply no physical uncertainty model. exact five boundary rational ledger closes cleanly. ",
+        cand_label="manual.pdf",
+        b_norm=" fixtures supply no physical uncertainty model. fixtures supply no physical uncertainty model. ",
+        cap_repeated_headers=True,
+        post_baseline_tex_rels=post_rels,
+    )
+    assert cl_ok["baseline_anchored"] == 1
+    assert cl_ok["post_baseline_verified"] == 1
+    assert cl_ok["typst_rendering_verified_only"] == 0
+    assert cl_ok["unverified"] == 0
+    with pytest.raises(ValueError, match="Rendered prose mismatch.*no physical uncertainty model"):
+        vp._check_rendered_prose_clauses(
+            clauses,
+            cand_norm=" fixtures supply a physical uncertainty model. exact five boundary rational ledger closes cleanly. ",
+            cand_label="manual.pdf",
+            b_norm=" fixtures supply no physical uncertainty model. ",
+            cap_repeated_headers=True,
+            post_baseline_tex_rels=post_rels,
+        )
+
+    # 9. Option-B explicit .uow/ exclusion roundtrip check against scripts/build_release_bundle.py
+    #    (keeps SHA-256 frozen tests/test_ci_release_builder.py untouched).
+    rb = _load_module("aod_release_builder_p7", "scripts/build_release_bundle.py")
+    assert (ROOT / ".uow").is_dir()
+    first_src = rb.build_source_tree(tmp_path / "uow_stage_1")
+    first_zip = tmp_path / "source_1.zip"
+    rb.zip_dir(first_src, first_zip)
+    with zipfile.ZipFile(first_zip) as zf1:
+        names1 = zf1.namelist()
+    assert names1 and not any(n == ".uow" or n.startswith(".uow/") for n in names1)
+
+    extracted = tmp_path / "uow_unpacked"
+    with zipfile.ZipFile(first_zip) as zf1:
+        zf1.extractall(extracted)
+    assert not (extracted / ".git").exists()
+    probe_uow = extracted / ".uow/milestones/M4_5/probe.toml"
+    probe_uow.parent.mkdir(parents=True, exist_ok=True)
+    probe_uow.write_text('probe = "must not be packaged"\n', encoding="utf-8")
+    (extracted / ".uow/state.json").write_text('{"internal": true}\n', encoding="utf-8")
+
+    monkeypatch.setattr(rb, "ROOT", extracted)
+    second_src = rb.build_source_tree(tmp_path / "uow_stage_2")
+    second_zip = tmp_path / "source_2.zip"
+    rb.zip_dir(second_src, second_zip)
+    with zipfile.ZipFile(second_zip) as zf2:
+        names2 = zf2.namelist()
+    assert names2 == names1
+    assert not any(n == ".uow" or n.startswith(".uow/") for n in names2)
+
+
