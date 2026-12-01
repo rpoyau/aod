@@ -910,10 +910,10 @@ def test_typ2tex_check_and_audit_scientific_sources_sync() -> None:
     aud_report = json.loads(aud_out)
     _check_eq(aud_report.get("canonical_authority"), "typst", "audit_scientific_sources canonical_authority")
     _check_eq(aud_report.get("main_labels"), 460, "audit_scientific_sources main_labels")
-    _check_eq(aud_report.get("manual_labels"), 283, "audit_scientific_sources manual_labels")
+    _check_eq(aud_report.get("manual_labels"), 285, "audit_scientific_sources manual_labels")
     gen_compat = aud_report.get("generated_latex_compatibility", {})
     _check_eq(gen_compat.get("main_labels"), 460, "audit_scientific_sources generated latex main_labels")
-    _check_eq(gen_compat.get("manual_labels"), 283, "audit_scientific_sources generated latex manual_labels")
+    _check_eq(gen_compat.get("manual_labels"), 285, "audit_scientific_sources generated latex manual_labels")
     _check(MAIN_S6_TYP_REL in aud_report.get("main_files", []), f"{MAIN_S6_TYP_REL} missing from active main_files")
     _check(
         MANUAL_AWARENESS_TYP_REL in aud_report.get("manual_files", []),

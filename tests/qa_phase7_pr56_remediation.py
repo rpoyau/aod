@@ -791,11 +791,11 @@ def test_qa_p7_b6_b8_verify_typst_parity_gate_b_and_gate_c_hardening(tmp_path: P
     _check_eq(vtp._expected_post_baseline_float_delta("main", "Figure"), 0, "Main Figure float delta")
     man_tbl_delta = vtp._expected_post_baseline_float_delta("manual", "Table")
     man_fig_delta = vtp._expected_post_baseline_float_delta("manual", "Figure")
-    _check_eq(man_tbl_delta, 17, "Manual Table float delta")
+    _check_eq(man_tbl_delta, 18, "Manual Table float delta")
     _check_eq(man_fig_delta, 19, "Manual Figure float delta")
 
     base_man_tbls = [i for i in range(1, 44) if i not in (2, 3)]
-    cand_man_tbls = [i for i in range(1, 61) if i not in (3, 5)]
+    cand_man_tbls = [i for i in range(1, 62) if i not in (3, 5)]
     vtp._verify_baseline_float_number_sets(
         "manual",
         "Table",
@@ -1333,12 +1333,12 @@ def test_qa_p7_moderate_4b_rust_s4_rc031_readmes_and_counts() -> None:
                 f"{rs_label}: parse_printed_rational call must pass allow_exponent=false, got: {call!r}",
             )
 
-    # 7b. RC-031 overflow_note & exact 45 + 8 = 53 vector counts
+    # 7b. RC-031 overflow_note & exact 46 + 8 = 54 vector counts
     rc_lines = [ln for ln in _read_text("manual/engine/vectors/rational_core.jsonl").splitlines() if ln.strip()]
     sd_lines = [ln for ln in _read_text("manual/engine/vectors/symbolic_and_display.jsonl").splitlines() if ln.strip()]
-    _check_eq(len(rc_lines), 45, "rational_core.jsonl vector count")
+    _check_eq(len(rc_lines), 46, "rational_core.jsonl vector count")
     _check_eq(len(sd_lines), 8, "symbolic_and_display.jsonl vector count")
-    _check_eq(len(rc_lines) + len(sd_lines), 53, "total S4 golden vectors")
+    _check_eq(len(rc_lines) + len(sd_lines), 54, "total S4 golden vectors")
 
     rc_by_id = {}
     for ln in rc_lines:
@@ -1357,19 +1357,19 @@ def test_qa_p7_moderate_4b_rust_s4_rc031_readmes_and_counts() -> None:
     core_readme = _read_text("crates/aod-core/README.md")
     _check("`137` regular files" in eng_readme, "manual/engine/README.md missing '`137` regular files'")
     _check("136 regular files" not in eng_readme and "`136`" not in eng_readme, "manual/engine/README.md has stale 136 count")
-    _check("Verify all 53 S4 golden vectors" in core_readme, "crates/aod-core/README.md missing 'Verify all 53 S4 golden vectors'")
+    _check("Verify all 54 S4 golden vectors" in core_readme, "crates/aod-core/README.md missing 'Verify all 54 S4 golden vectors'")
     _check("40 S4 golden vectors" not in core_readme, "crates/aod-core/README.md has stale 40 golden vectors count")
 
-    # 7d. Exact 460 Main / 283 Manual / 188 MainRef counts & Gate A2 evaluation policy clean
+    # 7d. Exact 460 Main / 285 Manual / 188 MainRef counts & Gate A2 evaluation policy clean
     aud = _load_script_module("qa_p7_audit_scientific_sources", "scripts/audit_scientific_sources.py")
     main_labs = aud.label_map(REPO_ROOT, "main")
     manual_labs = aud.label_map(REPO_ROOT, "manual")
     latex_main_labs = aud.latex_label_map(REPO_ROOT, "main")
     latex_manual_labs = aud.latex_label_map(REPO_ROOT, "manual")
     _check_eq(len(main_labs), 460, "canonical Typst main_labels")
-    _check_eq(len(manual_labs), 283, "canonical Typst manual_labels")
+    _check_eq(len(manual_labs), 285, "canonical Typst manual_labels")
     _check_eq(len(latex_main_labs), 460, "generated LaTeX main_labels")
-    _check_eq(len(latex_manual_labs), 283, "generated LaTeX manual_labels")
+    _check_eq(len(latex_manual_labs), 285, "generated LaTeX manual_labels")
     _check_eq(set(latex_main_labs.keys()), set(main_labs.keys()), "LaTeX vs Typst Main label set")
     _check_eq(set(latex_manual_labs.keys()), set(manual_labs.keys()), "LaTeX vs Typst Manual label set")
 

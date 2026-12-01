@@ -363,3 +363,48 @@ Rydberg constant.
   caption: [Engine-bound exact rational hydrogen shell-transition and wavelet series D.E.C. ledger (#raw("RC-039"), live from #raw("hydrogen_shell_dec_transitions.csv")).],
 ) <tab:manual-hydrogen-dec-transitions>
 
+
+== Scale-invariant shell ladder and localized duon-wavelet atlas <manual:hydrogen:fractal-shell-wavelet-atlas>
+
+#aod-paragraph[Scale-invariant D.E.C. evaluation (#raw("RC-046")).]
+Across concentric fractal ranks $r in brace.l 0, 1, 2, 3 brace.r$, outward propagation is
+represented in zero-float #raw("TritWord") / #raw("TritRatio") arithmetic without importing
+external units into $B_(upright("core")) arrow.r B_(upright("sensor"))$. A non-backtracking
+walk over the $64$ incident hypercube states $(v, upright("anc")) in V(Q_4) times brace.l 0, 1, 2, 3 brace.r$
+transitions cleanly across all five Hamming shells $d_H in brace.l 0, 1, 2, 3, 4 brace.r$
+with exact step-$4$ occupancy $(1 slash 9, 0, 2 slash 3, 0, 2 slash 9)$ reaching the antipode
+with probability $2 slash 9$. Localized duon wavelet packets deduplicate overlapping recipient
+windows ($11 arrow.r 9$ active ticks across $[2, 5] union [4, 7] union [8, 10]$) and preserve
+structural $0_H$ hinges in both #raw("open_duon") $(0_D , 0_H)$ and #raw("seated_duad") $(+ 1, 0_H)$,
+while opposing-chiral wavelets cancel propagating net current ($0$) and retain positive
+standing pressure ($36$).
+
+#aod-noteblock("Coord-0 chiral-flip gate")[At rank $r = 0$, canonical #raw("1:0:0::6") ($3":"3":"6$, $R D_p = 61$) and fused #raw("1:1:0::6") (#raw("Fuse(3:3:6, 3:4:6)"), $R D_n = 137$, $R D_(upright("fuse")) = 99$) couple to the outer #raw("1:2:6") shell ($R D_(12) = 9$) with counter-chiral beat ratios $61 slash 52$ and $137 slash 76$, paired with the $50$-microslot $13 + 19 = 32$ rotor partition; unlawful #raw("1:1:1") support strings fail closed, and external spin-multiplet calibration stays behind #raw("HOLD_UNCALIBRATED_Q4_SPIN_MULTIPLET_MAP").]
+
+#figure(
+  kind: table, [
+#{
+  set text(size: 8.0pt)
+  set par(justify: false)
+  table(
+    columns: (8fr, 22fr, 10fr, 30fr, 30fr),
+    align: (center, left, center, left, left),
+    inset: (x: 3.0pt, y: 3.0pt),
+    table.header(
+      toprule,
+      [Rank $r$], [Concentric domain], [Class], [Exact #raw("TritRatio") / integer observable], [Producer gate / boundary status],
+      midrule,
+    ),
+    [$0$], [Atomic Coord-0 hyperfine], [D0], [#raw("1:0:0::6") ($61 slash 52$) vs #raw("1:1:0::6") ($137 slash 76$); $13 + 19 = 32$], [#raw("HOLD_UNCALIBRATED_Q4_SPIN_MULTIPLET_MAP")],
+    [$0$], [Atomic Balmer optical ladder], [D0], [$1 slash 1$, $27 slash 20$, $189 slash 125$, $8 slash 5 arrow.r 9 slash 5$; $Q_4$ antipode $2 slash 9$], [#raw("AUTHENTICATED_D0_EXACT") (#raw("RC-046"))],
+    [$1$], [Planetary ring resonance], [D0], [#raw("1:2:9_yro") gap $X_(upright("shed")) = 3$ vs #raw("1:2:6") #raw("seated_duad") $X_(upright("shed")) = 0$], [#raw("DECLARED_RING_RESONANCE_MODEL")],
+    [$2$], [Stellar shell comparator], [O0], [Carried Hg / bend / red $O 0$ residuals (#raw("RC-040"))], [#raw("HOLD_MISSING_NATIVE_SOLAR_PRODUCER")],
+    [$3$], [Galactic radial ring], [G0], [$U_(upright("bar")) = 5225$, $U_(AO) = 14425$ on sample bin $r = 10$], [#raw("RETAINED_RADIAL_SHELL_DIAGNOSTIC")],
+    bottomrule,
+  )
+}
+  ],
+  caption: [Scale-invariant concentric shell and localized duon-wavelet atlas across fractal ranks $r = 0..3$ (#raw("RC-046")).],
+) <tab:manual-fractal-shell-wavelet-atlas>
+
+

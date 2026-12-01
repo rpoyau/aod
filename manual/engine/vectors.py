@@ -46,6 +46,7 @@ from manual.engine.sectors.manual_dec_examples import (
     eval_dec_cell_measures_staircase_fold,
     eval_dec_coordinate_phase_3d_walk,
     eval_dec_cycle_shedding_exact_summary,
+    eval_dec_fractal_shell_wavelet_atlas,
     eval_dec_hydrogen_shell_wavelet_step,
     eval_dec_lensing_ray_chiral_delta3,
     eval_dec_native_closure_wave_fold,
@@ -724,6 +725,9 @@ def _eval_operation(operation: str, inputs: dict[str, object]) -> dict[str, obje
     if operation == "ternary_swar_and_trit_ratio":
         return eval_ternary_swar_and_trit_ratio(inputs)
 
+    if operation == "dec_fractal_shell_wavelet_atlas":
+        return eval_dec_fractal_shell_wavelet_atlas(inputs)
+
     raise ValueError(f"unsupported vector operation: {operation!r}")
 
 
@@ -1133,17 +1137,17 @@ def verify_single_vector(
 
 
 def verify_all_vectors(repo_root: Path) -> dict[str, object]:
-    """Load and execute all 53 golden vectors (45 rational_core + 8 symbolic_and_display)."""
+    """Load and execute all 54 golden vectors (46 rational_core + 8 symbolic_and_display)."""
     root = Path(repo_root).resolve()
     rc_sha, rc_rows = load_vector_file(root / RATIONAL_CORE_REL)
     sd_sha, sd_rows = load_vector_file(root / SYMBOLIC_DISPLAY_REL)
 
-    require(len(rc_rows) == 45, f"expected 45 rational_core vectors, got {len(rc_rows)}")
+    require(len(rc_rows) == 46, f"expected 46 rational_core vectors, got {len(rc_rows)}")
     require(len(sd_rows) == 8, f"expected 8 symbolic_and_display vectors, got {len(sd_rows)}")
 
     rc_ids = [str(r["case_id"]) for r in rc_rows]
     sd_ids = [str(r["case_id"]) for r in sd_rows]
-    require(rc_ids == [f"RC-{i:03d}" for i in range(1, 46)], f"unexpected rational_core IDs: {rc_ids}")
+    require(rc_ids == [f"RC-{i:03d}" for i in range(1, 47)], f"unexpected rational_core IDs: {rc_ids}")
     require(sd_ids == [f"SD-{i:03d}" for i in range(1, 9)], f"unexpected symbolic_and_display IDs: {sd_ids}")
 
     failures: list[dict[str, str]] = []

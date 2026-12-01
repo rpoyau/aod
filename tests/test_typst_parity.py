@@ -368,7 +368,7 @@ def test_typst_evaluated_build_pdfs_and_compiler_negative_controls(tmp_path):
     outdir = tmp_path / "typst_eval"
     res = vp.verify_evaluated_and_rendered(ROOT, typst_bin, outdir, check_generated_latex=False)
     assert res["main_labels_verified"] == 460
-    assert res["manual_labels_verified"] == 283
+    assert res["manual_labels_verified"] == 285
     assert res["equation_numbering"]["main"]["numbered_block_equations"] == 190
     assert res["equation_numbering"]["main"]["unlabeled_numbered_equations"] == 0
     assert res["equation_numbering"]["manual"]["numbered_block_equations"] == 19
@@ -1079,12 +1079,12 @@ def test_p7_gate_c_baseline_pdf_post_baseline_helpers(tmp_path):
     vp = _load_module("aod_verify_typst_parity", "scripts/verify_typst_parity.py")
     mat = _load_module("aod_materialize_latex_baseline", "scripts/materialize_latex_baseline.py")
 
-    # 1. _verify_baseline_float_number_sets: Main (delta 0/0), Manual Tables (+17 with uncaptioned longtable slots),
+    # 1. _verify_baseline_float_number_sets: Main (delta 0/0), Manual Tables (+18 with uncaptioned longtable slots),
     #    Manual Figures (+19), plus negative rejections.
     vp._verify_baseline_float_number_sets("main", "Table", [1, 2, 3], [1, 2, 3], peer_cand_nums=[1, 2, 3])
     vp._verify_baseline_float_number_sets("main", "Figure", list(range(1, 14)), list(range(1, 14)), peer_cand_nums=list(range(1, 14)))
     base_man_tables = [i for i in range(1, 44) if i not in (2, 3)]
-    cand_man_tables = [i for i in range(1, 61) if i not in (3, 5)]
+    cand_man_tables = [i for i in range(1, 62) if i not in (3, 5)]
     vp._verify_baseline_float_number_sets(
         "manual",
         "Table",

@@ -914,14 +914,14 @@ pub fn verify_single_vector_with_root(
     Ok(())
 }
 
-/// Load and verify all 53 S4 golden vectors (`RC-001`..`RC-045` + `SD-001`..`SD-008`).
+/// Load and verify all 54 S4 golden vectors (`RC-001`..`RC-046` + `SD-001`..`SD-008`).
 pub fn verify_all_vectors(repo_root: &Path) -> Result<VectorsVerification, CoreError> {
     let (rc_sha, rc_rows) = load_vector_file(repo_root, RATIONAL_CORE_REL)?;
     let (sd_sha, sd_rows) = load_vector_file(repo_root, SYMBOLIC_DISPLAY_REL)?;
 
-    if rc_rows.len() != 45 {
+    if rc_rows.len() != 46 {
         return Err(CoreError::ValueError(format!(
-            "expected 45 rational_core vectors, got {}",
+            "expected 46 rational_core vectors, got {}",
             rc_rows.len()
         )));
     }
@@ -932,7 +932,7 @@ pub fn verify_all_vectors(repo_root: &Path) -> Result<VectorsVerification, CoreE
         )));
     }
 
-    let expected_rc: Vec<String> = (1..=45).map(|i| format!("RC-{:03}", i)).collect();
+    let expected_rc: Vec<String> = (1..=46).map(|i| format!("RC-{:03}", i)).collect();
     let actual_rc: Vec<String> = rc_rows
         .iter()
         .map(|r| {

@@ -741,10 +741,10 @@ def test_cli_debug_vs_release_byte_identical_report(rust_binaries: dict[str, Pat
     vv = parsed["vectors_verification"]
     _check(isinstance(vv, dict))
     _check(vv["status"] == "PASS")
-    _check(vv["rational_core_count"] == 45)
+    _check(vv["rational_core_count"] == 46)
     _check(vv["symbolic_and_display_count"] == 8)
-    _check(vv["total_vectors"] == 53)
-    _check(vv["passed_vectors"] == 53)
+    _check(vv["total_vectors"] == 54)
+    _check(vv["passed_vectors"] == 54)
     _check(vv["failed_vectors"] == 0)
     _check(vv["failures"] == [])
 

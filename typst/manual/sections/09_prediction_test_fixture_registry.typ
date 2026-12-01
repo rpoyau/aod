@@ -68,7 +68,7 @@ by a source-only replay.
     [K4 galactic lensing gate], [L3], [higher-resolution input manifest], [independent medium data and target quarantine], [K4 input-gate table],
     [L3 lensing input package], [L3], [L3 input manifest], [independent 3D medium fields, time-flow inputs, radiation-current gates, target-side quarantine, null controls], [lens residuals after A$Omega$ values freeze],
     [Tritrioseptyro Higgs-support fixture], [D0/O0], [AFC trace rows + route detector], [candidate: $3":"3":"7_(upright("yro"))$; frozen map: $R D thin 2^(L + 4)$; mapped mass: $124.928$ GeV; comparison layer: declared Higgs mass targets], [next layer: production-channel and decay-channel residual tables],
-    [Boundary-full SADAR & D.E.C. suite], [D0/O0/G0/L0], [5-boundary cavity, $Q_4$ walks, 10-carrier debris, pooled SPARC, SWAR ternary codec], [zero-float Python/Rust #raw("boundary_sadar") & #raw("manual_dec_examples") evaluators (#raw("RC-025")--#raw("RC-045"), #raw("SD-007")--#raw("SD-008"))], [20 frozen CSVs under #aod-raw-wrap("manual/data/boundary_sadar") + #aod-raw-wrap("manual/engine/ternary.py")],
+    [Boundary-full SADAR & D.E.C. suite], [D0/O0/G0/L0], [5-boundary cavity, $Q_4$ walks, 10-carrier debris, pooled SPARC, SWAR ternary codec, fractal wavelets], [zero-float Python/Rust #raw("boundary_sadar") & #raw("manual_dec_examples") evaluators (#raw("RC-025")--#raw("RC-046"), #raw("SD-007")--#raw("SD-008"))], [20 frozen CSVs under #aod-raw-wrap("manual/data/boundary_sadar") + #aod-raw-wrap("manual/engine/ternary.py")],
     bottomrule,
   )
 },
@@ -189,14 +189,14 @@ For each galaxy, the completed record carries
 
 == Reference-engine golden-vector and D.E.C. CSV master registry <manual:registry:engine-dec-master>
 
-All worked examples, rest-energy closures, collision-shedding debris chains, and boundary-audit tables across this manual bind to the fifty-three locked golden vectors—#raw("RC-001") through #raw("RC-045") ($45$ #raw("rational_core")) and #raw("SD-001") through #raw("SD-008") ($8$ #raw("symbolic_and_display"))—verified identically in Python (#raw("python3 -B -m manual.engine --verify-all --check-zero-float --verify-vectors")) and in the #raw("std")-only Rust exact core (#raw("aod-core --verify-vectors --check-zero-float")), backed by all $20$ frozen CSVs under #raw("manual/data/boundary_sadar/") and the ternary SWAR module #raw("manual/engine/ternary.py").
+All worked examples, rest-energy closures, collision-shedding debris chains, and boundary-audit tables across this manual bind to the fifty-four locked golden vectors—#raw("RC-001") through #raw("RC-046") ($46$ #raw("rational_core")) and #raw("SD-001") through #raw("SD-008") ($8$ #raw("symbolic_and_display"))—verified identically in Python (#raw("python3 -B -m manual.engine --verify-all --check-zero-float --verify-vectors")) and in the #raw("std")-only Rust exact core (#raw("aod-core --verify-vectors --check-zero-float")), backed by all $20$ frozen CSVs under #raw("manual/data/boundary_sadar/") and the ternary SWAR module #raw("manual/engine/ternary.py").
 
 
 #figure(
   kind: image, [
 #include "../../lib/figures/manual/registry_engine_coverage_atlas.typ"
   ],
-  caption: [Dual S2 Python and S4 Rust zero-float reference-engine parity and fifty-three-vector registry coverage across all eighteen Manual units.],
+  caption: [Dual S2 Python and S4 Rust zero-float reference-engine parity and fifty-four-vector registry coverage across all eighteen Manual units.],
 ) <fig:manual-registry-engine-coverage>
 
 
@@ -229,7 +229,7 @@ All worked examples, rest-energy closures, collision-shedding debris chains, and
     [#raw("RC-011"), #raw("SD-004")--#raw("SD-005")], [$D 0 slash O 0$], [§9 #aod-raw-wrap("higgs_trace_score_and_freeze") ($15616 slash 125$ GeV) & #aod-raw-wrap("higgs_lhc_rounded_display") (CMS/ATLAS 6dp half-even)], [#aod-raw-wrap("manual/data/higgs/higgs_trace_score_formula.md"), #aod-raw-wrap("higgs_external_lhc_mass_comparison_after_freeze.csv")],
     [#raw("RC-028")], [$D 0$], [§9 #aod-raw-wrap("sadar_hadron_debris_and_higgs_saddle") ($3":"2":"6 slash 8 slash 10$ Ditrion debris & $20$-candidate $3":"3":"7_(upright("yro"))$ $sans("C")_6 slash sans("C")_8$ saddle)], [#aod-raw-wrap("higgs_baryon_overlap_saddle_scan.csv")],
     [#raw("RC-029"), #raw("SD-007")], [$D 0 slash sans("Q")_(upright("ext"))$], [§9/App. B #aod-raw-wrap("sadar_rest_energy_atlas") ($10$ carriers, $8160$ span, $9104$ closures) & #aod-raw-wrap("sadar_rest_energy_qext") (BIPM SI $K_(upright("ext"))$)], [#aod-raw-wrap("rest_energy_sadar_debris_atlas.csv")],
-    [#raw("RC-031"), #raw("RC-039")], [$D 0$], [§10 #aod-raw-wrap("hydrogen_shell_series_exact") & #aod-raw-wrap("dec_hydrogen_shell_wavelet_step") (exact Balmer/Lyman/Paschen ratios)], [#aod-raw-wrap("hydrogen_shell_exact_series.csv"), #aod-raw-wrap("hydrogen_shell_dec_transitions.csv")],
+    [#raw("RC-031"), #raw("RC-039"), #raw("RC-046")], [$D 0 slash G 0$], [§10 #aod-raw-wrap("hydrogen_shell_series_exact"), #aod-raw-wrap("dec_hydrogen_shell_wavelet_step"), & #aod-raw-wrap("dec_fractal_shell_wavelet_atlas") ($r = 0..3$ fractal shell & localized wavelet atlas)], [#aod-raw-wrap("hydrogen_shell_exact_series.csv"), #aod-raw-wrap("hydrogen_shell_dec_transitions.csv"), #aod-raw-wrap("manual/engine/sectors/manual_dec_examples.py")],
     [#raw("RC-032")], [$D 0$], [§11 #aod-raw-wrap("scoped_wire_and_moving_boundary") ($8 - 3 + 2 = 7$ & $4$-cut $1":"2":"6$ wire-electron walk $4 arrow.r 4 arrow.r 8 arrow.r 13$)], [#aod-raw-wrap("scoped_wire_and_moving_boundary_walk.csv")],
     [#raw("RC-040")], [$O 0$], [§12 #aod-raw-wrap("dec_solar_o0_boundary_audit") (exact Hg/bend/red residuals behind #aod-raw-wrap("HOLD_MISSING_NATIVE_SOLAR_PRODUCER"))], [#aod-raw-wrap("solar_o0_boundary_dec_audit.csv")],
     [#raw("RC-012")--#raw("RC-013"), #raw("RC-041")], [$G 3 slash D 0$], [§13 Brownian MSB-$x$, run-tumble LSB-$x$, #aod-raw-wrap("dec_run_tumble_q4_stepper") ($21$-tick $Q_4 arrow.r bb(Z)^3$ walk, tick-$16$ closure)], [#aod-raw-wrap("run_tumble_q4_dec_walk.csv"), #aod-raw-wrap("manual/data/brownian/octant_delta3.csv"), #aod-raw-wrap("run_tumble_octant_delta3.csv")],
@@ -240,6 +240,6 @@ All worked examples, rest-energy closures, collision-shedding debris chains, and
   )
 }
   ],
-  caption: [Master cross-language $53$-vector golden registry (#raw("RC-001")--#raw("RC-045"), #raw("SD-001")--#raw("SD-008")) and all $20$ frozen CSV artifacts under #raw("manual/data/boundary_sadar/").],
+  caption: [Master cross-language $54$-vector golden registry (#raw("RC-001")--#raw("RC-046"), #raw("SD-001")--#raw("SD-008")) and all $20$ frozen CSV artifacts under #raw("manual/data/boundary_sadar/").],
 ) <tab:manual-engine-dec-master-registry>
 
