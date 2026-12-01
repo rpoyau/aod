@@ -667,7 +667,7 @@
     {
       "path": "typst/manual/sections/02_hydrogen_facing_shell_tests.typ",
       "role": "typst_source",
-      "sha256": "57275af1a915c0b5ed565bacb72950c893c9d7d8260592cda37d14cd25bf9282"
+      "sha256": "fac54e1910fba333b2f834d83216a8a47cec989106f298a5e7845717f825f471"
     },
     {
       "path": "typst/manual/sections/02_mapping_error.typ",
@@ -1491,8 +1491,8 @@
       "path": "manual/sections/02_hydrogen_facing_shell_tests.tex",
       "kind": "rendered_tex",
       "source": "typst/manual/sections/02_hydrogen_facing_shell_tests.typ",
-      "sha256": "ae5ab9e18ffd19b19dbdb37aaacf46ede3cce5dd37988fd7919a535d00228434",
-      "bytes": 19796
+      "sha256": "66143f6a5e5bfd8e273ee104d96654f169f3143a37a2ee55ec92476283b374be",
+      "bytes": 20531
     },
     {
       "path": "manual/sections/02_mapping_error.tex",

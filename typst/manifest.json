@@ -259,9 +259,9 @@
     {
       "generated_latex_target": "latex/manual/sections/02_hydrogen_facing_shell_tests.tex",
       "surface": "manual",
-      "tex_sha256": "ae5ab9e18ffd19b19dbdb37aaacf46ede3cce5dd37988fd7919a535d00228434",
+      "tex_sha256": "e1fd2981fcd3030da2d64aa976339389ec890818092153ef4c3b34f5c2bd586e",
       "tex_source": "manual/sections/02_hydrogen_facing_shell_tests.tex",
-      "typst_sha256": "57275af1a915c0b5ed565bacb72950c893c9d7d8260592cda37d14cd25bf9282",
+      "typst_sha256": "fac54e1910fba333b2f834d83216a8a47cec989106f298a5e7845717f825f471",
       "typst_target": "typst/manual/sections/02_hydrogen_facing_shell_tests.typ"
     },
     {

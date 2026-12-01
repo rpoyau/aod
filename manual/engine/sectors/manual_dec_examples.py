@@ -2984,20 +2984,36 @@ def build_coordinate_phase_3d_csv_rows() -> list[dict[str, str]]:
 
 
 def _validate_coord0_support_spec(spec: str) -> tuple[int, int, int, int]:
-    """Validate canonical p:b_flip:b_yro::L support syntax and reject unlawful 1:1:1 claims."""
+    """Validate Main App. B count-basis form `a:b:c::L` (`Tritrio^a::Tetratrio^b::Dimon^c::out(L)`)."""
     require(isinstance(spec, str) and "::" in spec, f"invalid support spec {spec!r}")
     core_part, enc_part = spec.split("::", 1)
     parts = core_part.split(":")
-    require(len(parts) == 3, f"support core must have p:b_flip:b_yro format, got {spec!r}")
-    p_order = int(parts[0])
-    b_flip = int(parts[1])
-    b_yro = int(parts[2])
+    require(len(parts) == 3, f"support core must have a:b:c count-basis format, got {spec!r}")
+    for tok in (*parts, enc_part):
+        require(
+            bool(tok) and tok.strip() == tok,
+            f"malformed count-basis token {tok!r} in {spec!r}",
+        )
+    a_tritrio = int(parts[0])
+    b_tetratrio = int(parts[1])
+    c_dimon = int(parts[2])
     enclosure = int(enc_part)
-    require(p_order in (1, 3), f"unsupported p_order {p_order} in {spec!r}")
-    require(b_flip in (0, 1) and b_yro in (0, 1), f"binary flip/yro markers required in {spec!r}")
-    require(b_yro == 0, f"unlawful non-zero outer yro marker in {spec!r}")
+    require(
+        a_tritrio >= 0 and b_tetratrio >= 0 and c_dimon >= 0,
+        f"non-negative count-basis exponents required in {spec!r}",
+    )
+    require(
+        a_tritrio + b_tetratrio + c_dimon >= 1,
+        f"empty count-basis support forbidden in {spec!r}",
+    )
     require(enclosure >= 6 and enclosure % 2 == 0, f"even enclosure >= 6 required in {spec!r}")
-    return (p_order, b_flip, b_yro, enclosure)
+    return (a_tritrio, b_tetratrio, c_dimon, enclosure)
+
+
+def _parse_printed_trit_ratio(token: str) -> TritRatio:
+    """Parse an exact printed decimal/integer token directly into a canonical TritRatio."""
+    q = parse_printed_rational(token, allow_fraction_slash=False)
+    return TritRatio.from_ints(q.numerator, q.denominator)
 
 
 def eval_dec_fractal_shell_wavelet_atlas(inputs: dict[str, object]) -> dict[str, object]:
@@ -3033,11 +3049,11 @@ def eval_dec_fractal_shell_wavelet_atlas(inputs: dict[str, object]) -> dict[str,
     require(isinstance(gal_raw, dict), "galactic_sample must be an object")
     gal_name = gal_raw.get("Gal")
     require(isinstance(gal_name, str) and bool(gal_name), "galactic_sample.Gal must be non-empty string")
-    r_gal = parse_printed_rational(str(gal_raw.get("r")), allow_fraction_slash=False)
-    v_gas = parse_printed_rational(str(gal_raw.get("V_gas")), allow_fraction_slash=False)
-    v_disk = parse_printed_rational(str(gal_raw.get("V_disk")), allow_fraction_slash=False)
-    v_bul = parse_printed_rational(str(gal_raw.get("V_bul")), allow_fraction_slash=False)
-    require(r_gal > 0, "galactic_sample.r must be positive")
+    r_gal = _parse_printed_trit_ratio(str(gal_raw.get("r")))
+    v_gas = _parse_printed_trit_ratio(str(gal_raw.get("V_gas")))
+    v_disk = _parse_printed_trit_ratio(str(gal_raw.get("V_disk")))
+    v_bul = _parse_printed_trit_ratio(str(gal_raw.get("V_bul")))
+    require(r_gal.sign() > 0, "galactic_sample.r must be positive")
 
     # 1. Exact 64-state non-backtracking Q4 Markov kernel (v in 0..16, anc_slot in 0..4)
     state_probs: list[TritRatio] = [TritRatio.ZERO] * 64
@@ -3071,13 +3087,15 @@ def eval_dec_fractal_shell_wavelet_atlas(inputs: dict[str, object]) -> dict[str,
         total_mass = total_mass.add(v_mass)
     require(total_mass == TritRatio.ONE, "Q4 Markov state mass must sum to 1")
 
-    # 2. Canonical 1:0:0::L (3:3) vs 1:1:0::L (3:3+3:4) Coord-0 chiral-flip hyperfine ledger
-    p100, bf100, by100, e100 = _validate_coord0_support_spec(f"1:0:0::{enc_l}")
-    p110, bf110, by110, e110 = _validate_coord0_support_spec(f"1:1:0::{enc_l}")
+    # 2. Canonical Main App. B count-basis 1:0:0::L (Tritrio) vs 1:1:0::L (Tritrio::Tetratrio)
+    c100 = _validate_coord0_support_spec(f"1:0:0::{enc_l}")
+    c110 = _validate_coord0_support_spec(f"1:1:0::{enc_l}")
+    c101 = _validate_coord0_support_spec(f"1:0:1::{enc_l}")
     require(
-        (p100, bf100, by100, e100) == (1, 0, 0, enc_l)
-        and (p110, bf110, by110, e110) == (1, 1, 0, enc_l),
-        "unexpected canonical Coord-0 support decode",
+        c100 == (1, 0, 0, enc_l)
+        and c110 == (1, 1, 0, enc_l)
+        and c101 == (1, 0, 1, enc_l),
+        "unexpected canonical count-basis support decode",
     )
     bad_111_rejected = False
     try:
@@ -3104,12 +3122,16 @@ def eval_dec_fractal_shell_wavelet_atlas(inputs: dict[str, object]) -> dict[str,
     protium_co_beat = TritRatio.from_ints(rd_p, rd_p + rd_12)
     deuterium_co_beat = TritRatio.from_ints(rd_n, rd_n + rd_p)
 
-    # 50-microslot 9 -> 61 -> 137 impedance rotor (Q4 edge/face counts)
-    rotor_microslots = 50
-    rotor_endo = 13
-    rotor_visible = 19
-    rotor_exo = rotor_microslots - rotor_endo
-    rotor_missing = rotor_microslots - rotor_visible
+    # Computed 50-microslot 9 -> 61 -> 137 Q4 x mu impedance rotor (single source of truth)
+    from manual.engine.sectors.boundary_sadar import _run_q4_mu_impedance_rotor
+
+    rotor_endo, rotor_exo, _ = _run_q4_mu_impedance_rotor(rd_12, rd_p)
+    rotor_visible, rotor_missing, _ = _run_q4_mu_impedance_rotor(rd_p, rd_n)
+    rotor_microslots = rotor_endo + rotor_exo
+    require(
+        rotor_microslots == rotor_visible + rotor_missing,
+        "rotor microslot conservation mismatch across 9->61 and 61->137 legs",
+    )
     require(rotor_endo + rotor_visible == 32, "rotor endo + visible must match |E(Q4)| = 32")
 
     # 3. Optical Balmer normalized transitions (m = 2) and limit 9/5
@@ -3124,7 +3146,8 @@ def eval_dec_fractal_shell_wavelet_atlas(inputs: dict[str, object]) -> dict[str,
         balmer_ratios.append(_trit_pair(r_b))
     balmer_limit = tr_quarter.div(balmer_base)
 
-    # 4. Localized DuonWaveletPacket overlap deduplication & opposing-chiral cancellation
+    # 4. Localized DuonWaveletPacket overlap deduplication (closed integer tick windows [ws, we])
+    #    & opposing-chiral cancellation driven by clipped pressure pd_p
     raw_bip_sum = 0
     dedup_set: set[int] = set()
     for ws, we in windows:
@@ -3136,21 +3159,24 @@ def eval_dec_fractal_shell_wavelet_atlas(inputs: dict[str, object]) -> dict[str,
     open_duon = ChiralPair4.from_lanes(TRIT_DWELL, TRIT_HINGE)
     seated_duad = ChiralPair4.from_lanes(TRIT_ALPHA, TRIT_HINGE)
     opposing_flipped = seated_duad.chiral_flip()
-    net_propagating = TritWord.from_int(18 * seated_duad.net_charge + 18 * opposing_flipped.net_charge)
+    net_propagating = TritWord.from_int(pd_p * seated_duad.net_charge + pd_p * opposing_flipped.net_charge)
     net_prop_ratio = TritRatio(net_propagating, TritWord.ONE)
-    retained_standing_pressure = 18 + 18
+    retained_standing_pressure = pd_p + pd_p
 
-    # 5. Concentric fractal rank r = 3 G0 radial-ring sample evaluation
-    u_bar_frac = (
-        v_gas * v_gas
-        + Fraction(1, 2) * v_disk * v_disk
-        + Fraction(7, 10) * v_bul * v_bul
+    # 5. Concentric fractal rank r = 3 G0 radial-ring sample evaluation (pure TritRatio)
+    half_tr = TritRatio.from_ints(1, 2)
+    seven_tenths_tr = TritRatio.from_ints(7, 10)
+    eight_tr = TritRatio.from_ints(8, 1)
+    u_bar_tr = (
+        v_gas.mul(v_gas)
+        .add(half_tr.mul(v_disk.mul(v_disk)))
+        .add(seven_tenths_tr.mul(v_bul.mul(v_bul)))
     )
-    u_ao_frac = u_bar_frac + Fraction(8, 1) * r_gal * (abs(v_gas) + abs(v_disk) + abs(v_bul))
-    u_bar_tr = TritRatio.from_ints(u_bar_frac.numerator, u_bar_frac.denominator)
-    u_ao_tr = TritRatio.from_ints(u_ao_frac.numerator, u_ao_frac.denominator)
+    abs_sum_tr = v_gas.abs_ratio().add(v_disk.abs_ratio()).add(v_bul.abs_ratio())
+    u_ao_tr = u_bar_tr.add(eight_tr.mul(r_gal.mul(abs_sum_tr)))
 
-    # Ring gap (r = 1): 1:2:9_yro vs C8 = 24 emits X_shedding = 3; 1:2:6 vs C6 = 18 closes with X_shedding = 0
+    # Discrete odd-window shedding comparator (r = 1): 1:2:9_yro vs C8 = 24 emits X_shedding = 3;
+    # 1:2:6 vs C6 = 18 closes with X_shedding = 0
     pd_12_9 = 3 * min(rd_12, 9)
     ring_gap_x = max(0, pd_12_9 - 24)
     pd_12_6 = 3 * min(rd_12, 6)

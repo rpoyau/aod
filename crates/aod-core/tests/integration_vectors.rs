@@ -892,12 +892,26 @@ fn test_rc046_dec_fractal_shell_wavelet_atlas_integration() {
         JsonValue::Str("HOLD_UNCALIBRATED_Q4_SPIN_MULTIPLET_MAP".to_string())
     );
 
-    let mut bad_inputs = inputs.clone();
-    bad_inputs.insert(
+    // Lawful Dimon-bearing Main App. B count-basis form `1:0:1::6` is accepted.
+    let mut dimon_inputs = inputs.clone();
+    dimon_inputs.insert(
         "invalid_support_spec".to_string(),
-        JsonValue::Str("1:1:1".to_string()),
+        JsonValue::Str("1:0:1::6".to_string()),
     );
-    assert!(eval_operation("dec_fractal_shell_wavelet_atlas", &bad_inputs).is_err());
+    assert!(eval_operation("dec_fractal_shell_wavelet_atlas", &dimon_inputs).is_ok());
+
+    // Malformed / unlawful support strings fail closed.
+    for bad in ["1:1:1", "0:0:0::6", "1:1:0::5", "-1:0:0::6"] {
+        let mut bad_inputs = inputs.clone();
+        bad_inputs.insert(
+            "invalid_support_spec".to_string(),
+            JsonValue::Str(bad.to_string()),
+        );
+        assert!(
+            eval_operation("dec_fractal_shell_wavelet_atlas", &bad_inputs).is_err(),
+            "expected support spec {bad:?} to fail closed"
+        );
+    }
 }
 
 #[test]

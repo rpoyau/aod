@@ -373,13 +373,14 @@ external units into $B_(upright("core")) arrow.r B_(upright("sensor"))$. A non-b
 walk over the $64$ incident hypercube states $(v, upright("anc")) in V(Q_4) times brace.l 0, 1, 2, 3 brace.r$
 transitions cleanly across all five Hamming shells $d_H in brace.l 0, 1, 2, 3, 4 brace.r$
 with exact step-$4$ occupancy $(1 slash 9, 0, 2 slash 3, 0, 2 slash 9)$ reaching the antipode
-with probability $2 slash 9$. Localized duon wavelet packets deduplicate overlapping recipient
-windows ($11 arrow.r 9$ active ticks across $[2, 5] union [4, 7] union [8, 10]$) and preserve
-structural $0_H$ hinges in both #raw("open_duon") $(0_D , 0_H)$ and #raw("seated_duad") $(+ 1, 0_H)$,
-while opposing-chiral wavelets cancel propagating net current ($0$) and retain positive
-standing pressure ($36$).
+with probability $2 slash 9$. Localized duon wavelet packets deduplicate overlapping closed
+integer tick windows ($11 arrow.r 9$ active ticks across $[2, 5] union [4, 7] union [8, 10]$,
+declared over inclusive discrete ticks as distinct from half-open $(u, v]$ cut windows in
+Main) and preserve structural $0_H$ hinges in both #raw("open_duon") $(0_D , 0_H)$ and
+#raw("seated_duad") $(+ 1, 0_H)$, while opposing-chiral wavelets cancel propagating net
+current ($0$) and retain positive standing pressure ($P^D_p + P^D_p = 36$).
 
-#aod-noteblock("Coord-0 chiral-flip gate")[At rank $r = 0$, canonical #raw("1:0:0::6") ($3":"3":"6$, $R D_p = 61$) and fused #raw("1:1:0::6") (#raw("Fuse(3:3:6, 3:4:6)"), $R D_n = 137$, $R D_(upright("fuse")) = 99$) couple to the outer #raw("1:2:6") shell ($R D_(12) = 9$) with counter-chiral beat ratios $61 slash 52$ and $137 slash 76$, paired with the $50$-microslot $13 + 19 = 32$ rotor partition; unlawful #raw("1:1:1") support strings fail closed, and external spin-multiplet calibration stays behind #raw("HOLD_UNCALIBRATED_Q4_SPIN_MULTIPLET_MAP").]
+#aod-noteblock("Coord-0 chiral-flip gate")[At rank $r = 0$ under the Main count basis $a":"b":"c"::"L = upright("Tritrio")^a :: upright("Tetratrio")^b :: upright("Dimon")^c :: op("out")(L)$, canonical #raw("1:0:0::6") ($3":"3":"6$, $R D_p = 61$) couples to the outer #raw("1:2:6") shell ($R D_(12) = 9$) with counter-chiral beat ratio $61 slash (61 - 9) = 61 slash 52$, while inside fused #raw("1:1:0::6") (#raw("Fuse(3:3:6, 3:4:6)"), $R D_n = 137$, $R D_(upright("fuse")) = 99$) the internal $3":"4":"6$ versus $3":"3":"6$ contrast yields $137 slash (137 - 61) = 137 slash 76$, paired with the computed $50$-microslot $Q_4 times mu$ impedance rotor ($9 arrow.r 61$ yields $13$ endo / $37$ exo; $61 arrow.r 137$ yields $19$ visible / $31$ missing; $13 + 19 = 32 = |E(Q_4)|$). Malformed support strings lacking an even outer enclosure $L gt.eq 6$ (such as #raw("1:1:1")) or carrying an empty basis (#raw("0:0:0::6")) fail closed, while lawful Dimon-bearing forms such as #raw("1:0:1::6") remain admitted; external spin-multiplet calibration stays behind #raw("HOLD_UNCALIBRATED_Q4_SPIN_MULTIPLET_MAP").]
 
 #figure(
   kind: table, [
@@ -395,9 +396,9 @@ standing pressure ($36$).
       [Rank $r$], [Concentric domain], [Class], [Exact #raw("TritRatio") / integer observable], [Producer gate / boundary status],
       midrule,
     ),
-    [$0$], [Atomic Coord-0 hyperfine], [D0], [#raw("1:0:0::6") ($61 slash 52$) vs #raw("1:1:0::6") ($137 slash 76$); $13 + 19 = 32$], [#raw("HOLD_UNCALIBRATED_Q4_SPIN_MULTIPLET_MAP")],
+    [$0$], [Atomic Coord-0 hyperfine], [D0], [#raw("1:0:0::6") vs #raw("1:2:6") ($61 slash 52$); internal #raw("3:4:6") vs #raw("3:3:6") ($137 slash 76$); rotor $13 + 19 = 32$], [#raw("HOLD_UNCALIBRATED_Q4_SPIN_MULTIPLET_MAP")],
     [$0$], [Atomic Balmer optical ladder], [D0], [$1 slash 1$, $27 slash 20$, $189 slash 125$, $8 slash 5 arrow.r 9 slash 5$; $Q_4$ antipode $2 slash 9$], [#raw("AUTHENTICATED_D0_EXACT") (#raw("RC-046"))],
-    [$1$], [Planetary ring resonance], [D0], [#raw("1:2:9_yro") gap $X_(upright("shed")) = 3$ vs #raw("1:2:6") #raw("seated_duad") $X_(upright("shed")) = 0$], [#raw("DECLARED_RING_RESONANCE_MODEL")],
+    [$1$], [Discrete odd-window ring comparator], [D0], [#raw("1:2:9_yro") gap $X_(upright("shed")) = 3$ vs #raw("1:2:6") #raw("seated_duad") $X_(upright("shed")) = 0$ (declared shedding model; no derived orbital commensurability)], [#raw("DECLARED_RING_RESONANCE_MODEL")],
     [$2$], [Stellar shell comparator], [O0], [Carried Hg / bend / red $O 0$ residuals (#raw("RC-040"))], [#raw("HOLD_MISSING_NATIVE_SOLAR_PRODUCER")],
     [$3$], [Galactic radial ring], [G0], [$U_(upright("bar")) = 5225$, $U_(AO) = 14425$ on sample bin $r = 10$], [#raw("RETAINED_RADIAL_SHELL_DIAGNOSTIC")],
     bottomrule,

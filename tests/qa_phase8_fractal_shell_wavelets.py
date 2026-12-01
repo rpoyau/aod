@@ -100,11 +100,23 @@ def test_qa_p8_rc046_python_and_rust_parity_and_invariants(tmp_path: Path) -> No
     _check_eq(ranks[3]["U_bar_exact"], ["5225", "1"], "rank 3 sample U_bar")
     _check_eq(ranks[3]["U_AO_exact"], ["14425", "1"], "rank 3 sample U_AO")
 
-    # Negative control: unlawful 1:1:1 support string fails closed
-    bad_inputs = copy.deepcopy(inputs)
-    bad_inputs["invalid_support_spec"] = "1:1:1"
-    with pytest.raises(ValueError, match="invalid support spec '1:1:1'"):
-        eval_dec_fractal_shell_wavelet_atlas(bad_inputs)
+    # Positive control: lawful Dimon-bearing Main App. B count-basis form `1:0:1::6` is accepted
+    dimon_inputs = copy.deepcopy(inputs)
+    dimon_inputs["invalid_support_spec"] = "1:0:1::6"
+    dimon_out = eval_dec_fractal_shell_wavelet_atlas(dimon_inputs)
+    _check_eq(dimon_out, py_out, "lawful 1:0:1::6 count-basis parity")
+
+    # Negative controls: missing `::L`, empty basis, odd enclosure, negative exponent fail closed
+    for bad_spec, err_pat in (
+        ("1:1:1", "invalid support spec '1:1:1'"),
+        ("0:0:0::6", "empty count-basis support forbidden"),
+        ("1:1:0::5", "even enclosure >= 6 required"),
+        ("-1:0:0::6", "non-negative count-basis exponents required"),
+    ):
+        bad_inputs = copy.deepcopy(inputs)
+        bad_inputs["invalid_support_spec"] = bad_spec
+        with pytest.raises(ValueError, match=err_pat):
+            eval_dec_fractal_shell_wavelet_atlas(bad_inputs)
 
     # Rust parity if cargo is installed
     if shutil.which("cargo") is not None and shutil.which("rustc") is not None:

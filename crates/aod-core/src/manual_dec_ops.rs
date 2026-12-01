@@ -12,6 +12,7 @@ use crate::numeric::{
     format_fixed, parse_canonical_rational_pair, parse_exact_int_str, parse_printed_rational,
 };
 use crate::ops::require_json_int;
+use crate::sadar_sim::run_q4_mu_impedance_rotor;
 use crate::ternary::{ChiralPair4, TritRatio, TritWord, TRIT_ALPHA, TRIT_DWELL, TRIT_HINGE};
 use crate::CoreError;
 
@@ -3063,7 +3064,7 @@ fn validate_coord0_support_spec(spec: &str) -> Result<(i64, i64, i64, i64), Core
     let parts: Vec<&str> = core_part.split(':').collect();
     if parts.len() != 3 {
         return Err(CoreError::ValueError(format!(
-            "support core must have p:b_flip:b_yro format, got {:?}",
+            "support core must have a:b:c count-basis format, got {:?}",
             spec
         )));
     }
@@ -3072,25 +3073,24 @@ fn validate_coord0_support_spec(spec: &str) -> Result<(i64, i64, i64, i64), Core
             .to_i64()
             .ok_or_else(|| CoreError::ValueError(format!("support token {:?} exceeds i64", tok)))
     };
-    let p_order = parse_part_i64(parts[0])?;
-    let b_flip = parse_part_i64(parts[1])?;
-    let b_yro = parse_part_i64(parts[2])?;
+    let a_tritrio = parse_part_i64(parts[0])?;
+    let b_tetratrio = parse_part_i64(parts[1])?;
+    let c_dimon = parse_part_i64(parts[2])?;
     let enclosure = parse_part_i64(enc_part)?;
-    if p_order != 1 && p_order != 3 {
+    if a_tritrio < 0 || b_tetratrio < 0 || c_dimon < 0 {
         return Err(CoreError::ValueError(format!(
-            "unsupported p_order {} in {:?}",
-            p_order, spec
-        )));
-    }
-    if !(0..=1).contains(&b_flip) || !(0..=1).contains(&b_yro) {
-        return Err(CoreError::ValueError(format!(
-            "binary flip/yro markers required in {:?}",
+            "non-negative count-basis exponents required in {:?}",
             spec
         )));
     }
-    if b_yro != 0 {
+    let basis_sum = checked_add_i64(
+        checked_add_i64(a_tritrio, b_tetratrio, "a+b")?,
+        c_dimon,
+        "a+b+c",
+    )?;
+    if basis_sum < 1 {
         return Err(CoreError::ValueError(format!(
-            "unlawful non-zero outer yro marker in {:?}",
+            "empty count-basis support forbidden in {:?}",
             spec
         )));
     }
@@ -3100,7 +3100,7 @@ fn validate_coord0_support_spec(spec: &str) -> Result<(i64, i64, i64, i64), Core
             spec
         )));
     }
-    Ok((p_order, b_flip, b_yro, enclosure))
+    Ok((a_tritrio, b_tetratrio, c_dimon, enclosure))
 }
 
 fn parse_printed_trit_ratio(token: &str) -> Result<TritRatio, CoreError> {
@@ -3257,12 +3257,13 @@ pub fn op_dec_fractal_shell_wavelet_atlas(
         ));
     }
 
-    // 2. Canonical 1:0:0::L vs 1:1:0::L Coord-0 chiral-flip hyperfine ledger
+    // 2. Canonical Main App. B count-basis 1:0:0::L (Tritrio) vs 1:1:0::L (Tritrio::Tetratrio)
     let c100 = validate_coord0_support_spec(&format!("1:0:0::{}", enc_l))?;
     let c110 = validate_coord0_support_spec(&format!("1:1:0::{}", enc_l))?;
-    if c100 != (1, 0, 0, enc_l) || c110 != (1, 1, 0, enc_l) {
+    let c101 = validate_coord0_support_spec(&format!("1:0:1::{}", enc_l))?;
+    if c100 != (1, 0, 0, enc_l) || c110 != (1, 1, 0, enc_l) || c101 != (1, 0, 1, enc_l) {
         return Err(CoreError::ValueError(
-            "unexpected canonical Coord-0 support decode".to_string(),
+            "unexpected canonical count-basis support decode".to_string(),
         ));
     }
     let bad_111_rejected = validate_coord0_support_spec("1:1:1").is_err();
@@ -3294,11 +3295,16 @@ pub fn op_dec_fractal_shell_wavelet_atlas(
     let deuterium_co_beat =
         TritRatio::from_i64_pair(rd_n, checked_add_i64(rd_n, rd_p, "rd_n+rd_p")?)?;
 
-    let rotor_microslots = 50i64;
-    let rotor_endo = 13i64;
-    let rotor_visible = 19i64;
-    let rotor_exo = checked_sub_i64(rotor_microslots, rotor_endo, "rotor_exo")?;
-    let rotor_missing = checked_sub_i64(rotor_microslots, rotor_visible, "rotor_missing")?;
+    // Computed 50-microslot 9 -> 61 -> 137 Q4 x mu impedance rotor (single source of truth)
+    let (rotor_endo, rotor_exo, _) = run_q4_mu_impedance_rotor(rd_12, rd_p)?;
+    let (rotor_visible, rotor_missing, _) = run_q4_mu_impedance_rotor(rd_p, rd_n)?;
+    let rotor_microslots = checked_add_i64(rotor_endo, rotor_exo, "rotor_microslots")?;
+    let rotor_microslots_2 = checked_add_i64(rotor_visible, rotor_missing, "rotor_microslots_2")?;
+    if rotor_microslots != rotor_microslots_2 {
+        return Err(CoreError::ValueError(
+            "rotor microslot conservation mismatch across 9->61 and 61->137 legs".to_string(),
+        ));
+    }
     if checked_add_i64(rotor_endo, rotor_visible, "rotor_sum")? != 32 {
         return Err(CoreError::ValueError(
             "rotor endo + visible must match |E(Q4)| = 32".to_string(),
@@ -3319,7 +3325,8 @@ pub fn op_dec_fractal_shell_wavelet_atlas(
     }
     let balmer_limit = tr_quarter.checked_div(&balmer_base)?;
 
-    // 4. Localized DuonWaveletPacket overlap deduplication & opposing-chiral cancellation
+    // 4. Localized DuonWaveletPacket overlap deduplication (closed integer tick windows [ws, we])
+    //    & opposing-chiral cancellation driven by clipped pressure pd_p
     let mut raw_bip_sum = 0i64;
     let mut dedup_set: BTreeSet<i64> = BTreeSet::new();
     for &(ws, we) in &windows {
@@ -3335,11 +3342,13 @@ pub fn op_dec_fractal_shell_wavelet_atlas(
     let open_duon = ChiralPair4::from_lanes(TRIT_DWELL, TRIT_HINGE)?;
     let seated_duad = ChiralPair4::from_lanes(TRIT_ALPHA, TRIT_HINGE)?;
     let opposing_flipped = seated_duad.chiral_flip();
-    let net_propagating = tw_i64(
-        18i64 * (seated_duad.net_charge() as i64) + 18i64 * (opposing_flipped.net_charge() as i64),
-    );
+    let net_propagating = tw_i64(checked_add_i64(
+        checked_mul_i64(pd_p, seated_duad.net_charge() as i64, "pd_p*q1")?,
+        checked_mul_i64(pd_p, opposing_flipped.net_charge() as i64, "pd_p*q2")?,
+        "net_propagating",
+    )?);
     let net_prop_ratio = TritRatio::new(net_propagating, TritWord::one())?;
-    let retained_standing_pressure = 36i64;
+    let retained_standing_pressure = checked_add_i64(pd_p, pd_p, "retained_standing_pressure")?;
 
     // 5. Concentric fractal rank r = 3 G0 radial-ring sample evaluation (pure TritRatio)
     let half_tr = TritRatio::from_i64_pair(1, 2)?;

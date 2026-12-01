@@ -183,7 +183,7 @@ fn sum_trit_ratios_balanced(mut terms: Vec<(TritWord, TritWord)>) -> Result<Trit
 ///
 /// - `rd_lo = RD(1:2) = 9`, `rd_hi = RD(3:3) = 61` (`delta_rd = 52`) -> `(13, 37)`
 /// - `rd_lo = RD(3:3) = 61`, `rd_hi = RD(3:4) = 137` (`delta_rd = 76`) -> `(19, 31)`
-fn run_q4_mu_impedance_rotor(rd_lo: i64, rd_hi: i64) -> Result<(i64, i64, TritWord), CoreError> {
+pub(crate) fn run_q4_mu_impedance_rotor(rd_lo: i64, rd_hi: i64) -> Result<(i64, i64, TritWord), CoreError> {
     if rd_lo <= 0 || rd_hi <= rd_lo {
         return Err(CoreError::ValueError(format!(
             "invalid rotor RD bounds: {} -> {}",

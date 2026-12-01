@@ -807,7 +807,7 @@ def test_differential_parity_all_27_positive_golden_vectors(rust_binaries: dict[
         _check(rust_out_rel == py_out, f"{rec['case_id']} ({op}) release mismatch vs Python")
         _check(rust_out_dbg == exp["exact_value"], f"{rec['case_id']} ({op}) mismatch vs expected_value")
 
-    _check(positive_count == 50, f"expected 50 positive golden vectors, ran {positive_count}")
+    _check(positive_count == 51, f"expected 51 positive golden vectors, ran {positive_count}")
 
 
 def test_differential_beyond_i128_synthetic_vectors(rust_binaries: dict[str, Path]):
