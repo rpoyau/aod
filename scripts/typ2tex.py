@@ -1626,7 +1626,7 @@ class TypstToLatexConverter:
             headers.append(hs[1:-1])
         cell_specs = [_parse_csv_cell_spec(c, where) for c in _parse_tuple_items(nargs["cells"], where)]
         _require(
-            len(cols) > 0 and len(cols) == len(aligns) == len(headers) == len(cell_specs),
+            len(cols) > 0 and len(cols) == len(aligns) == len(cell_specs) and (len(headers) == 0 or len(headers) == len(cols)),
             f"{where}: #aod-csv-table column/align/header/cell arity mismatch",
         )
         size_cmd = _font_size_cmd(nargs.get("size", "8.0pt"))
@@ -1654,11 +1654,11 @@ class TypstToLatexConverter:
             for r in rows
         ]
         body_seq.append(("rule", r"\bottomrule"))
-        header_seq: list[tuple[str, list[str] | str]] = [
-            ("rule", r"\toprule"),
-            ("row", headers),
-            ("rule", r"\midrule"),
-        ]
+        header_seq: list[tuple[str, list[str] | str]] = (
+            [("rule", r"\toprule"), ("row", headers), ("rule", r"\midrule")]
+            if headers
+            else [("rule", r"\toprule")]
+        )
         return {
             "cols": cols,
             "aligns": aligns,

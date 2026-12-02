@@ -720,64 +720,70 @@ def test_gate_a2_evaluation_policy_110_files_and_negative_controls() -> None:
 
 
 def test_all_12_manual_live_csv_tables_bound_via_aod_csv_table() -> None:
-    """Verify all 12 live CSV tables in Manual use #aod-csv-table and point to valid committed boundary_sadar CSVs."""
+    """Verify all 51 live CSV tables in Manual use #aod-csv-table and point to valid committed boundary_sadar CSVs."""
     # Confirm trusted macros exist in typst/lib/aod_schema.typ
     schema_text = REPO_ROOT.joinpath("typst", "lib", "aod_schema.typ").read_text(encoding="utf-8")
     _check("#let aod-csv-table(" in schema_text, "aod_schema.typ missing #let aod-csv-table(")
     _check("#let aod-raw-wrap(" in schema_text, "aod_schema.typ missing #let aod-raw-wrap(")
     _check("_aod-csv-path-re" in schema_text, "aod_schema.typ missing _aod-csv-path-re path guard")
 
-    manual_files = sorted(REPO_ROOT.joinpath("typst", "manual", "sections").glob("*.typ")) + sorted(
+    manual_content_files = sorted(REPO_ROOT.joinpath("typst", "manual", "sections").glob("*.typ")) + sorted(
         REPO_ROOT.joinpath("typst", "manual", "appendices").glob("*.typ")
     )
-    _check_eq(len(manual_files), 18, "Manual content .typ file count")
+    manual_table_files = sorted(REPO_ROOT.joinpath("typst", "manual", "tables").glob("*.typ"))
+    _check_eq(len(manual_content_files), 18, "Manual content .typ file count")
+    _check_eq(len(manual_table_files), 7, "Manual table .typ file count")
 
     csv_table_pat = re.compile(r'#aod-csv-table\(\s*"([^"]+)"')
     raw_csv_pat = re.compile(r"(?<![A-Za-z0-9_-])csv\(")
 
     discovered: dict[str, list[str]] = {}
-    total_bindings = 0
-    for typ_path in manual_files:
+    all_uris: list[tuple[str, str]] = []
+    for typ_path in manual_content_files + manual_table_files:
         text = typ_path.read_text(encoding="utf-8")
-        # Zero raw csv() calls allowed in Manual content units post-P5-03 migration
+        # Zero raw csv() calls allowed in Manual content/table units (must use #aod-csv-table)
         _check(
             raw_csv_pat.search(text) is None,
-            f"{typ_path.name}: raw csv() call remains in Manual content unit (must use #aod-csv-table)",
+            f"{typ_path.name}: raw csv() call remains in Manual unit (must use #aod-csv-table)",
         )
         uris = csv_table_pat.findall(text)
         if uris:
             discovered[typ_path.name] = uris
-            total_bindings += len(uris)
+            for uri in uris:
+                all_uris.append((typ_path.name, uri))
 
-    _check_eq(total_bindings, 12, "total #aod-csv-table bindings across Manual")
-    _check_eq(
-        set(discovered.keys()),
-        set(EXPECTED_12_MANUAL_CSV_TABLES.keys()),
-        "set of Manual files with #aod-csv-table bindings",
-    )
+    _check_eq(len(all_uris), 51, "total #aod-csv-table bindings across Manual (45 sections/appendices + 6 tables)")
 
+    # Every one of the original 12 canonical CSV table bindings must remain present
     for typ_name, expected_uri in sorted(EXPECTED_12_MANUAL_CSV_TABLES.items()):
-        _check_eq(discovered[typ_name], [expected_uri], f"{typ_name} #aod-csv-table URI")
+        _check(typ_name in discovered, f"missing expected #aod-csv-table file: {typ_name}")
         _check(
-            expected_uri.startswith("/manual/data/boundary_sadar/") and expected_uri.endswith(".csv"),
-            f"{typ_name}: unexpected CSV table URI {expected_uri!r}",
+            expected_uri in discovered[typ_name],
+            f"{typ_name} missing expected #aod-csv-table URI {expected_uri!r}: got {discovered[typ_name]!r}",
         )
-        csv_disk = REPO_ROOT.joinpath(expected_uri.lstrip("/"))
-        _check(csv_disk.is_file() and not csv_disk.is_symlink(), f"missing or symlinked CSV: {expected_uri}")
+
+    # Validate every single bound CSV asset across all 51 #aod-csv-table calls
+    for typ_name, uri in all_uris:
+        _check(
+            uri.startswith("/manual/data/boundary_sadar/") and uri.endswith(".csv"),
+            f"{typ_name}: unexpected CSV table URI {uri!r}",
+        )
+        csv_disk = REPO_ROOT.joinpath(uri.lstrip("/"))
+        _check(csv_disk.is_file() and not csv_disk.is_symlink(), f"missing or symlinked CSV: {uri}")
         with csv_disk.open(encoding="utf-8", newline="") as fh:
             reader = csv.DictReader(fh)
             _check(
                 reader.fieldnames is not None and len(reader.fieldnames) >= 2,
-                f"{expected_uri}: invalid CSV header {reader.fieldnames!r}",
+                f"{uri}: invalid CSV header {reader.fieldnames!r}",
             )
             rows = list(reader)
-        _check(len(rows) > 0, f"{expected_uri}: CSV has 0 rows")
+        _check(len(rows) > 0, f"{uri}: CSV has 0 rows")
         for idx, row in enumerate(rows):
-            _check(None not in row, f"{expected_uri} row {idx}: unkeyed overflow columns")
+            _check(None not in row, f"{uri} row {idx}: unkeyed overflow columns")
             for col, val in row.items():
                 _check(
                     isinstance(val, str) and len(val.strip()) > 0,
-                    f"{expected_uri} row {idx} col {col!r}: empty cell value",
+                    f"{uri} row {idx} col {col!r}: empty cell value",
                 )
 
     # Confirm zero leaked Typst table/figure macro names in any generated latex/**/*.tex file

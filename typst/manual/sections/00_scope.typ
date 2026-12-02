@@ -277,7 +277,7 @@ Every worked example across this manual instantiates one uniform five-boundary e
 
 #math.equation(block: true, numbering: none, $ B_(upright("in")) arrow.r B_(upright("core")) arrow.r B_(upright("shed") slash upright("slide")) arrow.r B_(upright("sensor")) arrow.r B_(upright("ext")) = sans("Q")_(upright("ext")). $)
 
-Zero-float evaluations execute in both the Python reference engine (#raw("python3 -B -m manual.engine --sector boundary_sadar")) and the Rust exact core (#raw("aod-core --verify-vectors --check-zero-float")) across all fifty-four locked golden vectors—#raw("RC-001") through #raw("RC-046") ($46$ #raw("rational_core")) and #raw("SD-001") through #raw("SD-008") ($8$ #raw("symbolic_and_display")). No floating-point value, background continuum clock, or external SI constant enters $B_(upright("in")) arrow.r B_(upright("sensor"))$.
+Zero-float evaluations execute in both the Python reference engine (#raw("python3 -B -m manual.engine --sector boundary_sadar"), plus Sector 18 #raw("--sector cluster_sadar_live_tables")) and the Rust exact core (#raw("aod-core --verify-vectors --check-zero-float")) across all fifty-nine locked golden vectors—#raw("RC-001") through #raw("RC-051") ($51$ #raw("rational_core")) and #raw("SD-001") through #raw("SD-008") ($8$ #raw("symbolic_and_display")). No floating-point value, background continuum clock, or external SI constant enters $B_(upright("in")) arrow.r B_(upright("sensor"))$.
 
 
 #figure(
@@ -299,20 +299,20 @@ Zero-float evaluations execute in both the Python reference engine (#raw("python
     inset: (x: 3.0pt, y: 3.0pt),
     table.header(
       toprule,
-      [Unit], [Declared 5-boundary stack], [Engine vectors], [Frozen D.E.C. / SADAR artifact],
+      [Unit], [Declared 5-boundary stack], [Engine vectors], [Frozen / live D.E.C. / SADAR artifact],
       midrule,
     ),
     [§2 Closure & wave], [$B_(upright("monon")) arrow.r B_(upright("asym")) arrow.r B_(upright("wave")) arrow.r B_(upright("fold")) arrow.r B_(upright("harm"))$], [#raw("RC-033"), #raw("SD-001")--#raw("SD-002")], [#aod-raw-wrap("native_closure_wave_dec_walk.csv")],
     [§3 Operativity], [$B_(upright("shared")) arrow.r B_(S^+) arrow.r B_(S^(- e)) arrow.r B_(upright("sensor")) arrow.r B_(upright("hold"))$], [#raw("RC-009")--#raw("RC-010"), #raw("RC-034")], [#aod-raw-wrap("awareness_operativity_dec_walk.csv")],
-    [§4 D.E.C. ledger], [$B_(upright("in")) arrow.r B_(upright("flip")) arrow.r B_(upright("slide")) arrow.r B_(upright("disoma")) arrow.r B_(upright("ext"))$], [#raw("RC-025"), #raw("RC-026"), #raw("RC-045")], [#aod-raw-wrap("dec_chiral_flip_continuous_walk.csv"), #aod-raw-wrap("ternary_swar_and_trit_ratio")],
+    [§4 D.E.C. ledger], [$B_(upright("in")) arrow.r B_(upright("flip")) arrow.r B_(upright("slide")) arrow.r B_(upright("disoma")) arrow.r B_(upright("ext"))$], [#raw("RC-025")--#raw("RC-026"), #raw("RC-045"), #raw("RC-047")--#raw("RC-048")], [#aod-raw-wrap("dec_chiral_flip_continuous_walk.csv"), #aod-raw-wrap("all_scale_duon_wavelet_packets.csv"), #aod-raw-wrap("packet_shell_kick_reflection_dec.csv")],
     [§5 Cell measures], [$B_(upright("cell")) arrow.r B_(upright("stair")) arrow.r B_(upright("fold")) arrow.r B_(upright("audit")) arrow.r B_(upright("ext"))$], [#raw("RC-035")], [#aod-raw-wrap("cell_measures_staircase_fold_dec.csv")],
     [§6 Typed maps], [$B_(upright("src")) arrow.r B_(upright("map")) arrow.r B_(upright("joint")) arrow.r B_(upright("role")) arrow.r B_(upright("ext"))$], [#raw("RC-021")--#raw("RC-024"), #raw("RC-036"), #raw("SD-006")], [#aod-raw-wrap("typed_map_joint_law_ledger.csv")],
     [§7 Temporal & SI], [$B_(upright("pair")) arrow.r B_(upright("lag")) arrow.r B_(upright("bridge")) arrow.r B_(upright("val")) arrow.r B_(upright("ext"))$], [#raw("RC-017")--#raw("RC-019"), #raw("RC-037"), #raw("SD-003")], [#aod-raw-wrap("temporal_si_bridge_dec_ledger.csv")],
     [§8 Short-window], [$B_(upright("core")) arrow.r B_(omega) arrow.r B_(upright("close")) arrow.r B_(upright("shed")) arrow.r B_(upright("ext"))$], [#raw("RC-030"), #raw("RC-038")], [#aod-raw-wrap("dimonhexon_double_slit_ring_paths.csv"), #aod-raw-wrap("short_window_rcd_dec_ledger.csv")],
     [§9 Rest energy], [$B_(upright("hard")) arrow.r B_(tau) arrow.r B_(upright("shed")) arrow.r B_(upright("sensor")) arrow.r B_(upright("ext"))$], [#raw("RC-027")--#raw("RC-029"), #raw("SD-007")], [#aod-raw-wrap("tau_five_boundary_sadar_trace.csv"), #aod-raw-wrap("higgs_baryon_overlap_saddle_scan.csv"), #aod-raw-wrap("rest_energy_sadar_debris_atlas.csv")],
-    [§10 Hydrogen], [$B_(upright("core")) arrow.r B_(S_n) arrow.r B_(S_m) arrow.r B_(upright("sensor")) arrow.r B_(upright("ext"))$], [#raw("RC-031"), #raw("RC-039"), #raw("RC-046")], [#aod-raw-wrap("hydrogen_shell_exact_series.csv"), #aod-raw-wrap("hydrogen_shell_dec_transitions.csv"), #aod-raw-wrap("dec_fractal_shell_wavelet_atlas")],
+    [§10 Hydrogen & clusters], [$B_(upright("core")) arrow.r B_(S_n) arrow.r B_(S_m) arrow.r B_(upright("sensor")) arrow.r B_(upright("ext"))$], [#raw("RC-031"), #raw("RC-039"), #raw("RC-046"), #raw("RC-049")--#raw("RC-050")], [#aod-raw-wrap("hydrogen_shell_exact_series.csv"), #aod-raw-wrap("coord0_hdt_maser_cluster_sadar.csv"), #aod-raw-wrap("heavy_enclosure_cs133_cluster_sadar.csv")],
     [§11 Wire & Stokes], [$B_(upright("wire")) arrow.r B_e arrow.r B_(upright("int")) arrow.r B_(R_1 union R_2) arrow.r B_(upright("ext"))$], [#raw("RC-032")], [#aod-raw-wrap("scoped_wire_and_moving_boundary_walk.csv")],
-    [§12 Solar O0], [$B_(upright("Sun")) arrow.r B_(upright("Hg/bend/red")) arrow.r B_(upright("gate")) arrow.r B_(upright("O0")) arrow.r B_(upright("ext"))$], [#raw("RC-040")], [#aod-raw-wrap("solar_o0_boundary_dec_audit.csv")],
+    [§12 Solar O0 & orbits], [$B_(upright("Sun")) arrow.r B_(upright("Hg/bend/red")) arrow.r B_(upright("gate")) arrow.r B_(upright("O0/D0")) arrow.r B_(upright("ext"))$], [#raw("RC-040"), #raw("RC-051")], [#aod-raw-wrap("solar_o0_boundary_dec_audit.csv"), #aod-raw-wrap("scale_invariant_rings_and_star_orbits.csv")],
     [§13 Field dynamics], [$B_(Q_4) arrow.r B_(upright("hinge")) arrow.r B_(upright("ring")) arrow.r B_(upright("pool")) arrow.r B_(upright("ext"))$], [#raw("RC-041"), #raw("SD-008")], [#aod-raw-wrap("run_tumble_q4_dec_walk.csv"), #aod-raw-wrap("sparc_pooled_primary_exact.csv")],
     [§14 Lensing plan], [$B_(upright("src")) arrow.r B_(upright("shell"),k) arrow.r B_(upright("FRG")) arrow.r B_(delta_3) arrow.r B_(upright("SWELLS"))$], [#raw("RC-020"), #raw("RC-042")], [#aod-raw-wrap("lensing_ray_chiral_dec_walk.csv")],
     [App. A Shedding], [$B_(upright("span")) arrow.r B_(upright("clip")) arrow.r B_(upright("shed")) arrow.r B_(upright("split")) arrow.r B_(upright("ext"))$], [#raw("RC-014"), #raw("RC-043")], [#aod-raw-wrap("cycle_shedding_exact_rational_summary.csv")],
@@ -325,6 +325,6 @@ Zero-float evaluations execute in both the Python reference engine (#raw("python
   caption: [Uniform five-boundary D.E.C. calculation index across Manual sections and appendices.],
 ) <tab:manual-chapter-dec-boundary-index>
 
-Companion pre-existing core and display vectors indexed alongside these primary boundary-SADAR rows in #tabref("tab:manual-engine-dec-master-registry") are #raw("RC-001")--#raw("RC-003") (§4), #raw("RC-004")--#raw("RC-008") (Main algebraic oracles), #raw("RC-011") and #raw("SD-004")--#raw("SD-005") (§9), and #raw("RC-012")--#raw("RC-013") plus #raw("RC-015")--#raw("RC-016") (§13 and App. C octant cross-checks), completing all $54$ locked vectors.
+Companion pre-existing core and display vectors indexed alongside these primary boundary-SADAR rows in #tabref("tab:manual-engine-dec-master-registry") are #raw("RC-001")--#raw("RC-003") (§4), #raw("RC-004")--#raw("RC-008") (Main algebraic oracles), #raw("RC-011") and #raw("SD-004")--#raw("SD-005") (§9), and #raw("RC-012")--#raw("RC-013") plus #raw("RC-015")--#raw("RC-016") (§13 and App. C octant cross-checks), completing all $59$ locked vectors across $18$ reference-engine sectors and $42$ CSV artifacts under #raw("manual/data/boundary_sadar/").
 
 

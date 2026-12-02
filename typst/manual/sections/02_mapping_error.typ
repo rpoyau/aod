@@ -202,26 +202,24 @@ and held-out boundary scopes (#figref("fig:manual-typed-map-variance-feynman")).
 
 #figure(
   kind: table, [
-#{
-  set text(size: 8.0pt)
-  set par(justify: false)
-  table(
-    columns: (1.50fr, 1.45fr, 1.25fr, 1.65fr, 0.95fr, 1.40fr),
-    align: (left, left, right, right, right, right),
-    inset: (x: 3.5pt, y: 4pt),
-    table.header(
-      toprule,
-      [Law ID], [Map formula], [Exact mean], [Exact variance], [Linear var], [Exact / linear],
-      midrule,
-    ),
-    [#raw("T_interval_100")], [$frac(1, (1 + d)(1 - d))$], [$frac(19999, 19998)$], [$frac(1, 399920004)$], [$frac(0, 1)$], [div-by-zero ($op("Lin") = 0$)],
-    [#raw("F_near_cancel_100")], [$(1 + d)(1 - frac(999 d, 1000))$], [$frac(19999001, 20000000)$], [$frac(1018001, 4 dot.op 10^(14))$], [$frac(1, 2 dot.op 10^(10))$], [$frac(1018001, 20000)$],
-    [#raw("Rf_symmetric_2")], [$(1 + d)(1 - d)$], [$frac(7, 8)$], [$frac(1, 64)$], [$frac(0, 1)$], [div-by-zero ($op("Lin") = 0$)],
-    [#raw("U_orig_recip_1000")], [$frac(1, 1 + y) + y$], [$frac(1000000, 999999)$], [$frac(1, 999998000001000000)$], [$frac(0, 1)$], [div-by-zero ($op("Lin") = 0$)],
-    [#raw("V_orig_prod_1000")], [$(1 + x)(1 - b x)$], [$frac(1999999000001, 2 dot.op 10^(12))$], [$frac(1000000000001, 4 dot.op 10^(24))$], [$frac(1, 2 dot.op 10^(18))$], [$frac(1000000000001, 2000000)$],
-    bottomrule,
-  )
-}
+#aod-csv-table(
+  "/manual/data/boundary_sadar/typed_map_joint_law_ledger.csv",
+  columns: (1.50fr, 1.45fr, 1.25fr, 1.65fr, 0.95fr, 1.40fr),
+  align: (left, left, right, right, right, right),
+  size: 8.0pt,
+  inset: (x: 3.5pt, y: 4.0pt),
+  headers: (
+    [Law ID], [Map formula], [Exact mean], [Exact variance], [Linear var], [Exact / linear],
+  ),
+  cells: (
+    (kind: "raw-wrap", col: "law_id"),
+    (kind: "raw-wrap", col: "formula"),
+    (kind: "rat", col: "exact_mean"),
+    (kind: "rat", col: "exact_var"),
+    (kind: "rat", col: "linear_var"),
+    (kind: "rat", col: "var_over_lin_exact"),
+  ),
+)
   ],
-  caption: [Exact rational pushforward moments versus naive first-order linearization across typed-map joint laws (#raw("RC-036")).],
+  caption: [Exact rational pushforward moments versus naive first-order linearization across typed-map joint laws (#raw("RC-036"), live from #raw("typed_map_joint_law_ledger.csv")).],
 ) <tab:manual-typed-map-joint-laws>

@@ -2,41 +2,28 @@
 #import "../preamble.typ": *
 
 #figure(
-  kind: table,
-  {
-  set text(size: 8.5pt)
-  set par(justify: false)
-  table(
-    columns: (auto, auto, auto, auto, auto, auto, auto, auto, auto, auto),
-    align: (right, left, left, right, left, left, right, right, right, right),
-    table.header(
-      toprule,
-      [$t$], [mode], [edge], [$sigma$], [$h_t$], [$pi_3 (h_t )$], [$Q^2_(3 D)$], [$Q^2_4$], [$theta$], [oct.],
-      midrule,
-    ),
-    [0], [init], [-], [–], [#raw("(0,0,0,0)")], [#raw("(0,0,0)")], [0], [0], [0], [0],
-    [1], [run], [e1], [+1], [#raw("(1,0,0,0)")], [#raw("(1,0,0)")], [1], [1], [1], [0],
-    [2], [run], [e1], [+1], [#raw("(2,0,0,0)")], [#raw("(2,0,0)")], [4], [4], [4], [0],
-    [3], [tumble], [e2], [+1], [#raw("(2,1,0,0)")], [#raw("(2,1,0)")], [5], [5], [0], [0],
-    [4], [run], [e2], [+1], [#raw("(2,2,0,0)")], [#raw("(2,2,0)")], [8], [8], [3], [0],
-    [5], [tumble], [e3], [-1], [#raw("(2,2,-1,0)")], [#raw("(2,2,-1)")], [9], [9], [4], [4],
-    [6], [run], [e3], [-1], [#raw("(2,2,-2,0)")], [#raw("(2,2,-2)")], [12], [12], [2], [4],
-    [7], [tumble], [e4], [+1], [#raw("(2,2,-2,1)")], [#raw("(2,2,-2)")], [12], [13], [2], [4],
-    [8], [run], [e4], [+1], [#raw("(2,2,-2,2)")], [#raw("(2,2,-2)")], [12], [16], [2], [4],
-    [9], [tumble], [e1], [-1], [#raw("(1,2,-2,2)")], [#raw("(1,2,-2)")], [9], [13], [4], [4],
-    [10], [run], [e1], [-1], [#raw("(0,2,-2,2)")], [#raw("(0,2,-2)")], [8], [12], [3], [4],
-    [11], [tumble], [e2], [-1], [#raw("(0,1,-2,2)")], [#raw("(0,1,-2)")], [5], [9], [0], [4],
-    [12], [run], [e2], [-1], [#raw("(0,0,-2,2)")], [#raw("(0,0,-2)")], [4], [8], [4], [4],
-    [13], [tumble], [e3], [+1], [#raw("(0,0,-1,2)")], [#raw("(0,0,-1)")], [1], [5], [1], [4],
-    [14], [run], [e3], [+1], [#raw("(0,0,0,2)")], [#raw("(0,0,0)")], [0], [4], [0], [0],
-    [15], [tumble], [e4], [-1], [#raw("(0,0,0,1)")], [#raw("(0,0,0)")], [0], [1], [0], [0],
-    [16], [run], [e4], [-1], [#raw("(0,0,0,0)")], [#raw("(0,0,0)")], [0], [0], [0], [0],
-    [17], [tumble], [e1], [+1], [#raw("(1,0,0,0)")], [#raw("(1,0,0)")], [1], [1], [1], [0],
-    [18], [run], [e1], [+1], [#raw("(2,0,0,0)")], [#raw("(2,0,0)")], [4], [4], [4], [0],
-    [19], [tumble], [e2], [+1], [#raw("(2,1,0,0)")], [#raw("(2,1,0)")], [5], [5], [0], [0],
-    [20], [run], [e2], [+1], [#raw("(2,2,0,0)")], [#raw("(2,2,0)")], [8], [8], [3], [0],
-    bottomrule,
-  )
-},
+  kind: table, [
+#aod-csv-table(
+  "/manual/data/boundary_sadar/run_tumble_q4_dec_walk.csv",
+  columns: (auto, auto, auto, auto, auto, auto, auto, auto, auto, auto),
+  align: (right, left, left, right, left, left, right, right, right, right),
+  size: 8.5pt,
+  headers: (
+    [$t$], [mode], [edge], [$sigma$], [$h_t$], [$pi_3 (h_t )$], [$Q^2_(3 D)$], [$Q^2_4$], [$theta$], [oct.],
+  ),
+  cells: (
+    (kind: "plain", col: "t"),
+    (kind: "plain", col: "mode"),
+    (kind: "plain", col: "edge"),
+    (kind: "when", col: "edge", eq: "-", then: (kind: "plain", col: "edge"), otherwise: (kind: "signed", col: "sigma")),
+    (kind: "tuple", cols: ("h1", "h2", "h3", "h4")),
+    (kind: "tuple", cols: ("h1", "h2", "h3")),
+    (kind: "plain", col: "Q3"),
+    (kind: "plain", col: "Q4"),
+    (kind: "plain", col: "theta"),
+    (kind: "plain", col: "octant"),
+  ),
+)
+  ],
   caption: [Run-tumble tracer-current 20-tick exact trace.],
 ) <tab:run-tumble-tracer-current-20tick>

@@ -810,11 +810,11 @@ def test_qa_p7_b6_b8_verify_typst_parity_gate_b_and_gate_c_hardening(tmp_path: P
     _check_eq(vtp._expected_post_baseline_float_delta("main", "Figure"), 0, "Main Figure float delta")
     man_tbl_delta = vtp._expected_post_baseline_float_delta("manual", "Table")
     man_fig_delta = vtp._expected_post_baseline_float_delta("manual", "Figure")
-    _check_eq(man_tbl_delta, 18, "Manual Table float delta")
+    _check_eq(man_tbl_delta, 25, "Manual Table float delta")
     _check_eq(man_fig_delta, 19, "Manual Figure float delta")
 
     base_man_tbls = [i for i in range(1, 44) if i not in (2, 3)]
-    cand_man_tbls = [i for i in range(1, 62) if i not in (3, 5)]
+    cand_man_tbls = [i for i in range(1, 69) if i not in (3, 5)]
     vtp._verify_baseline_float_number_sets(
         "manual",
         "Table",
@@ -1378,17 +1378,17 @@ def test_qa_p7_moderate_4b_rust_s4_rc031_readmes_and_counts() -> None:
     _check("Verify all 59 S4 golden vectors" in core_readme, "crates/aod-core/README.md missing 'Verify all 59 S4 golden vectors'")
     _check("40 S4 golden vectors" not in core_readme, "crates/aod-core/README.md has stale 40 golden vectors count")
 
-    # 7d. Exact 476 Main / 285 Manual / 188 MainRef counts & Gate A2 evaluation policy clean
+    # 7d. Exact 476 Main / 296 Manual / 218 MainRef counts & Gate A2 evaluation policy clean
     aud = _load_script_module("qa_p7_audit_scientific_sources", "scripts/audit_scientific_sources.py")
     main_labs = aud.label_map(REPO_ROOT, "main")
     manual_labs = aud.label_map(REPO_ROOT, "manual")
     _check_eq(len(main_labs), 476, "canonical Typst main_labels")
-    _check_eq(len(manual_labs), 285, "canonical Typst manual_labels")
+    _check_eq(len(manual_labs), 296, "canonical Typst manual_labels")
     if REPO_ROOT.joinpath("latex", "main.tex").is_file():
         latex_main_labs = aud.latex_label_map(REPO_ROOT, "main")
         latex_manual_labs = aud.latex_label_map(REPO_ROOT, "manual")
         _check_eq(len(latex_main_labs), 476, "generated LaTeX main_labels")
-        _check_eq(len(latex_manual_labs), 285, "generated LaTeX manual_labels")
+        _check_eq(len(latex_manual_labs), 296, "generated LaTeX manual_labels")
         _check_eq(set(latex_main_labs.keys()), set(main_labs.keys()), "LaTeX vs Typst Main label set")
         _check_eq(set(latex_manual_labs.keys()), set(manual_labs.keys()), "LaTeX vs Typst Manual label set")
 
@@ -1399,18 +1399,18 @@ def test_qa_p7_moderate_4b_rust_s4_rc031_readmes_and_counts() -> None:
         for lbl in lit_pat.findall(part_text):
             _check(lbl in main_labs, f"unresolved Manual->Main reference main:{lbl} in {rel_path}")
             lit_refs.append((rel_path, lbl))
-    _check_eq(len(lit_refs), 188, "active Manual literal_provenance (MainRef count)")
+    _check_eq(len(lit_refs), 218, "active Manual literal_provenance (MainRef count)")
 
     main_reg = _load_json("typst/lib/main_registry.json")
     _check_eq(main_reg["entry_count"], 476, "main_registry.json entry_count")
     _check_eq(len(main_reg["entries"]), 476, "main_registry.json len(entries)")
 
-    # Cross-check exact 188 Manual->Main #main*(...) references directly across typst/manual/
+    # Cross-check exact 218 Manual->Main #main*(...) references directly across typst/manual/
     mainref_pat = re.compile(r'#main(?:equation|section|table|figure|appendix|ref)\("main:[^"]+"\)')
     mainref_total = 0
     for typ_file in sorted(REPO_ROOT.joinpath("typst", "manual").rglob("*.typ")):
         mainref_total += len(mainref_pat.findall(typ_file.read_text(encoding="utf-8")))
-    _check_eq(mainref_total, 188, "direct regex count of Manual->Main references in typst/manual/")
+    _check_eq(mainref_total, 218, "direct regex count of Manual->Main references in typst/manual/")
 
     # Gate A2 evaluation policy check (0 content policy violations)
     vtp = _load_script_module("qa_p7_verify_typst_parity", "scripts/verify_typst_parity.py")

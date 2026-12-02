@@ -922,11 +922,11 @@ def test_typ2tex_check_and_audit_scientific_sources_sync() -> None:
     aud_report = json.loads(aud_out)
     _check_eq(aud_report.get("canonical_authority"), "typst", "audit_scientific_sources canonical_authority")
     _check_eq(aud_report.get("main_labels"), 476, "audit_scientific_sources main_labels")
-    _check_eq(aud_report.get("manual_labels"), 285, "audit_scientific_sources manual_labels")
+    _check_eq(aud_report.get("manual_labels"), 296, "audit_scientific_sources manual_labels")
     if has_latex:
         gen_compat = aud_report.get("generated_latex_compatibility", {})
         _check_eq(gen_compat.get("main_labels"), 476, "audit_scientific_sources generated latex main_labels")
-        _check_eq(gen_compat.get("manual_labels"), 285, "audit_scientific_sources generated latex manual_labels")
+        _check_eq(gen_compat.get("manual_labels"), 296, "audit_scientific_sources generated latex manual_labels")
     _check(MAIN_S6_TYP_REL in aud_report.get("main_files", []), f"{MAIN_S6_TYP_REL} missing from active main_files")
     _check(
         MANUAL_AWARENESS_TYP_REL in aud_report.get("manual_files", []),
@@ -1185,22 +1185,22 @@ def test_qa_p6_12_s2_engine_137_file_coverage_and_awareness_octaves_binding() ->
     from manual.engine import registry, report, schema
     from manual.engine.sectors import tier1_adapters
 
-    # 1. Dual data coverage audit passes with 18 subdirs, 137 manual/data files, 2 root files, 0 uncovered
+    # 1. Dual data coverage audit passes with 18 subdirs, 159 manual/data files, 2 root files, 0 uncovered
     _check_eq(len(registry.EXPECTED_MANUAL_DATA_SUBDIRS), 18, "len(EXPECTED_MANUAL_DATA_SUBDIRS)")
-    _check_eq(registry.EXPECTED_MANUAL_DATA_FILE_COUNT, 137, "EXPECTED_MANUAL_DATA_FILE_COUNT")
+    _check_eq(registry.EXPECTED_MANUAL_DATA_FILE_COUNT, 159, "EXPECTED_MANUAL_DATA_FILE_COUNT")
     _check_eq(len(registry.EXPECTED_ROOT_DATA_FILES), 2, "len(EXPECTED_ROOT_DATA_FILES)")
 
     cov = registry.verify_data_coverage(REPO_ROOT)
     _assert_no_float_values(cov, "verify_data_coverage")
     _check_eq(cov.get("status"), "PASS", "verify_data_coverage status")
     _check_eq(cov.get("manual_data_subdirs"), 18, "verify_data_coverage manual_data_subdirs")
-    _check_eq(cov.get("manual_data_files"), 137, "verify_data_coverage manual_data_files")
+    _check_eq(cov.get("manual_data_files"), 159, "verify_data_coverage manual_data_files")
     _check_eq(cov.get("root_data_files"), 2, "verify_data_coverage root_data_files")
     _check_eq(cov.get("uncovered_files"), 0, "verify_data_coverage uncovered_files")
 
-    # 2. 17-sector registry & awareness sector binding for PR #55 dataset, runner, and required_outputs
-    _check_eq(len(registry.SECTOR_SPECS), 17, "len(SECTOR_SPECS)")
-    _check_eq(len(registry.SECTOR_MAP), 17, "len(SECTOR_MAP)")
+    # 2. 18-sector registry & awareness sector binding for PR #55 dataset, runner, and required_outputs
+    _check_eq(len(registry.SECTOR_SPECS), 18, "len(SECTOR_SPECS)")
+    _check_eq(len(registry.SECTOR_MAP), 18, "len(SECTOR_MAP)")
     _check("awareness" in registry.SECTOR_MAP, "'awareness' missing from SECTOR_MAP")
 
     aw_spec = registry.SECTOR_MAP["awareness"]
@@ -1292,18 +1292,18 @@ def test_qa_p6_12_s2_engine_137_file_coverage_and_awareness_octaves_binding() ->
         ValueError,
         lambda: schema.validate_report(bad_report_136),
         "schema.validate_report negative control (136 manual_data_files)",
-        match="expected 137 manual/data files",
+        match="expected 159 manual/data files",
     )
 
     bad_report_138 = dict(valid_report)
     bad_cov_138 = dict(cov)
-    bad_cov_138["manual_data_files"] = 138
+    bad_cov_138["manual_data_files"] = 160
     bad_report_138["data_coverage_audit"] = bad_cov_138
     _expect_raises(
         ValueError,
         lambda: schema.validate_report(bad_report_138),
-        "schema.validate_report negative control (138 manual_data_files)",
-        match="expected 137 manual/data files",
+        "schema.validate_report negative control (160 manual_data_files)",
+        match="expected 159 manual/data files",
     )
 
     bad_report_uncovered = dict(valid_report)

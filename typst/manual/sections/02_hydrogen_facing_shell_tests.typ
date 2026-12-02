@@ -68,26 +68,23 @@ The shell-radius geometry comparison records the standard quadratic shell scalin
 
 #figure(
   kind: table, [
-#{
-  set text(size: 8.5pt)
-  set par(justify: false)
-  table(
-    columns: (auto, auto, auto, auto),
-    align: (center, center, center, center),
-    table.header(
-      toprule,
-      [Shell], [A$Omega$ shell], [Ratio target], [Status],
-      midrule,
-    ),
-    [$1$], [$S_1$], [$1$], [baseline],
-    [$2$], [$S_2$], [$4$], [comparison record],
-    [$3$], [$S_3$], [$9$], [comparison record],
-    [$4$], [$S_4$], [$16$], [comparison record],
-    bottomrule,
-  )
-}
+#aod-csv-table(
+  "/manual/data/boundary_sadar/hydrogen_shell_radii_live.csv",
+  columns: (auto, auto, auto, auto),
+  align: (center, center, center, center),
+  size: 8.5pt,
+  headers: (
+    [Shell], [A$Omega$ shell], [Ratio target], [Status],
+  ),
+  cells: (
+    "n",
+    "shell",
+    "r_n_over_r1",
+    "status",
+  ),
+)
   ],
-  caption: [Hydrogen-facing shell-radius ratios.],
+  caption: [Hydrogen-facing shell-radius ratios (live from #raw("hydrogen_shell_radii_live.csv")).],
 ) <tab:manual-hydrogen-shell-radii>
 
 
@@ -104,26 +101,27 @@ arithmetic by #raw("RC-031"), #raw("hydrogen_shell_exact_series.csv")) are
 
 #figure(
   kind: table, [
-#{
-  set text(size: 8.5pt)
-  set par(justify: false)
-  table(
-    columns: (auto, auto, auto, auto, auto, auto),
-    align: (center, center, center, center, center, center),
-    table.header(
-      toprule,
-      [Line], [Transition], [$Delta hat(P)^D$], [A$Omega$ ratio], [Target ratio], [Error [%]],
-      midrule,
-    ),
-    [H$alpha$], [$3 arrow.r 2$], [$5 slash 36$], [$1$], [$1.00000000$], [$0.000000$],
-    [H$beta$], [$4 arrow.r 2$], [$3 slash 16$], [$27 slash 20$], [$1.34999075$], [$0.000685$],
-    [H$gamma$], [$5 arrow.r 2$], [$21 slash 100$], [$189 slash 125$], [$1.51198839$], [$0.000768$],
-    [H$delta$], [$6 arrow.r 2$], [$2 slash 9$], [$8 slash 5$], [$1.59999025$], [$0.000609$],
-    bottomrule,
-  )
-}
+#aod-csv-table(
+  "/manual/data/boundary_sadar/hydrogen_shell_series_with_limits_live.csv",
+  filter-col: "series",
+  filter-values: ("Balmer",),
+  columns: (auto, auto, auto, auto, auto, auto),
+  align: (center, center, center, center, center, center),
+  size: 8.5pt,
+  headers: (
+    [Line], [Transition], [$Delta hat(P)^D$], [A$Omega$ ratio], [Target ratio], [Error [%]],
+  ),
+  cells: (
+    "line",
+    "transition",
+    (kind: "rat", col: "delta_P_hat"),
+    (kind: "rat", col: "R_AO_exact"),
+    "R_target_8dp",
+    (kind: "minus", col: "signed_pct_error_6dp"),
+  ),
+)
   ],
-  caption: [Hydrogen-facing Balmer released-pressure ratios. Targets are ratio comparisons against cited Balmer wavelengths.],
+  caption: [Hydrogen-facing Balmer released-pressure ratios. Targets are ratio comparisons against cited Balmer wavelengths (live from #raw("hydrogen_shell_series_with_limits_live.csv")).],
 ) <tab:manual-hydrogen-pressure-ratios>
 
 
@@ -139,26 +137,24 @@ of #appref("manual:external-comparison"). Given a cited vacuum wavelength $lambd
 
 #figure(
   kind: table, [
-#{
-  set text(size: 8.5pt)
-  set par(justify: false)
-  table(
-    columns: (auto, auto, auto, auto, auto),
-    align: (center, center, center, center, center),
-    table.header(
-      toprule,
-      [Line], [Transition], [$lambda_(upright("vac"))$ [nm]], [$f$ [Hz]], [$E$ [eV]],
-      midrule,
-    ),
-    [H$alpha$], [$3 arrow.r 2$], [$656.46$], [$4.56680465 times 10^(14)$], [$1.88867865$],
-    [H$beta$], [$4 arrow.r 2$], [$486.27$], [$6.16514401 times 10^(14)$], [$2.54969869$],
-    [H$gamma$], [$5 arrow.r 2$], [$434.17$], [$6.90495562 times 10^(14)$], [$2.85566019$],
-    [H$delta$], [$6 arrow.r 2$], [$410.29$], [$7.30684292 times 10^(14)$], [$3.02186742$],
-    bottomrule,
-  )
-}
+#aod-csv-table(
+  "/manual/data/boundary_sadar/hydrogen_balmer_qext_targets_live.csv",
+  columns: (auto, auto, auto, auto, auto),
+  align: (center, center, center, center, center),
+  size: 8.5pt,
+  headers: (
+    [Line], [Transition], [$lambda_(upright("vac"))$ [nm]], [$f$ [Hz]], [$E$ [eV]],
+  ),
+  cells: (
+    "line",
+    "transition",
+    "lambda_vac_nm",
+    "freq_Hz_sci",
+    "energy_eV_8dp",
+  ),
+)
   ],
-  caption: [Hydrogen Balmer comparison targets. Wavelength records follow the NIST Atomic Spectra Database target convention.],
+  caption: [Hydrogen Balmer comparison targets. Wavelength records follow the NIST Atomic Spectra Database target convention (live from #raw("hydrogen_balmer_qext_targets_live.csv")).],
 ) <tab:manual-hydrogen-balmer-targets>
 
 
@@ -200,28 +196,28 @@ For Lyman records, the destination shell is $S_1$. The baseline is $2 arrow.r 1$
 
 #figure(
   kind: table, [
-#{
-  set text(size: 8.5pt)
-  set par(justify: false)
-  table(
-    columns: (auto, auto, auto, auto, auto, auto, auto),
-    align: (center, center, center, center, center, center, center),
-    table.header(
-      toprule,
-      [Line], [Transition], [$Delta hat(P)^D$], [A$Omega$ ratio], [$lambda_(upright("vac"))$ [nm]], [Target ratio], [Error [%]],
-      midrule,
-    ),
-    [Ly$alpha$], [$2 arrow.r 1$], [$3 slash 4$], [$1$], [$121.56701$], [$1.00000000$], [$0.000000$],
-    [Ly$beta$], [$3 arrow.r 1$], [$8 slash 9$], [$32 slash 27$], [$102.57225$], [$1.18518420$], [$0.000083$],
-    [Ly$gamma$], [$4 arrow.r 1$], [$15 slash 16$], [$5 slash 4$], [$97.2537$], [$1.24999882$], [$0.000095$],
-    [Ly$delta$], [$5 arrow.r 1$], [$24 slash 25$], [$32 slash 25$], [$94.9740$], [$1.28000305$], [$- 0.000239$],
-    [Ly$epsilon$], [$6 arrow.r 1$], [$35 slash 36$], [$35 slash 27$], [$93.7803$], [$1.29629581$], [$0.000037$],
-    [Limit], [$infinity arrow.r 1$], [$1$], [$4 slash 3$], [series limit], [$4 slash 3$], [audit record],
-    bottomrule,
-  )
-}
+#aod-csv-table(
+  "/manual/data/boundary_sadar/hydrogen_shell_series_with_limits_live.csv",
+  filter-col: "series",
+  filter-values: ("Lyman",),
+  columns: (auto, auto, auto, auto, auto, auto, auto),
+  align: (center, center, center, center, center, center, center),
+  size: 8.5pt,
+  headers: (
+    [Line], [Transition], [$Delta hat(P)^D$], [A$Omega$ ratio], [$lambda_(upright("vac"))$ [nm]], [Target ratio], [Error [%]],
+  ),
+  cells: (
+    "line",
+    "transition",
+    (kind: "rat", col: "delta_P_hat"),
+    (kind: "rat", col: "R_AO_exact"),
+    "lambda_nm",
+    "R_target_8dp",
+    (kind: "minus", col: "signed_pct_error_6dp"),
+  ),
+)
   ],
-  caption: [Hydrogen Lyman released-pressure ratio audit. Vacuum wavelength targets are downstream comparison records carried by the NIST-ASD target convention.],
+  caption: [Hydrogen Lyman released-pressure ratio audit. Vacuum wavelength targets are downstream comparison records carried by the NIST-ASD target convention (live from #raw("hydrogen_shell_series_with_limits_live.csv")).],
 ) <tab:manual-hydrogen-lyman-ratios>
 
 
@@ -236,28 +232,28 @@ For Paschen records, the destination shell is $S_3$. Pa$alpha$, Pa$beta$, and Pa
 
 #figure(
   kind: table, [
-#{
-  set text(size: 8.5pt)
-  set par(justify: false)
-  table(
-    columns: (auto, auto, auto, auto, auto, auto, auto),
-    align: (center, center, center, center, center, center, center),
-    table.header(
-      toprule,
-      [Line], [Transition], [$Delta hat(P)^D$], [A$Omega$ ratio], [$lambda_(upright("tar"))$ [nm]], [Target ratio], [Error [%]],
-      midrule,
-    ),
-    [Pa$alpha$], [$4 arrow.r 3$], [$7 slash 144$], [$1$], [$1875.101$], [$1.00000000$], [$0.000000$],
-    [Pa$beta$], [$5 arrow.r 3$], [$16 slash 225$], [$256 slash 175$], [$1281.807$], [$1.46285751$], [$- 0.000025$],
-    [Pa$gamma$], [$6 arrow.r 3$], [$1 slash 12$], [$12 slash 7$], [$1093.808$], [$1.71428715$], [$- 0.000084$],
-    [Pa$delta$], [$7 arrow.r 3$], [$40 slash 441$], [$640 slash 343$], [$1004.938$], [$1.86588725$], [$0.000105$],
-    [Pa$epsilon$], [$8 arrow.r 3$], [$55 slash 576$], [$55 slash 28$], [$954.597$], [$1.96428545$], [$0.000013$],
-    [Limit], [$infinity arrow.r 3$], [$1 slash 9$], [$16 slash 7$], [series limit], [$16 slash 7$], [audit record],
-    bottomrule,
-  )
-}
+#aod-csv-table(
+  "/manual/data/boundary_sadar/hydrogen_shell_series_with_limits_live.csv",
+  filter-col: "series",
+  filter-values: ("Paschen",),
+  columns: (auto, auto, auto, auto, auto, auto, auto),
+  align: (center, center, center, center, center, center, center),
+  size: 8.5pt,
+  headers: (
+    [Line], [Transition], [$Delta hat(P)^D$], [A$Omega$ ratio], [$lambda_(upright("tar"))$ [nm]], [Target ratio], [Error [%]],
+  ),
+  cells: (
+    "line",
+    "transition",
+    (kind: "rat", col: "delta_P_hat"),
+    (kind: "rat", col: "R_AO_exact"),
+    "lambda_nm",
+    "R_target_8dp",
+    (kind: "minus", col: "signed_pct_error_6dp"),
+  ),
+)
   ],
-  caption: [Hydrogen Paschen released-pressure ratio audit. Wavelengths are carried comparison targets with the source-medium bindings declared in this subsection.],
+  caption: [Hydrogen Paschen released-pressure ratio audit. Wavelengths are carried comparison targets with the source-medium bindings declared in this subsection (live from #raw("hydrogen_shell_series_with_limits_live.csv")).],
 ) <tab:manual-hydrogen-paschen-ratios>
 
 
@@ -384,28 +380,180 @@ current ($0$) and retain positive standing pressure ($P^D_p + P^D_p = 36$).
 
 #figure(
   kind: table, [
-#{
-  set text(size: 8.0pt)
-  set par(justify: false)
-  table(
-    columns: (8fr, 22fr, 10fr, 30fr, 30fr),
-    align: (center, left, center, left, left),
-    inset: (x: 3.0pt, y: 3.0pt),
-    table.header(
-      toprule,
-      [Rank $r$], [Concentric domain], [Class], [Exact #raw("TritRatio") / integer observable], [Producer gate / boundary status],
-      midrule,
-    ),
-    [$0$], [Atomic Coord-0 hyperfine], [D0], [#raw("1:0:0::6") vs #raw("1:2:6") ($61 slash 52$); internal #raw("3:4:6") vs #raw("3:3:6") ($137 slash 76$); rotor $13 + 19 = 32$], [#raw("HOLD_UNCALIBRATED_Q4_SPIN_MULTIPLET_MAP")],
-    [$0$], [Atomic Balmer optical ladder], [D0], [$1 slash 1$, $27 slash 20$, $189 slash 125$, $8 slash 5 arrow.r 9 slash 5$; $Q_4$ antipode $2 slash 9$], [#raw("AUTHENTICATED_D0_EXACT") (#raw("RC-046"))],
-    [$1$], [Discrete odd-window ring comparator], [D0], [#raw("1:2:9_yro") gap $X_(upright("shed")) = 3$ vs #raw("1:2:6") #raw("seated_duad") $X_(upright("shed")) = 0$ (declared shedding model; no derived orbital commensurability)], [#raw("DECLARED_RING_RESONANCE_MODEL")],
-    [$2$], [Stellar shell comparator], [O0], [Carried Hg / bend / red $O 0$ residuals (#raw("RC-040"))], [#raw("HOLD_MISSING_NATIVE_SOLAR_PRODUCER")],
-    [$3$], [Galactic radial ring], [G0], [$U_(upright("bar")) = 5225$, $U_(AO) = 14425$ on sample bin $r = 10$], [#raw("RETAINED_RADIAL_SHELL_DIAGNOSTIC")],
-    bottomrule,
-  )
-}
+#aod-csv-table(
+  "/manual/data/boundary_sadar/fractal_shell_wavelet_atlas_live.csv",
+  columns: (7fr, 22fr, 8fr, 34fr, 29fr),
+  align: (center, left, center, left, left),
+  size: 7.5pt,
+  inset: (x: 2.6pt, y: 2.8pt),
+  headers: (
+    [Rank $r$], [Concentric domain], [Class], [Exact #raw("TritRatio") / integer observable], [Producer gate / boundary status],
+  ),
+  cells: (
+    "rank",
+    "domain",
+    "support_class",
+    "exact_observable",
+    (kind: "raw-wrap", col: "producer_gate"),
+  ),
+)
   ],
-  caption: [Scale-invariant concentric shell and localized duon-wavelet atlas across fractal ranks $r = 0..3$ (#raw("RC-046")).],
+  caption: [Scale-invariant concentric shell and localized duon-wavelet atlas across fractal ranks $r = 0..3$ (#raw("RC-046"), live from #raw("fractal_shell_wavelet_atlas_live.csv")).],
 ) <tab:manual-fractal-shell-wavelet-atlas>
+
+
+== Coord-0 Protium, Deuterium, and Tritium cluster SADAR and quarantined maser comparison <manual:hydrogen:hdt-maser-cluster-sadar>
+
+#aod-paragraph[Setup and count-basis cluster fusion (#raw("RC-049")).]
+Generalizing the single-proton Coord-0 fixture above via #mainsection("main:subsec:cluster-sadar-scale-invariant"),
+#mainequation("main:eq:cluster-sadar-balance"), #mainequation("main:eq:cluster-chiral-parity-split"),
+and #mainequation("main:eq:cluster-core-shell-chiral-beat"), declare the full neutral
+hydrogen-isotope family on shared even outer enclosure $L = 6$ ($sans("C")_6$, carrier
+$1":"2":"6$ with $R D_(12) = 9$):
+- *Protium ($1":"0":"1"::"6$):* one $3":"3$ Tritrio ($Pi = 30$) coupled to one outer
+  $1":"2$ Dimon ($Pi_(upright("core")) = 30$, $R D_(upright("core")) = 61$, unpaired
+  chiral parity $(1, 0, 1)$, counter-chiral beat $61 slash 52$, co-chiral beat
+  $61 slash 70$, exact beat contrast $549 slash 1820$, $50$-microslot $Q_4 times mu$
+  rotor $(13, 37)$ at $Delta R D = 52$).
+- *Deuterium ($1":"1":"1"::"6$):* fused $3":"3 + 3":"4$ core ($Pi_(upright("core")) = 30 + 68 = 98$,
+  $R D_(upright("fuse")) = 99$) coupled to one outer $1":"2$ Dimon (unpaired chiral
+  parity $(1, 1, 1)$ — one unpaired Tritrio, one unpaired Tetratrio, one unpaired
+  Dimon — yielding counter-chiral beat $11 slash 10$, co-chiral beat $11 slash 12$,
+  exact beat contrast $11 slash 60$, and $50$-microslot rotor $(22, 28)$ at $Delta R D = 90$).
+  Writing the explicit Dimon-bearing form $1":"1":"1"::"6$ cleanly separates the full
+  neutral atom from the bare nuclear fusion witness $1":"1":"0"::"6$ audited in #raw("RC-046").
+- *Tritium ($1":"2":"1"::"6$):* one $3":"3$ Tritrio fused with one paired $3":"4 + 3":"4$
+  Tetratrio doublet ($Pi_(upright("core")) = 30 + 2 dot.op 68 = 166$) coupled to one
+  outer $1":"2$ Dimon. Because the two $3":"4$ Tetratrios pair internally, the unpaired
+  chiral parity returns to $(1, 0, 1)$ — identical to Protium! Single-hinge fusion gives
+  $R D_(upright("core")) = 167$ (counter-chiral beat $167 slash 158$, contrast
+  $1503 slash 13904$, rotor $(39, 11)$ at $Delta R D = 158$), while the two-hinge
+  additive-witness audit ($H_(mu) = 2$) gives $R D_(upright("core")) = 168$ (counter-chiral
+  beat $56 slash 53$, contrast $336 slash 3127$, rotor $(39, 11)$ at $Delta R D = 159$).
+
+#figure(
+  kind: table, [
+#aod-csv-table(
+  "/manual/data/boundary_sadar/coord0_hdt_maser_cluster_sadar.csv",
+  columns: (1.65fr, 0.90fr, 0.42fr, 0.58fr, 0.58fr, 0.72fr, 0.78fr, 0.78fr, 0.98fr, 0.78fr),
+  align: (left, center, right, right, right, center, right, right, right, center),
+  size: 7.0pt,
+  inset: (x: 2.0pt, y: 2.6pt),
+  headers: (
+    [Record], [Spec], [$H_(mu)$], [$Pi_(upright("core"))$], [$R D$], [Parity], [Counter], [Co-beat], [Contrast], [Rotor],
+  ),
+  cells: (
+    (kind: "raw-wrap", col: "record_id"),
+    (kind: "raw-wrap", col: "spec"),
+    "hinges",
+    "Pi_core",
+    "RD_core",
+    "unpaired_parity",
+    (kind: "rat", col: "counter_beat"),
+    (kind: "rat", col: "co_beat"),
+    (kind: "rat", col: "beat_contrast"),
+    "rotor_endo_exo",
+  ),
+)
+  ],
+  caption: [Exact D0 Coord-0 Protium ($1":"0":"1"::"6$), Deuterium ($1":"1":"1"::"6$), Tritium ($1":"2":"1"::"6$, single- and two-hinge witnesses), and internal fusion-leg cluster SADAR ledger (#raw("RC-049"), live from #raw("coord0_hdt_maser_cluster_sadar.csv")).],
+) <tab:manual-coord0-hdt-cluster-sadar>
+
+#aod-paragraph[Quarantined $B_(upright("ext")) = sans("Q")_(upright("ext"))$ maser comparison and strict provenance gates.]
+External hyperfine maser frequencies enter strictly downstream inside $sans("Q")_(upright("ext"))$
+after all native D0 cluster invariants above freeze, and remain permanently separated
+from physical frequency prediction by #raw("HOLD_UNCALIBRATED_Q4_SPIN_MULTIPLET_MAP"):
+Protium binds to the Hellwig et al. (1970) hydrogen-maser mean already verified in
+#secref("manual:m3-temporal") ($14204057517679 slash 10000 thin upright("Hz")$);
+Deuterium carries Wineland & Ramsey (1972) ($1636921762611 slash 5000 thin upright("Hz")$,
+ratio $0.230487$ to Protium) explicitly tagged #raw("H_REFERENCED_NOT_INDEPENDENT")
+because that measurement references the hydrogen maser; and Tritium remains strictly
+untranscribed behind #raw("HOLD_PRIMARY_SOURCE_TRANSCRIPTION") (zero fabricated Hz
+literals).
+
+#figure(
+  kind: table, [
+#aod-csv-table(
+  "/manual/data/boundary_sadar/coord0_hdt_qext_maser_comparison.csv",
+  columns: (1.15fr, 0.85fr, 1.45fr, 0.90fr, 1.45fr, 2.20fr),
+  align: (left, center, right, right, left, left),
+  size: 7.5pt,
+  inset: (x: 2.2pt, y: 2.8pt),
+  headers: (
+    [Isotope], [Spec], [$sans("Q")_(upright("ext"))$ [Hz]], [Ratio / H], [Source], [Provenance gate],
+  ),
+  cells: (
+    "isotope",
+    (kind: "raw-wrap", col: "native_spec"),
+    "qext_freq_display_Hz",
+    "ratio_to_H_6dp",
+    (kind: "raw-wrap", col: "source_binding"),
+    (kind: "raw-wrap", col: "provenance_gate"),
+  ),
+)
+  ],
+  caption: [Quarantined $B_(upright("ext")) = sans("Q")_(upright("ext"))$ H/D/T maser reference table paired with native Coord-0 declarations (#raw("RC-049"), live from #raw("coord0_hdt_qext_maser_comparison.csv")).],
+) <tab:manual-coord0-hdt-qext-maser>
+
+
+== Heavy-enclosure cluster SADAR generalization: Cs-133 outer-group reduction <manual:hydrogen:cs133-cluster-sadar>
+
+#aod-paragraph[Scale-covariant $L = 16$ outer enclosure and exact $L = 6$ reduction (#raw("RC-050")).]
+Extending the same $a":"b":"c"::"L$ cluster-SADAR formalism from $L = 6$ to heavy
+outer enclosures $L = 2 m gt.eq 6$ (#mainsection("main:subsec:cluster-sadar-scale-invariant"),
+#mainsection("main:subsec:coord-zero-support-enclosure-grouping")), declare the neutral
+Cs-133 inventory ($Z = 55$, $N = 78$, $A = 133$, $e = 55$) on outer shell $m = 8$
+($L = 16$, $Gamma_7 = 50$ closed inner shell, outer seat $s = 5$, outer-group declaration
+#raw("0|-::55:133:0:16<3:2:1::16>")). Internal pairing decomposes the full inventory into
+$27 times (3":"3) + 39 times (3":"4) + 27 times (1":"2)$ plus unpaired chiral parity
+$(1, 0, 1)$ — identical to Protium ($1":"0":"1"::"6$) and Tritium ($1":"2":"1"::"6$) —
+while the outer-group projection $3":"2":"1"::"16$ carries $Pi_(upright("outer")) = 226$,
+$R D_(upright("outer")) = 227$, counter-chiral beat $227 slash 218$, co-chiral beat
+$227 slash 236$, and exact contrast $2043 slash 25724$. Defining scale factor
+$k = (L - 4) slash 2$ ($k = 1$ at $L = 6$; $k = 6$ at $L = 16$), both scale-covariant
+4D rotor capacities
+$op("cap")_(upright("4D,quad")) (L) = 200 k^2 = 7200$ (bounding full-inventory
+$R D_(upright("fuse")) - 9 = 6946 < 7200 arrow.r$ rotor $(48, 2)$) and
+$op("cap")_(upright("4D,lin")) (L) = 200 k = 1200$ (bounding outer-group
+$227 - 9 = 218 < 1200 arrow.r$ rotor $(9, 41)$) reduce identically to the canonical
+$50$-microslot $Q_4 times mu$ capacity $200$ at $L = 6$ with zero empirical parameters.
+External hyperfine clock calibration ($9192631770 thin upright("Hz")$, audited in
+#secref("manual:m3-temporal")) remains strictly quarantined behind
+#raw("HOLD_UNCALIBRATED_Q4_SPIN_MULTIPLET_MAP").
+
+#figure(
+  kind: table, [
+#aod-csv-table(
+  "/manual/data/boundary_sadar/heavy_enclosure_cs133_cluster_sadar.csv",
+  columns: (1.15fr, 1.55fr, 0.45fr, 0.65fr, 0.65fr, 0.72fr, 0.90fr, 0.65fr, 0.78fr, 1.50fr),
+  align: (left, left, right, right, right, center, right, right, center, left),
+  size: 7.0pt,
+  inset: (x: 2.0pt, y: 2.6pt),
+  headers: (
+    [View], [Declaration], [$L$], [$Pi$], [$R D$], [Parity], [Counter], [Cap], [Rotor], [Gate / notes],
+  ),
+  cells: (
+    (kind: "raw-wrap", col: "view"),
+    (kind: "raw-wrap", col: "declaration"),
+    "enclosure_L",
+    "Pi_core",
+    "RD_fuse",
+    "unpaired_parity",
+    (kind: "rat", col: "counter_beat"),
+    "cap_4d",
+    "rotor_endo_exo",
+    (kind: "raw-wrap", col: "gate"),
+  ),
+)
+  ],
+  caption: [Heavy-enclosure Cs-133 cluster SADAR ($L = 16$, $k = 6$) full-inventory and outer-group reduction ledger (#raw("RC-050"), live from #raw("heavy_enclosure_cs133_cluster_sadar.csv")).],
+) <tab:manual-heavy-enclosure-cs133>
+
+#aod-provenance[#mainsection("main:subsec:cluster-sadar-scale-invariant")\;
+#mainequation("main:eq:cluster-sadar-balance")\;
+#mainequation("main:eq:cluster-chiral-parity-split")\;
+#mainequation("main:eq:cluster-core-shell-chiral-beat")\;
+#mainsection("main:subsec:coord-zero-support-enclosure-grouping").]
+
 
 

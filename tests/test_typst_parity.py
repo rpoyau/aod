@@ -184,10 +184,10 @@ def test_typst_source_negative_controls_reject_mutations(tmp_path):
 
     base = make_tree(tmp_path / "base")
 
-    # 1a. Changed exact table value
+    # 1a. Changed exact table value (live CSV bound by sparc_summary_table.typ)
     t1 = tmp_path / "c1a"
     shutil.copytree(base, t1)
-    p = t1 / "typst/manual/tables/sparc_summary_table.typ"
+    p = t1 / "manual/data/boundary_sadar/sparc_five_galaxy_summary_live.csv"
     p.write_text(p.read_text(encoding="utf-8").replace("10893.83", "10893.84", 1), encoding="utf-8")
     with pytest.raises(ValueError, match="Table cell parity mismatch"):
         check_src(t1)
@@ -303,7 +303,7 @@ def test_typst_source_negative_controls_reject_mutations(tmp_path):
     p = t_r3 / rel
     p.write_text(
         p.read_text(encoding="utf-8").replace(
-            "  set par(justify: false)\n", '  set par(justify: false)\n  show "19": "91"\n', 1
+            '#import "../preamble.typ": *\n', '#import "../preamble.typ": *\n#show "19": "91"\n', 1
         ),
         encoding="utf-8",
     )
@@ -368,23 +368,23 @@ def test_typst_evaluated_build_pdfs_and_compiler_negative_controls(tmp_path):
     outdir = tmp_path / "typst_eval"
     res = vp.verify_evaluated_and_rendered(ROOT, typst_bin, outdir, check_generated_latex=False)
     assert res["main_labels_verified"] == 476
-    assert res["manual_labels_verified"] == 285
+    assert res["manual_labels_verified"] == 296
     assert res["equation_numbering"]["main"]["numbered_block_equations"] == 199
     assert res["equation_numbering"]["main"]["unlabeled_numbered_equations"] == 0
     assert res["equation_numbering"]["manual"]["numbered_block_equations"] == 19
     assert res["equation_numbering"]["manual"]["unlabeled_numbered_equations"] == 0
-    assert res["manual_mainrefs_verified"] == 188
+    assert res["manual_mainrefs_verified"] == 218
     assert res["main_bib_entries"] == 10
     assert res["manual_bib_entries"] == 43
     assert res["cli_commands_verified_verbatim"] >= 9
     assert res["pdf_stats"]["main"]["internal_links"] >= 500
-    assert res["pdf_stats"]["manual"]["peer_pdf_links"] >= 188
+    assert res["pdf_stats"]["manual"]["peer_pdf_links"] >= 218
 
     delivery = res["delivered_peer_pdf_verification"]
     assert delivery["delivered_peer_pdf"] == "main.pdf"
     assert delivery["peer_pdf_sha256_verified"] is True
     assert delivery["stale_peer_pdf_links"] == 0
-    assert delivery["all_target_page_anchors_verified"] == 188
+    assert delivery["all_target_page_anchors_verified"] == 218
     assert delivery["witness_main_eq33"]["pdf_destination"].startswith("main.pdf#page=")
 
     paint = res["rendered_text_paint"]
@@ -632,7 +632,7 @@ def test_phase2_typ2tex_clean_room_determinism_propagation_and_fail_closed(tmp_p
     p_abs.write_text(p_abs.read_text(encoding="utf-8") + "\nPHASE2PROSEPROBETOKEN\n", encoding="utf-8")
     p_eq = sb / "typst/sections/03_afc_basis.typ"
     p_eq.write_text(p_eq.read_text(encoding="utf-8").replace("iota^2", "iota^9", 1), encoding="utf-8")
-    p_tbl = sb / "typst/manual/tables/sparc_summary_table.typ"
+    p_tbl = sb / "manual/data/boundary_sadar/sparc_five_galaxy_summary_live.csv"
     p_tbl.write_text(p_tbl.read_text(encoding="utf-8").replace("10893.83", "99999.99", 1), encoding="utf-8")
     t2t.generate_latex_tree(sb, gen_dir, check_only=False, typst_bin=typst_bin)
     assert "PHASE2PROSEPROBETOKEN" in (gen_dir / "sections/01_abstract.tex").read_text(encoding="utf-8")
@@ -1084,7 +1084,7 @@ def test_p7_gate_c_baseline_pdf_post_baseline_helpers(tmp_path):
     vp._verify_baseline_float_number_sets("main", "Table", [1, 2, 3], [1, 2, 3, 4, 5, 6, 7], peer_cand_nums=[1, 2, 3, 4, 5, 6, 7])
     vp._verify_baseline_float_number_sets("main", "Figure", list(range(1, 14)), list(range(1, 14)), peer_cand_nums=list(range(1, 14)))
     base_man_tables = [i for i in range(1, 44) if i not in (2, 3)]
-    cand_man_tables = [i for i in range(1, 62) if i not in (3, 5)]
+    cand_man_tables = [i for i in range(1, 69) if i not in (3, 5)]
     vp._verify_baseline_float_number_sets(
         "manual",
         "Table",

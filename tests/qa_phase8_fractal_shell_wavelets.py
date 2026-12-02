@@ -165,15 +165,22 @@ def test_qa_p8_typst_and_generated_tex_bindings_present() -> None:
         encoding="utf-8"
     )
     s10_tex_path = REPO_ROOT.joinpath("latex", "manual", "sections", "02_hydrogen_facing_shell_tests.tex")
+    atlas_csv = REPO_ROOT.joinpath("manual", "data", "boundary_sadar", "fractal_shell_wavelet_atlas_live.csv").read_text(
+        encoding="utf-8"
+    )
     for tok in (
         "manual:hydrogen:fractal-shell-wavelet-atlas",
         "tab:manual-fractal-shell-wavelet-atlas",
         "RC-046",
         "HOLD_UNCALIBRATED_Q4_SPIN_MULTIPLET_MAP",
-        "HOLD_MISSING_NATIVE_SOLAR_PRODUCER",
+        "/manual/data/boundary_sadar/fractal_shell_wavelet_atlas_live.csv",
     ):
         _check(tok in s10, f"02_hydrogen_facing_shell_tests.typ missing {tok!r}")
-    _check("RC-046" in s15 and "fifty-four" in s15, "09_prediction_test_fixture_registry.typ missing RC-046/54")
+    _check(
+        "HOLD_MISSING_NATIVE_SOLAR_PRODUCER" in atlas_csv,
+        "fractal_shell_wavelet_atlas_live.csv missing 'HOLD_MISSING_NATIVE_SOLAR_PRODUCER'",
+    )
+    _check("RC-046" in s15 and "fifty-nine" in s15, "09_prediction_test_fixture_registry.typ missing RC-046/59")
     if s10_tex_path.is_file():
         s10_tex = s10_tex_path.read_text(encoding="utf-8")
         _check("RC-046" in s10_tex, "02_hydrogen_facing_shell_tests.tex missing RC-046")

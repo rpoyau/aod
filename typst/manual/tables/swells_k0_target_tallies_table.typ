@@ -2,29 +2,23 @@
 #import "../preamble.typ": *
 
 #figure(
-  kind: table,
-  {
-  set text(size: 8.5pt)
-  set par(justify: false)
-  table(
-    columns: (34.00fr, 34.00fr, 16.00fr),
-    align: (left, left, left),
-    table.header(
-      toprule,
-      [Target family], [Class $k$], [$O$ tally],
-      midrule,
-    ),
-    [strong-lens presence], [modelled lens], [20],
-    [grade], [A], [19],
-    [grade], [B], [1],
-    [Einstein radius bin], [$theta_E < 0.75$], [3],
-    [Einstein radius bin], [$0.75 lt.eq theta_E < 1.00$], [9],
-    [Einstein radius bin], [$theta_E gt.eq 1.00$], [8],
-    [$sigma_(upright("SIE"))$ bin], [$sigma < 200$], [8],
-    [$sigma_(upright("SIE"))$ bin], [$200 lt.eq sigma < 230$], [7],
-    [$sigma_(upright("SIE"))$ bin], [$sigma gt.eq 230$], [5],
-    bottomrule,
-  )
-},
+  kind: table, [
+#aod-csv-table(
+  "/manual/data/boundary_sadar/lensing_swells_and_k4_live.csv",
+  filter-col: "table_id",
+  filter-values: ("swells_k0",),
+  columns: (34.00fr, 34.00fr, 16.00fr),
+  align: (left, left, left),
+  size: 8.5pt,
+  headers: (
+    [Target family], [Class $k$], [$O$ tally],
+  ),
+  cells: (
+    (kind: "plain", col: "col1"),
+    (kind: "plain", col: "col2"),
+    (kind: "plain", col: "col3"),
+  ),
+)
+  ],
   caption: [SWELLS K0 target-side acquisition fields.],
 ) <tab:manual-lensing-swells-k0>

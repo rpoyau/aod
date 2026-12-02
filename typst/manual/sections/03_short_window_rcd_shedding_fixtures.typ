@@ -98,33 +98,27 @@ $delta_(3,k) (T^(times) ,O) = (s_k^(lr((3))) ,m_k )$.
 
 #figure(
   kind: table, [
-#{
-  set text(size: 8.5pt)
-  set par(justify: false)
-  table(
-    columns: (auto, auto, auto, auto, auto, auto, auto, auto),
-    align: (right, right, right, right, right, right, right, right),
-    table.header(
-      toprule,
-      [$k$], [$S_k$], [$T^0_k$], [$C^(times)_k$], [$T^(times)_k$], [$O_k$], [$Delta^(bb(Z))_k$], [$delta_(3,k)$],
-      midrule,
-    ),
-    [$- 5$], [4], [8], [0], [8], [8], [0], [$(0,0)$],
-    [$- 4$], [9], [18], [-8], [10], [11], [-1], [$( - 1,1)$],
-    [$- 3$], [16], [32], [-12], [20], [19], [1], [$( + 1,1)$],
-    [$- 2$], [25], [50], [8], [58], [59], [-1], [$( - 1,1)$],
-    [$- 1$], [31], [62], [18], [80], [79], [1], [$( + 1,1)$],
-    [$0$], [35], [70], [26], [96], [95], [1], [$( + 1,1)$],
-    [$1$], [31], [62], [18], [80], [80], [0], [$(0,0)$],
-    [$2$], [25], [50], [8], [58], [58], [0], [$(0,0)$],
-    [$3$], [16], [32], [-12], [20], [21], [-1], [$( - 1,1)$],
-    [$4$], [9], [18], [-8], [10], [10], [0], [$(0,0)$],
-    [$5$], [4], [8], [0], [8], [8], [0], [$(0,0)$],
-    bottomrule,
-  )
-}
+#aod-csv-table(
+  "/manual/data/boundary_sadar/dimonhexon_double_slit_ring_paths.csv",
+  columns: (auto, auto, auto, auto, auto, auto, auto, auto),
+  align: (right, right, right, right, right, right, right, right),
+  size: 8.5pt,
+  headers: (
+    [$k$], [$S_k$], [$T^0_k$], [$C^(times)_k$], [$T^(times)_k$], [$O_k$], [$Delta^(bb(Z))_k$], [$delta_(3,k)$],
+  ),
+  cells: (
+    (kind: "minus", col: "k_bin"),
+    "S_k",
+    "T0_k",
+    (kind: "minus", col: "C_cross_k"),
+    "T_cross_k",
+    "O_k",
+    (kind: "minus", col: "Delta_Z_k"),
+    (kind: "tuple", cols: ("s3_sign", "m_mag")),
+  ),
+)
   ],
-  caption: [Dimonhexon slit handoff: exact $delta_3$ reclosure-bin fixture (#raw("RC-030")).],
+  caption: [Dimonhexon slit handoff: exact $delta_3$ reclosure-bin fixture (#raw("RC-030"), live from #raw("dimonhexon_double_slit_ring_paths.csv")).],
 ) <tab:manual-dimonhexon-double-slit-fixture>
 
 Here $C^(times)_k = T^(times)_k - T^0_k$. At the center bin ($k = 0$),
@@ -259,26 +253,31 @@ closure-deficit records from being misread as sheddic surplus.
 
 #figure(
   kind: table, [
-#{
-  set text(size: 8.5pt)
-  set par(justify: false)
-  table(
-    columns: (auto, auto, auto, auto, auto, auto, auto, auto, auto, auto),
-    align: (center, center, center, center, center, center, center, center, center, center),
-    table.header(
-      toprule,
-      [Row], [$C_3$], [$rho^D$], [$L_M$], [$bar.v omega bar.v$], [$rho^D_(omega)$], [$Q^D$], [$P^D$], [$C^(upright("close"))$], [$Delta^(upright("close")) ,X_(upright("shedding"))$],
-      midrule,
-    ),
-    [$1":"2":"7 arrow.r C_6$], [3], [9], [7], [7], [7], [6], [21], [18], [$3,3$],
-    [$1":"2":"7 arrow.r C_8$], [3], [9], [7], [7], [7], [6], [21], [24], [$- 3,0$],
-    [$1":"2":"9 arrow.r C_8$], [3], [9], [9], [9], [9], [0], [27], [24], [$3,3$],
-    [$1":"2":"10 arrow.r C_(10)$], [3], [9], [10], [10], [9], [0], [27], [27], [$0,0$],
-    bottomrule,
-  )
-}
+#aod-csv-table(
+  "/manual/data/boundary_sadar/rest_energy_fractal_accessors_live.csv",
+  filter-col: "table_id",
+  filter-values: ("short_window_4row",),
+  columns: (auto, auto, auto, auto, auto, auto, auto, auto, auto, auto),
+  align: (center, center, center, center, center, center, center, center, center, center),
+  size: 8.5pt,
+  headers: (
+    [Row], [$C_3$], [$rho^D$], [$L_M$], [$bar.v omega bar.v$], [$rho^D_(omega)$], [$Q^D$], [$P^D$], [$C^(upright("close"))$], [$Delta^(upright("close")) ,X_(upright("shedding"))$],
+  ),
+  cells: (
+    (kind: "raw-wrap", col: "field_id"),
+    "M",
+    "C_f",
+    "Pi_alpha",
+    "H_mu",
+    "RD_AO",
+    "window_len",
+    "rho_omega",
+    "P_D",
+    "Q_D",
+  ),
+)
   ],
-  caption: [Short-window RCD and shedding fixtures. All records use $C_3 = 3$ and $rho^D = R D^(lr((1))) (1":"2) = 9$.],
+  caption: [Short-window RCD and shedding fixtures. All records use $C_3 = 3$ and $rho^D = R D^(lr((1))) (1":"2) = 9$ (live from #raw("rest_energy_fractal_accessors_live.csv")).],
 ) <tab:manual-short-window-fixtures>
 
 

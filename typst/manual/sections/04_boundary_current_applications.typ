@@ -101,31 +101,23 @@ Then
 
 #figure(
   kind: table, [
-#{
-  set text(size: 8.5pt)
-  set par(justify: false)
-  table(
-    columns: (auto, auto),
-    align: (left, center),
-    table.header(
-      toprule,
-      [Quantity], [Value],
-      midrule,
-    ),
-    [$Phi^D_(upright("cross"))$], [$8$],
-    [$Phi^D_(upright("sweep"))$], [$3$],
-    [$Phi^D_(upright("shedding"))$], [$2$],
-    [$Phi^D_(partial R,upright("mov"))$], [$8 - 3 + 2 = 7$],
-    [$rho^D_(omega ,12) (B)$], [$min (5,4) = 4$],
-    [$p^D_(12) (B)$], [$12$],
-    [$A_(12) (B)$], [$1 slash 3$],
-    [$phi.alt_(12) (B)$], [$4$],
-    [$phi.alt_(21) (B)$], [$- 4$],
-    bottomrule,
-  )
-}
+#aod-csv-table(
+  "/manual/data/boundary_sadar/dec_field_tunnelling_live.csv",
+  filter-col: "table_id",
+  filter-values: ("boundary_current_sub",),
+  columns: (auto, auto),
+  align: (left, center),
+  size: 8.5pt,
+  headers: (
+    [Quantity], [Value],
+  ),
+  cells: (
+    (kind: "raw-wrap", col: "col1"),
+    "col2",
+  ),
+)
   ],
-  caption: [Canonical scoped-flux substitution.],
+  caption: [Canonical scoped-flux substitution (live from #raw("dec_field_tunnelling_live.csv")).],
 ) <tab:manual-boundary-current-substitution>
 
 

@@ -3,4 +3,4 @@ rank,domain,support_class,exact_observable,producer_gate
 0,Atomic Balmer optical ladder,D0,"1/1, 27/20, 189/125, 8/5 -> 9/5; Q4 antipode 2/9",AUTHENTICATED_D0_EXACT (RC-046)
 1,Discrete odd-window ring comparator,D0,1:2:9_yro gap X_shed=3 vs 1:2:6 seated_duad X_shed=0,DECLARED_RING_RESONANCE_MODEL
 2,Stellar shell comparator,O0,Carried Hg / bend / red O0 residuals (RC-040); D0 cadence shells in RC-051,HOLD_MISSING_NATIVE_SOLAR_PRODUCER
-3,Galactic radial ring,G0,"U_bar=5225, U_AO=15225 on sample r=10",RETAINED_RADIAL_SHELL_DIAGNOSTIC
+3,Galactic radial ring,G0,"U_bar=5225, U_AO=14425 on sample r=10",RETAINED_RADIAL_SHELL_DIAGNOSTIC

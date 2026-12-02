@@ -152,31 +152,33 @@ $H_(mu) = H_(mu)^(upright("cyc")) = 1$ unless free-seat provenance is declared.
 
 #figure(
   kind: table, [
-#{
-  set text(size: 8.5pt)
-  set par(justify: false)
-  table(
-    columns: (auto, auto, auto, auto, auto, auto, auto, auto, auto, auto, auto),
-    align: (center, left, left, center, left, center, center, center, center, center, center),
-    table.header(
-      toprule,
-      [$cal(F)_(AO)$], [$M$], [$C_f [M]_(AO)$], [$Pi_(alpha)$], [$H_(mu)$], [$R D_(AO)$], [$bar.v omega bar.v$], [$rho^D_(omega)$], [$P^D$], [$Q^D$], [$X_(upright("shedding"))$],
-      midrule,
-    ),
-    [$frak(f)_(1:2:6)$], [$1":"2":"6$], [$C_f [1":"2]_(AO)$], [4], [$H_(mu)^([2]) = 1$], [9], [6], [6], [18], [9], [0],
-    [$frak(f)_(1:2:8)$], [$1":"2":"8$], [$C_f [1":"2]_(AO)$], [4], [$H_(mu)^([2]) = 1$], [9], [8], [8], [24], [3], [0],
-    [$frak(f)_(1:2:9)$], [$1":"2":"9$], [$C_f [1":"2]_(AO)$], [4], [$H_(mu)^([2]) = 1$], [9], [9], [9], [27], [0], [3],
-    [$frak(f)_(1:2:10)$], [$1":"2":"10$], [$C_f [1":"2]_(AO)$], [4], [$H_(mu)^([2]) = 1$], [9], [10], [9], [27], [0], [0],
-    [$frak(f)_(3:2:6)$], [$3":"2":"6$], [$C_f [3":"2]_(AO)$], [10], [1], [21], [6], [6], [30], [75], [0],
-    [$frak(f)_(3:2:8)$], [$3":"2":"8$], [$C_f [3":"2]_(AO)$], [10], [1], [21], [8], [8], [40], [65], [0],
-    [$frak(f)_(3:2:10)$], [$3":"2":"10$], [$C_f [3":"2]_(AO)$], [10], [1], [21], [10], [10], [50], [55], [0],
-    [$frak(f)_(3:3:6)$], [$3":"3":"6$], [$C_f [3":"3]_(AO)$], [30], [$H_(mu)^([1]) = 1$], [61], [6], [6], [36], [330], [0],
-    [$frak(f)_(3:4:6)$], [$3":"4":"6$], [$C_f [3":"4]_(AO)$], [68], [$H_(mu)^(upright("cyc")) = 1$], [137], [6], [6], [42], [917], [0],
-    bottomrule,
-  )
-}
+#aod-csv-table(
+  "/manual/data/boundary_sadar/rest_energy_fractal_accessors_live.csv",
+  filter-col: "table_id",
+  filter-values: ("rest_accessors",),
+  columns: (auto, auto, auto, auto, auto, auto, auto, auto, auto, auto, auto),
+  align: (center, left, left, center, left, center, center, center, center, center, center),
+  size: 8.0pt,
+  inset: (x: 2.5pt, y: 3.0pt),
+  headers: (
+    [$cal(F)_(AO)$], [$M$], [$C_f [M]_(AO)$], [$Pi_(alpha)$], [$H_(mu)$], [$R D_(AO)$], [$bar.v omega bar.v$], [$rho^D_(omega)$], [$P^D$], [$Q^D$], [$X_(upright("shedding"))$],
+  ),
+  cells: (
+    (kind: "raw-wrap", col: "field_id"),
+    (kind: "raw-wrap", col: "M"),
+    (kind: "raw-wrap", col: "C_f"),
+    "Pi_alpha",
+    (kind: "raw-wrap", col: "H_mu"),
+    "RD_AO",
+    "window_len",
+    "rho_omega",
+    "P_D",
+    "Q_D",
+    "X_shedding",
+  ),
+)
   ],
-  caption: [A$Omega$ field fractal properties.],
+  caption: [A$Omega$ field fractal properties (live from #raw("rest_energy_fractal_accessors_live.csv")).],
 ) <tab:ao-field-fractal-properties>
 
 
@@ -380,31 +382,26 @@ alongside native invariants in #raw("rest_energy_sadar_debris_atlas.csv")).
 
 #figure(
   kind: table, [
-#{
-  set text(size: 8.5pt)
-  set par(justify: false)
-  table(
-    columns: (auto, auto, auto, auto, auto),
-    align: (left, right, right, left, left),
-    table.header(
-      toprule,
-      [Record], [Target [MeV]], [$sigma_E$ [MeV]], [Unit], [Source],
-      midrule,
-    ),
-    [$e$], [$0.51099895069$], [$1.6 times 10^(- 10)$], [MeV], [NIST CODATA],
-    [$mu$], [$105.6583755$], [$2.3 times 10^(- 6)$], [MeV], [NIST CODATA],
-    [$tau$], [$1776.86$], [$0.12$], [MeV], [NIST / PDG target record],
-    [$B^(plus.minus)$], [$5279.41$], [$0.07$], [MeV], [PDG 2025],
-    [$B^0$], [$5279.72$], [$0.08$], [MeV], [PDG 2025],
-    [$B_s^0$], [$5366.93$], [$0.10$], [MeV], [PDG 2025],
-    [$B_c^(plus.minus)$], [$6274.47$], [$0.32$], [MeV], [PDG 2025],
-    [$p$], [$938.27208943$], [$2.9 times 10^(- 7)$], [MeV], [NIST CODATA],
-    [$n$], [$939.56542194$], [$4.8 times 10^(- 7)$], [MeV], [NIST CODATA],
-    bottomrule,
-  )
-}
+#aod-csv-table(
+  "/manual/data/boundary_sadar/rest_energy_sadar_debris_atlas.csv",
+  filter-col: "carrier",
+  filter-values: ("e_minus", "mu_minus", "tau_minus", "B_pm", "B_0", "B_s0", "B_c_pm", "proton", "neutron"),
+  columns: (auto, auto, auto, auto, auto),
+  align: (left, left, right, right, right),
+  size: 8.5pt,
+  headers: (
+    [Carrier], [Support $M_x$], [Target [MeV]], [$sigma_E$ [MeV]], [$nu_(x,upright("tar"))$ [$10^(21) thin upright("s")^(-1)$]],
+  ),
+  cells: (
+    (kind: "raw-wrap", col: "carrier"),
+    (kind: "raw-wrap", col: "support"),
+    "Qext_target_MeV",
+    "Qext_sigma_MeV",
+    "Qext_rate_1e21_s_inv_or_map",
+  ),
+)
   ],
-  caption: [Measured rest-energy target records.],
+  caption: [Measured rest-energy target records and quarantined external target rates (#raw("SD-007"), live from #raw("rest_energy_sadar_debris_atlas.csv")).],
 ) <tab:manual-measured-comparison-analysis>
 
 #aod-provenance[#mainappendix("main:app:ao-field-fractal-properties")\;
@@ -468,30 +465,26 @@ The trace places Tritrioseptyro on the $C_6 slash C_8$ saddle with pressure resi
 
 #figure(
   kind: table, [
-#{
-  set text(size: 8.5pt)
-  set par(justify: false)
-  table(
-    columns: (auto, auto, auto, auto, auto, auto),
-    align: (left, right, right, right, right, right),
-    table.header(
-      toprule,
-      [Candidate], [$R D$], [$P^D_H$], [saddle], [$Q^D_H$], [score],
-      midrule,
-    ),
-    [$3":"3":"7_(upright("yro"))$], [$61$], [$21$], [$+ 3 slash - 3$], [$162$], [$0.00$],
-    [$3":"2":"7_(upright("yro"))$], [$21$], [$21$], [$+ 3 slash - 3$], [$42$], [$1.58$],
-    [$3":"3":"9_(upright("yro"))$], [$61$], [$27$], [$+ 3 slash 0$], [$156$], [$2.25$],
-    [$3":"4":"7_(upright("yro"))$], [$137$], [$21$], [$+ 3 slash - 3$], [$390$], [$2.40$],
-    [$3":"2":"9_(upright("yro"))$], [$21$], [$27$], [$+ 3 slash 0$], [$36$], [$2.89$],
-    [$3":"1":"7_(upright("yro"))$], [$5$], [$15$], [$- 3 slash - 9$], [$0$], [$3.00$],
-    [$3":"4":"9_(upright("yro"))$], [$137$], [$27$], [$+ 3 slash 0$], [$384$], [$3.59$],
-    [$3":"1":"9_(upright("yro"))$], [$5$], [$15$], [$- 9 slash - 12$], [$0$], [$4.75$],
-    bottomrule,
-  )
-}
+#aod-csv-table(
+  "/manual/data/boundary_sadar/higgs_internal_candidates_live.csv",
+  columns: (auto, auto, auto, auto, auto, auto, auto),
+  align: (left, right, right, right, right, right, right),
+  size: 8.5pt,
+  headers: (
+    [Candidate], [$R D$], [$P^D_H$], [$Delta_(upright("low"))$], [$Delta_(upright("up"))$], [$Q^D_H$], [score],
+  ),
+  cells: (
+    (kind: "raw-wrap", col: "candidate_K"),
+    "RD",
+    "PD",
+    (kind: "signed", col: "delta_lower"),
+    (kind: "signed", col: "delta_upper"),
+    "QD",
+    "score_S_H",
+  ),
+)
   ],
-  caption: [Higgs-support candidate ranking. This table carries the active trace coordinates used by the internal selection rule (#raw("RC-011")).],
+  caption: [Higgs-support candidate ranking. This table carries the active trace coordinates used by the internal selection rule (#raw("RC-011"), live from #raw("higgs_internal_candidates_live.csv")).],
 ) <tab:manual-higgs-internal-candidates>
 
 The trace score is verified in exact zero-float rational arithmetic by vector
@@ -556,51 +549,49 @@ $z = - 73 slash 35 approx - 2.085714$).
 
 #figure(
   kind: table, [
-#{
-  set text(size: 8.5pt)
-  set par(justify: false)
-  table(
-    columns: (auto, auto, auto),
-    align: (left, left, left),
-    table.header(
-      toprule,
-      [Quantity], [Value], [Record],
-      midrule,
-    ),
-    [$K_H^(star)$], [$3":"3":"7_(upright("yro"))$], [frozen internal candidate],
-    [$R D_H$], [$61$], [frozen internal accessor],
-    [$L$], [$7$], [declared odd window],
-    [$E_H^(lr((0)))$], [$61 dot.op 2^(11) thin upright("MeV") = 124.928 thin upright("GeV")$], [external map after freeze (#raw("RC-011"))],
-    bottomrule,
-  )
-}
+#aod-csv-table(
+  "/manual/data/boundary_sadar/dec_field_tunnelling_live.csv",
+  filter-col: "table_id",
+  filter-values: ("higgs_freeze_map",),
+  columns: (auto, auto, auto),
+  align: (left, left, left),
+  size: 8.5pt,
+  headers: (
+    [Quantity], [Value], [Record],
+  ),
+  cells: (
+    (kind: "raw-wrap", col: "col1"),
+    "col2",
+    "col3",
+  ),
+)
   ],
-  caption: [Frozen external map for Tritrioseptyro.],
+  caption: [Frozen external map for Tritrioseptyro (live from #raw("dec_field_tunnelling_live.csv")).],
 ) <tab:manual-higgs-external-map>
 
 
 #figure(
   kind: table, [
-#{
-  set text(size: 8.5pt)
-  set par(justify: false)
-  table(
-    columns: (auto, auto, auto, auto, auto, auto),
-    align: (left, right, right, right, right, right),
-    table.header(
-      toprule,
-      [Target], [Mass [GeV]], [$sigma$ [GeV]], [$Delta E$ [GeV]], [$bar.v epsilon bar.v$ [%]], [$z_(upright("target"))$],
-      midrule,
-    ),
-    [ATLAS+CMS Run-1 combined], [$125.09$], [$0.24$], [$- 0.162$], [$0.1295$], [$- 0.675$],
-    [CMS $H arrow.r 4 ell$], [$125.04$], [$0.12$], [$- 0.112$], [$0.0896$], [$- 0.933$],
-    [ATLAS Run-1+2 combined], [$125.11$], [$0.11$], [$- 0.182$], [$0.1455$], [$- 1.655$],
-    [ATLAS $H arrow.r gamma gamma$], [$125.22$], [$0.14$], [$- 0.292$], [$0.2332$], [$- 2.086$],
-    bottomrule,
-  )
-}
+#aod-csv-table(
+  "/manual/data/boundary_sadar/higgs_external_comparison_live.csv",
+  columns: (2.3fr, 0.9fr, 0.8fr, 0.9fr, 1.0fr, 1.0fr),
+  align: (left, right, right, right, right, right),
+  size: 8.5pt,
+  inset: (x: 3.0pt, y: 3.0pt),
+  headers: (
+    [Target], [Mass [GeV]], [$sigma$ [GeV]], [$Delta E$ [GeV]], [$bar.v epsilon bar.v$ [%]], [$z_(upright("target"))$],
+  ),
+  cells: (
+    "source_note",
+    "target_GeV",
+    "sigma_GeV",
+    (kind: "minus", col: "delta_GeV"),
+    "abs_pct_error_6dp",
+    (kind: "minus", col: "z_score_6dp"),
+  ),
+)
   ],
-  caption: [LHC mass comparison after frozen external map (rounded display verified by #raw("SD-004") and #raw("SD-005")).],
+  caption: [LHC mass comparison after frozen external map (rounded display verified by #raw("SD-004") and #raw("SD-005"), live from #raw("higgs_external_comparison_live.csv")).],
 ) <tab:manual-higgs-lhc-comparison>
 
 
