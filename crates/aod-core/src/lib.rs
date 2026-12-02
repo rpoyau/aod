@@ -11,6 +11,7 @@
 
 pub mod bigint;
 pub mod bigrat;
+pub mod cluster_sadar;
 pub mod json;
 pub mod manual_dec_ops;
 pub mod numeric;

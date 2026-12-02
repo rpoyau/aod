@@ -1,0 +1,17 @@
+series,line,transition,delta_P_hat,R_AO_exact,lambda_nm,R_target_8dp,signed_pct_error_6dp
+Balmer,H-alpha,3->2,5/36,1,656.46,1.00000000,0.000000
+Balmer,H-beta,4->2,3/16,27/20,486.27,1.34999075,0.000685
+Balmer,H-gamma,5->2,21/100,189/125,434.17,1.51198839,0.000768
+Balmer,H-delta,6->2,2/9,8/5,410.29,1.59999025,0.000609
+Lyman,Ly-alpha,2->1,3/4,1,121.56701,1.00000000,0.000000
+Lyman,Ly-beta,3->1,8/9,32/27,102.57225,1.18518420,0.000083
+Lyman,Ly-gamma,4->1,15/16,5/4,97.2537,1.24999882,0.000095
+Lyman,Ly-delta,5->1,24/25,32/25,94.9740,1.28000305,-0.000239
+Lyman,Ly-epsilon,6->1,35/36,35/27,93.7803,1.29629581,0.000037
+Lyman,Limit,inf->1,1,4/3,series limit,4/3,audit record
+Paschen,Pa-alpha,4->3,7/144,1,1875.101,1.00000000,0.000000
+Paschen,Pa-beta,5->3,16/225,256/175,1281.807,1.46285751,-0.000025
+Paschen,Pa-gamma,6->3,1/12,12/7,1093.808,1.71428715,-0.000084
+Paschen,Pa-delta,7->3,40/441,640/343,1004.938,1.86588725,0.000105
+Paschen,Pa-epsilon,8->3,55/576,55/28,954.597,1.96428545,0.000013
+Paschen,Limit,inf->3,1/9,16/7,series limit,16/7,audit record

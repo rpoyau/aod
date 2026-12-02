@@ -1,8 +1,8 @@
-"""Complete 17-sector execution registry and dual data-dependency coverage audit.
+"""Complete 18-sector execution registry and dual data-dependency coverage audit.
 
 Maintains two separately auditable sets per S2_SPEC.md:
-1. Execution obligations: 17 named sectors (9 Tier 1 + 7 Tier 2 + 1 Tier 3).
-2. Covered data dependencies: all 18 subdirectories under manual/data/ (137 files)
+1. Execution obligations: 18 named sectors (9 Tier 1 + 8 Tier 2 + 1 Tier 3).
+2. Covered data dependencies: all 18 subdirectories under manual/data/ (159 files)
    plus root wavelet_shedding_simulation.csv and cycle_shedding_summary.tex.
 """
 from __future__ import annotations
@@ -35,7 +35,7 @@ EXPECTED_MANUAL_DATA_SUBDIRS: tuple[str, ...] = (
     "temporal_observation",
 )
 
-EXPECTED_MANUAL_DATA_FILE_COUNT: int = 137
+EXPECTED_MANUAL_DATA_FILE_COUNT: int = 159
 
 EXPECTED_ROOT_DATA_FILES: tuple[str, ...] = (
     "cycle_shedding_summary.tex",
@@ -623,6 +623,70 @@ SECTOR_SPECS: tuple[SectorSpec, ...] = (
             "pooled_SPARC_G0_radial_shell_observation_only",
         ),
     ),
+    SectorSpec(
+        sector_id="cluster_sadar_live_tables",
+        adapter_id="tier2.cluster_sadar_live_tables",
+        tier="tier2_exact_data_verifier",
+        bound_source_operation="manual.engine.sectors.cluster_sadar:verify_cluster_sadar_live_tables",
+        invocation=("manual.engine.sectors.cluster_sadar:verify_cluster_sadar_live_tables",),
+        input_paths=(
+            "manual/data/boundary_sadar/all_scale_duon_wavelet_packets.csv",
+            "manual/data/boundary_sadar/coord0_hdt_maser_cluster_sadar.csv",
+            "manual/data/boundary_sadar/coord0_hdt_qext_maser_comparison.csv",
+            "manual/data/boundary_sadar/dec_field_tunnelling_live.csv",
+            "manual/data/boundary_sadar/dec_one_node_kernel_live.csv",
+            "manual/data/boundary_sadar/engine_golden_registry_live.csv",
+            "manual/data/boundary_sadar/fractal_shell_wavelet_atlas_live.csv",
+            "manual/data/boundary_sadar/heavy_enclosure_cs133_cluster_sadar.csv",
+            "manual/data/boundary_sadar/higgs_external_comparison_live.csv",
+            "manual/data/boundary_sadar/higgs_internal_candidates_live.csv",
+            "manual/data/boundary_sadar/hydrogen_balmer_qext_targets_live.csv",
+            "manual/data/boundary_sadar/hydrogen_shell_exact_series.csv",
+            "manual/data/boundary_sadar/hydrogen_shell_radii_live.csv",
+            "manual/data/boundary_sadar/hydrogen_shell_series_with_limits_live.csv",
+            "manual/data/boundary_sadar/lensing_swells_and_k4_live.csv",
+            "manual/data/boundary_sadar/lensing_toy1_and_sparc5_live.csv",
+            "manual/data/boundary_sadar/m3_anchor_transfer_live.csv",
+            "manual/data/boundary_sadar/packet_shell_kick_reflection.csv",
+            "manual/data/boundary_sadar/qext_tau_and_precision_live.csv",
+            "manual/data/boundary_sadar/rest_energy_fractal_accessors_live.csv",
+            "manual/data/boundary_sadar/rest_energy_sadar_debris_atlas.csv",
+            "manual/data/boundary_sadar/scale_invariant_rings_and_star_orbits.csv",
+            "manual/data/boundary_sadar/solar_o0_display_live.csv",
+            "manual/data/boundary_sadar/sparc_five_galaxy_summary_live.csv",
+            "manual/data/dec/dec_hinge_slide_example.csv",
+            "manual/data/dec/dec_one_node_ledger_example.csv",
+            "manual/data/dec/field_tunnelling_hinge_slide_window_clip.csv",
+            "manual/data/higgs/higgs_external_lhc_mass_comparison_after_freeze.csv",
+            "manual/data/higgs/higgs_trace_internal_candidates_selection.csv",
+            "manual/data/lensing/k4_3d_timeflow_input_gate.csv",
+            "manual/data/lensing/sparc5_medium_diagnostic_summary.csv",
+            "manual/data/lensing/swells_k0_target_tallies_delta3_acquisition.csv",
+            "manual/data/lensing/swells_k1_k2_k3_delta3_comparison.csv",
+            "manual/data/lensing/toy1_delta3_class_tallies.csv",
+            "manual/data/lensing/toy1_verification_checks.csv",
+            "manual/data/temporal_anchor/report.json",
+            "manual/engine/vectors/rational_core.jsonl",
+            "manual/engine/vectors/symbolic_and_display.jsonl",
+            *_SPARC_ROTMOD_FILES,
+        ),
+        data_subdirs=("boundary_sadar", "dec", "higgs", "lensing", "sparc", "temporal_anchor"),
+        required_outputs=(
+            ("live_csvs_verified", 22),
+            ("all_scale_packet_ranks", 4),
+            ("kick_reflection_events", 8),
+            ("hdt_isotopes_verified", 4),
+            ("ring_and_orbit_resonances", 13),
+        ),
+        capability="canonical_calculation",
+        scientific_status="AUTHENTICATED_EXACT",
+        retained_holds=(
+            "tritium_qext_held_behind_HOLD_PRIMARY_SOURCE_TRANSCRIPTION",
+            "spin_multiplet_calibration_held_behind_HOLD_UNCALIBRATED_Q4_SPIN_MULTIPLET_MAP",
+            "deuterium_qext_H_REFERENCED_NOT_INDEPENDENT",
+            "o0_solar_benchmarks_preserved_separate_in_RC040",
+        ),
+    ),
     # --- Tier 3: 1 Provenance Quarantine Guard ---
     SectorSpec(
         sector_id="provenance_quarantine",
@@ -663,12 +727,12 @@ SECTOR_MAP: dict[str, SectorSpec] = {spec.sector_id: spec for spec in SECTOR_SPE
 
 
 def verify_registry_completeness() -> None:
-    """Fail-closed static integrity check on the 17-sector execution registry."""
-    require(len(SECTOR_SPECS) == 17, f"expected 17 registered sectors, got {len(SECTOR_SPECS)}")
+    """Fail-closed static integrity check on the 18-sector execution registry."""
+    require(len(SECTOR_SPECS) == 18, f"expected 18 registered sectors, got {len(SECTOR_SPECS)}")
     sector_ids = [spec.sector_id for spec in SECTOR_SPECS]
     adapter_ids = [spec.adapter_id for spec in SECTOR_SPECS]
-    require(len(set(sector_ids)) == 17, "duplicate sector_id in registry")
-    require(len(set(adapter_ids)) == 17, "duplicate adapter_id in registry")
+    require(len(set(sector_ids)) == 18, "duplicate sector_id in registry")
+    require(len(set(adapter_ids)) == 18, "duplicate adapter_id in registry")
     tier_counts: dict[str, int] = {}
     for spec in SECTOR_SPECS:
         require(bool(spec.input_paths), f"sector {spec.sector_id} has empty input_paths")
@@ -682,7 +746,7 @@ def verify_registry_completeness() -> None:
         tier_counts
         == {
             "tier1_canonical_adapter": 9,
-            "tier2_exact_data_verifier": 7,
+            "tier2_exact_data_verifier": 8,
             "tier3_provenance_guard": 1,
         },
         f"unexpected tier distribution: {tier_counts}",

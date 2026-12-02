@@ -97,10 +97,10 @@ fn test_all_40_golden_vectors_pass() {
     let root = repo_root();
     let res = verify_all_vectors(&root).expect("verify_all_vectors");
     assert_eq!(res.status, "PASS", "failures: {:?}", res.failures);
-    assert_eq!(res.rational_core_count, 46);
+    assert_eq!(res.rational_core_count, 51);
     assert_eq!(res.symbolic_and_display_count, 8);
-    assert_eq!(res.total_vectors, 54);
-    assert_eq!(res.passed_vectors, 54);
+    assert_eq!(res.total_vectors, 59);
+    assert_eq!(res.passed_vectors, 59);
     assert_eq!(res.failed_vectors, 0);
     assert!(res.failures.is_empty());
 
@@ -811,7 +811,7 @@ fn test_s2_f2_boolean_int_type_substitutions_rejected() {
 fn test_rc045_ternary_swar_and_trit_ratio_integration() {
     let root = repo_root();
     let (_, rc_rows) = load_vector_file(&root, RATIONAL_CORE_REL).expect("load rc");
-    assert_eq!(rc_rows.len(), 46);
+    assert_eq!(rc_rows.len(), 51);
     let rc045 = &rc_rows[44];
     assert_eq!(rc045["case_id"], JsonValue::Str("RC-045".to_string()));
     assert_eq!(
@@ -866,7 +866,7 @@ fn test_rc045_ternary_swar_and_trit_ratio_integration() {
 fn test_rc046_dec_fractal_shell_wavelet_atlas_integration() {
     let root = repo_root();
     let (_, rc_rows) = load_vector_file(&root, RATIONAL_CORE_REL).expect("load rc");
-    assert_eq!(rc_rows.len(), 46);
+    assert_eq!(rc_rows.len(), 51);
     let rc046 = &rc_rows[45];
     assert_eq!(rc046["case_id"], JsonValue::Str("RC-046".to_string()));
     assert_eq!(
@@ -1974,5 +1974,111 @@ fn test_p7_rc035_bounds_checked_i64_overflow_and_no_exponent() {
     }
 }
 
+#[test]
+fn test_rc047_to_rc051_cluster_sadar_and_rings_orbits_integration() {
+    let root = repo_root();
+    let (_, rc_rows) = load_vector_file(&root, RATIONAL_CORE_REL).expect("load rc");
+    assert_eq!(rc_rows.len(), 51);
 
+    let expected_cases = [
+        (46usize, "RC-047", "dec_all_scale_duon_wavelet_packets"),
+        (47usize, "RC-048", "dec_packet_shell_kick_reflection"),
+        (48usize, "RC-049", "dec_coord0_hdt_maser_cluster_sadar"),
+        (49usize, "RC-050", "dec_heavy_enclosure_cs133_cluster_sadar"),
+        (50usize, "RC-051", "dec_scale_invariant_rings_and_star_orbits"),
+    ];
 
+    for (idx, cid, op) in expected_cases {
+        let row = &rc_rows[idx];
+        assert_eq!(row["case_id"], JsonValue::Str(cid.to_string()));
+        assert_eq!(row["operation"], JsonValue::Str(op.to_string()));
+        verify_single_vector_with_root(row, &root)
+            .unwrap_or_else(|e| panic!("{cid} ({op}) must verify cleanly: {e}"));
+    }
+
+    // Check key invariants across RC-047..RC-051
+    let rc047_out = eval_operation(
+        "dec_all_scale_duon_wavelet_packets",
+        rc_rows[46]["inputs"].as_object().unwrap(),
+    )
+    .expect("eval RC-047");
+    let rc047_obj = rc047_out.as_object().unwrap();
+    assert_eq!(rc047_obj["packet_count"], JsonValue::Int(BigInt::from_i64(4)));
+    assert_eq!(rc047_obj["all_hinges_preserved"], JsonValue::Int(BigInt::from_i64(1)));
+    assert_eq!(rc047_obj["all_rank_ratios_invariant"], JsonValue::Int(BigInt::from_i64(1)));
+
+    let rc048_out = eval_operation(
+        "dec_packet_shell_kick_reflection",
+        rc_rows[47]["inputs"].as_object().unwrap(),
+    )
+    .expect("eval RC-048");
+    let rc048_obj = rc048_out.as_object().unwrap();
+    assert_eq!(rc048_obj["event_count"], JsonValue::Int(BigInt::from_i64(8)));
+    assert_eq!(rc048_obj["all_conserved"], JsonValue::Int(BigInt::from_i64(1)));
+
+    let rc049_out = eval_operation(
+        "dec_coord0_hdt_maser_cluster_sadar",
+        rc_rows[48]["inputs"].as_object().unwrap(),
+    )
+    .expect("eval RC-049");
+    let rc049_obj = rc049_out.as_object().unwrap();
+    assert_eq!(rc049_obj["enclosure_L"], JsonValue::Int(BigInt::from_i64(6)));
+    assert_eq!(rc049_obj["carrier_RD"], JsonValue::Int(BigInt::from_i64(9)));
+    let qext_audit = rc049_obj["qext_maser_audit"].as_object().unwrap();
+    assert_eq!(
+        qext_audit["tritium_gate"],
+        JsonValue::Str("HOLD_PRIMARY_SOURCE_TRANSCRIPTION".to_string())
+    );
+    assert_eq!(
+        qext_audit["spin_multiplet_gate"],
+        JsonValue::Str("HOLD_UNCALIBRATED_Q4_SPIN_MULTIPLET_MAP".to_string())
+    );
+
+    let rc050_out = eval_operation(
+        "dec_heavy_enclosure_cs133_cluster_sadar",
+        rc_rows[49]["inputs"].as_object().unwrap(),
+    )
+    .expect("eval RC-050");
+    let rc050_obj = rc050_out.as_object().unwrap();
+    assert_eq!(
+        rc050_obj["coord0_declaration"],
+        JsonValue::Str("0|-::55:133:0:16<3:2:1::16>".to_string())
+    );
+    assert_eq!(rc050_obj["base_L6_cap_reduction"], JsonValue::Int(BigInt::from_i64(200)));
+    assert_eq!(rc050_obj["cap_4d_quad"], JsonValue::Int(BigInt::from_i64(7200)));
+    assert_eq!(rc050_obj["cap_4d_lin"], JsonValue::Int(BigInt::from_i64(1200)));
+    assert_eq!(rc050_obj["parity_matches_protium_and_tritium"], JsonValue::Int(BigInt::from_i64(1)));
+
+    let rc051_out = eval_operation(
+        "dec_scale_invariant_rings_and_star_orbits",
+        rc_rows[50]["inputs"].as_object().unwrap(),
+    )
+    .expect("eval RC-051");
+    let rc051_obj = rc051_out.as_object().unwrap();
+    assert_eq!(rc051_obj["even_enclosures_all_seated"], JsonValue::Int(BigInt::from_i64(1)));
+    assert_eq!(rc051_obj["odd_enclosures_all_yro_clearing"], JsonValue::Int(BigInt::from_i64(1)));
+    assert_eq!(rc051_obj["all_radical_free_exact"], JsonValue::Int(BigInt::from_i64(1)));
+    assert_eq!(
+        rc051_obj["o0_solar_gate"],
+        JsonValue::Str("PRESERVED_SEPARATE_IN_RC040".to_string())
+    );
+
+    // Negative controls: invalid enclosure parity/size and unreduced Q_ext ratio fail closed
+    let bad_rc049 = parse_json(
+        r#"{"enclosure_L":5,"isotopes":[{"label":"bad","spec":"1:1:1::5","coord":0}],"qext_maser_hz":{"H_protium":["2840811503","2"],"D_deuterium":["1636921762611","5000"]}}"#,
+    )
+    .expect("parse bad_rc049");
+    assert!(
+        eval_operation("dec_coord0_hdt_maser_cluster_sadar", bad_rc049.as_object().unwrap()).is_err(),
+        "odd L=5 enclosure must fail closed"
+    );
+
+    let bad_rc050 = parse_json(
+        r#"{"Z":55,"N":78,"e_count":55,"outer_spec":"3:2:1::15"}"#,
+    )
+    .expect("parse bad_rc050");
+    assert!(
+        eval_operation("dec_heavy_enclosure_cs133_cluster_sadar", bad_rc050.as_object().unwrap()).is_err(),
+        "odd L=15 outer enclosure must fail closed"
+    );
+}

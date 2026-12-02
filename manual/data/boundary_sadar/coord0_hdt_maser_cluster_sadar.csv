@@ -1,0 +1,8 @@
+row_kind,record_id,spec,hinges,Pi_core,RD_core,P_D_core,Q_D_core,unpaired_parity,counter_beat,co_beat,beat_contrast,rotor_endo_exo,rotor_delta
+isotope,protium,1:0:1::6,1,30,61,18,165,"(1,0,1)",61/52,61/70,549/1820,"(13,37)",52
+isotope,deuterium,1:1:1::6,1,98,99,36,558,"(1,1,1)",11/10,11/12,11/60,"(22,28)",90
+isotope,tritium_single_hinge,1:2:1::6,1,166,167,54,951,"(1,0,1)",167/158,167/176,1503/13904,"(39,11)",158
+isotope,tritium_two_hinge_witness,1:2:1::6,2,166,168,54,951,"(1,0,1)",56/53,56/59,336/3127,"(39,11)",159
+internal_leg,3:3_to_3:4,61->137,1,-,137,-,-,-,137/76,137/198,8357/7524,"(19,31)",76
+internal_leg,protium_to_deuterium,61->99,1,-,99,-,-,-,99/38,99/160,6039/3040,"(9,41)",38
+internal_leg,deuterium_to_tritium_single_hinge,99->167,1,-,167,-,-,-,167/68,167/266,16533/9044,"(17,33)",68

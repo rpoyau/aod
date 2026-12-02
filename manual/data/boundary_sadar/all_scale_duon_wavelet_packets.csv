@@ -1,0 +1,5 @@
+rank,raw_symbols,burned_symbols,hinge_count,dwell_burned,raw_tick_sum,dedup_tick_count,P_packet,P_packet_scaled,C_close_scaled,dimensionless_ratio,transport_residual,net_prop_current,standing_pressure
+0,+00H-,+H-,1,2,11,9,27,27,24,9/8,0/1,0,36
+1,+0H00-,+H-,1,3,11,9,27,324,288,9/8,0/1,0,54
+2,+000H-,+H-,1,3,11,9,27,3888,3456,9/8,0/1,0,72
+3,-0H0+,-H+,1,2,11,9,27,46656,41472,9/8,0/1,0,108

@@ -1295,6 +1295,7 @@ def verify_sparc_five_galaxy(spec: SectorSpec, repo_root: Path) -> dict[str, obj
 
 
 from manual.engine.sectors.boundary_sadar import verify_boundary_sadar
+from manual.engine.sectors.cluster_sadar import verify_cluster_sadar_live_tables
 
 _TIER2_HANDLERS = {
     "dec_ledger": verify_dec_ledger,
@@ -1304,6 +1305,7 @@ _TIER2_HANDLERS = {
     "lensing_tallies": verify_lensing_tallies,
     "sparc_five_galaxy": verify_sparc_five_galaxy,
     "boundary_sadar": verify_boundary_sadar,
+    "cluster_sadar_live_tables": verify_cluster_sadar_live_tables,
 }
 
 

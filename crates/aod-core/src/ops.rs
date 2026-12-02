@@ -8,6 +8,11 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::bigint::BigInt;
 use crate::bigrat::BigRat;
+use crate::cluster_sadar::{
+    op_dec_all_scale_duon_wavelet_packets, op_dec_coord0_hdt_maser_cluster_sadar,
+    op_dec_heavy_enclosure_cs133_cluster_sadar, op_dec_packet_shell_kick_reflection,
+    op_dec_scale_invariant_rings_and_star_orbits,
+};
 use crate::json::{parse_json, JsonValue};
 use crate::manual_dec_ops::{
     op_dec_awareness_matched_operativity, op_dec_cell_measures_staircase_fold,
@@ -334,6 +339,15 @@ pub fn eval_operation(
         "dec_coordinate_phase_3d_walk" => op_dec_coordinate_phase_3d_walk(inputs),
         "ternary_swar_and_trit_ratio" => op_ternary_swar_and_trit_ratio(inputs),
         "dec_fractal_shell_wavelet_atlas" => op_dec_fractal_shell_wavelet_atlas(inputs),
+        "dec_all_scale_duon_wavelet_packets" => op_dec_all_scale_duon_wavelet_packets(inputs),
+        "dec_packet_shell_kick_reflection" => op_dec_packet_shell_kick_reflection(inputs),
+        "dec_coord0_hdt_maser_cluster_sadar" => op_dec_coord0_hdt_maser_cluster_sadar(inputs),
+        "dec_heavy_enclosure_cs133_cluster_sadar" => {
+            op_dec_heavy_enclosure_cs133_cluster_sadar(inputs)
+        }
+        "dec_scale_invariant_rings_and_star_orbits" => {
+            op_dec_scale_invariant_rings_and_star_orbits(inputs)
+        }
         _ => Err(CoreError::ValueError(format!(
             "unsupported vector operation: {:?}",
             operation

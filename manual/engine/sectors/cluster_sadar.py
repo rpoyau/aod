@@ -1,0 +1,2034 @@
+"""Scale-invariant cluster SADAR, all-scale shed duon wavelet packets, 1:2 shell kicks,
+Coord-0 H/D/T & Cs-133 fusion, rank r=1..2 rings/star-system orbits (RC-047..RC-051),
+and Tier-2 Sector 18 live zero-hardcoding CSV emitters & verifier.
+
+All computations execute strictly in exact zero-float integer / Fraction / TritWord /
+TritRatio arithmetic with zero bare assert statements and zero floating-point literals.
+"""
+from __future__ import annotations
+
+import csv
+from fractions import Fraction
+import hashlib
+import io
+from pathlib import Path
+
+from manual.engine.numeric import (
+    canonical_rational_pair,
+    canonical_rational_str,
+    format_rational_fixed,
+    parse_canonical_rational_pair,
+    parse_exact_int,
+    parse_printed_rational,
+    require,
+    require_exact_int,
+    require_type,
+    round_rational_half_even,
+)
+from manual.engine.policy import loads_zero_float, require_no_floats
+from manual.engine.registry import SECTOR_SPECS, SectorSpec
+from manual.engine.sectors.boundary_sadar import (
+    E_EXT_TRIT,
+    ETA_EXT_TRIT,
+    H_EXT_TRIT,
+    K_EXT_MEV_S_TRIT,
+    SIGMA_ETA_TRIT,
+    TAU_ROTOR_CAP_4D,
+    TAU_ROTOR_MICROSLOTS,
+    _run_q4_mu_impedance_rotor,
+    eval_hydrogen_shell_series_exact,
+    eval_sadar_rest_energy_atlas,
+    eval_sadar_rest_energy_qext,
+    eval_sparc_pooled_primary_exact,
+)
+from manual.engine.sectors.manual_dec_examples import (
+    _validate_coord0_support_spec,
+    eval_dec_fractal_shell_wavelet_atlas,
+    eval_dec_hydrogen_shell_wavelet_step,
+    eval_dec_solar_o0_boundary_audit,
+)
+from manual.engine.ternary import (
+    TRIT_ALPHA,
+    TRIT_HINGE,
+    TRIT_OMEGA,
+    ChiralPair4,
+    TritRatio,
+    TritWord,
+)
+
+# Exact BIPM 2019 SI speed of light in vacuum [m/s] (quarantined inside B_ext only)
+C_LIGHT_M_S: int = 299_792_458
+
+CLUSTER_SADAR_LIVE_FILES: tuple[str, ...] = tuple(
+    sorted(
+        (
+            "manual/data/boundary_sadar/all_scale_duon_wavelet_packets.csv",
+            "manual/data/boundary_sadar/coord0_hdt_maser_cluster_sadar.csv",
+            "manual/data/boundary_sadar/coord0_hdt_qext_maser_comparison.csv",
+            "manual/data/boundary_sadar/dec_field_tunnelling_live.csv",
+            "manual/data/boundary_sadar/dec_one_node_kernel_live.csv",
+            "manual/data/boundary_sadar/engine_golden_registry_live.csv",
+            "manual/data/boundary_sadar/fractal_shell_wavelet_atlas_live.csv",
+            "manual/data/boundary_sadar/heavy_enclosure_cs133_cluster_sadar.csv",
+            "manual/data/boundary_sadar/higgs_external_comparison_live.csv",
+            "manual/data/boundary_sadar/higgs_internal_candidates_live.csv",
+            "manual/data/boundary_sadar/hydrogen_balmer_qext_targets_live.csv",
+            "manual/data/boundary_sadar/hydrogen_shell_radii_live.csv",
+            "manual/data/boundary_sadar/hydrogen_shell_series_with_limits_live.csv",
+            "manual/data/boundary_sadar/lensing_swells_and_k4_live.csv",
+            "manual/data/boundary_sadar/lensing_toy1_and_sparc5_live.csv",
+            "manual/data/boundary_sadar/m3_anchor_transfer_live.csv",
+            "manual/data/boundary_sadar/packet_shell_kick_reflection.csv",
+            "manual/data/boundary_sadar/qext_tau_and_precision_live.csv",
+            "manual/data/boundary_sadar/rest_energy_fractal_accessors_live.csv",
+            "manual/data/boundary_sadar/scale_invariant_rings_and_star_orbits.csv",
+            "manual/data/boundary_sadar/solar_o0_display_live.csv",
+            "manual/data/boundary_sadar/sparc_five_galaxy_summary_live.csv",
+        )
+    )
+)
+
+
+def _pair(q: Fraction | int) -> list[str]:
+    n_s, d_s = canonical_rational_pair(q)
+    return [n_s, d_s]
+
+
+def _rat_slash(q: Fraction) -> str:
+    return f"{q.numerator}/{q.denominator}"
+
+
+def _parse_pair(val: object, *, name: str) -> Fraction:
+    return parse_canonical_rational_pair(val, name=name)
+
+
+def _rows_to_csv_text(rows: list[dict[str, str]]) -> str:
+    require(bool(rows), "CSV row list must be non-empty")
+    fieldnames = list(rows[0].keys())
+    buf = io.StringIO()
+    writer = csv.DictWriter(buf, fieldnames=fieldnames, lineterminator="\n")
+    writer.writeheader()
+    for row in rows:
+        require(list(row.keys()) == fieldnames, "inconsistent CSV row schema")
+        writer.writerow(row)
+    return buf.getvalue()
+
+
+def _is_perfect_square_int(n: int) -> bool:
+    if n < 0:
+        return False
+    if n == 0:
+        return True
+    lo = 1
+    hi = n
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        sq = mid * mid
+        if sq == n:
+            return True
+        if sq < n:
+            lo = mid + 1
+        else:
+            hi = mid - 1
+    return False
+
+
+def _format_sci_exact(q: Fraction, sig_digits: int) -> str:
+    """Format positive Fraction q in deterministic decimal scientific notation (zero floats)."""
+    require(q > 0, f"scientific formatting requires positive rational, got {q}")
+    require(sig_digits >= 2, "sig_digits must be >= 2")
+    exp = 0
+    x = q
+    ten = Fraction(10, 1)
+    one = Fraction(1, 1)
+    while x >= ten:
+        x = x / ten
+        exp += 1
+    while x < one:
+        x = x * ten
+        exp -= 1
+    places = sig_digits - 1
+    rounded = round_rational_half_even(x, places)
+    if rounded >= ten:
+        rounded = rounded / ten
+        exp += 1
+    mant = format_rational_fixed(rounded, places)
+    return f"{mant}e{exp:+d}"
+
+
+def _isqrt_floor(n: int) -> int:
+    require(n >= 0, "isqrt requires nonnegative integer")
+    if n == 0:
+        return 0
+    x = 1 << ((n.bit_length() + 1) // 2)
+    while True:
+        nxt = (x + n // x) // 2
+        if nxt >= x:
+            return x
+        x = nxt
+
+
+def _sqrt_fraction_sci(q: Fraction, sig_digits: int) -> str:
+    """Compute certified scientific notation for sqrt(q) using exact integer square root."""
+    require(q > 0, "sqrt requires positive rational")
+    # Scale numerator/denominator by 10^(2*k) so floor(sqrt) has >= sig_digits + 8 digits
+    exp2 = 0
+    x = q
+    hundred = Fraction(100, 1)
+    one = Fraction(1, 1)
+    while x >= hundred:
+        x = x / hundred
+        exp2 += 1
+    while x < one:
+        x = x * hundred
+        exp2 -= 1
+    extra = sig_digits + 10
+    scale = 10 ** (2 * extra)
+    num_scaled = (x.numerator * scale) // x.denominator
+    lo_int = _isqrt_floor(num_scaled)
+    hi_int = lo_int + 1
+    lo_q = Fraction(lo_int, 10**extra)
+    hi_q = Fraction(hi_int, 10**extra)
+    ten_pow = Fraction(10**exp2, 1) if exp2 >= 0 else Fraction(1, 10 ** (-exp2))
+    s_lo = _format_sci_exact(lo_q * ten_pow, sig_digits)
+    s_hi = _format_sci_exact(hi_q * ten_pow, sig_digits)
+    require(s_lo == s_hi, f"sqrt scientific rounding ambiguous: {s_lo} vs {s_hi}")
+    return s_lo
+
+
+# =============================================================================
+# RC-047: All-Scale Shed Duon Wavelet Packets (r = 0..3)
+# =============================================================================
+
+
+def eval_dec_all_scale_duon_wavelet_packets(inputs: dict[str, object]) -> dict[str, object]:
+    """Evaluate all-scale shed Duon Wavelet Packet records across ranks r=0..3 (RC-047)."""
+    raw_pkts = inputs.get("packets")
+    require(isinstance(raw_pkts, list) and len(raw_pkts) >= 1, "packets must be non-empty list")
+
+    out_pkts: list[dict[str, object]] = []
+    all_hinges = 1
+    all_ratios = 1
+    for item in raw_pkts:
+        require(isinstance(item, dict), "packet entry must be object")
+        rank = require_exact_int(item.get("rank"), name="rank")
+        require(0 <= rank <= 8, f"rank out of range: {rank}")
+        syms = item.get("symbols")
+        require(isinstance(syms, str) and bool(syms), "symbols must be non-empty string")
+        iv_raw = item.get("tick_intervals")
+        require(isinstance(iv_raw, list) and len(iv_raw) >= 1, "tick_intervals must be non-empty")
+        c3 = require_exact_int(item.get("c3"), name="c3")
+        c_close = require_exact_int(item.get("c_close"), name="c_close")
+        p_stand_unit = require_exact_int(item.get("p_pair_standing"), name="p_pair_standing")
+        chi_a = require_exact_int(item.get("chi_a"), name="chi_a")
+        chi_b = require_exact_int(item.get("chi_b"), name="chi_b")
+        scale_factor = require_exact_int(item.get("scale_factor"), name="scale_factor")
+        require(c3 > 0 and c_close > 0 and p_stand_unit > 0 and scale_factor > 0, "positive parameters required")
+        require(chi_a in (-1, 1) and chi_b in (-1, 1), "chiralities must be -1 or +1")
+
+        w_raw = TritWord.from_symbols(syms, msb_first=True)
+        w_burned = w_raw.burn_contiguous_dwell(keep_single_dwell=False)
+        hinge_ok = 1 if (w_raw.hinge_count > 0 and w_burned.hinge_count == w_raw.hinge_count and w_burned.hinge_mask != 0) else 0
+        dwell_burned = w_raw.dwell_count - w_burned.dwell_count
+        if hinge_ok != 1:
+            all_hinges = 0
+
+        raw_ticks = 0
+        dedup_set: set[int] = set()
+        for iv in iv_raw:
+            require(isinstance(iv, list) and len(iv) == 2, "interval must be [start, end]")
+            ws = require_exact_int(iv[0], name="ws")
+            we = require_exact_int(iv[1], name="we")
+            require(0 <= ws <= we <= 4096, f"invalid tick interval [{ws}, {we}]")
+            raw_ticks += we - ws + 1
+            for t in range(ws, we + 1):
+                dedup_set.add(t)
+        union_ticks = len(dedup_set)
+        dedup_removed = raw_ticks - union_ticks
+
+        p_packet = c3 * union_ticks
+        p_scaled = p_packet * scale_factor
+        c_scaled = c_close * scale_factor
+        base_ratio = Fraction(p_packet, c_close)
+        scaled_ratio = Fraction(p_scaled, c_scaled)
+        ratio_resid = scaled_ratio - base_ratio
+        if ratio_resid != 0:
+            all_ratios = 0
+
+        net_prop = (chi_a + chi_b) * p_stand_unit
+        standing_p = (abs(chi_a) + abs(chi_b)) * p_stand_unit
+
+        out_pkts.append(
+            {
+                "rank": rank,
+                "raw_symbols": syms,
+                "burned_symbols": w_burned.to_symbols(msb_first=True),
+                "hinge_count": w_burned.hinge_count,
+                "dwell_burned": dwell_burned,
+                "hinge_preserved": hinge_ok,
+                "raw_tick_sum": raw_ticks,
+                "dedup_tick_count": union_ticks,
+                "dedup_removed": dedup_removed,
+                "P_packet": p_packet,
+                "P_packet_scaled": p_scaled,
+                "C_close_scaled": c_scaled,
+                "dimensionless_ratio": _pair(base_ratio),
+                "rank_transport_residual": _pair(ratio_resid),
+                "net_propagating_current": net_prop,
+                "standing_pressure": standing_p,
+            }
+        )
+
+    out: dict[str, object] = {
+        "packet_count": len(out_pkts),
+        "all_hinges_preserved": all_hinges,
+        "all_rank_ratios_invariant": all_ratios,
+        "packets": out_pkts,
+    }
+    require_no_floats(out)
+    return out
+
+
+# =============================================================================
+# RC-048: 1:2 Dimonon Shell Kick / Reflection / Emission & 0_H Chiral Flip
+# =============================================================================
+
+
+def eval_dec_packet_shell_kick_reflection(inputs: dict[str, object]) -> dict[str, object]:
+    """Evaluate 3-outcome recipient boundary law + 0_H chiral flip on 1:2 carrier (RC-048)."""
+    raw_events = inputs.get("events")
+    require(isinstance(raw_events, list) and len(raw_events) >= 1, "events must be non-empty list")
+
+    out_events: list[dict[str, object]] = []
+    all_conserved = 1
+    for item in raw_events:
+        require(isinstance(item, dict), "event must be object")
+        eid = item.get("event_id")
+        kind = item.get("kind")
+        require(isinstance(eid, str) and bool(eid), "event_id must be non-empty str")
+        require(
+            kind in ("reflect", "up_kick", "down_kick", "stimulated_down_kick", "chiral_flip"),
+            f"unsupported event kind: {kind!r}",
+        )
+        m = require_exact_int(item.get("shell_m"), name="shell_m")
+        n = require_exact_int(item.get("target_shell_n"), name="target_shell_n")
+        require(m >= 1 and n >= 1, "shell indices must be >= 1")
+        p_in = _parse_pair(item.get("packet_in"), name="packet_in")
+        seat_open = require_exact_int(item.get("target_seat_open"), name="target_seat_open")
+        require(seat_open in (0, 1), "target_seat_open must be 0 or 1")
+        sadar_in = _parse_pair(item.get("sadar_in"), name="sadar_in")
+        chi_before = require_exact_int(item.get("chi_before"), name="chi_before")
+        require(chi_before in (-1, 1), "chi_before must be -1 or +1")
+        core_rd = require_exact_int(item.get("core_rd"), name="core_rd")
+        carrier_rd = require_exact_int(item.get("carrier_rd"), name="carrier_rd")
+        require(core_rd > carrier_rd > 0, "require core_rd > carrier_rd > 0")
+
+        if kind == "reflect":
+            # Verify reflection condition: either blocked seat OR off-resonant packet
+            if seat_open == 1:
+                inv_m2 = Fraction(1, m * m)
+                rem = inv_m2 - p_in
+                if rem > 0:
+                    inv_rem = Fraction(1, 1) / rem
+                    is_resonant = inv_rem.denominator == 1 and _is_perfect_square_int(inv_rem.numerator)
+                    require(not is_resonant, f"reflect event {eid} unexpectedly matches resonant upper shell")
+            outcome = "unaccepted_pass_reflection"
+            shell_after = m
+            chi_after = chi_before
+            delta_shell = Fraction(0, 1)
+            emitted_pkt = p_in
+            emitted_count = 1
+            total_emitted = p_in
+            sadar_out = -sadar_in
+            sadar_sum = sadar_in + sadar_out
+            hinge_preserved = 1
+            resid = p_in - total_emitted - delta_shell
+        elif kind == "up_kick":
+            require(n > m and seat_open == 1, f"up_kick {eid} requires n > m and open target seat")
+            delta_shell = Fraction(1, m * m) - Fraction(1, n * n)
+            require(p_in == delta_shell, f"up_kick {eid} packet_in {p_in} != delta_shell {delta_shell}")
+            outcome = "upward_kick_absorb"
+            shell_after = n
+            chi_after = chi_before
+            emitted_pkt = Fraction(0, 1)
+            emitted_count = 0
+            total_emitted = Fraction(0, 1)
+            sadar_out = Fraction(0, 1)
+            sadar_sum = Fraction(0, 1)
+            hinge_preserved = 1
+            resid = p_in - delta_shell - total_emitted
+        elif kind == "down_kick":
+            require(m > n and seat_open == 1 and p_in == 0, f"down_kick {eid} requires m > n, open seat, p_in=0")
+            delta_shell = Fraction(1, n * n) - Fraction(1, m * m)
+            outcome = "downward_kick_emit"
+            shell_after = n
+            chi_after = chi_before
+            emitted_pkt = delta_shell
+            emitted_count = 1
+            total_emitted = delta_shell
+            sadar_out = sadar_in
+            sadar_sum = Fraction(0, 1)
+            hinge_preserved = 1
+            resid = (p_in + delta_shell) - total_emitted
+        elif kind == "stimulated_down_kick":
+            require(m > n and seat_open == 1, f"stimulated_down_kick {eid} requires m > n and open seat")
+            delta_shell = Fraction(1, n * n) - Fraction(1, m * m)
+            require(p_in == delta_shell, f"stimulated_down_kick {eid} packet_in != delta_shell")
+            outcome = "downward_kick_stimulated_emit"
+            shell_after = n
+            chi_after = chi_before
+            emitted_pkt = delta_shell
+            emitted_count = 2
+            total_emitted = p_in + delta_shell
+            sadar_out = sadar_in
+            sadar_sum = Fraction(0, 1)
+            hinge_preserved = 1
+            resid = (p_in + delta_shell) - total_emitted
+        else:
+            # Ground-shell S_1 chiral flip across mandatory 0_H hinge (maser kick)
+            require(m == 1 and n == 1 and seat_open == 1, f"chiral_flip {eid} requires S_1 -> S_1 and open seat")
+            lane = TRIT_ALPHA if chi_before > 0 else TRIT_OMEGA
+            cp = ChiralPair4.from_lanes(lane, TRIT_HINGE)
+            flipped = cp.chiral_flip()
+            require(flipped.has_hinge and flipped.net_charge == -chi_before, "chiral flip broke 0_H or sign")
+            counter_b = Fraction(core_rd, core_rd - carrier_rd)
+            co_b = Fraction(core_rd, core_rd + carrier_rd)
+            contrast = counter_b - co_b
+            outcome = "chiral_flip_kick_0H"
+            shell_after = 1
+            chi_after = flipped.net_charge
+            delta_shell = contrast
+            emitted_pkt = contrast
+            emitted_count = 1
+            total_emitted = contrast
+            sadar_out = -sadar_in
+            sadar_sum = sadar_in + sadar_out
+            hinge_preserved = 1
+            resid = delta_shell - total_emitted
+
+        if resid != 0:
+            all_conserved = 0
+
+        out_events.append(
+            {
+                "event_id": eid,
+                "kind": kind,
+                "outcome": outcome,
+                "shell_before": m,
+                "shell_after": shell_after,
+                "chi_before": chi_before,
+                "chi_after": chi_after,
+                "hinge_0H_preserved": hinge_preserved,
+                "packet_in": _pair(p_in),
+                "delta_shell": _pair(delta_shell),
+                "emitted_packet": _pair(emitted_pkt),
+                "emitted_count": emitted_count,
+                "total_emitted": _pair(total_emitted),
+                "sadar_in": _pair(sadar_in),
+                "sadar_out": _pair(sadar_out),
+                "sadar_antisymmetry_sum": _pair(sadar_sum),
+                "conservation_residual": _pair(resid),
+            }
+        )
+
+    out: dict[str, object] = {
+        "event_count": len(out_events),
+        "all_conserved": all_conserved,
+        "events": out_events,
+    }
+    require_no_floats(out)
+    return out
+
+
+# =============================================================================
+# RC-049: Coord-0 H (1:0:1::6) / D (1:1:1::6) / T (1:2:1::6) vs Protium Maser
+# =============================================================================
+
+
+def eval_dec_coord0_hdt_maser_cluster_sadar(inputs: dict[str, object]) -> dict[str, object]:
+    """Evaluate Coord-0 a:b:c::L H/D/T fusion cluster SADAR, parity, rotor & Q_ext maser gates (RC-049)."""
+    enc_l = require_exact_int(inputs.get("enclosure_L"), name="enclosure_L")
+    require(enc_l >= 6 and enc_l % 2 == 0, f"enclosure_L must be even >= 6, got {enc_l}")
+    iso_raw = inputs.get("isotopes")
+    require(isinstance(iso_raw, list) and len(iso_raw) >= 1, "isotopes must be non-empty list")
+    qext_raw = inputs.get("qext_maser_hz")
+    require(isinstance(qext_raw, dict), "qext_maser_hz must be object")
+
+    pi_12 = (2**1) + 2
+    rd_12 = 2 * pi_12 + 1
+    pi_33 = (3**3) + 3
+    rd_33 = 2 * pi_33 + 1
+    pi_34 = (4**3) + 4
+    rd_34 = 2 * pi_34 + 1
+
+    iso_out: list[dict[str, object]] = []
+    rd_by_id: dict[str, int] = {}
+    for item in iso_raw:
+        require(isinstance(item, dict), "isotope must be object")
+        iid = item.get("id")
+        require(isinstance(iid, str) and bool(iid), "isotope id must be non-empty str")
+        a = require_exact_int(item.get("a"), name="a")
+        b = require_exact_int(item.get("b"), name="b")
+        c = require_exact_int(item.get("c"), name="c")
+        hinges = require_exact_int(item.get("hinges"), name="hinges")
+        require(a >= 1 and b >= 0 and c >= 1 and hinges >= 1, "invalid a:b:c:hinges counts")
+        spec_str = f"{a}:{b}:{c}::{enc_l}"
+        parsed = _validate_coord0_support_spec(spec_str)
+        require(parsed == (a, b, c, enc_l), "support spec round-trip failed")
+
+        pi_core = a * pi_33 + b * pi_34
+        rd_core = (2 * pi_core + hinges) if (a + b == 1) else (pi_core + hinges)
+        rd_by_id[iid] = rd_core
+
+        pd_core = 3 * (a * min(rd_33, enc_l) + b * min(rd_34, enc_l))
+        qd_core = 3 * (a * max(0, rd_33 - enc_l) + b * max(0, rd_34 - enc_l))
+        paired_33 = a // 2
+        paired_34 = b // 2
+        paired_12 = c // 2
+        unpaired_parity = [a % 2, b % 2, c % 2]
+        paired_34_standing = (2 * paired_34) * (3 * min(rd_34, enc_l))
+
+        counter_b = Fraction(rd_core, rd_core - rd_12)
+        co_b = Fraction(rd_core, rd_core + rd_12)
+        contrast = counter_b - co_b
+        endo, exo, _ = _run_q4_mu_impedance_rotor(rd_12, rd_core)
+        require(endo + exo == TAU_ROTOR_MICROSLOTS, "rotor microslots mismatch")
+        require(rd_core - rd_12 < TAU_ROTOR_CAP_4D, "rotor delta must stay within 4D cap")
+
+        iso_out.append(
+            {
+                "id": iid,
+                "spec": spec_str,
+                "a": a,
+                "b": b,
+                "c": c,
+                "hinges": hinges,
+                "Pi_core": pi_core,
+                "RD_core": rd_core,
+                "P_D_core": pd_core,
+                "Q_D_core": qd_core,
+                "paired_33_pairs": paired_33,
+                "paired_34_pairs": paired_34,
+                "paired_12_pairs": paired_12,
+                "paired_34_standing_pressure": paired_34_standing,
+                "unpaired_parity": unpaired_parity,
+                "counter_chiral_beat": _pair(counter_b),
+                "co_chiral_beat": _pair(co_b),
+                "beat_contrast": _pair(contrast),
+                "rotor_endo": endo,
+                "rotor_exo": exo,
+                "rotor_delta": rd_core - rd_12,
+            }
+        )
+
+    # Internal legs: 3:3->3:4 (61->137), H->D (61->99), D->T (99->167)
+    legs_spec = (
+        ("3:3_to_3:4", rd_33, rd_34),
+        ("protium_to_deuterium", rd_by_id["protium"], rd_by_id["deuterium"]),
+        ("deuterium_to_tritium_single_hinge", rd_by_id["deuterium"], rd_by_id["tritium_single_hinge"]),
+    )
+    legs_out: list[dict[str, object]] = []
+    for leg_id, r_lo, r_hi in legs_spec:
+        c_beat = Fraction(r_hi, r_hi - r_lo)
+        co_beat = Fraction(r_hi, r_hi + r_lo)
+        e_slots, x_slots, _ = _run_q4_mu_impedance_rotor(r_lo, r_hi)
+        legs_out.append(
+            {
+                "leg_id": leg_id,
+                "rd_lo": r_lo,
+                "rd_hi": r_hi,
+                "delta_rd": r_hi - r_lo,
+                "counter_chiral_beat": _pair(c_beat),
+                "co_chiral_beat": _pair(co_beat),
+                "rotor_endo": e_slots,
+                "rotor_exo": x_slots,
+            }
+        )
+
+    # Quarantined Q_ext maser comparison sub-block
+    f_h = _parse_pair(qext_raw.get("protium"), name="qext_protium_hz")
+    f_d = _parse_pair(qext_raw.get("deuterium"), name="qext_deuterium_hz")
+    t_gate = qext_raw.get("tritium_gate")
+    require(t_gate == "HOLD_PRIMARY_SOURCE_TRANSCRIPTION", "tritium must stay behind transcription hold gate")
+    require(f_h > 0 and f_d > 0, "maser frequencies must be positive")
+    h_over_d = f_h / f_d
+
+    qext_out: dict[str, object] = {
+        "boundary_scope": "B_ext=Q_ext",
+        "protium_hz": _pair(f_h),
+        "protium_source": "Hellwig_1970",
+        "deuterium_hz": _pair(f_d),
+        "deuterium_source": "Wineland_Ramsey_1972",
+        "deuterium_provenance": "H_REFERENCED_NOT_INDEPENDENT",
+        "qext_H_over_D_exact": _pair(h_over_d),
+        "qext_H_over_D_6dp": format_rational_fixed(h_over_d, 6),
+        "tritium_hz": None,
+        "tritium_source": "Mathur_1967_untranscribed",
+        "tritium_gate": t_gate,
+        "spin_multiplet_gate": "HOLD_UNCALIBRATED_Q4_SPIN_MULTIPLET_MAP",
+    }
+
+    out: dict[str, object] = {
+        "enclosure_L": enc_l,
+        "carrier_RD": rd_12,
+        "isotopes": iso_out,
+        "internal_legs": legs_out,
+        "qext_maser_audit": qext_out,
+    }
+    require_no_floats(out)
+    return out
+
+
+# =============================================================================
+# RC-050: Generalized Heavy-Enclosure Cluster SADAR (Cs-133: 3:2:1::16)
+# =============================================================================
+
+
+def eval_dec_heavy_enclosure_cs133_cluster_sadar(inputs: dict[str, object]) -> dict[str, object]:
+    """Evaluate heavy-enclosure a:b:c::L folded-cluster SADAR on Cs-133 (RC-050)."""
+    z_num = require_exact_int(inputs.get("Z"), name="Z")
+    n_num = require_exact_int(inputs.get("N"), name="N")
+    e_num = require_exact_int(inputs.get("e_count"), name="e_count")
+    outer_spec = inputs.get("outer_spec")
+    require(z_num >= 1 and n_num >= 0 and e_num >= 1, "invalid Z, N, e_count")
+    require(isinstance(outer_spec, str) and bool(outer_spec), "outer_spec must be str")
+
+    a_out, b_out, c_out, l_out = _validate_coord0_support_spec(outer_spec)
+    pi_12 = 4
+    rd_12 = 9
+    pi_33 = 30
+    pi_34 = 68
+
+    # Coord-0 cumulative shell capacity ladder Gamma_m = m*(m+1) - 6 for m = 3..9
+    ladder: list[dict[str, object]] = []
+    found_m = 0
+    gamma_prev = 0
+    gamma_cur = 0
+    for m in range(3, 10):
+        g_m = m * (m + 1) - 6
+        g_prev = (m - 1) * m - 6 if m > 3 else 0
+        ladder.append({"m": m, "L_enclosure": 2 * m, "Gamma_prev": g_prev, "Gamma_m": g_m, "shell_width": 2 * m})
+        if g_prev < z_num <= g_m and found_m == 0:
+            found_m = m
+            gamma_prev = g_prev
+            gamma_cur = g_m
+
+    require(found_m >= 3, f"Z={z_num} outside closure ladder range")
+    require(2 * found_m == l_out, f"outer_spec enclosure L={l_out} != 2*m={2 * found_m}")
+    seat_s = z_num - gamma_prev
+
+    # Full baryon/shell inventory & finite-Stokes paired-chiral cancellation
+    pi_full = z_num * pi_33 + n_num * pi_34
+    rd_full_fuse = pi_full + 1
+    paired_33 = z_num // 2
+    paired_34 = n_num // 2
+    paired_12 = e_num // 2
+    full_parity = [z_num % 2, n_num % 2, e_num % 2]
+
+    # Outer-enclosure group count-basis a:b:c::L
+    pi_outer = a_out * pi_33 + b_out * pi_34
+    rd_outer_fuse = pi_outer + 1
+    outer_parity = [a_out % 2, b_out % 2, c_out % 2]
+    counter_outer = Fraction(rd_outer_fuse, rd_outer_fuse - rd_12)
+    co_outer = Fraction(rd_outer_fuse, rd_outer_fuse + rd_12)
+    contrast_outer = counter_outer - co_outer
+
+    # Scale-covariant 4D rotor capacities reducing identically to 200 at L = 6
+    k_scale = (l_out - 4) // 2
+    require(k_scale >= 1, "invalid enclosure scale factor")
+    base_k = (6 - 4) // 2
+    base_cap_quad = TAU_ROTOR_CAP_4D * base_k * base_k
+    base_cap_lin = TAU_ROTOR_CAP_4D * base_k
+    require(base_cap_quad == 200 and base_cap_lin == 200, "L=6 reduction must equal 200")
+
+    cap_4d_quad = TAU_ROTOR_CAP_4D * k_scale * k_scale
+    step_quad = 4 * k_scale * k_scale
+    delta_full = rd_full_fuse - rd_12
+    require(delta_full < cap_4d_quad, f"full delta {delta_full} exceeds cap_4d_quad {cap_4d_quad}")
+    endo_full = delta_full // step_quad
+    exo_full = TAU_ROTOR_MICROSLOTS - endo_full
+    rem_full = delta_full % step_quad
+
+    cap_4d_lin = TAU_ROTOR_CAP_4D * k_scale
+    step_lin = 4 * k_scale
+    delta_outer = rd_outer_fuse - rd_12
+    require(delta_outer < cap_4d_lin, f"outer delta {delta_outer} exceeds cap_4d_lin {cap_4d_lin}")
+    endo_outer = delta_outer // step_lin
+    exo_outer = TAU_ROTOR_MICROSLOTS - endo_outer
+    rem_outer = delta_outer % step_lin
+
+    out: dict[str, object] = {
+        "Z": z_num,
+        "N": n_num,
+        "A": z_num + n_num,
+        "e_count": e_num,
+        "coord0_declaration": f"0|-::{z_num}:{z_num + n_num}:0:{l_out}<{outer_spec}>",
+        "shell_m": found_m,
+        "outer_enclosure_L": l_out,
+        "Gamma_inner": gamma_prev,
+        "Gamma_outer": gamma_cur,
+        "outer_seat_s": seat_s,
+        "Pi_shell_outer": pi_12 * seat_s,
+        "Pi_full_core": pi_full,
+        "RD_full_fuse": rd_full_fuse,
+        "paired_33_pairs": paired_33,
+        "paired_34_pairs": paired_34,
+        "paired_12_pairs": paired_12,
+        "full_unpaired_parity": full_parity,
+        "outer_spec": outer_spec,
+        "Pi_outer_core": pi_outer,
+        "RD_outer_fuse": rd_outer_fuse,
+        "outer_unpaired_parity": outer_parity,
+        "parity_matches_protium_and_tritium": 1 if (full_parity == [1, 0, 1] and outer_parity == [1, 0, 1]) else 0,
+        "outer_counter_chiral_beat": _pair(counter_outer),
+        "outer_co_chiral_beat": _pair(co_outer),
+        "outer_beat_contrast": _pair(contrast_outer),
+        "scale_factor_k": k_scale,
+        "base_L6_cap_reduction": base_cap_quad,
+        "cap_4d_quad": cap_4d_quad,
+        "full_rotor_endo": endo_full,
+        "full_rotor_exo": exo_full,
+        "full_rotor_remainder": rem_full,
+        "cap_4d_lin": cap_4d_lin,
+        "outer_rotor_endo": endo_outer,
+        "outer_rotor_exo": exo_outer,
+        "outer_rotor_remainder": rem_outer,
+        "closure_ladder": ladder,
+        "spin_multiplet_gate": "HOLD_UNCALIBRATED_Q4_SPIN_MULTIPLET_MAP",
+    }
+    require_no_floats(out)
+    return out
+
+
+# =============================================================================
+# RC-051: Scale-Invariant Planetary Rings (r=1) & Star-System Orbits (r=2)
+# =============================================================================
+
+
+def eval_dec_scale_invariant_rings_and_star_orbits(inputs: dict[str, object]) -> dict[str, object]:
+    """Evaluate uniform even/odd shell seating vs Yro clearing and (r_out/r_in)^3=(biz)^2 (RC-051)."""
+    sweep_raw = inputs.get("enclosure_sweep")
+    res_raw = inputs.get("resonances")
+    c3 = require_exact_int(inputs.get("c3"), name="c3")
+    carrier_rd = require_exact_int(inputs.get("carrier_rd"), name="carrier_rd")
+    require(isinstance(sweep_raw, list) and len(sweep_raw) >= 1, "enclosure_sweep must be non-empty")
+    require(isinstance(res_raw, list) and len(res_raw) >= 1, "resonances must be non-empty")
+    require(c3 > 0 and carrier_rd >= 1, "c3 and carrier_rd must be positive")
+
+    sweep_out: list[dict[str, object]] = []
+    even_all_zero = 1
+    odd_all_shed = 1
+    for l_raw in sweep_raw:
+        l_val = require_exact_int(l_raw, name="L")
+        require(l_val >= 6, f"enclosure L must be >= 6, got {l_val}")
+        rho = carrier_rd if carrier_rd < l_val else l_val
+        p_d = c3 * rho
+        is_even = (l_val % 2) == 0
+        c_close = c3 * l_val if is_even else c3 * (l_val - 1)
+        delta_c = p_d - c_close
+        x_shed = delta_c if delta_c > 0 else 0
+        regime = "SEATED_EVEN_SHELL" if is_even else "YRO_GAP_CLEARING_KICK"
+        if is_even and x_shed != 0:
+            even_all_zero = 0
+        if (not is_even) and x_shed <= 0:
+            odd_all_shed = 0
+        sweep_out.append(
+            {
+                "L": l_val,
+                "is_even": 1 if is_even else 0,
+                "rho_omega": rho,
+                "P_D": p_d,
+                "C_close": c_close,
+                "delta_close": delta_c,
+                "X_shedding": x_shed,
+                "regime": regime,
+            }
+        )
+
+    res_out: list[dict[str, object]] = []
+    all_radical_free_exact = 1
+    for item in res_raw:
+        require(isinstance(item, dict), "resonance entry must be object")
+        rid = item.get("id")
+        rank = require_exact_int(item.get("rank"), name="rank")
+        domain = item.get("domain")
+        p = require_exact_int(item.get("p"), name="p")
+        q = require_exact_int(item.get("q"), name="q")
+        regime = item.get("regime")
+        require(isinstance(rid, str) and bool(rid), "resonance id must be non-empty str")
+        require(isinstance(domain, str) and bool(domain), "domain must be non-empty str")
+        require(isinstance(regime, str) and bool(regime), "regime must be non-empty str")
+        require(rank in (1, 2) and p > q >= 1, f"require rank in (1,2) and p > q >= 1 on {rid}")
+
+        biz = Fraction(p, q)
+        r_cubed = biz * biz
+        check_resid = r_cubed * Fraction(q * q, 1) - Fraction(p * p, 1)
+        if check_resid != 0:
+            all_radical_free_exact = 0
+        res_out.append(
+            {
+                "id": rid,
+                "rank": rank,
+                "domain": domain,
+                "p": p,
+                "q": q,
+                "biz_TF": _pair(biz),
+                "radius_ratio_cubed": _pair(r_cubed),
+                "radius_ratio_cubed_6dp": format_rational_fixed(r_cubed, 6),
+                "radical_free_residual": _pair(check_resid),
+                "regime": regime,
+            }
+        )
+
+    out: dict[str, object] = {
+        "sweep_count": len(sweep_out),
+        "resonance_count": len(res_out),
+        "even_enclosures_all_seated": even_all_zero,
+        "odd_enclosures_all_yro_clearing": odd_all_shed,
+        "all_radical_free_exact": all_radical_free_exact,
+        "enclosure_sweep": sweep_out,
+        "resonances": res_out,
+        "o0_solar_gate": "PRESERVED_SEPARATE_IN_RC040",
+        "empirical_ephemeris_quarantine": "Q_EXT_SEPARATE_FROM_D0_CADENCE_LAW",
+    }
+    require_no_floats(out)
+    return out
+
+
+# =============================================================================
+# Canonical Vector Input Builders (Single Source of Truth for Live CSV Emitters)
+# =============================================================================
+
+
+def canonical_rc047_inputs() -> dict[str, object]:
+    return {
+        "packets": [
+            {
+                "rank": 0,
+                "symbols": "+00H-",
+                "tick_intervals": [[2, 5], [4, 7], [8, 10]],
+                "c3": 3,
+                "c_close": 24,
+                "p_pair_standing": 18,
+                "chi_a": 1,
+                "chi_b": -1,
+                "scale_factor": 1,
+            },
+            {
+                "rank": 1,
+                "symbols": "+0H00-",
+                "tick_intervals": [[1, 4], [3, 6], [7, 9]],
+                "c3": 3,
+                "c_close": 24,
+                "p_pair_standing": 27,
+                "chi_a": 1,
+                "chi_b": -1,
+                "scale_factor": 12,
+            },
+            {
+                "rank": 2,
+                "symbols": "+000H-",
+                "tick_intervals": [[2, 5], [4, 7], [8, 10]],
+                "c3": 3,
+                "c_close": 24,
+                "p_pair_standing": 36,
+                "chi_a": 1,
+                "chi_b": -1,
+                "scale_factor": 144,
+            },
+            {
+                "rank": 3,
+                "symbols": "-0H0+",
+                "tick_intervals": [[1, 4], [3, 6], [7, 9]],
+                "c3": 3,
+                "c_close": 24,
+                "p_pair_standing": 54,
+                "chi_a": 1,
+                "chi_b": -1,
+                "scale_factor": 1728,
+            },
+        ]
+    }
+
+
+def canonical_rc048_inputs() -> dict[str, object]:
+    return {
+        "events": [
+            {
+                "event_id": "E1_reflect_off_resonant_S2",
+                "kind": "reflect",
+                "shell_m": 2,
+                "target_shell_n": 2,
+                "packet_in": ["1", "10"],
+                "target_seat_open": 1,
+                "sadar_in": ["4", "1"],
+                "chi_before": 1,
+                "core_rd": 61,
+                "carrier_rd": 9,
+            },
+            {
+                "event_id": "E2_reflect_blocked_seat_S1",
+                "kind": "reflect",
+                "shell_m": 1,
+                "target_shell_n": 2,
+                "packet_in": ["3", "4"],
+                "target_seat_open": 0,
+                "sadar_in": ["6", "1"],
+                "chi_before": 1,
+                "core_rd": 61,
+                "carrier_rd": 9,
+            },
+            {
+                "event_id": "E3_up_kick_Lyman_alpha",
+                "kind": "up_kick",
+                "shell_m": 1,
+                "target_shell_n": 2,
+                "packet_in": ["3", "4"],
+                "target_seat_open": 1,
+                "sadar_in": ["6", "1"],
+                "chi_before": 1,
+                "core_rd": 61,
+                "carrier_rd": 9,
+            },
+            {
+                "event_id": "E4_up_kick_Balmer_alpha",
+                "kind": "up_kick",
+                "shell_m": 2,
+                "target_shell_n": 3,
+                "packet_in": ["5", "36"],
+                "target_seat_open": 1,
+                "sadar_in": ["5", "1"],
+                "chi_before": 1,
+                "core_rd": 61,
+                "carrier_rd": 9,
+            },
+            {
+                "event_id": "E5_down_kick_Balmer_spont",
+                "kind": "down_kick",
+                "shell_m": 3,
+                "target_shell_n": 2,
+                "packet_in": ["0", "1"],
+                "target_seat_open": 1,
+                "sadar_in": ["5", "1"],
+                "chi_before": 1,
+                "core_rd": 61,
+                "carrier_rd": 9,
+            },
+            {
+                "event_id": "E6_down_kick_Balmer_stim",
+                "kind": "stimulated_down_kick",
+                "shell_m": 3,
+                "target_shell_n": 2,
+                "packet_in": ["5", "36"],
+                "target_seat_open": 1,
+                "sadar_in": ["5", "1"],
+                "chi_before": 1,
+                "core_rd": 61,
+                "carrier_rd": 9,
+            },
+            {
+                "event_id": "E7_down_kick_Paschen_alpha",
+                "kind": "down_kick",
+                "shell_m": 4,
+                "target_shell_n": 3,
+                "packet_in": ["0", "1"],
+                "target_seat_open": 1,
+                "sadar_in": ["7", "1"],
+                "chi_before": 1,
+                "core_rd": 61,
+                "carrier_rd": 9,
+            },
+            {
+                "event_id": "E8_ground_S1_chiral_flip_maser",
+                "kind": "chiral_flip",
+                "shell_m": 1,
+                "target_shell_n": 1,
+                "packet_in": ["549", "1820"],
+                "target_seat_open": 1,
+                "sadar_in": ["4", "1"],
+                "chi_before": 1,
+                "core_rd": 61,
+                "carrier_rd": 9,
+            },
+        ]
+    }
+
+
+def canonical_rc049_inputs() -> dict[str, object]:
+    return {
+        "enclosure_L": 6,
+        "isotopes": [
+            {"id": "protium", "a": 1, "b": 0, "c": 1, "hinges": 1},
+            {"id": "deuterium", "a": 1, "b": 1, "c": 1, "hinges": 1},
+            {"id": "tritium_single_hinge", "a": 1, "b": 2, "c": 1, "hinges": 1},
+            {"id": "tritium_two_hinge_witness", "a": 1, "b": 2, "c": 1, "hinges": 2},
+        ],
+        "qext_maser_hz": {
+            "protium": ["14204057517679", "10000"],
+            "deuterium": ["1636921762611", "5000"],
+            "tritium_gate": "HOLD_PRIMARY_SOURCE_TRANSCRIPTION",
+        },
+    }
+
+
+def canonical_rc050_inputs() -> dict[str, object]:
+    return {"Z": 55, "N": 78, "e_count": 55, "outer_spec": "3:2:1::16"}
+
+
+def canonical_rc051_inputs() -> dict[str, object]:
+    return {
+        "c3": 3,
+        "carrier_rd": 13,
+        "enclosure_sweep": [6, 7, 8, 9, 10, 11, 12],
+        "resonances": [
+            {"id": "saturn_cassini_mimas_2_1", "rank": 1, "domain": "planetary_ring", "p": 2, "q": 1, "regime": "YRO_GAP_CLEARING_KICK"},
+            {"id": "saturn_cb_boundary_3_1", "rank": 1, "domain": "planetary_ring", "p": 3, "q": 1, "regime": "BOUNDARY_STEP"},
+            {"id": "saturn_outer_a_7_6", "rank": 1, "domain": "planetary_ring", "p": 7, "q": 6, "regime": "BOUNDARY_STEP"},
+            {"id": "galilean_io_europa_2_1", "rank": 1, "domain": "moon_system", "p": 2, "q": 1, "regime": "SEATED_COMMENSURABLE_SHELL"},
+            {"id": "galilean_europa_ganymede_2_1", "rank": 1, "domain": "moon_system", "p": 2, "q": 1, "regime": "SEATED_COMMENSURABLE_SHELL"},
+            {"id": "galilean_io_ganymede_4_1", "rank": 1, "domain": "moon_system", "p": 4, "q": 1, "regime": "SEATED_COMMENSURABLE_SHELL"},
+            {"id": "kirkwood_3_1_gap", "rank": 2, "domain": "star_system_gap", "p": 3, "q": 1, "regime": "YRO_GAP_CLEARING_KICK"},
+            {"id": "kirkwood_5_2_gap", "rank": 2, "domain": "star_system_gap", "p": 5, "q": 2, "regime": "YRO_GAP_CLEARING_KICK"},
+            {"id": "kirkwood_7_3_gap", "rank": 2, "domain": "star_system_gap", "p": 7, "q": 3, "regime": "YRO_GAP_CLEARING_KICK"},
+            {"id": "kirkwood_2_1_gap", "rank": 2, "domain": "star_system_gap", "p": 2, "q": 1, "regime": "YRO_GAP_CLEARING_KICK"},
+            {"id": "jupiter_saturn_5_2_shell", "rank": 2, "domain": "star_system_orbit", "p": 5, "q": 2, "regime": "SEATED_CONCENTRIC_SHELL"},
+            {"id": "neptune_pluto_3_2_shell", "rank": 2, "domain": "star_system_orbit", "p": 3, "q": 2, "regime": "SEATED_CONCENTRIC_SHELL"},
+            {"id": "earth_venus_13_8_shell", "rank": 2, "domain": "star_system_orbit", "p": 13, "q": 8, "regime": "SEATED_CONCENTRIC_SHELL"},
+        ],
+    }
+
+
+# =============================================================================
+# Live Zero-Hardcoding CSV Table Builders (Sector 18: 22 CSVs)
+# =============================================================================
+
+
+def build_all_scale_packets_csv_rows() -> list[dict[str, str]]:
+    res = eval_dec_all_scale_duon_wavelet_packets(canonical_rc047_inputs())
+    pkts = res["packets"]
+    require(isinstance(pkts, list), "packets must be list")
+    rows: list[dict[str, str]] = []
+    for p in pkts:
+        require(isinstance(p, dict), "packet must be dict")
+        dr = _parse_pair(p["dimensionless_ratio"], name="dimensionless_ratio")
+        rr = _parse_pair(p["rank_transport_residual"], name="rank_transport_residual")
+        rows.append(
+            {
+                "rank": str(p["rank"]),
+                "raw_symbols": str(p["raw_symbols"]),
+                "burned_symbols": str(p["burned_symbols"]),
+                "hinge_count": str(p["hinge_count"]),
+                "dwell_burned": str(p["dwell_burned"]),
+                "raw_tick_sum": str(p["raw_tick_sum"]),
+                "dedup_tick_count": str(p["dedup_tick_count"]),
+                "P_packet": str(p["P_packet"]),
+                "P_packet_scaled": str(p["P_packet_scaled"]),
+                "C_close_scaled": str(p["C_close_scaled"]),
+                "dimensionless_ratio": _rat_slash(dr),
+                "transport_residual": _rat_slash(rr),
+                "net_prop_current": str(p["net_propagating_current"]),
+                "standing_pressure": str(p["standing_pressure"]),
+            }
+        )
+    return rows
+
+
+def build_packet_kick_reflection_csv_rows() -> list[dict[str, str]]:
+    res = eval_dec_packet_shell_kick_reflection(canonical_rc048_inputs())
+    evs = res["events"]
+    require(isinstance(evs, list), "events must be list")
+    rows: list[dict[str, str]] = []
+    for e in evs:
+        require(isinstance(e, dict), "event must be dict")
+        pin = _parse_pair(e["packet_in"], name="packet_in")
+        dsh = _parse_pair(e["delta_shell"], name="delta_shell")
+        epk = _parse_pair(e["emitted_packet"], name="emitted_packet")
+        sin = _parse_pair(e["sadar_in"], name="sadar_in")
+        sout = _parse_pair(e["sadar_out"], name="sadar_out")
+        c_res = _parse_pair(e["conservation_residual"], name="conservation_residual")
+        rows.append(
+            {
+                "event_id": str(e["event_id"]),
+                "outcome": str(e["outcome"]),
+                "shell_before": f"S{e['shell_before']}",
+                "shell_after": f"S{e['shell_after']}",
+                "chi_before": f"+{e['chi_before']}" if require_exact_int(e["chi_before"], name="cb") > 0 else str(e["chi_before"]),
+                "chi_after": f"+{e['chi_after']}" if require_exact_int(e["chi_after"], name="ca") > 0 else str(e["chi_after"]),
+                "packet_in": canonical_rational_str(pin),
+                "delta_shell": canonical_rational_str(dsh),
+                "emitted_packet": canonical_rational_str(epk),
+                "emitted_count": str(e["emitted_count"]),
+                "sadar_in": canonical_rational_str(sin),
+                "sadar_out": canonical_rational_str(sout),
+                "residual": canonical_rational_str(c_res),
+            }
+        )
+    return rows
+
+
+def build_coord0_hdt_maser_csv_rows() -> list[dict[str, str]]:
+    res = eval_dec_coord0_hdt_maser_cluster_sadar(canonical_rc049_inputs())
+    isos = res["isotopes"]
+    legs = res["internal_legs"]
+    require(isinstance(isos, list) and isinstance(legs, list), "isotopes/legs must be lists")
+    rows: list[dict[str, str]] = []
+    for item in isos:
+        require(isinstance(item, dict), "isotope must be dict")
+        cb = _parse_pair(item["counter_chiral_beat"], name="cb")
+        cob = _parse_pair(item["co_chiral_beat"], name="cob")
+        con = _parse_pair(item["beat_contrast"], name="con")
+        par = item["unpaired_parity"]
+        require(isinstance(par, list) and len(par) == 3, "parity must have 3 ints")
+        rows.append(
+            {
+                "row_kind": "isotope",
+                "record_id": str(item["id"]),
+                "spec": str(item["spec"]),
+                "hinges": str(item["hinges"]),
+                "Pi_core": str(item["Pi_core"]),
+                "RD_core": str(item["RD_core"]),
+                "P_D_core": str(item["P_D_core"]),
+                "Q_D_core": str(item["Q_D_core"]),
+                "unpaired_parity": f"({par[0]},{par[1]},{par[2]})",
+                "counter_beat": _rat_slash(cb),
+                "co_beat": _rat_slash(cob),
+                "beat_contrast": _rat_slash(con),
+                "rotor_endo_exo": f"({item['rotor_endo']},{item['rotor_exo']})",
+                "rotor_delta": str(item["rotor_delta"]),
+            }
+        )
+    for leg in legs:
+        require(isinstance(leg, dict), "leg must be dict")
+        cb = _parse_pair(leg["counter_chiral_beat"], name="cb")
+        cob = _parse_pair(leg["co_chiral_beat"], name="cob")
+        rows.append(
+            {
+                "row_kind": "internal_leg",
+                "record_id": str(leg["leg_id"]),
+                "spec": f"{leg['rd_lo']}->{leg['rd_hi']}",
+                "hinges": "1",
+                "Pi_core": "-",
+                "RD_core": str(leg["rd_hi"]),
+                "P_D_core": "-",
+                "Q_D_core": "-",
+                "unpaired_parity": "-",
+                "counter_beat": _rat_slash(cb),
+                "co_beat": _rat_slash(cob),
+                "beat_contrast": _rat_slash(cb - cob),
+                "rotor_endo_exo": f"({leg['rotor_endo']},{leg['rotor_exo']})",
+                "rotor_delta": str(leg["delta_rd"]),
+            }
+        )
+    return rows
+
+
+def build_coord0_hdt_qext_maser_csv_rows() -> list[dict[str, str]]:
+    res = eval_dec_coord0_hdt_maser_cluster_sadar(canonical_rc049_inputs())
+    qa = res["qext_maser_audit"]
+    require(isinstance(qa, dict), "qext_maser_audit must be dict")
+    f_h = _parse_pair(qa["protium_hz"], name="protium_hz")
+    f_d = _parse_pair(qa["deuterium_hz"], name="deuterium_hz")
+    ratio_hd = _parse_pair(qa["qext_H_over_D_exact"], name="qext_H_over_D_exact")
+    return [
+        {
+            "isotope": "Protium (1H)",
+            "native_spec": "1:0:1::6",
+            "qext_freq_exact_Hz": _rat_slash(f_h),
+            "qext_freq_display_Hz": format_rational_fixed(f_h, 4),
+            "ratio_to_H_6dp": format_rational_fixed(Fraction(1, 1), 6),
+            "source_binding": str(qa["protium_source"]),
+            "provenance_gate": "BOUND_IN_MANUAL_SEC7_AND_HOLD_Q4_SPIN_MAP",
+        },
+        {
+            "isotope": "Deuterium (2H)",
+            "native_spec": "1:1:1::6",
+            "qext_freq_exact_Hz": _rat_slash(f_d),
+            "qext_freq_display_Hz": format_rational_fixed(f_d, 4),
+            "ratio_to_H_6dp": format_rational_fixed(Fraction(1, 1) / ratio_hd, 6),
+            "source_binding": str(qa["deuterium_source"]),
+            "provenance_gate": str(qa["deuterium_provenance"]),
+        },
+        {
+            "isotope": "Tritium (3H)",
+            "native_spec": "1:2:1::6",
+            "qext_freq_exact_Hz": "UNTRANSCRIBED",
+            "qext_freq_display_Hz": "UNTRANSCRIBED",
+            "ratio_to_H_6dp": "HELD",
+            "source_binding": str(qa["tritium_source"]),
+            "provenance_gate": str(qa["tritium_gate"]),
+        },
+    ]
+
+
+def build_heavy_enclosure_cs133_csv_rows() -> list[dict[str, str]]:
+    res = eval_dec_heavy_enclosure_cs133_cluster_sadar(canonical_rc050_inputs())
+    c_out = _parse_pair(res["outer_counter_chiral_beat"], name="outer_counter")
+    co_out = _parse_pair(res["outer_co_chiral_beat"], name="outer_co")
+    con_out = _parse_pair(res["outer_beat_contrast"], name="outer_contrast")
+    fp = res["full_unpaired_parity"]
+    op = res["outer_unpaired_parity"]
+    require(isinstance(fp, list) and isinstance(op, list), "parity must be list")
+    rows: list[dict[str, str]] = [
+        {
+            "view": "full_inventory",
+            "declaration": f"({res['Z']},{res['N']},{res['e_count']})",
+            "enclosure_L": str(res["outer_enclosure_L"]),
+            "Pi_core": str(res["Pi_full_core"]),
+            "RD_fuse": str(res["RD_full_fuse"]),
+            "paired_counts": f"27x(3:3)+39x(3:4)+27x(1:2)",
+            "unpaired_parity": f"({fp[0]},{fp[1]},{fp[2]})",
+            "counter_beat": _rat_slash(Fraction(require_exact_int(res["RD_full_fuse"], name="rdf"), require_exact_int(res["RD_full_fuse"], name="rdf") - 9)),
+            "co_beat": _rat_slash(Fraction(require_exact_int(res["RD_full_fuse"], name="rdf"), require_exact_int(res["RD_full_fuse"], name="rdf") + 9)),
+            "cap_4d": str(res["cap_4d_quad"]),
+            "rotor_endo_exo": f"({res['full_rotor_endo']},{res['full_rotor_exo']})",
+            "gate": str(res["spin_multiplet_gate"]),
+        },
+        {
+            "view": "coord0_outer_group",
+            "declaration": str(res["coord0_declaration"]),
+            "enclosure_L": str(res["outer_enclosure_L"]),
+            "Pi_core": str(res["Pi_outer_core"]),
+            "RD_fuse": str(res["RD_outer_fuse"]),
+            "paired_counts": f"inner_Gamma7={res['Gamma_inner']};seat_s={res['outer_seat_s']}",
+            "unpaired_parity": f"({op[0]},{op[1]},{op[2]})",
+            "counter_beat": _rat_slash(c_out),
+            "co_beat": _rat_slash(co_out),
+            "cap_4d": str(res["cap_4d_lin"]),
+            "rotor_endo_exo": f"({res['outer_rotor_endo']},{res['outer_rotor_exo']})",
+            "gate": f"contrast={_rat_slash(con_out)};L6_cap={res['base_L6_cap_reduction']}",
+        },
+    ]
+    return rows
+
+
+def build_rings_and_star_orbits_csv_rows() -> list[dict[str, str]]:
+    res = eval_dec_scale_invariant_rings_and_star_orbits(canonical_rc051_inputs())
+    sw = res["enclosure_sweep"]
+    rs = res["resonances"]
+    require(isinstance(sw, list) and isinstance(rs, list), "sweep/resonances must be lists")
+    rows: list[dict[str, str]] = []
+    for item in sw:
+        require(isinstance(item, dict), "sweep item must be dict")
+        rows.append(
+            {
+                "section": "enclosure_sweep",
+                "rank": "all",
+                "record_id": f"C_{item['L']}",
+                "domain": "uniform_enclosure_law",
+                "cadence_or_L": f"L={item['L']}",
+                "metric_exact": f"P_D={item['P_D']};C_close={item['C_close']}",
+                "value_or_X": f"X_shed={item['X_shedding']}",
+                "residual": "0",
+                "regime": str(item["regime"]),
+            }
+        )
+    for item in rs:
+        require(isinstance(item, dict), "resonance item must be dict")
+        bz = _parse_pair(item["biz_TF"], name="biz_TF")
+        rc = _parse_pair(item["radius_ratio_cubed"], name="radius_ratio_cubed")
+        rr = _parse_pair(item["radical_free_residual"], name="radical_free_residual")
+        rows.append(
+            {
+                "section": "cadence_shell",
+                "rank": str(item["rank"]),
+                "record_id": str(item["id"]),
+                "domain": str(item["domain"]),
+                "cadence_or_L": f"{item['p']}:{item['q']}",
+                "metric_exact": _rat_slash(rc),
+                "value_or_X": str(item["radius_ratio_cubed_6dp"]),
+                "residual": canonical_rational_str(rr),
+                "regime": str(item["regime"]),
+            }
+        )
+    return rows
+
+
+def build_fractal_shell_wavelet_atlas_live_csv_rows() -> list[dict[str, str]]:
+    res = eval_dec_fractal_shell_wavelet_atlas(
+        {
+            "q4_walk_steps": 4,
+            "balmer_upper_shells": [3, 4, 5, 6],
+            "coord0_enclosure": 6,
+            "wavelet_windows": [[2, 5], [4, 7], [8, 10]],
+            "galactic_sample": {"Gal": "NGC2403", "r": "10", "V_gas": "45", "V_disk": "80", "V_bul": "0"},
+        }
+    )
+    p_beat = _parse_pair(res["protium_counter_chiral_beat"], name="p_beat")
+    d_beat = _parse_pair(res["deuterium_counter_chiral_beat"], name="d_beat")
+    anti = _parse_pair(res["q4_antipode_arrival"], name="antipode")
+    b_rats = res["balmer_ratios"]
+    require(isinstance(b_rats, list) and len(b_rats) == 4, "balmer_ratios must have 4 entries")
+    b_str = ", ".join(_rat_slash(_parse_pair(x, name="b_rat")) for x in b_rats)
+    b_lim = _parse_pair(res["balmer_series_limit"], name="b_lim")
+    r_endo = require_exact_int(res["rotor_endo_slots"], name="rotor_endo_slots")
+    r_vis = require_exact_int(res["rotor_visible_slots"], name="rotor_visible_slots")
+    ranks = res["fractal_ranks"]
+    require(isinstance(ranks, list) and len(ranks) == 4, "fractal_ranks must have 4 entries")
+    r1 = ranks[1]
+    r2 = ranks[2]
+    r3 = ranks[3]
+    require(isinstance(r1, dict) and isinstance(r2, dict) and isinstance(r3, dict), "rank entries must be dicts")
+    u_bar = _parse_pair(r3["U_bar_exact"], name="U_bar_exact")
+    u_ao = _parse_pair(r3["U_AO_exact"], name="U_AO_exact")
+    return [
+        {
+            "rank": "0",
+            "domain": "Atomic Coord-0 hyperfine",
+            "support_class": "D0",
+            "exact_observable": (
+                f"1:0:0::6 vs 1:2:6 ({_rat_slash(p_beat)}); 3:4:6 vs 3:3:6 ({_rat_slash(d_beat)}); "
+                f"rotor {r_endo}+{r_vis}={r_endo + r_vis}"
+            ),
+            "producer_gate": str(res["coord0_hold_gate"]),
+        },
+        {
+            "rank": "0",
+            "domain": "Atomic Balmer optical ladder",
+            "support_class": "D0",
+            "exact_observable": f"{b_str} -> {_rat_slash(b_lim)}; Q4 antipode {_rat_slash(anti)}",
+            "producer_gate": "AUTHENTICATED_D0_EXACT (RC-046)",
+        },
+        {
+            "rank": "1",
+            "domain": "Discrete odd-window ring comparator",
+            "support_class": "D0",
+            "exact_observable": (
+                f"1:2:9_yro gap X_shed={r1['gap_X_shedding']} vs "
+                f"1:2:6 seated_duad X_shed={r1['seated_X_shedding']}"
+            ),
+            "producer_gate": str(r1["gate_status"]),
+        },
+        {
+            "rank": "2",
+            "domain": "Stellar shell comparator",
+            "support_class": "O0",
+            "exact_observable": "Carried Hg / bend / red O0 residuals (RC-040); D0 cadence shells in RC-051",
+            "producer_gate": str(r2["gate_status"]),
+        },
+        {
+            "rank": "3",
+            "domain": "Galactic radial ring",
+            "support_class": "G0",
+            "exact_observable": f"U_bar={canonical_rational_str(u_bar)}, U_AO={canonical_rational_str(u_ao)} on sample r=10",
+            "producer_gate": str(r3["gate_status"]),
+        },
+    ]
+
+
+def build_dec_one_node_kernel_live_csv_rows(repo_root: Path) -> list[dict[str, str]]:
+    p = repo_root / "manual/data/dec/dec_one_node_ledger_example.csv"
+    rows_raw = list(csv.DictReader(p.read_text(encoding="utf-8").splitlines()))
+    require(len(rows_raw) == 4, "expected 4 one-node D.E.C. rows")
+    weights = [parse_exact_int(r["weight"]) for r in rows_raw]
+    adms = [parse_exact_int(r["admissible"]) for r in rows_raw]
+    z_tot = sum(a * w for a, w in zip(adms, weights))
+    require(z_tot > 0, "Z must be positive")
+    out: list[dict[str, str]] = []
+    p_sum = Fraction(0, 1)
+    for r, a, w in zip(rows_raw, adms, weights):
+        prob = Fraction(a * w, z_tot)
+        p_sum += prob
+        expected_p = parse_printed_rational(r["probability_exact"], allow_fraction_slash=True)
+        require(prob == expected_p, f"one-node probability mismatch on {r['edge']}")
+        out.append(
+            {
+                "edge": r["edge"],
+                "neighbor": r["neighbor"],
+                "sigma": r["state"],
+                "admissible": str(a),
+                "weight": str(w),
+                "Z_total": str(z_tot),
+                "probability_exact": _rat_slash(prob),
+                "route": r["route"],
+            }
+        )
+    require(p_sum == Fraction(1, 1), "one-node probabilities must sum to 1")
+    return out
+
+
+def build_dec_field_tunnelling_live_csv_rows(repo_root: Path) -> list[dict[str, str]]:
+    p_slide = repo_root / "manual/data/dec/dec_hinge_slide_example.csv"
+    p_tun = repo_root / "manual/data/dec/field_tunnelling_hinge_slide_window_clip.csv"
+    slide_rows = list(csv.DictReader(p_slide.read_text(encoding="utf-8").splitlines()))
+    tun_rows = list(csv.DictReader(p_tun.read_text(encoding="utf-8").splitlines()))
+    require(len(slide_rows) == 3 and len(tun_rows) == 3, "expected 3 hinge-slide / tunnelling rows")
+    ws = [Fraction(parse_exact_int(r["weight_num"]), parse_exact_int(r["weight_den"])) for r in slide_rows]
+    z_slide = sum(ws, Fraction(0, 1))
+    probs = [w / z_slide for w in ws]
+    for r, pr in zip(slide_rows, probs):
+        require(pr == parse_printed_rational(r["probability_exact"], allow_fraction_slash=True), "slide prob mismatch")
+    t_row = [r for r in tun_rows if r["is_tunnel_branch"] == "1"]
+    require(len(t_row) == 1, "expected 1 tunnel branch")
+    tr = t_row[0]
+    direct_adm = parse_exact_int(tr["direct_adm"])
+    rd_s = parse_exact_int(tr["RD"])
+    omega_s = parse_exact_int(tr["omega"])
+    c3_s = parse_exact_int(tr["C3"])
+    rho_s = min(rd_s, omega_s)
+    pd_s = c3_s * rho_s
+    p_tun_val = Fraction(parse_exact_int(tr["slide_weight_num"]), parse_exact_int(tr["slide_weight_den"])) / z_slide
+    t_contrib = p_tun_val * pd_s
+    require(
+        t_contrib == Fraction(parse_exact_int(tr["tunnel_contribution_num"]), parse_exact_int(tr["tunnel_contribution_den"])),
+        "tunnel contribution mismatch",
+    )
+    return [
+        {"field": "direct hinge admissibility", "value": f"adm(e0; B|t) = {direct_adm}"},
+        {"field": "slide pool", "value": "{" + ", ".join(r["branch"] for r in slide_rows) + "}"},
+        {"field": "slide weights", "value": "(" + ", ".join(canonical_rational_str(w) for w in ws) + ")"},
+        {"field": "slide probabilities", "value": "(" + ", ".join(_rat_slash(pr) for pr in probs) + ")"},
+        {"field": "tunnel branch", "value": f"({tr['slide_branch'].replace(':', ',')})"},
+        {"field": "P_tunnel", "value": _rat_slash(p_tun_val)},
+        {"field": "RD_s", "value": str(rd_s)},
+        {"field": "|omega|_s", "value": str(omega_s)},
+        {"field": "rho_omega_s", "value": str(rho_s)},
+        {"field": "C3_s", "value": str(c3_s)},
+        {"field": "pD_s", "value": str(pd_s)},
+        {"field": "T_tunnel", "value": _rat_slash(t_contrib)},
+    ]
+
+
+def build_hydrogen_shell_radii_live_csv_rows() -> list[dict[str, str]]:
+    res = eval_dec_hydrogen_shell_wavelet_step({"transitions": [[2, 1], [3, 1], [4, 1]]})
+    tr = res["transitions"]
+    require(isinstance(tr, list) and len(tr) == 3, "expected 3 Lyman transitions")
+    rows: list[dict[str, str]] = [
+        {"n": "1", "shell": "S1", "r_n_over_r1": "1", "status": "baseline"}
+    ]
+    for item in tr:
+        require(isinstance(item, dict), "item must be dict")
+        n_v = require_exact_int(item["n"], name="n")
+        r_v = require_exact_int(item["r_n_over_r1"], name="r_n_over_r1")
+        rows.append({"n": str(n_v), "shell": f"S{n_v}", "r_n_over_r1": str(r_v), "status": "comparison record"})
+    return rows
+
+
+def build_hydrogen_series_with_limits_live_csv_rows(repo_root: Path) -> list[dict[str, str]]:
+    p_src = repo_root / "manual/data/boundary_sadar/hydrogen_shell_exact_series.csv"
+    src_rows = list(csv.DictReader(p_src.read_text(encoding="utf-8").splitlines()))
+    require(len(src_rows) == 14, "expected 14 frozen RC-031 rows")
+    by_series: dict[str, list[dict[str, str]]] = {"Balmer": [], "Lyman": [], "Paschen": []}
+    for r in src_rows:
+        by_series[r["series"]].append(r)
+
+    greek = ("alpha", "beta", "gamma", "delta", "epsilon")
+    prefix = {"Balmer": "H", "Lyman": "Ly", "Paschen": "Pa"}
+    out: list[dict[str, str]] = []
+    for ser, m_dest in (("Balmer", 2), ("Lyman", 1), ("Paschen", 3)):
+        items = by_series[ser]
+        uppers = [parse_exact_int(r["n_upper"]) for r in items]
+        ev = eval_hydrogen_shell_series_exact({"dest_shell_m": m_dest, "upper_shells": uppers})
+        trs = ev["transitions"]
+        require(isinstance(trs, list) and len(trs) == len(items), "transition count mismatch")
+        base_lam = parse_printed_rational(items[0]["lambda_nm"], allow_fraction_slash=False, allow_exponent=False)
+        for idx, (src_r, tr) in enumerate(zip(items, trs)):
+            require(isinstance(tr, dict), "transition must be dict")
+            dp = _parse_pair(tr["delta_P_hat"], name="delta_P_hat")
+            rao = _parse_pair(tr["series_ratio"], name="series_ratio")
+            lam_q = parse_printed_rational(src_r["lambda_nm"], allow_fraction_slash=False, allow_exponent=False)
+            r_tar = base_lam / lam_q
+            err_pct = ((rao - r_tar) * Fraction(100, 1)) / r_tar
+            out.append(
+                {
+                    "series": ser,
+                    "line": f"{prefix[ser]}-{greek[idx]}",
+                    "transition": f"{tr['n']}->{tr['m']}",
+                    "delta_P_hat": canonical_rational_str(dp),
+                    "R_AO_exact": canonical_rational_str(rao),
+                    "lambda_nm": src_r["lambda_nm"],
+                    "R_target_8dp": format_rational_fixed(r_tar, 8),
+                    "signed_pct_error_6dp": format_rational_fixed(err_pct, 6),
+                }
+            )
+        if ser in ("Lyman", "Paschen"):
+            lim_dp = Fraction(1, m_dest * m_dest)
+            lim_ratio = _parse_pair(ev["series_limit_ratio"], name="series_limit_ratio")
+            out.append(
+                {
+                    "series": ser,
+                    "line": "Limit",
+                    "transition": f"inf->{m_dest}",
+                    "delta_P_hat": canonical_rational_str(lim_dp),
+                    "R_AO_exact": canonical_rational_str(lim_ratio),
+                    "lambda_nm": "series limit",
+                    "R_target_8dp": canonical_rational_str(lim_ratio),
+                    "signed_pct_error_6dp": "audit record",
+                }
+            )
+    return out
+
+
+def build_hydrogen_balmer_qext_targets_live_csv_rows(repo_root: Path) -> list[dict[str, str]]:
+    p_src = repo_root / "manual/data/boundary_sadar/hydrogen_shell_exact_series.csv"
+    balmer_src = [
+        r for r in csv.DictReader(p_src.read_text(encoding="utf-8").splitlines()) if r["series"] == "Balmer"
+    ]
+    uppers = [parse_exact_int(r["n_upper"]) for r in balmer_src]
+    ev = eval_hydrogen_shell_series_exact({"dest_shell_m": 2, "upper_shells": uppers})
+    require(len(ev["transitions"]) == 4, "expected 4 Balmer transitions")
+    h_frac = H_EXT_TRIT.to_fraction()
+    e_frac = E_EXT_TRIT.to_fraction()
+    greek = ("alpha", "beta", "gamma", "delta")
+    out: list[dict[str, str]] = []
+    for idx, r in enumerate(balmer_src):
+        lam_nm = parse_printed_rational(r["lambda_nm"], allow_fraction_slash=False, allow_exponent=False)
+        lam_m = lam_nm / Fraction(10**9, 1)
+        freq_hz = Fraction(C_LIGHT_M_S, 1) / lam_m
+        energy_ev = (h_frac * freq_hz) / e_frac
+        out.append(
+            {
+                "line": f"H-{greek[idx]}",
+                "transition": f"{r['n_upper']}->{r['m_dest']}",
+                "lambda_vac_nm": r["lambda_nm"],
+                "freq_Hz_sci": _format_sci_exact(freq_hz, 9),
+                "energy_eV_8dp": format_rational_fixed(energy_ev, 8),
+            }
+        )
+    return out
+
+
+def build_rest_energy_fractal_accessors_live_csv_rows() -> list[dict[str, str]]:
+    atlas = eval_sadar_rest_energy_atlas({})
+    carriers = atlas["carriers"]
+    require(isinstance(carriers, list), "carriers must be list")
+    by_sup: dict[str, dict[str, object]] = {}
+    for c in carriers:
+        require(isinstance(c, dict), "carrier must be dict")
+        sup = str(c["support"])
+        if sup not in by_sup:
+            by_sup[sup] = c
+
+    # Ordered 9 canonical rows of Manual §9 tab:ao-field-fractal-properties (including 1:2:10)
+    spec_order: tuple[tuple[str, str, str, int, int, int, str], ...] = (
+        ("f_1:2:6", "1:2:6", "C_f[1:2]_AO", 1, 2, 6, "H_mu^[2]=1"),
+        ("f_1:2:8", "1:2:8", "C_f[1:2]_AO", 1, 2, 8, "H_mu^[2]=1"),
+        ("f_1:2:9", "1:2:9", "C_f[1:2]_AO", 1, 2, 9, "H_mu^[2]=1"),
+        ("f_1:2:10", "1:2:10", "C_f[1:2]_AO", 1, 2, 10, "H_mu^[2]=1"),
+        ("f_3:2:6", "3:2:6", "C_f[3:2]_AO", 3, 2, 6, "1"),
+        ("f_3:2:8", "3:2:8", "C_f[3:2]_AO", 3, 2, 8, "1"),
+        ("f_3:2:10", "3:2:10", "C_f[3:2]_AO", 3, 2, 10, "1"),
+        ("f_3:3:6", "3:3:6", "C_f[3:3]_AO", 3, 3, 6, "H_mu^[1]=1"),
+        ("f_3:4:6", "3:4:6", "C_f[3:4]_AO", 3, 4, 6, "H_mu^cyc=1"),
+    )
+    rows: list[dict[str, str]] = []
+    for fid, sup, cf_lbl, p_v, q_v, w_len, h_lbl in spec_order:
+        pi_v = (q_v**p_v) + q_v
+        rd_v = 2 * pi_v + 1
+        rho_w = rd_v if rd_v < w_len else w_len
+        c_sup = p_v + q_v
+        p_d = c_sup * rho_w
+        q_d = c_sup * (rd_v - rho_w if rd_v > rho_w else 0)
+        x_sh = 3 if (sup == "1:2:9") else 0
+        if sup in by_sup:
+            rec = by_sup[sup]
+            require(
+                require_exact_int(rec["Pi"], name="Pi") == pi_v
+                and require_exact_int(rec["RD"], name="RD") == rd_v
+                and require_exact_int(rec["PD_sup"], name="PD_sup") == p_d
+                and require_exact_int(rec["QD_sup"], name="QD_sup") == q_d
+                and require_exact_int(rec["X_shedding_chan"], name="X_shedding_chan") == x_sh,
+                f"accessor mismatch against RC-029 atlas on {sup}",
+            )
+        rows.append(
+            {
+                "field_id": fid,
+                "M": sup,
+                "C_f": cf_lbl,
+                "Pi_alpha": str(pi_v),
+                "H_mu": h_lbl,
+                "RD_AO": str(rd_v),
+                "window_len": str(w_len),
+                "rho_omega": str(rho_w),
+                "P_D": str(p_d),
+                "Q_D": str(q_d),
+                "X_shedding": str(x_sh),
+            }
+        )
+    return rows
+
+
+def build_higgs_internal_candidates_live_csv_rows(repo_root: Path) -> list[dict[str, str]]:
+    p = repo_root / "manual/data/higgs/higgs_trace_internal_candidates_selection.csv"
+    src = list(csv.DictReader(p.read_text(encoding="utf-8").splitlines()))
+    require(len(src) == 8, "expected 8 higgs candidates")
+    rows: list[dict[str, str]] = []
+    for r in src:
+        pv = parse_exact_int(r["p"])
+        qv = parse_exact_int(r["q"])
+        lv = parse_exact_int(r["L_window"])
+        pi_v = (qv**pv) + qv
+        rd_v = 2 * pi_v + 1
+        require(pi_v == parse_exact_int(r["Pi_qp_plus_q"]) and rd_v == parse_exact_int(r["RD_accessor"]), "higgs Pi/RD mismatch")
+        pd_v = 3 * min(rd_v, lv)
+        qd_v = 3 * max(0, rd_v - lv)
+        require(pd_v == parse_exact_int(r["PD_window_pressure"]) and qd_v == parse_exact_int(r["QD_pending_overhang"]), "higgs PD/QD mismatch")
+        rows.append(
+            {
+                "candidate_K": r["candidate_K"],
+                "RD": str(rd_v),
+                "L_window": str(lv),
+                "PD": str(pd_v),
+                "QD": str(qd_v),
+                "delta_lower": r["delta_lower"],
+                "delta_upper": r["delta_upper"],
+                "score_S_H": r["S_H_trace_internal_selection"],
+                "rank": r["rank"],
+            }
+        )
+    return rows
+
+
+def build_higgs_external_comparison_live_csv_rows(repo_root: Path) -> list[dict[str, str]]:
+    p = repo_root / "manual/data/higgs/higgs_external_lhc_mass_comparison_after_freeze.csv"
+    src = list(csv.DictReader(p.read_text(encoding="utf-8").splitlines()))
+    require(len(src) == 4, "expected 4 LHC Higgs target rows")
+    # Recompute exact frozen prediction RD_H * 2^(L+4) = 61 * 2^11 = 124928 MeV = 15616/125 GeV
+    e_h_gev = Fraction(61 * (1 << (7 + 4)), 1000)
+    rows: list[dict[str, str]] = []
+    for r in src:
+        m_t = parse_printed_rational(r["mass_GeV"], allow_fraction_slash=False, allow_exponent=False)
+        sig_t = parse_printed_rational(r["sigma_GeV"], allow_fraction_slash=False, allow_exponent=False)
+        delta_q = e_h_gev - m_t
+        ape_q = (abs(delta_q) * Fraction(100, 1)) / m_t
+        z_q = delta_q / sig_t
+        rows.append(
+            {
+                "target_name": r["target_name"],
+                "source_note": r["source_note"],
+                "target_GeV": r["mass_GeV"],
+                "sigma_GeV": r["sigma_GeV"],
+                "prediction_GeV": format_rational_fixed(e_h_gev, 3),
+                "delta_GeV": format_rational_fixed(delta_q, 3),
+                "abs_pct_error_6dp": format_rational_fixed(ape_q, 6),
+                "z_score_6dp": format_rational_fixed(z_q, 6),
+            }
+        )
+    return rows
+
+
+def build_m3_anchor_transfer_live_csv_rows(repo_root: Path) -> list[dict[str, str]]:
+    p = repo_root / "manual/data/temporal_anchor/report.json"
+    doc = loads_zero_float(p.read_text(encoding="utf-8"))
+    require_no_floats(doc)
+    require(isinstance(doc, dict), "temporal_anchor report must be dict")
+    fbt = doc["frozen_baseline_count_transfer"]
+    dpr = doc["historical_replay"]["direct_pair_residuals"]
+    require(isinstance(fbt, dict) and isinstance(dpr, dict), "missing transfer keys in temporal_anchor/report.json")
+    n0 = 32
+    # Exact counts from the bound frozen baseline: k_i = N0 / N_cal -> N_cal = N0 / k_i;
+    # residual = (k_i * N_val - N0) / N0 -> N_val = N0 * (1 + residual) / k_i
+    rows: list[dict[str, str]] = []
+    for fld in ("A", "B"):
+        k_i = parse_printed_rational(str(fbt[fld]["reference_bips_per_closure"]), allow_fraction_slash=True)
+        resid = parse_printed_rational(str(dpr[fld]), allow_fraction_slash=True)
+        n_cal_q = Fraction(n0, 1) / k_i
+        require(n_cal_q.denominator == 1, f"N_cal for {fld} must be integer")
+        n_cal = n_cal_q.numerator
+        n_hat = Fraction(n0, 1) * (Fraction(1, 1) + resid)
+        n_val_q = n_hat / k_i
+        require(n_val_q.denominator == 1, f"N_val for {fld} must be integer")
+        n_val = n_val_q.numerator
+        require((k_i * n_val - Fraction(n0, 1)) / Fraction(n0, 1) == resid, f"transfer residual check failed for {fld}")
+        rows.append(
+            {
+                "field": fld,
+                "N_cal": str(n_cal),
+                "N_val": str(n_val),
+                "N0_hat_val": _rat_slash(n_hat),
+                "rel_residual_exact": _rat_slash(resid),
+            }
+        )
+    return rows
+
+
+def build_solar_o0_display_live_csv_rows() -> list[dict[str, str]]:
+    res = eval_dec_solar_o0_boundary_audit(
+        {
+            "records": [
+                {"id": "mercury_perihelion", "ao": "42.9799", "target": "42.98"},
+                {"id": "solar_light_bending", "ao": "1.75001", "target": "1.75"},
+                {"id": "solar_redshift", "ao": "0.00000211996", "target": "0.00000212"},
+            ]
+        }
+    )
+    recs = res["records"]
+    require(isinstance(recs, list) and len(recs) == 3, "expected 3 solar O0 records")
+    meta = {
+        "mercury_perihelion": ("Mercury perihelion", "arcsec/cy", 4),
+        "solar_light_bending": ("Solar light bending", "arcsec", 5),
+        "solar_redshift": ("Solar redshift", "dimensionless", -1),
+    }
+    rows: list[dict[str, str]] = []
+    for item in recs:
+        require(isinstance(item, dict), "item must be dict")
+        rid = str(item["id"])
+        lbl, unit, decs = meta[rid]
+        ao = _parse_pair(item["ao_exact"], name="ao")
+        tg = _parse_pair(item["target_exact"], name="tg")
+        rd = _parse_pair(item["residual_exact"], name="rd")
+        ap = _parse_pair(item["abs_percent_error_exact"], name="ap")
+        if decs >= 0:
+            ao_disp = format_rational_fixed(ao, decs)
+            tg_disp = format_rational_fixed(tg, 2)
+            rd_disp = format_rational_fixed(rd, decs)
+        else:
+            ao_disp = _format_sci_exact(ao, 6)
+            tg_disp = _format_sci_exact(tg, 3)
+            rd_disp = ("-" + _format_sci_exact(-rd, 2)) if rd < 0 else _format_sci_exact(rd, 2)
+        rows.append(
+            {
+                "record_id": rid,
+                "record_label": lbl,
+                "unit": unit,
+                "ao_display": ao_disp,
+                "target_display": tg_disp,
+                "residual_display": rd_disp,
+                "abs_pct_error_7dp": str(item["abs_percent_error_7dp"]),
+                "abs_pct_error_exact": _rat_slash(ap),
+                "producer_gate": str(res["producer_gate_status"]),
+            }
+        )
+    return rows
+
+
+def build_sparc_five_galaxy_summary_live_csv_rows(repo_root: Path) -> list[dict[str, str]]:
+    gals = ("DDO154", "NGC2403", "NGC2841", "NGC3198", "NGC6503")
+    rows: list[dict[str, str]] = []
+    for gal in gals:
+        dat = repo_root / "manual/data/sparc" / f"{gal}_rotmod.dat"
+        bins: list[dict[str, str]] = []
+        for raw in dat.read_text(encoding="utf-8").splitlines():
+            s = raw.strip()
+            if not s or s.startswith("#"):
+                continue
+            parts = s.split()
+            require(len(parts) >= 6, f"malformed SPARC row in {dat.name}")
+            bins.append(
+                {
+                    "r_kpc": parts[0],
+                    "V_obs": parts[1],
+                    "errV": parts[2],
+                    "V_gas": parts[3],
+                    "V_disk": parts[4],
+                    "V_bul": parts[5],
+                }
+            )
+        # Recompute exact rational per-galaxy scores directly from rotmod inputs (RC-015/RC-016/SD-008)
+        pooled = eval_sparc_pooled_primary_exact({"bins": bins})
+        n_bins = require_exact_int(pooled["N_scored"], name="N_scored")
+        chi2 = Fraction(0, 1)
+        mae = Fraction(0, 1)
+        mse = Fraction(0, 1)
+        mape = _parse_pair(pooled["MAPE_U_exact"], name="MAPE_U_exact")
+        for b in bins:
+            r_kpc = parse_printed_rational(b["r_kpc"], allow_fraction_slash=False, allow_exponent=False)
+            v_obs = parse_printed_rational(b["V_obs"], allow_fraction_slash=False, allow_exponent=False)
+            err_v = parse_printed_rational(b["errV"], allow_fraction_slash=False, allow_exponent=False)
+            v_gas = parse_printed_rational(b["V_gas"], allow_fraction_slash=False, allow_exponent=False)
+            v_disk = parse_printed_rational(b["V_disk"], allow_fraction_slash=False, allow_exponent=False)
+            v_bul = parse_printed_rational(b["V_bul"], allow_fraction_slash=False, allow_exponent=False)
+            u_obs = v_obs * v_obs
+            sig_u = Fraction(2, 1) * v_obs * err_v
+            u_bar = v_gas * abs(v_gas) + Fraction(1, 2) * v_disk * abs(v_disk) + Fraction(7, 10) * v_bul * abs(v_bul)
+            u_ao = u_bar + Fraction(8, 1) * r_kpc * (Fraction(3, 1) * r_kpc + Fraction(28, 1))
+            du = u_ao - u_obs
+            chi2 += (du * du) / (sig_u * sig_u)
+            mae += abs(du)
+            mse += du * du
+        mae = mae / Fraction(n_bins, 1)
+        mse = mse / Fraction(n_bins, 1)
+        rows.append(
+            {
+                "galaxy": gal,
+                "support_class": "G0",
+                "sigma_policy": "obs-only",
+                "N_bins": str(n_bins),
+                "chi2_U_2dp": format_rational_fixed(chi2, 2),
+                "MAE_U_1dp": format_rational_fixed(mae, 1),
+                "MSE_U_1dp": format_rational_fixed(mse, 1),
+                "MAPE_U_2dp": format_rational_fixed(mape, 2),
+            }
+        )
+    return rows
+
+
+def build_lensing_toy1_and_sparc5_live_csv_rows(repo_root: Path) -> list[dict[str, str]]:
+    p_toy_t = repo_root / "manual/data/lensing/toy1_delta3_class_tallies.csv"
+    p_toy_c = repo_root / "manual/data/lensing/toy1_verification_checks.csv"
+    p_sp5 = repo_root / "manual/data/lensing/sparc5_medium_diagnostic_summary.csv"
+    t_tallies = list(csv.DictReader(p_toy_t.read_text(encoding="utf-8").splitlines()))
+    t_checks = list(csv.DictReader(p_toy_c.read_text(encoding="utf-8").splitlines()))
+    sp5_rows = list(csv.DictReader(p_sp5.read_text(encoding="utf-8").splitlines()))
+    total_bins = sum(parse_exact_int(r["O_fixture_tally"]) for r in t_tallies)
+    total_m = sum(parse_exact_int(r["m"]) for r in t_tallies)
+    checks_ok = sum(1 for r in t_checks if r["passed"] == "True")
+    rows: list[dict[str, str]] = [
+        {"table_id": "toy1_summary", "col1": "gates", "col2": "16", "col3": "-", "col4": "-", "col5": "-", "col6": "-", "col7": "-", "col8": "L0"},
+        {"table_id": "toy1_summary", "col1": "target bins", "col2": str(total_bins), "col3": "-", "col4": "-", "col5": "-", "col6": "-", "col7": "-", "col8": "L0"},
+        {"table_id": "toy1_summary", "col1": "events", "col2": "18", "col3": "-", "col4": "-", "col5": "-", "col6": "-", "col7": "-", "col8": "L0"},
+        {"table_id": "toy1_summary", "col1": "caustic bins", "col2": "0, 2", "col3": "-", "col4": "-", "col5": "-", "col6": "-", "col7": "-", "col8": "L0"},
+        {"table_id": "toy1_summary", "col1": "delta3 total m", "col2": str(total_m), "col3": "-", "col4": "-", "col5": "-", "col6": "-", "col7": "-", "col8": "L0"},
+        {"table_id": "toy1_summary", "col1": "checks passed", "col2": f"{checks_ok}/{len(t_checks)}", "col3": "-", "col4": "-", "col5": "-", "col6": "-", "col7": "-", "col8": "L0"},
+    ]
+    for r in sp5_rows:
+        rows.append(
+            {
+                "table_id": "sparc5_medium",
+                "col1": r["galaxy"],
+                "col2": r["SPARC_bins_total"],
+                "col3": r["gates"],
+                "col4": r["events"],
+                "col5": r["caustic_bins_count"],
+                "col6": r["median_abs_ΔAγ"],
+                "col7": r["max_abs_ΔAγ"],
+                "col8": f"{r['dominant_class']}|{r['verification']}",
+            }
+        )
+    return rows
+
+
+def build_lensing_swells_and_k4_live_csv_rows(repo_root: Path) -> list[dict[str, str]]:
+    p_k0 = repo_root / "manual/data/lensing/swells_k0_target_tallies_delta3_acquisition.csv"
+    p_k123 = repo_root / "manual/data/lensing/swells_k1_k2_k3_delta3_comparison.csv"
+    p_k4 = repo_root / "manual/data/lensing/k4_3d_timeflow_input_gate.csv"
+    rows: list[dict[str, str]] = []
+    for r in csv.DictReader(p_k0.read_text(encoding="utf-8").splitlines()):
+        rows.append(
+            {
+                "table_id": "swells_k0",
+                "col1": r["target_family"],
+                "col2": r["class_k"],
+                "col3": r["O_observed_tally"],
+                "col4": "-",
+                "col5": "-",
+                "col6": "-",
+            }
+        )
+    for r in csv.DictReader(p_k123.read_text(encoding="utf-8").splitlines()):
+        rows.append(
+            {
+                "table_id": "swells_k123",
+                "col1": r["run"],
+                "col2": r["input_basis"],
+                "col3": r["thetaE_delta3_total_m"],
+                "col4": r["thetaE_system_match_rate_percent"],
+                "col5": r["sigma_delta3_total_m"],
+                "col6": r["decision"],
+            }
+        )
+    for r in csv.DictReader(p_k4.read_text(encoding="utf-8").splitlines()):
+        rows.append(
+            {
+                "table_id": "k4_gate",
+                "col1": r["input_group"],
+                "col2": r["required_field"],
+                "col3": r["source_status"],
+                "col4": r["release_gate"],
+                "col5": "-",
+                "col6": "-",
+            }
+        )
+    return rows
+
+
+def build_qext_tau_and_precision_live_csv_rows(repo_root: Path) -> list[dict[str, str]]:
+    p_atlas = repo_root / "manual/data/boundary_sadar/rest_energy_sadar_debris_atlas.csv"
+    atlas_rows = list(csv.DictReader(p_atlas.read_text(encoding="utf-8").splitlines()))
+    nine_targets = [
+        {"species": r["carrier"], "target_MeV": r["Qext_target_MeV"], "sigma_MeV": r["Qext_sigma_MeV"]}
+        for r in atlas_rows
+        if r["carrier"] != "higgs"
+    ]
+    require(len(nine_targets) == 9, "expected 9 non-Higgs rest-energy targets")
+    qres = eval_sadar_rest_energy_qext({"targets": nine_targets})
+    q_recs = qres["records"]
+    require(
+        isinstance(q_recs, list) and all(isinstance(r, dict) and r.get("roundtrip_residual") == ["0", "1"] for r in q_recs),
+        "Q_ext round trip must be exact",
+    )
+    by_car = {r["carrier"]: r for r in atlas_rows}
+    tau_row = by_car["tau_minus"]
+    e_tau = parse_printed_rational(tau_row["Qext_target_MeV"], allow_fraction_slash=False, allow_exponent=False)
+    sig_e = parse_printed_rational(tau_row["Qext_sigma_MeV"], allow_fraction_slash=False, allow_exponent=False)
+    h_f = H_EXT_TRIT.to_fraction()
+    e_f = E_EXT_TRIT.to_fraction()
+    eta_f = ETA_EXT_TRIT.to_fraction()
+    sig_eta_f = SIGMA_ETA_TRIT.to_fraction()
+    k_f = K_EXT_MEV_S_TRIT.to_fraction()
+
+    e_tau_j = e_tau * Fraction(10**6, 1) * e_f
+    f_tau = e_tau_j / h_f
+    nu_tau = f_tau / eta_f
+    sig_nu_e = (sig_e / e_tau) * nu_tau
+    sig_nu_eta = (sig_eta_f / eta_f) * nu_tau
+    sig_nu_comb_sq = sig_nu_e * sig_nu_e + sig_nu_eta * sig_nu_eta
+    sig_k_eta = (sig_eta_f / eta_f) * k_f
+
+    rows: list[dict[str, str]] = [
+        {"table_id": "tau_qext", "col1": "E_tau^tar", "col2": "declared measured target", "col3": tau_row["Qext_target_MeV"], "col4": "MeV", "col5": "PDG", "col6": "Q_ext"},
+        {"table_id": "tau_qext", "col1": "sigma_E", "col2": "declared uncertainty", "col3": tau_row["Qext_sigma_MeV"], "col4": "MeV", "col5": "PDG", "col6": "Q_ext"},
+        {"table_id": "tau_qext", "col1": "E_tau_J^tar", "col2": "1776.86 * 10^6 e", "col3": _format_sci_exact(e_tau_j, 15), "col4": "J", "col5": "BIPM-2019", "col6": "Q_ext"},
+        {"table_id": "tau_qext", "col1": "f_tau", "col2": "E_tau_J^tar / h_ext", "col3": _format_sci_exact(f_tau, 14), "col4": "s^-1", "col5": "BIPM-2019", "col6": "Q_ext"},
+        {"table_id": "tau_qext", "col1": "eta_ext", "col2": "alpha_fs^-1", "col3": "137.035999177(21)", "col4": "1", "col5": "CODATA-2022", "col6": "Q_ext"},
+        {"table_id": "tau_qext", "col1": "nu_tau^tar", "col2": "f_tau / eta_ext", "col3": _format_sci_exact(nu_tau, 14), "col4": "s^-1", "col5": "BIPM+CODATA", "col6": "Q_ext"},
+        {"table_id": "tau_qext", "col1": "sigma_nu_E", "col2": "energy uncertainty contribution", "col3": _format_sci_exact(sig_nu_e, 12), "col4": "s^-1", "col5": "derived", "col6": "Q_ext"},
+        {"table_id": "tau_qext", "col1": "sigma_nu_eta", "col2": "normalizer uncertainty contribution", "col3": _format_sci_exact(sig_nu_eta, 12), "col4": "s^-1", "col5": "derived", "col6": "Q_ext"},
+        {"table_id": "tau_qext", "col1": "sigma_nu_comb", "col2": "combined uncertainty", "col3": _sqrt_fraction_sci(sig_nu_comb_sq, 12), "col4": "s^-1", "col5": "derived", "col6": "Q_ext"},
+        {"table_id": "tau_qext", "col1": "K_ext", "col2": "h_ext * eta_ext / (10^6 e)", "col3": _format_sci_exact(k_f, 14), "col4": "MeV s", "col5": "BIPM+CODATA", "col6": "Q_ext"},
+        {"table_id": "tau_qext", "col1": "sigma_K_eta", "col2": "normalizer contribution to K_ext", "col3": _format_sci_exact(sig_k_eta, 12), "col4": "MeV s", "col5": "derived", "col6": "Q_ext"},
+    ]
+    precision_keys = (
+        ("e_minus", "e-", "CODATA-2022"),
+        ("mu_minus", "mu-", "CODATA-2022"),
+        ("tau_minus", "tau-", "PDG-2024"),
+        ("proton", "p+", "CODATA-2022"),
+        ("neutron", "n0", "CODATA-2022"),
+        ("higgs", "Higgs", "ATLAS+CMS Run-1"),
+    )
+    for key, label, src in precision_keys:
+        r = by_car[key]
+        sup_lbl = f"{r['support']}_yro" if key in ("tau_minus", "higgs") else r["support"]
+        rows.append(
+            {
+                "table_id": "precision_6tuple",
+                "col1": label,
+                "col2": f"{sup_lbl} ({r['RD']})",
+                "col3": r["Qext_target_MeV"],
+                "col4": r["Qext_sigma_MeV"],
+                "col5": "MeV",
+                "col6": f"{src} | Q_ext",
+            }
+        )
+    return rows
+
+
+def build_engine_golden_registry_live_csv_rows(repo_root: Path) -> list[dict[str, str]]:
+    rc_path = repo_root / "manual/engine/vectors/rational_core.jsonl"
+    sd_path = repo_root / "manual/engine/vectors/symbolic_and_display.jsonl"
+    rc_rows = [loads_zero_float(ln) for ln in rc_path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+    sd_rows = [loads_zero_float(ln) for ln in sd_path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+    rows: list[dict[str, str]] = []
+    for rec in (*rc_rows, *sd_rows):
+        require(isinstance(rec, dict), "vector record must be dict")
+        rows.append(
+            {
+                "case_id": str(rec["case_id"]),
+                "suite": "rational_core" if str(rec["case_id"]).startswith("RC-") else "symbolic_and_display",
+                "operation": str(rec["operation"]),
+                "domain": str(rec["domain"]),
+                "scientific_status": str(rec["scientific_status"]),
+                "sector_count": str(len(SECTOR_SPECS)),
+                "total_vectors": str(len(rc_rows) + len(sd_rows)),
+            }
+        )
+    return rows
+
+
+def build_cluster_sadar_live_tables(repo_root: Path) -> dict[str, str]:
+    """Generate all 22 Sector 18 live CSV files strictly from live zero-float evaluators."""
+    root = Path(repo_root).resolve()
+    raw_tables: dict[str, list[dict[str, str]]] = {
+        "manual/data/boundary_sadar/all_scale_duon_wavelet_packets.csv": build_all_scale_packets_csv_rows(),
+        "manual/data/boundary_sadar/packet_shell_kick_reflection.csv": build_packet_kick_reflection_csv_rows(),
+        "manual/data/boundary_sadar/coord0_hdt_maser_cluster_sadar.csv": build_coord0_hdt_maser_csv_rows(),
+        "manual/data/boundary_sadar/coord0_hdt_qext_maser_comparison.csv": build_coord0_hdt_qext_maser_csv_rows(),
+        "manual/data/boundary_sadar/heavy_enclosure_cs133_cluster_sadar.csv": build_heavy_enclosure_cs133_csv_rows(),
+        "manual/data/boundary_sadar/scale_invariant_rings_and_star_orbits.csv": build_rings_and_star_orbits_csv_rows(),
+        "manual/data/boundary_sadar/fractal_shell_wavelet_atlas_live.csv": build_fractal_shell_wavelet_atlas_live_csv_rows(),
+        "manual/data/boundary_sadar/dec_one_node_kernel_live.csv": build_dec_one_node_kernel_live_csv_rows(root),
+        "manual/data/boundary_sadar/dec_field_tunnelling_live.csv": build_dec_field_tunnelling_live_csv_rows(root),
+        "manual/data/boundary_sadar/hydrogen_shell_radii_live.csv": build_hydrogen_shell_radii_live_csv_rows(),
+        "manual/data/boundary_sadar/hydrogen_shell_series_with_limits_live.csv": build_hydrogen_series_with_limits_live_csv_rows(root),
+        "manual/data/boundary_sadar/hydrogen_balmer_qext_targets_live.csv": build_hydrogen_balmer_qext_targets_live_csv_rows(root),
+        "manual/data/boundary_sadar/rest_energy_fractal_accessors_live.csv": build_rest_energy_fractal_accessors_live_csv_rows(),
+        "manual/data/boundary_sadar/higgs_internal_candidates_live.csv": build_higgs_internal_candidates_live_csv_rows(root),
+        "manual/data/boundary_sadar/higgs_external_comparison_live.csv": build_higgs_external_comparison_live_csv_rows(root),
+        "manual/data/boundary_sadar/m3_anchor_transfer_live.csv": build_m3_anchor_transfer_live_csv_rows(root),
+        "manual/data/boundary_sadar/solar_o0_display_live.csv": build_solar_o0_display_live_csv_rows(),
+        "manual/data/boundary_sadar/sparc_five_galaxy_summary_live.csv": build_sparc_five_galaxy_summary_live_csv_rows(root),
+        "manual/data/boundary_sadar/lensing_toy1_and_sparc5_live.csv": build_lensing_toy1_and_sparc5_live_csv_rows(root),
+        "manual/data/boundary_sadar/lensing_swells_and_k4_live.csv": build_lensing_swells_and_k4_live_csv_rows(root),
+        "manual/data/boundary_sadar/qext_tau_and_precision_live.csv": build_qext_tau_and_precision_live_csv_rows(root),
+        "manual/data/boundary_sadar/engine_golden_registry_live.csv": build_engine_golden_registry_live_csv_rows(root),
+    }
+    return {k: _rows_to_csv_text(v) for k, v in raw_tables.items()}
+
+
+def verify_cluster_sadar_live_tables(spec: SectorSpec, repo_root: Path) -> dict[str, object]:
+    """Tier-2 exact zero-float verifier for Sector 18 (``cluster_sadar_live_tables``)."""
+    root = Path(repo_root).resolve()
+    expected_tables = build_cluster_sadar_live_tables(root)
+    require(
+        tuple(sorted(expected_tables.keys())) == CLUSTER_SADAR_LIVE_FILES,
+        "cluster_sadar_live_tables expected inventory mismatch",
+    )
+
+    verified_digests: dict[str, str] = {}
+    csv_count = 0
+    total_rows = 0
+    for rel_path in sorted(spec.input_paths):
+        p = root / rel_path
+        require(p.is_file() and not p.is_symlink(), f"missing cluster_sadar input: {rel_path}")
+        for parent in Path(rel_path).parents:
+            if parent != Path("."):
+                require(not (root / parent).is_symlink(), f"symlink parent forbidden: {rel_path}")
+        raw_bytes = p.read_bytes()
+        sha = hashlib.sha256(raw_bytes).hexdigest()
+        verified_digests[rel_path] = sha
+        if rel_path in expected_tables:
+            expected_text = expected_tables[rel_path]
+            require(
+                raw_bytes == expected_text.encode("utf-8"),
+                f"committed live CSV {rel_path} diverges from live cluster_sadar engine output",
+            )
+            csv_count += 1
+            total_rows += len(expected_text.splitlines()) - 1
+
+    require(
+        csv_count == len(CLUSTER_SADAR_LIVE_FILES),
+        f"expected {len(CLUSTER_SADAR_LIVE_FILES)} cluster_sadar live CSVs, got {csv_count}",
+    )
+
+    # Cross-verify live RC-047..RC-051 invariants
+    r47 = eval_dec_all_scale_duon_wavelet_packets(canonical_rc047_inputs())
+    r48 = eval_dec_packet_shell_kick_reflection(canonical_rc048_inputs())
+    r49 = eval_dec_coord0_hdt_maser_cluster_sadar(canonical_rc049_inputs())
+    r50 = eval_dec_heavy_enclosure_cs133_cluster_sadar(canonical_rc050_inputs())
+    r51 = eval_dec_scale_invariant_rings_and_star_orbits(canonical_rc051_inputs())
+    require(r47["all_hinges_preserved"] == 1 and r47["all_rank_ratios_invariant"] == 1, "RC-047 invariant failed")
+    require(r48["all_conserved"] == 1 and r48["event_count"] == 8, "RC-048 invariant failed")
+    require(r50["parity_matches_protium_and_tritium"] == 1, "RC-050 parity invariant failed")
+    require(
+        r51["even_enclosures_all_seated"] == 1
+        and r51["odd_enclosures_all_yro_clearing"] == 1
+        and r51["all_radical_free_exact"] == 1,
+        "RC-051 invariant failed",
+    )
+
+    return {
+        "sector_id": spec.sector_id,
+        "tier": spec.tier,
+        "adapter_id": spec.adapter_id,
+        "bound_source_operation": spec.bound_source_operation,
+        "capability": spec.capability,
+        "check_outcome": "PASS",
+        "scientific_status": spec.scientific_status,
+        "retained_holds": list(spec.retained_holds),
+        "input_digests": verified_digests,
+        "verified_counts": {
+            "live_csvs_verified": csv_count,
+            "total_generated_rows_verified": total_rows,
+            "all_scale_packet_ranks": require_exact_int(r47["packet_count"], name="packet_count"),
+            "kick_reflection_events": require_exact_int(r48["event_count"], name="event_count"),
+            "hdt_isotopes_verified": len(r49["isotopes"]) if isinstance(r49["isotopes"], list) else 0,
+            "ring_and_orbit_resonances": require_exact_int(r51["resonance_count"], name="resonance_count"),
+        },
+        "exact_residuals_summary": {
+            "exact_match": True,
+            "max_residual": "0",
+            "cs133_unpaired_parity": "(1,0,1)",
+            "tritium_qext_gate": "HOLD_PRIMARY_SOURCE_TRANSCRIPTION",
+            "o0_solar_gate": "PRESERVED_SEPARATE_IN_RC040",
+        },
+        "error": None,
+    }

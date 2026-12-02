@@ -139,19 +139,19 @@ def test_rc037_golden_vector_schema_and_exact_types() -> None:
     _check(out["observed_advance_clipped"] == ["0", "1"], "observed_advance_clipped mismatch")
     _check(out["observed_advance_signed"] == ["-1", "2"], "observed_advance_signed mismatch")
 
-    # Total source_binding components across all 54 vectors must remain == 103
+    # Total source_binding components across all 59 vectors must remain == 121
     all_lines = [
         line
         for path in (RC_JSONL_PATH, SD_JSONL_PATH)
         for line in path.read_text(encoding="utf-8").splitlines()
         if line.strip()
     ]
-    _check(len(all_lines) == 54, f"expected 54 total vectors, got {len(all_lines)}")
+    _check(len(all_lines) == 59, f"expected 59 total vectors, got {len(all_lines)}")
     total_components = sum(
         len(str(loads_zero_float(line)["source_binding"]).split(";"))  # type: ignore[index]
         for line in all_lines
     )
-    _check(total_components == 103, f"expected 103 total source_binding components, got {total_components}")
+    _check(total_components == 121, f"expected 121 total source_binding components, got {total_components}")
 
 
 # ---------------------------------------------------------------------------

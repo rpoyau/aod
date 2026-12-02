@@ -1,0 +1,13 @@
+field,value
+direct hinge admissibility,adm(e0; B|t) = 0
+slide pool,"{(e1,-1), (e2,-1), (e3,+1)}"
+slide weights,"(3, 3, 1)"
+slide probabilities,"(3/7, 3/7, 1/7)"
+tunnel branch,"(e3,+1)"
+P_tunnel,1/7
+RD_s,5
+|omega|_s,2
+rho_omega_s,2
+C3_s,3
+pD_s,6
+T_tunnel,6/7
