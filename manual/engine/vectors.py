@@ -44,9 +44,9 @@ from manual.engine.sectors.boundary_sadar import (
 from manual.engine.sectors.cluster_sadar import (
     eval_dec_all_scale_duon_wavelet_packets,
     eval_dec_coord0_hdt_maser_cluster_sadar,
-    eval_dec_heavy_enclosure_cs133_cluster_sadar,
     eval_dec_packet_shell_kick_reflection,
     eval_dec_scale_invariant_rings_and_star_orbits,
+    eval_dec_tetratrion_decay_and_hdt_stability,
 )
 from manual.engine.sectors.manual_dec_examples import (
     eval_dec_awareness_matched_operativity,
@@ -744,8 +744,8 @@ def _eval_operation(operation: str, inputs: dict[str, object]) -> dict[str, obje
     if operation == "dec_coord0_hdt_maser_cluster_sadar":
         return eval_dec_coord0_hdt_maser_cluster_sadar(inputs)
 
-    if operation == "dec_heavy_enclosure_cs133_cluster_sadar":
-        return eval_dec_heavy_enclosure_cs133_cluster_sadar(inputs)
+    if operation == "dec_tetratrion_decay_and_hdt_stability":
+        return eval_dec_tetratrion_decay_and_hdt_stability(inputs)
 
     if operation == "dec_scale_invariant_rings_and_star_orbits":
         return eval_dec_scale_invariant_rings_and_star_orbits(inputs)

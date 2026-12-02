@@ -1984,7 +1984,7 @@ fn test_rc047_to_rc051_cluster_sadar_and_rings_orbits_integration() {
         (46usize, "RC-047", "dec_all_scale_duon_wavelet_packets"),
         (47usize, "RC-048", "dec_packet_shell_kick_reflection"),
         (48usize, "RC-049", "dec_coord0_hdt_maser_cluster_sadar"),
-        (49usize, "RC-050", "dec_heavy_enclosure_cs133_cluster_sadar"),
+        (49usize, "RC-050", "dec_tetratrion_decay_and_hdt_stability"),
         (50usize, "RC-051", "dec_scale_invariant_rings_and_star_orbits"),
     ];
 
@@ -2004,6 +2004,8 @@ fn test_rc047_to_rc051_cluster_sadar_and_rings_orbits_integration() {
     .expect("eval RC-047");
     let rc047_obj = rc047_out.as_object().unwrap();
     assert_eq!(rc047_obj["packet_count"], JsonValue::Int(BigInt::from_i64(4)));
+    assert_eq!(rc047_obj["seated_duad_count"], JsonValue::Int(BigInt::from_i64(2)));
+    assert_eq!(rc047_obj["open_duon_count"], JsonValue::Int(BigInt::from_i64(2)));
     assert_eq!(rc047_obj["all_hinges_preserved"], JsonValue::Int(BigInt::from_i64(1)));
     assert_eq!(rc047_obj["all_rank_ratios_invariant"], JsonValue::Int(BigInt::from_i64(1)));
 
@@ -2013,7 +2015,7 @@ fn test_rc047_to_rc051_cluster_sadar_and_rings_orbits_integration() {
     )
     .expect("eval RC-048");
     let rc048_obj = rc048_out.as_object().unwrap();
-    assert_eq!(rc048_obj["event_count"], JsonValue::Int(BigInt::from_i64(8)));
+    assert_eq!(rc048_obj["event_count"], JsonValue::Int(BigInt::from_i64(10)));
     assert_eq!(rc048_obj["all_conserved"], JsonValue::Int(BigInt::from_i64(1)));
 
     let rc049_out = eval_operation(
@@ -2024,6 +2026,10 @@ fn test_rc047_to_rc051_cluster_sadar_and_rings_orbits_integration() {
     let rc049_obj = rc049_out.as_object().unwrap();
     assert_eq!(rc049_obj["enclosure_L"], JsonValue::Int(BigInt::from_i64(6)));
     assert_eq!(rc049_obj["carrier_RD"], JsonValue::Int(BigInt::from_i64(9)));
+    assert_eq!(
+        rc049_obj["all_intra_isotope_balmer_27_20"],
+        JsonValue::Int(BigInt::from_i64(1))
+    );
     let qext_audit = rc049_obj["qext_maser_audit"].as_object().unwrap();
     assert_eq!(
         qext_audit["tritium_gate"],
@@ -2035,19 +2041,20 @@ fn test_rc047_to_rc051_cluster_sadar_and_rings_orbits_integration() {
     );
 
     let rc050_out = eval_operation(
-        "dec_heavy_enclosure_cs133_cluster_sadar",
+        "dec_tetratrion_decay_and_hdt_stability",
         rc_rows[49]["inputs"].as_object().unwrap(),
     )
     .expect("eval RC-050");
     let rc050_obj = rc050_out.as_object().unwrap();
+    assert_eq!(rc050_obj["chiral_charge_conserved"], JsonValue::Int(BigInt::from_i64(1)));
+    assert_eq!(rc050_obj["delta_Pi_core"], JsonValue::Int(BigInt::from_i64(38)));
+    assert_eq!(rc050_obj["open_duon_Pi_budget"], JsonValue::Int(BigInt::from_i64(34)));
+    assert_eq!(rc050_obj["rotor_endo_slots"], JsonValue::Int(BigInt::from_i64(19)));
+    assert_eq!(rc050_obj["rotor_exo_slots"], JsonValue::Int(BigInt::from_i64(31)));
     assert_eq!(
-        rc050_obj["coord0_declaration"],
-        JsonValue::Str("0|-::55:133:0:16<3:2:1::16>".to_string())
+        rc050_obj["matches_tau_rc027_partition"],
+        JsonValue::Int(BigInt::from_i64(1))
     );
-    assert_eq!(rc050_obj["base_L6_cap_reduction"], JsonValue::Int(BigInt::from_i64(200)));
-    assert_eq!(rc050_obj["cap_4d_quad"], JsonValue::Int(BigInt::from_i64(7200)));
-    assert_eq!(rc050_obj["cap_4d_lin"], JsonValue::Int(BigInt::from_i64(1200)));
-    assert_eq!(rc050_obj["parity_matches_protium_and_tritium"], JsonValue::Int(BigInt::from_i64(1)));
 
     let rc051_out = eval_operation(
         "dec_scale_invariant_rings_and_star_orbits",
@@ -2063,9 +2070,41 @@ fn test_rc047_to_rc051_cluster_sadar_and_rings_orbits_integration() {
         JsonValue::Str("PRESERVED_SEPARATE_IN_RC040".to_string())
     );
 
-    // Negative controls: invalid enclosure parity/size and unreduced Q_ext ratio fail closed
+    // Negative controls: off-resonant chiral_flip packet_in, odd enclosure L, deficit carrier_rd=9 at L=11, and invalid comparison_kind
+    let bad_chiral = parse_json(
+        r#"{"events":[{"event_id":"bad","seat_mode":"seated_duad","kind":"chiral_flip","shell_m":1,"target_shell_n":1,"packet_in":["1","2"],"target_seat_open":1,"sadar_in":["4","1"],"chi_before":1,"core_rd":61,"carrier_rd":9}]}"#,
+    )
+    .expect("parse bad_chiral");
+    assert!(
+        eval_operation("dec_packet_shell_kick_reflection", bad_chiral.as_object().unwrap()).is_err(),
+        "off-resonant chiral_flip packet_in must fail closed"
+    );
+
+    let deficit_rc051 = parse_json(
+        r#"{"c3":3,"carrier_rd":9,"enclosure_sweep":[11],"resonances":[{"id":"r","rank":1,"domain":"planetary_ring","p":2,"q":1,"comparison_kind":"gap_locator"}]}"#,
+    )
+    .expect("parse deficit_rc051");
+    let def_out = eval_operation(
+        "dec_scale_invariant_rings_and_star_orbits",
+        deficit_rc051.as_object().unwrap(),
+    )
+    .expect("eval deficit_rc051");
+    let def_obj = def_out.as_object().unwrap();
+    assert_eq!(def_obj["odd_enclosures_all_yro_clearing"], JsonValue::Int(BigInt::from_i64(0)));
+    let sw0 = def_obj["enclosure_sweep"].as_array().unwrap()[0].as_object().unwrap();
+    assert_eq!(sw0["regime"], JsonValue::Str("DEFICIT_UNSEATED".to_string()));
+
+    let bad_comp_kind = parse_json(
+        r#"{"c3":3,"carrier_rd":21,"enclosure_sweep":[6],"resonances":[{"id":"r","rank":1,"domain":"planetary_ring","p":2,"q":1,"comparison_kind":"arbitrary_echo"}]}"#,
+    )
+    .expect("parse bad_comp_kind");
+    assert!(
+        eval_operation("dec_scale_invariant_rings_and_star_orbits", bad_comp_kind.as_object().unwrap()).is_err(),
+        "invalid comparison_kind must fail closed"
+    );
+
     let bad_rc049 = parse_json(
-        r#"{"enclosure_L":5,"isotopes":[{"label":"bad","spec":"1:1:1::5","coord":0}],"qext_maser_hz":{"H_protium":["2840811503","2"],"D_deuterium":["1636921762611","5000"]}}"#,
+        r#"{"enclosure_L":5,"isotopes":[],"qext_maser_hz":{"protium":["1","1"],"deuterium":["1","1"],"tritium_gate":"HOLD_PRIMARY_SOURCE_TRANSCRIPTION"}}"#,
     )
     .expect("parse bad_rc049");
     assert!(
@@ -2074,11 +2113,11 @@ fn test_rc047_to_rc051_cluster_sadar_and_rings_orbits_integration() {
     );
 
     let bad_rc050 = parse_json(
-        r#"{"Z":55,"N":78,"e_count":55,"outer_spec":"3:2:1::15"}"#,
+        r#"{"enclosure_L":5,"parent_pq":[3,4],"daughter_core_pq":[3,3],"shell_carrier_pq":[1,2],"systems":[],"qext_rest_targets_MeV":{}}"#,
     )
     .expect("parse bad_rc050");
     assert!(
-        eval_operation("dec_heavy_enclosure_cs133_cluster_sadar", bad_rc050.as_object().unwrap()).is_err(),
-        "odd L=15 outer enclosure must fail closed"
+        eval_operation("dec_tetratrion_decay_and_hdt_stability", bad_rc050.as_object().unwrap()).is_err(),
+        "odd L=5 decay enclosure must fail closed"
     );
 }

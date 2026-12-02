@@ -402,89 +402,97 @@ current ($0$) and retain positive standing pressure ($P^D_p + P^D_p = 36$).
 ) <tab:manual-fractal-shell-wavelet-atlas>
 
 
-== Coord-0 Protium, Deuterium, and Tritium cluster SADAR and quarantined maser comparison <manual:hydrogen:hdt-maser-cluster-sadar>
+== Coord-0 Protium, Deuterium, and Tritium shell energy levels, cluster SADAR, and quarantined maser comparison <manual:hydrogen:hdt-maser-cluster-sadar>
 
-#aod-paragraph[Setup and count-basis cluster fusion (#raw("RC-049")).]
-Generalizing the single-proton Coord-0 fixture above via #mainsection("main:subsec:cluster-sadar-scale-invariant"),
+#aod-paragraph[Setup, species-count versus Coord-0 seat syntax, and core-dressed shell ladder (#raw("RC-049")).]
+Generalizing the single-proton fixture above via #mainsection("main:subsec:cluster-sadar-scale-invariant"),
 #mainequation("main:eq:cluster-sadar-balance"), #mainequation("main:eq:cluster-chiral-parity-split"),
-and #mainequation("main:eq:cluster-core-shell-chiral-beat"), declare the full neutral
-hydrogen-isotope family on shared even outer enclosure $L = 6$ ($sans("C")_6$, carrier
-$1":"2":"6$ with $R D_(12) = 9$):
-- *Protium ($1":"0":"1"::"6$):* one $3":"3$ Tritrio ($Pi = 30$) coupled to one outer
-  $1":"2$ Dimon ($Pi_(upright("core")) = 30$, $R D_(upright("core")) = 61$, unpaired
-  chiral parity $(1, 0, 1)$, counter-chiral beat $61 slash 52$, co-chiral beat
-  $61 slash 70$, exact beat contrast $549 slash 1820$, $50$-microslot $Q_4 times mu$
-  rotor $(13, 37)$ at $Delta R D = 52$).
-- *Deuterium ($1":"1":"1"::"6$):* fused $3":"3 + 3":"4$ core ($Pi_(upright("core")) = 30 + 68 = 98$,
-  $R D_(upright("fuse")) = 99$) coupled to one outer $1":"2$ Dimon (unpaired chiral
-  parity $(1, 1, 1)$ — one unpaired Tritrio, one unpaired Tetratrio, one unpaired
-  Dimon — yielding counter-chiral beat $11 slash 10$, co-chiral beat $11 slash 12$,
-  exact beat contrast $11 slash 60$, and $50$-microslot rotor $(22, 28)$ at $Delta R D = 90$).
-  Writing the explicit Dimon-bearing form $1":"1":"1"::"6$ cleanly separates the full
-  neutral atom from the bare nuclear fusion witness $1":"1":"0"::"6$ audited in #raw("RC-046").
-- *Tritium ($1":"2":"1"::"6$):* one $3":"3$ Tritrio fused with one paired $3":"4 + 3":"4$
-  Tetratrio doublet ($Pi_(upright("core")) = 30 + 2 dot.op 68 = 166$) coupled to one
-  outer $1":"2$ Dimon. Because the two $3":"4$ Tetratrios pair internally, the unpaired
-  chiral parity returns to $(1, 0, 1)$ — identical to Protium! Single-hinge fusion gives
-  $R D_(upright("core")) = 167$ (counter-chiral beat $167 slash 158$, contrast
-  $1503 slash 13904$, rotor $(39, 11)$ at $Delta R D = 158$), while the two-hinge
-  additive-witness audit ($H_(mu) = 2$) gives $R D_(upright("core")) = 168$ (counter-chiral
-  beat $56 slash 53$, contrast $336 slash 3127$, rotor $(39, 11)$ at $Delta R D = 159$).
+#mainequation("main:eq:cluster-core-shell-chiral-beat"), and #mainequation("main:eq:scale-invariant-cadence-shell-law"),
+declare the neutral hydrogen-isotope family on shared outer enclosure $L = 6$ ($sans("C")_6$,
+outer $1":"2":"6$ shell carrier with $R D_(12) = 9$). Each record keeps Volume 2's Coord-0
+outer-seat syntax #raw("0|-::1:A:0:6<1:0:1::6>") ($A in brace.l 1, 2, 3 brace.r$, where
+#raw("<1:0:1::6>") always denotes $1$ active outer shell seat $s = 1$ on $L = 6$) strictly
+separate from the species-count tuple $(n_(33), n_(34), n_(12))$ and explicit duration model:
+- *Protium (#raw("0|-::1:1:0:6<1:0:1::6>"), species $(1, 0, 1)$, #raw("single_carrier")):*
+  one $3":"3$ Tritrio ($Pi_(upright("core")) = 30$, $R D_(upright("core")) = 61$) coupled to
+  one outer $1":"2$ Dimon (unpaired parity $(1, 0, 1)$, counter-beat $61 slash 52$, co-beat
+  $cal(B)^(+)_(upright("chiral")) = 61 slash 70$, beat contrast $549 slash 1820$, rotor $(13, 37)$).
+- *Deuterium (#raw("0|-::1:2:0:6<1:0:1::6>"), species $(1, 1, 1)$, #raw("binary_fuse")):*
+  binary fusion $op("Fuse")_B (3":"3, 3":"4)$ ($Pi_(upright("core")) = 30 + 68 = 98$,
+  $H_(mu) = 1$, $R D_(upright("core")) = 99$) coupled to one outer $1":"2$ Dimon (unpaired
+  parity $(1, 1, 1)$, counter-beat $11 slash 10$, co-beat $cal(B)^(+)_(upright("chiral")) = 11 slash 12$,
+  contrast $11 slash 60$, rotor $(22, 28)$), cleanly distinguished from bare nuclear $(1, 1, 0)$ in #raw("RC-046").
+- *Tritium (#raw("0|-::1:3:0:6<1:0:1::6>"), species $(1, 2, 1)$, #raw("conditional_chain")):*
+  one $3":"3$ Tritrio with one paired $3":"4 + 3":"4$ doublet ($Pi_(upright("core")) = 166$)
+  and one outer $1":"2$ Dimon, returning unpaired chiral parity to $(1, 0, 1)$. Because Main
+  fixes binary $H_(mu) = 1$ without closing ternary $3$-body hinge count, #raw("RC-049")
+  evaluates both conditional chain witnesses: $H_(mu) = 1$ ($R D_(upright("core")) = 167$,
+  co-beat $167 slash 176$, contrast $1503 slash 13904$, rotor $(39, 11)$) and $H_(mu) = 2$
+  ($R D_(upright("core")) = 168$, co-beat $56 slash 59$, contrast $336 slash 3127$, rotor $(39, 11)$).
+
+Coupling the outer $1":"2$ shell ladder $S_n$ ($n gt.eq 1$) to core $cal(K)$ dresses each
+shell standing pressure as $P^D_(S_n) (cal(K)) = - cal(B)^(+)_(upright("chiral")) (cal(K)) slash n^2$,
+so #raw("seated_duad") ($E_2^(plus.minus)$, photon-channel) shell kicks evaluate to exact
+core-dressed fractions: Lyman-$alpha$ ($3 slash 4 dot.op cal(B)^(+)$: $183 slash 280$,
+$11 slash 16$, $501 slash 704$, $42 slash 59$), Balmer-$alpha$ ($5 slash 36 dot.op cal(B)^(+)$:
+$61 slash 504$, $55 slash 432$, $835 slash 6336$, $70 slash 531$), and Paschen-$alpha$
+($7 slash 144 dot.op cal(B)^(+)$). Intra-isotope ratios cancel $cal(B)^(+)$ identically
+($H_(beta) slash H_(alpha) = 27 slash 20$ across all isotopes), while cross-isotope photon
+shifts equal $D slash H = 385 slash 366$, $T_1 slash H = 5845 slash 5368$, and
+$T_2 slash H = 3920 slash 3599$.
 
 #figure(
   kind: table, [
 #aod-csv-table(
   "/manual/data/boundary_sadar/coord0_hdt_maser_cluster_sadar.csv",
-  columns: (1.65fr, 0.90fr, 0.42fr, 0.58fr, 0.58fr, 0.72fr, 0.78fr, 0.78fr, 0.98fr, 0.78fr),
-  align: (left, center, right, right, right, center, right, right, right, center),
+  columns: (1.42fr, 0.70fr, 1.08fr, 0.45fr, 0.68fr, 0.68fr, 0.84fr, 0.74fr, 0.76fr, 0.68fr),
+  align: (left, center, left, right, center, right, right, right, right, center),
   size: 7.0pt,
-  inset: (x: 2.0pt, y: 2.6pt),
+  inset: (x: 1.8pt, y: 2.5pt),
   headers: (
-    [Record], [Spec], [$H_(mu)$], [$Pi_(upright("core"))$], [$R D$], [Parity], [Counter], [Co-beat], [Contrast], [Rotor],
+    [Record], [Species], [Duration model], [$R D$], [Parity], [$cal(B)^(+)$], [Contrast], [Ly-$alpha$], [Ba-$alpha$], [Rotor],
   ),
   cells: (
     (kind: "raw-wrap", col: "record_id"),
-    (kind: "raw-wrap", col: "spec"),
-    "hinges",
-    "Pi_core",
+    "species_tuple",
+    (kind: "raw-wrap", col: "duration_model"),
     "RD_core",
     "unpaired_parity",
-    (kind: "rat", col: "counter_beat"),
     (kind: "rat", col: "co_beat"),
     (kind: "rat", col: "beat_contrast"),
+    (kind: "rat", col: "lyman_alpha_duad"),
+    (kind: "rat", col: "balmer_alpha_duad"),
     "rotor_endo_exo",
   ),
 )
   ],
-  caption: [Exact D0 Coord-0 Protium ($1":"0":"1"::"6$), Deuterium ($1":"1":"1"::"6$), Tritium ($1":"2":"1"::"6$, single- and two-hinge witnesses), and internal fusion-leg cluster SADAR ledger (#raw("RC-049"), live from #raw("coord0_hdt_maser_cluster_sadar.csv")).],
+  caption: [Exact D0 Protium $(1, 0, 1)$, Deuterium $(1, 1, 1)$, Tritium $(1, 2, 1)$ ($H_(mu) in brace.l 1, 2 brace.r$), and inter-species leg SADAR ledger with core-dressed #raw("seated_duad") Lyman-$alpha$ and Balmer-$alpha$ transitions (#raw("RC-049"), live from #raw("coord0_hdt_maser_cluster_sadar.csv")).],
 ) <tab:manual-coord0-hdt-cluster-sadar>
 
 #aod-paragraph[Quarantined $B_(upright("ext")) = sans("Q")_(upright("ext"))$ maser comparison and strict provenance gates.]
 External hyperfine maser frequencies enter strictly downstream inside $sans("Q")_(upright("ext"))$
-after all native D0 cluster invariants above freeze, and remain permanently separated
-from physical frequency prediction by #raw("HOLD_UNCALIBRATED_Q4_SPIN_MULTIPLET_MAP"):
-Protium binds to the Hellwig et al. (1970) hydrogen-maser mean already verified in
-#secref("manual:m3-temporal") ($14204057517679 slash 10000 thin upright("Hz")$);
+after all native D0 cluster and shell invariants freeze, and remain separated from physical
+frequency prediction by #raw("HOLD_UNCALIBRATED_Q4_SPIN_MULTIPLET_MAP"): Protium binds to
+Hellwig et al. (1970) ($14204057517679 slash 10000 thin upright("Hz")$, #secref("manual:m3-temporal"));
 Deuterium carries Wineland & Ramsey (1972) ($1636921762611 slash 5000 thin upright("Hz")$,
-ratio $0.230487$ to Protium) explicitly tagged #raw("H_REFERENCED_NOT_INDEPENDENT")
-because that measurement references the hydrogen maser; and Tritium remains strictly
-untranscribed behind #raw("HOLD_PRIMARY_SOURCE_TRANSCRIPTION") (zero fabricated Hz
-literals).
+ratio $0.230487$) tagged #raw("H_REFERENCED_NOT_INDEPENDENT")\; and Tritium stays held behind
+#raw("HOLD_PRIMARY_SOURCE_TRANSCRIPTION") (zero fabricated Hz literals).
 
 #figure(
   kind: table, [
 #aod-csv-table(
   "/manual/data/boundary_sadar/coord0_hdt_qext_maser_comparison.csv",
-  columns: (1.15fr, 0.85fr, 1.45fr, 0.90fr, 1.45fr, 2.20fr),
-  align: (left, center, right, right, left, left),
-  size: 7.5pt,
-  inset: (x: 2.2pt, y: 2.8pt),
+  columns: (0.98fr, 1.38fr, 0.62fr, 1.18fr, 0.72fr, 1.28fr, 2.34fr),
+  align: (left, left, center, right, right, left, left),
+  size: 7.0pt,
+  inset: (x: 1.9pt, y: 2.5pt),
   headers: (
-    [Isotope], [Spec], [$sans("Q")_(upright("ext"))$ [Hz]], [Ratio / H], [Source], [Provenance gate],
+    [Isotope], [Coord-0 seat], [Species], [$sans("Q")_(upright("ext"))$ [Hz]], [Ratio / H], [Source], [Provenance gate],
   ),
   cells: (
     "isotope",
-    (kind: "raw-wrap", col: "native_spec"),
+    (kind: "raw-wrap", col: "coord0_seat_decl"),
+    "species_tuple",
     "qext_freq_display_Hz",
     "ratio_to_H_6dp",
     (kind: "raw-wrap", col: "source_binding"),
@@ -492,75 +500,89 @@ literals).
   ),
 )
   ],
-  caption: [Quarantined $B_(upright("ext")) = sans("Q")_(upright("ext"))$ H/D/T maser reference table paired with native Coord-0 declarations (#raw("RC-049"), live from #raw("coord0_hdt_qext_maser_comparison.csv")).],
+  caption: [Quarantined $B_(upright("ext")) = sans("Q")_(upright("ext"))$ H/D/T maser reference table separating Coord-0 seat syntax from species counts (#raw("RC-049"), live from #raw("coord0_hdt_qext_maser_comparison.csv")).],
 ) <tab:manual-coord0-hdt-qext-maser>
 
 
-== Heavy-enclosure cluster SADAR generalization: Cs-133 outer-group reduction <manual:hydrogen:cs133-cluster-sadar>
+== Tetratrion-to-Tritrion $3":"4 arrow.r 3":"3$ decay, photon/neutrino channel partition, and n / H / D / T stability <manual:hydrogen:tetratrion-decay-hdt-stability>
 
-#aod-paragraph[Scale-covariant $L = 16$ outer enclosure and exact $L = 6$ reduction (#raw("RC-050")).]
-Extending the same $a":"b":"c"::"L$ cluster-SADAR formalism from $L = 6$ to heavy
-outer enclosures $L = 2 m gt.eq 6$ (#mainsection("main:subsec:cluster-sadar-scale-invariant"),
-#mainsection("main:subsec:coord-zero-support-enclosure-grouping")), declare the neutral
-Cs-133 inventory ($Z = 55$, $N = 78$, $A = 133$, $e = 55$) on outer shell $m = 8$
-($L = 16$, $Gamma_7 = 50$ closed inner shell, outer seat $s = 5$, outer-group declaration
-#raw("0|-::55:133:0:16<3:2:1::16>")). Internal pairing decomposes the full inventory into
-$27 times (3":"3) + 39 times (3":"4) + 27 times (1":"2)$ plus unpaired chiral parity
-$(1, 0, 1)$ — identical to Protium ($1":"0":"1"::"6$) and Tritium ($1":"2":"1"::"6$) —
-while the outer-group projection $3":"2":"1"::"16$ carries $Pi_(upright("outer")) = 226$,
-$R D_(upright("outer")) = 227$, counter-chiral beat $227 slash 218$, co-chiral beat
-$227 slash 236$, and exact contrast $2043 slash 25724$. Defining scale factor
-$k = (L - 4) slash 2$ ($k = 1$ at $L = 6$; $k = 6$ at $L = 16$), both scale-covariant
-4D rotor capacities
-$op("cap")_(upright("4D,quad")) (L) = 200 k^2 = 7200$ (bounding full-inventory
-$R D_(upright("fuse")) - 9 = 6946 < 7200 arrow.r$ rotor $(48, 2)$) and
-$op("cap")_(upright("4D,lin")) (L) = 200 k = 1200$ (bounding outer-group
-$227 - 9 = 218 < 1200 arrow.r$ rotor $(9, 41)$) reduce identically to the canonical
-$50$-microslot $Q_4 times mu$ capacity $200$ at $L = 6$ with zero empirical parameters.
-External hyperfine clock calibration ($9192631770 thin upright("Hz")$, audited in
-#secref("manual:m3-temporal")) remains strictly quarantined behind
-#raw("HOLD_UNCALIBRATED_Q4_SPIN_MULTIPLET_MAP").
+#aod-paragraph[Setup, two-channel $E_2^(plus.minus)$ versus $E_2^0$ partition, and isotope stability (#raw("RC-050")).]
+Whereas shell-seat transitions in #raw("RC-049") emit and absorb #raw("seated_duad") ($E_2^(plus.minus)$,
+photon-channel) packets at fixed core species, core conversion $3":"4":"6 arrow.r 3":"3":"6$
+instantiates the #raw("open_duon") ($E_2^0$, neutrino-channel) leg of Main's two-channel
+shed-packet law (#mainequation("main:eq:duon-wavelet-packet"),
+#mainequation("main:eq:packet-shedding-conservation"),
+#mainequation("main:eq:packet-recipient-three-outcomes")). Evaluating live in #raw("RC-050")
+(#raw("dec_tetratrion_decay_and_hdt_stability")):
+- *Core transition accounting:* $3":"4":"6$ (#raw("E2_0_hexon"), $chi = 0$, $Pi = 68$,
+  $R D = 137$, $P^D_(upright("sup")) = 42$) relaxes to ground $3":"3":"6$ (#raw("E2_pm_hexon"),
+  $chi = + 1$, $Pi = 30$, $R D = 61$, $P^D_(upright("sup")) = 36$) plus co-created outer
+  $1":"2":"6$ (#raw("E2_pm_hexon"), $chi = - 1$, $Pi = 4$, $R D = 9$, $P^D_(upright("sup")) = 18$),
+  releasing support budget $Delta Pi = 68 - 30 - 4 = 34$, duration budget
+  $Delta R D = 137 - 61 - 9 = 67$, and core $sans("C")_6$ pressure drop $42 - 36 = 6$ into an
+  unseated #raw("open_duon") packet ($E_2^0$, $overline(nu)_e$ channel).
+- *Exact $50$-microslot $Q_4 times mu$ rotor parity with Tau Stage 2:* Running the live
+  $50$-microslot $Q_4 times mu$ impedance rotor on $(R D_(33), R D_(34)) = (61, 137)$
+  ($Delta R D = 76$) yields exact $(19 slash 50, 31 slash 50)$ with zero remainder: $19 slash 50$
+  visible seated ($E_2^(plus.minus)$) share versus $31 slash 50$ unseated #raw("open_duon")
+  ($E_2^0$) missing burden—matching Tau Stage 2 (#raw("RC-027"), #secref("manual:rest:boundary-sadar-debris"))
+  because both transitions cross the same $3":"3 arrow.l.r 3":"4$ passive boundary step.
+- *Four-system stability and channel ledger:* (i) *Free neutron* $(0, 1, 0) arrow.r (1, 0, 1)$
+  ($R D = 137$, $Delta Pi = 38$) sheds #raw("open_duon") $E_2^0$ to form Protium, with no closed
+  neutral photon shell before decay; (ii) *Protium* $(1, 0, 1)$ ($R D = 61$) is the ground
+  baryon core (#raw("open_duon") decay absent, #raw("seated_duad") photon shells active at
+  Lyman-$alpha = 183 slash 280$); (iii) *Deuterium* $(1, 1, 1)$ has fused core duration
+  $R D_(upright("core")) = 99 < 137$, stabilizing its $3":"4$ constituent inside $sans("C")_6$
+  (#raw("open_duon") beta-decay suppressed, photon shells active at Lyman-$alpha = 11 slash 16$);
+  and (iv) *Tritium* $(1, 2, 1) arrow.r (2, 1, 2)$ carries $R D_(upright("core")) = 167 > 137$
+  ($Pi : 166 arrow.r 128$, $Delta Pi = 38$), leaving *both* channels active (#raw("seated_duad")
+  photon shells at Lyman-$alpha = 501 slash 704$ while neutral, plus core $3":"4 arrow.r 3":"3$
+  $beta^(-)$ decay shedding #raw("open_duon") $E_2^0$ to Helium-3). At $B_(upright("ext")) = sans("Q")_(upright("ext"))$,
+  the quarantined NIST CODATA rest-energy deficit is $Q_(beta) = E_n - E_p - E_e = 78233355931 slash 10^(11) thin upright("MeV")$
+  ($0.782334 thin upright("MeV")$).
 
 #figure(
   kind: table, [
 #aod-csv-table(
-  "/manual/data/boundary_sadar/heavy_enclosure_cs133_cluster_sadar.csv",
-  columns: (1.15fr, 1.55fr, 0.45fr, 0.65fr, 0.65fr, 0.72fr, 0.90fr, 0.65fr, 0.78fr, 1.50fr),
-  align: (left, left, right, right, right, center, right, right, center, left),
+  "/manual/data/boundary_sadar/tetratrion_decay_and_hdt_shells.csv",
+  columns: (0.95fr, 1.55fr, 0.92fr, 0.92fr, 0.62fr, 0.68fr, 0.64fr, 1.52fr),
+  align: (left, left, left, left, center, center, right, left),
   size: 7.0pt,
-  inset: (x: 2.0pt, y: 2.6pt),
+  inset: (x: 1.9pt, y: 2.5pt),
   headers: (
-    [View], [Declaration], [$L$], [$Pi$], [$R D$], [Parity], [Counter], [Cap], [Rotor], [Gate / notes],
+    [Record], [Species / transition], [$Pi$ / $Delta Pi$], [$R D$ / budget], [$E_2^(plus.minus)$], [$E_2^0$], [Ly-$alpha$], [Regime / $sans("Q")_(upright("ext"))$ gate],
   ),
   cells: (
-    (kind: "raw-wrap", col: "view"),
-    (kind: "raw-wrap", col: "declaration"),
-    "enclosure_L",
-    "Pi_core",
-    "RD_fuse",
-    "unpaired_parity",
-    (kind: "rat", col: "counter_beat"),
-    "cap_4d",
-    "rotor_endo_exo",
-    (kind: "raw-wrap", col: "gate"),
+    (kind: "raw-wrap", col: "record_id"),
+    (kind: "raw-wrap", col: "species_or_transition"),
+    (kind: "raw-wrap", col: "Pi_or_delta"),
+    (kind: "raw-wrap", col: "RD_or_budget"),
+    (kind: "raw-wrap", col: "seated_duad_channel"),
+    (kind: "raw-wrap", col: "open_duon_channel"),
+    "lyman_alpha_duad",
+    (kind: "raw-wrap", col: "regime_or_gate"),
   ),
 )
   ],
-  caption: [Heavy-enclosure Cs-133 cluster SADAR ($L = 16$, $k = 6$) full-inventory and outer-group reduction ledger (#raw("RC-050"), live from #raw("heavy_enclosure_cs133_cluster_sadar.csv")).],
-) <tab:manual-heavy-enclosure-cs133>
+  caption: [Tetratrion-to-Tritrion $3":"4 arrow.r 3":"3$ decay, $19 slash 50$ seated versus $31 slash 50$ #raw("open_duon") ($E_2^0$) rotor partition, and $n$ / Protium / Deuterium / Tritium channel stability ledger (#raw("RC-050"), live from #raw("tetratrion_decay_and_hdt_shells.csv")).],
+) <tab:manual-tetratrion-decay-hdt-shells>
 
 #figure(
   kind: image, [
-#include "../../lib/figures/manual/hdt_cs133_cluster_sadar_atlas.typ"
+#include "../../lib/figures/manual/hdt_decay_and_shell_atlas.typ"
   ],
-  caption: [Live CSV-driven Coord-0 H/D/T and Cs-133 cluster-SADAR atlas comparing exact counter-chiral versus co-chiral beats, unpaired chiral parities, and scale-covariant $L = 16$ to $L = 6$ rotor capacity reduction (#raw("RC-049"), #raw("RC-050")).],
-) <fig:manual-hdt-cs133-cluster-sadar>
+  caption: [Live CSV-driven H/D/T #raw("seated_duad") ($E_2^(plus.minus)$, photon) shell-transition ladder (#raw("RC-049")) and $3":"4 arrow.r 3":"3$ #raw("open_duon") ($E_2^0$, neutrino) decay & stability atlas (#raw("RC-050")).],
+) <fig:manual-hdt-decay-and-shell-atlas>
 
 #aod-provenance[#mainsection("main:subsec:cluster-sadar-scale-invariant")\;
 #mainequation("main:eq:cluster-sadar-balance")\;
 #mainequation("main:eq:cluster-chiral-parity-split")\;
 #mainequation("main:eq:cluster-core-shell-chiral-beat")\;
-#mainsection("main:subsec:coord-zero-support-enclosure-grouping").]
+#mainequation("main:eq:scale-invariant-cadence-shell-law")\;
+#mainequation("main:eq:duon-wavelet-packet")\;
+#mainequation("main:eq:packet-shedding-conservation")\;
+#mainequation("main:eq:packet-recipient-three-outcomes").]
+
 
 
 

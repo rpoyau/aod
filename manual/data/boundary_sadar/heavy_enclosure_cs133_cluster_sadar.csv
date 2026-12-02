@@ -1,3 +1,0 @@
-view,declaration,enclosure_L,Pi_core,RD_fuse,paired_counts,unpaired_parity,counter_beat,co_beat,cap_4d,rotor_endo_exo,gate
-full_inventory,"(55,78,55)",16,6954,6955,27x(3:3)+39x(3:4)+27x(1:2),"(1,0,1)",6955/6946,6955/6964,7200,"(48,2)",HOLD_UNCALIBRATED_Q4_SPIN_MULTIPLET_MAP
-coord0_outer_group,0|-::55:133:0:16<3:2:1::16>,16,226,227,inner_Gamma7=50;seat_s=5,"(1,0,1)",227/218,227/236,1200,"(9,41)",contrast=2043/25724;L6_cap=200

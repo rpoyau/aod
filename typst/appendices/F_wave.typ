@@ -10,8 +10,8 @@
 #aod-anchor(<app:wave:fractal-growth-temporal-direction>)
 #aod-anchor(<app:wave:flux-current>)
 
-Downstream audit of an already admitted recurrent wave $W_(B,i)$ (#eqref("eq:wave-identity"),
-#eqref("eq:cumulative-closure-counts")). Binding its retained cycle $C_k$ from
+Downstream audit of an already admitted recurrent wave $W_(B,i)$ via #eqref("eq:wave-identity") and
+#eqref("eq:cumulative-closure-counts"). Binding its retained cycle $C_k$ from
 #eqref("eq:wave-sadar-presentation") yields the indexed SADAR presentation
 
 $ op("Present")_B (W_(B,i) ) = brace.l (k, SADARop_(B bar.v k) (C_k )):k in omega brace.r . $ <app:wave:eq:wave-sadar-presentation>

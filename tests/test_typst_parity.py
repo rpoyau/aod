@@ -373,18 +373,18 @@ def test_typst_evaluated_build_pdfs_and_compiler_negative_controls(tmp_path):
     assert res["equation_numbering"]["main"]["unlabeled_numbered_equations"] == 0
     assert res["equation_numbering"]["manual"]["numbered_block_equations"] == 19
     assert res["equation_numbering"]["manual"]["unlabeled_numbered_equations"] == 0
-    assert res["manual_mainrefs_verified"] == 218
+    assert res["manual_mainrefs_verified"] == 226
     assert res["main_bib_entries"] == 10
     assert res["manual_bib_entries"] == 43
     assert res["cli_commands_verified_verbatim"] >= 9
     assert res["pdf_stats"]["main"]["internal_links"] >= 500
-    assert res["pdf_stats"]["manual"]["peer_pdf_links"] >= 218
+    assert res["pdf_stats"]["manual"]["peer_pdf_links"] >= 226
 
     delivery = res["delivered_peer_pdf_verification"]
     assert delivery["delivered_peer_pdf"] == "main.pdf"
     assert delivery["peer_pdf_sha256_verified"] is True
     assert delivery["stale_peer_pdf_links"] == 0
-    assert delivery["all_target_page_anchors_verified"] == 218
+    assert delivery["all_target_page_anchors_verified"] == 226
     assert delivery["witness_main_eq33"]["pdf_destination"].startswith("main.pdf#page=")
 
     paint = res["rendered_text_paint"]

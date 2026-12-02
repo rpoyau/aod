@@ -41,9 +41,9 @@ from manual.engine.sectors.cluster_sadar import (
     build_cluster_sadar_live_tables,
     eval_dec_all_scale_duon_wavelet_packets,
     eval_dec_coord0_hdt_maser_cluster_sadar,
-    eval_dec_heavy_enclosure_cs133_cluster_sadar,
     eval_dec_packet_shell_kick_reflection,
     eval_dec_scale_invariant_rings_and_star_orbits,
+    eval_dec_tetratrion_decay_and_hdt_stability,
 )
 from manual.engine.vectors import (
     RATIONAL_CORE_REL,
@@ -233,7 +233,7 @@ def test_rc047_to_rc051_invariants_and_s2_s4_parity(tmp_path: Path) -> None:
         "RC-047": eval_dec_all_scale_duon_wavelet_packets,
         "RC-048": eval_dec_packet_shell_kick_reflection,
         "RC-049": eval_dec_coord0_hdt_maser_cluster_sadar,
-        "RC-050": eval_dec_heavy_enclosure_cs133_cluster_sadar,
+        "RC-050": eval_dec_tetratrion_decay_and_hdt_stability,
         "RC-051": eval_dec_scale_invariant_rings_and_star_orbits,
     }
     outputs: dict[str, dict[str, Any]] = {}
@@ -245,13 +245,15 @@ def test_rc047_to_rc051_invariants_and_s2_s4_parity(tmp_path: Path) -> None:
         _check_eq(out, row["expected_outcome"]["exact_value"], f"{cid} direct S2 output")
         outputs[cid] = out
 
-    # RC-047: All-scale r=0..3 shed duon wavelet packets preserve 0_H hinge & invariant ratios
+    # RC-047: Two-channel (seated_duad vs open_duon) r=0..3 shed wavelet packets
     _check_eq(outputs["RC-047"]["packet_count"], 4, "RC-047 packet_count")
     _check_eq(outputs["RC-047"]["all_hinges_preserved"], 1, "RC-047 all_hinges_preserved")
     _check_eq(outputs["RC-047"]["all_rank_ratios_invariant"], 1, "RC-047 all_rank_ratios_invariant")
+    seat_modes = {pkt["seat_mode"] for pkt in outputs["RC-047"]["packets"]}
+    _check_eq(seat_modes, {"seated_duad", "open_duon"}, "RC-047 two-channel seat_modes")
 
-    # RC-048: 1:2 shed packet reflect / up-kick / down-kick / chiral-flip-kick exact balance
-    _check_eq(outputs["RC-048"]["event_count"], 8, "RC-048 event_count")
+    # RC-048: 10-event seated_duad reflect / up-kick / down-kick / 0_H chiral-flip + open_duon pass
+    _check_eq(outputs["RC-048"]["event_count"], 10, "RC-048 event_count")
     _check_eq(outputs["RC-048"]["all_conserved"], 1, "RC-048 all_conserved")
     outcomes = {ev["outcome"] for ev in outputs["RC-048"]["events"]}
     _check(
@@ -260,12 +262,18 @@ def test_rc047_to_rc051_invariants_and_s2_s4_parity(tmp_path: Path) -> None:
             "upward_kick_absorb",
             "downward_kick_emit",
             "downward_kick_stimulated_emit",
-            "chiral_flip_kick_0H",
+            "chiral_flip_absorb_0H",
+            "chiral_flip_maser_stim_0H",
+            "open_duon_unseated_pass",
         }.issubset(outcomes),
         f"RC-048 missing expected outcomes: {outcomes!r}",
     )
 
-    # RC-049: H (1:0:0::6), D (1:1:1::6), T (1:2:1::6) cluster SADAR + Tritium Q_ext quarantine
+    # RC-049: Protium / Deuterium / Tritium shell ladder + Tritium Q_ext quarantine
+    _check_eq(outputs["RC-049"]["all_intra_isotope_balmer_27_20"], 1, "RC-049 intra-isotope 27/20")
+    _check_eq(outputs["RC-049"]["D_over_H_shell_ratio"], ["385", "366"], "RC-049 D/H shell ratio")
+    _check_eq(outputs["RC-049"]["T1_over_H_shell_ratio"], ["5845", "5368"], "RC-049 T1/H shell ratio")
+    _check_eq(outputs["RC-049"]["T2_over_H_shell_ratio"], ["3920", "3599"], "RC-049 T2/H shell ratio")
     qext_audit = outputs["RC-049"]["qext_maser_audit"]
     _check_eq(qext_audit["tritium_gate"], "HOLD_PRIMARY_SOURCE_TRANSCRIPTION", "RC-049 tritium_gate")
     _check(qext_audit["tritium_hz"] is None, "RC-049 tritium_hz must remain null/unfabricated")
@@ -276,14 +284,23 @@ def test_rc047_to_rc051_invariants_and_s2_s4_parity(tmp_path: Path) -> None:
     )
     _check_eq(qext_audit["deuterium_provenance"], "H_REFERENCED_NOT_INDEPENDENT", "RC-049 D provenance")
 
-    # RC-050: Cs-133 0|-::55:133:0:16<3:2:1::16> scale-covariant 4D rotor & exact L=6 reduction
-    _check_eq(outputs["RC-050"]["coord0_declaration"], "0|-::55:133:0:16<3:2:1::16>", "RC-050 declaration")
-    _check_eq(outputs["RC-050"]["base_L6_cap_reduction"], 200, "RC-050 L=6 cap reduction")
-    _check_eq(outputs["RC-050"]["cap_4d_quad"], 7200, "RC-050 cap_4d_quad")
-    _check_eq(outputs["RC-050"]["cap_4d_lin"], 1200, "RC-050 cap_4d_lin")
-    _check_eq(outputs["RC-050"]["parity_matches_protium_and_tritium"], 1, "RC-050 parity match")
+    # RC-050: 3:4 -> 3:3 decay, (19/50, 31/50) open_duon partition, and n/H/D/T stability
+    _check_eq(outputs["RC-050"]["chiral_charge_conserved"], 1, "RC-050 chiral_charge_conserved")
+    _check_eq(outputs["RC-050"]["open_duon_Pi_budget"], 34, "RC-050 open_duon_Pi_budget")
+    _check_eq(outputs["RC-050"]["open_duon_RD_budget"], 67, "RC-050 open_duon_RD_budget")
+    _check_eq(outputs["RC-050"]["c6_core_pressure_drop"], 6, "RC-050 c6_core_pressure_drop")
+    _check_eq(outputs["RC-050"]["visible_seated_fraction"], ["19", "50"], "RC-050 visible 19/50")
+    _check_eq(outputs["RC-050"]["unseated_open_duon_fraction"], ["31", "50"], "RC-050 open_duon 31/50")
+    _check_eq(outputs["RC-050"]["matches_tau_rc027_partition"], 1, "RC-050 matches Tau Stage 2")
+    _check_eq(len(outputs["RC-050"]["systems"]), 4, "RC-050 4-system stability count")
+    _check_eq(
+        outputs["RC-050"]["qext_beta_decay_audit"]["Q_beta_exact_MeV"],
+        ["78233355931", "100000000000"],
+        "RC-050 Q_beta_exact_MeV",
+    )
 
-    # RC-051: Planetary rings (r=1) & star-system / Solar orbits (r=2) radical-free law + O0 quarantine
+    # RC-051: Conditional Ditrion RD=21 rings (r=1) & star-system orbits (r=2) + O0 quarantine
+    _check_eq(outputs["RC-051"]["carrier_rd"], 21, "RC-051 Ditrion carrier_rd")
     _check_eq(outputs["RC-051"]["even_enclosures_all_seated"], 1, "RC-051 even seated")
     _check_eq(outputs["RC-051"]["odd_enclosures_all_yro_clearing"], 1, "RC-051 odd Yro clearing")
     _check_eq(outputs["RC-051"]["all_radical_free_exact"], 1, "RC-051 radical-free exact")
@@ -296,7 +313,7 @@ def test_rc047_to_rc051_invariants_and_s2_s4_parity(tmp_path: Path) -> None:
     _check_eq(vv_py["passed_vectors"], 59, "S2 passed_vectors")
 
     env = dict(os.environ)
-    target_dir = ROOT / "_build" / "cargo-target"
+    target_dir = Path("/tmp/aod-core-target")
     env["CARGO_TARGET_DIR"] = str(target_dir)
     build_proc = subprocess.run(
         [
@@ -346,42 +363,51 @@ def test_rc047_to_rc051_invariants_and_s2_s4_parity(tmp_path: Path) -> None:
 
 
 def test_cluster_sadar_fail_closed_negative_controls_under_opt_mode() -> None:
-    """Negative controls reject malformed specs, odd enclosures, and unreduced ratios even under `python3 -B -O`."""
+    """Negative controls reject malformed specs, odd enclosures, off-resonant flips, and invalid kinds under `-O`."""
     probe = (
         "from manual.engine.sectors.cluster_sadar import (\n"
+        "    canonical_rc048_inputs,\n"
+        "    canonical_rc049_inputs,\n"
+        "    canonical_rc051_inputs,\n"
         "    eval_dec_coord0_hdt_maser_cluster_sadar,\n"
-        "    eval_dec_heavy_enclosure_cs133_cluster_sadar,\n"
         "    eval_dec_packet_shell_kick_reflection,\n"
+        "    eval_dec_scale_invariant_rings_and_star_orbits,\n"
         ")\n"
         "if __debug__:\n"
         "    raise SystemExit('expected -O mode')\n"
         "caught = 0\n"
+        "bad49_odd = canonical_rc049_inputs()\n"
+        "bad49_odd['enclosure_L'] = 5\n"
         "try:\n"
-        "    eval_dec_coord0_hdt_maser_cluster_sadar({\n"
-        "        'enclosure_L': 5,\n"
-        "        'isotopes': [{'label': 'bad', 'spec': '1:1:1::5', 'coord': 0}],\n"
-        "        'qext_maser_hz': {'H_protium': ['2840811503', '2'], 'D_deuterium': ['1636921762611', '5000']},\n"
-        "    })\n"
+        "    eval_dec_coord0_hdt_maser_cluster_sadar(bad49_odd)\n"
         "except ValueError:\n"
         "    caught += 1\n"
+        "bad49_unred = canonical_rc049_inputs()\n"
+        "bad49_unred['qext_maser_hz']['deuterium'] = ['3273843525222', '10000']\n"
         "try:\n"
-        "    eval_dec_coord0_hdt_maser_cluster_sadar({\n"
-        "        'enclosure_L': 6,\n"
-        "        'isotopes': [{'label': 'H', 'spec': '1:0:0::6', 'coord': 0}],\n"
-        "        'qext_maser_hz': {'H_protium': ['2840811503', '2'], 'D_deuterium': ['3273843525222', '10000']},\n"
-        "    })\n"
+        "    eval_dec_coord0_hdt_maser_cluster_sadar(bad49_unred)\n"
         "except ValueError:\n"
         "    caught += 1\n"
+        "bad48_flip = canonical_rc048_inputs()\n"
+        "bad48_flip['events'][7]['packet_in'] = ['1', '2']\n"
         "try:\n"
-        "    eval_dec_heavy_enclosure_cs133_cluster_sadar({'Z': 55, 'N': 78, 'e_count': 55, 'outer_spec': '3:2:1::15'})\n"
+        "    eval_dec_packet_shell_kick_reflection(bad48_flip)\n"
         "except ValueError:\n"
         "    caught += 1\n"
+        "bad51_kind = canonical_rc051_inputs()\n"
+        "bad51_kind['resonances'][0]['comparison_kind'] = 'astrology'\n"
         "try:\n"
-        "    eval_dec_packet_shell_kick_reflection({'events': [{'case': 'bad', 'shell_m': 2, 'packet_duons': 1, 'target_m': 1, 'action': 'teleport'}]})\n"
+        "    eval_dec_scale_invariant_rings_and_star_orbits(bad51_kind)\n"
         "except ValueError:\n"
         "    caught += 1\n"
         "if caught != 4:\n"
         "    raise SystemExit(f'expected 4 fail-closed ValueErrors under -O, caught {caught}')\n"
+        "clipped = canonical_rc051_inputs()\n"
+        "clipped['carrier_rd'] = 9\n"
+        "out_clip = eval_dec_scale_invariant_rings_and_star_orbits(clipped)\n"
+        "by_l = {r['L']: r for r in out_clip['enclosure_sweep']}\n"
+        "if by_l[11]['regime'] != 'DEFICIT_UNSEATED' or out_clip['odd_enclosures_all_yro_clearing'] != 0:\n"
+        "    raise SystemExit('expected DEFICIT_UNSEATED when carrier_rd=9 clips at L=11')\n"
     )
     proc = subprocess.run(
         [sys.executable, "-B", "-O", "-c", probe],

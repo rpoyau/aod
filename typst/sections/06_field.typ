@@ -483,14 +483,16 @@ gives the scale-invariant cluster SADAR attention vector
 $ bold(upright(A))_(cal(K)) (B_r ) = sum_(i = 1)^M bold(upright(A))_(F_i) (B_(r,i) ) + sum_(1 lt.eq i eq.not j lt.eq M) bold(upright(A))_(i arrow.l j) (B_r ) + sum_(s = 1)^n bold(upright(A))_(cal(K)_0 arrow.l.r S_s) (B_r ). $ <eq:cluster-sadar-balance>
 
 When $M = 1$, the intra-cluster cross-return sum vanishes identically and
-#eqref("eq:cluster-sadar-balance") reduces to single-field SADAR (#eqref("eq:sadar-attention-vector")).
-For any fused count-basis cluster $a":"b":"c"::"L$, opposing-chiral same-species pairs cancel net
-propagating chiral current under finite Stokes (#eqref("eq:b-scoped-stokes"),
-#eqref("eq:packet-standing-propagating-split")) while retaining their positive standing pressure
-and duration overhang; the active unpaired chiral mediator is therefore governed by the parity
-remainder
+#eqref("eq:cluster-sadar-balance") reduces to single-field SADAR #eqref("eq:sadar-attention-vector").
+For any fused species-multiplicity cluster $cal(K)$ carrying $(n_(33) , n_(34) , n_(12) )$ copies of
+$(3":"3, 3":"4, 1":"2)$ on enclosure $L = 2 m$ (distinct from local seat-index tuples
+$chevron.l a(s)":"b(s)":"c(s)"::"L chevron.r$ in #secref("subsec:coord-zero-support-enclosure-grouping")),
+opposing-chiral same-species pairs cancel net propagating chiral current under finite Stokes
+#eqref("eq:b-scoped-stokes") and #eqref("eq:packet-standing-propagating-split") while retaining their
+positive standing pressure and duration overhang; the active unpaired chiral mediator is governed by
+the species-multiplicity parity remainder
 
-$ op("ChiralParity")(a":"b":"c"::"L) = (a mod 2, thin b mod 2, thin c mod 2), wide P^(D,upright("stand"))_(cal(K)) = sum_(u in cal(K)) p^D_u (B_r ) gt.eq 0. $ <eq:cluster-chiral-parity-split>
+$ op("ChiralParity")(n_(33) , n_(34) , n_(12) ) = (n_(33) mod 2, thin n_(34) mod 2, thin n_(12) mod 2), wide P^(D,upright("stand"))_(cal(K)) = sum_(u in cal(K)) p^D_u (B_r ) gt.eq 0. $ <eq:cluster-chiral-parity-split>
 
 Component projections select declared components of the already-fixed attention vector; computed
 surplus routes strictly through #eqnref("eq:shedding-excess"), #eqnref("eq:sheddic-path"), and
@@ -498,9 +500,10 @@ surplus routes strictly through #eqnref("eq:shedding-excess"), #eqnref("eq:shedd
 #secref("subsec:fractal-field-ring-gate").
 
 #aod-paragraph[Falsification.]
-Omission of intra-cluster cross-return channels when $M gt.eq 2$, erasing standing pressure of
-cancelled opposing-chiral pairs, inventing a separate motion law for component projections, or
-inserting scale-specific external constants into #eqref("eq:cluster-sadar-balance") falsifies
+Omission of intra-cluster cross-return channels when $M gt.eq 2$, conflating species multiplicities
+$(n_(33), n_(34), n_(12))$ with local seat indices, erasing standing pressure of cancelled
+opposing-chiral pairs, inventing a separate motion law for component projections, or inserting
+scale-specific external constants into #eqref("eq:cluster-sadar-balance") falsifies
 #eqref("eq:cluster-sadar-balance")–#eqref("eq:cluster-chiral-parity-split").
 
 
@@ -527,15 +530,15 @@ inserting scale-specific external constants into #eqref("eq:cluster-sadar-balanc
       midrule,
     ),
     [Single field ($M = 1$)], [$bold(upright(A))_F (B) = sum_(e) p^D_e A_e$], [Self-return $ADAR_(1 arrow.l 1)$; zero intra-cluster cross term], [#eqref("eq:sadar-attention-vector")],
-    [Cluster ($M gt.eq 2$, $a":"b":"c"::"L$)], [$bold(upright(A))_(cal(K)) (B_r) = sum bold(upright(A))_(F_i) + sum bold(upright(A))_(i arrow.l j) + sum bold(upright(A))_(cal(K)_0 arrow.l.r S_s)$], [Self $+$ intra-cluster $+$ core–shell balance at rank $r$], [#eqref("eq:cluster-sadar-balance")],
-    [Paired vs. unpaired chirality], [$(a mod 2, b mod 2, c mod 2)$, $P^(D,upright("stand")) gt.eq 0$], [Opposing pairs cancel $bold(upright(J))^(upright("prop"))$ while keeping standing burden], [#eqref("eq:cluster-chiral-parity-split")],
-    [Duon wavelet packet], [$cal(P)_(B_r)$, $bold(upright(J))^(upright("prop"))$ vs. $P^(D,upright("stand"))$], [Preserves $0_H$, deduplicates overlap, lifts across $r arrow.r r'$], [#eqref("eq:duon-wavelet-packet")],
+    [Cluster ($M gt.eq 2$)], [$bold(upright(A))_(cal(K)) (B_r) = sum bold(upright(A))_(F_i) + sum bold(upright(A))_(i arrow.l j) + sum bold(upright(A))_(cal(K)_0 arrow.l.r S_s)$], [Self $+$ intra-cluster $+$ core–shell balance at rank $r$], [#eqref("eq:cluster-sadar-balance")],
+    [Species chiral parity], [$(n_(33) mod 2, n_(34) mod 2, n_(12) mod 2)$, $P^(D,upright("stand")) gt.eq 0$], [Opposing pairs cancel $bold(upright(J))^(upright("prop"))$ while keeping standing burden], [#eqref("eq:cluster-chiral-parity-split")],
+    [Duad / duon packets], [$cal(P)^(plus.minus)_(B_r)$ ($E_2^(plus.minus)$) vs. $cal(P)^0_(B_r)$ ($E_2^0$)], [Seat-coupled shell kick vs. unseated pass; preserves $0_H$], [#eqref("eq:duon-wavelet-packet")],
     [FRG ring gate], [$T_k^(times) - T_k^0 = sum C_(i j,k)^(times) (B)$], [Gated cross-return identity on declared ring adjacency], [#eqref("eq:frg-identity")],
     bottomrule,
   )
 }
   ],
-  caption: [Scale-invariant duon wavelet packet and single-field / cluster SADAR operator dictionary.],
+  caption: [Scale-invariant duad/duon wavelet packet and single-field / cluster SADAR operator dictionary.],
 ) <tab:main-cluster-sadar-operators>
 
 
@@ -716,7 +719,7 @@ current family. Coherent continuity can accumulate the unresolved lead–lag bur
 #aod-anchor(<subsec:higher-even-enclosures>)
 #aod-anchor(<subsec:filled-shared-enclosures>)
 
-The even sequence separates the open current-side duon ($E_2, E_2^0$, #eqref("eq:duon-current")), the four-seat inner enclosure $E_4 = upright("tetron")$, and the outer support enclosures available to shell/enclosure routing:
+The even sequence separates the open current-side duon $E_2, E_2^0$ #eqref("eq:duon-current"), the four-seat inner enclosure $E_4 = upright("tetron")$, and the outer support enclosures available to shell/enclosure routing:
 
 #math.equation(block: true, numbering: none, $ sans("C")_(2 m) = "support enclosure of order "2 m, wide m gt.eq 3, $)
 
@@ -725,7 +728,7 @@ starting at $sans("C")_6 = upright("hexon")$ (left/right threefold hinge closure
 
 === E2$""^(plus.minus)$ duad <subsec:e2-duad>
 
-When the two-seat current-side carrier closes in an opposite-handed seated configuration, it forms the $E_2^(plus.minus)$ duad (#eqref("eq:duad-same-current")), preserving the structural hinge $0_H$ on the seated boundary.
+When the two-seat current-side carrier closes in an opposite-handed seated configuration, it forms the $E_2^(plus.minus)$ duad #eqref("eq:duad-same-current"), preserving the structural hinge $0_H$ on the seated boundary.
 
 
 === Closure excess <subsec:support-enclosure-sadar-closure>
@@ -770,10 +773,10 @@ Define the cumulative group boundary
 
 #math.equation(block: true, numbering: none, $ Gamma_m = sum_(k = 3)^m 2 k = m(m + 1) - 6, wide Gamma_2 = 0. $)
 
-Then $Gamma_(m - 1) < Z lt.eq Gamma_m$ selects the coord-0 support-enclosure group.
+Then $Gamma_(m - 1) < Z lt.eq Gamma_m$ selects the coord-0 support-enclosure group, with local seat index $s = Z - Gamma_(m - 1)$ independent of $A$.
 
 
-=== All-scale shed packets, shell seating, recipient kick/reflection, and chiral beats <subsec:packet-shell-kick-reflection>
+=== All-scale shed duad/duon packets, recipient SADAR outcomes, and shell models <subsec:packet-shell-kick-reflection>
 #aod-anchor(<sec:shell-paths>)
 #aod-anchor(<subsec:shell-path-closure-references>)
 
@@ -782,66 +785,78 @@ At any admitted fractal rank $r in bb(Z)_(gt.eq 0)$, consider a central cluster 
 surrounded by concentric shell boundaries $S_1 subset dots.c subset S_n$ with closure
 compatibility $C^(upright("close")) (cal(K), S_s ; B_r )$ and shell-path controls in
 #appref("app:combinatorics-rd-tests") and #appref("app:path-complexity-quarantine").
-Whenever closure residual $Delta_(upright("close")) (cal(K), S_s ; B_r ) = P^(SADARop)_(cal(K)) (B_(r,s)) - C^(upright("close")) (cal(K), S_s ; B_r )$
-is positive, surplus exits as a bound *shed duon wavelet packet* $cal(P)_(upright("shed"))$
-(#eqref("eq:duon-wavelet-packet"), #eqref("eq:shed-continuation-witness")) conserving total
-duon burden identically across post-shed parent and emitted packet:
+Whenever closure residual $Delta_(upright("close")) (cal(K), S_s ; B_r ) = P^(SADARop)_(cal(K)) (B_(r,s)) - C^(upright("close")) (cal(K), S_s ; B_r ) > 0$
+or a core branch transition releases excess support, surplus exits as bound shed wavelet packets
+#eqref("eq:duon-wavelet-packet") and #eqref("eq:shed-continuation-witness") partitioned across the
+two seating modes—seat-coupled $cal(P)^(plus.minus)_(upright("duad"))$ ($E_2^(plus.minus)$) and
+unseated-traversal $cal(P)^0_(upright("duon"))$ ($E_2^0$)—conserving total burden identically:
 
-$ P^D (cal(P)_(upright("shed"))) = X_(upright("shedding")) (cal(K), S_s ; B_r ) = max (0, Delta_(upright("close")) ), wide P^D_(upright("pre")) = P^D_(upright("post")) + P^D (cal(P)_(upright("shed")) ). $ <eq:packet-shedding-conservation>
+$ P^D (cal(P)_(upright("shed"))) = P^D (cal(P)^(plus.minus)_(upright("duad"))) + P^D (cal(P)^0_(upright("duon"))) = X_(upright("shedding")) (cal(K), S_s ; B_r ), wide P^D_(upright("pre")) = P^D_(upright("post")) + P^D (cal(P)_(upright("shed")) ). $ <eq:packet-shedding-conservation>
 
-#aod-paragraph[Derivation: seated even shells versus Yro gap-clearing and three recipient boundary outcomes.]
-When a carrier with support duration $R D_(upright("car")) gt.eq L$ traverses an even enclosure
-$L = 2 m$ ($sans("C")_(2 m)$), clipped pressure matches seat-compatible closure
-($Delta_(upright("close")) lt.eq 0$, $X_(upright("shedding")) = 0$) and the carrier *seats*
-in a persistent standing-packet shell (#eqref("eq:packet-standing-propagating-split")).
-Conversely, on an odd window $L = 2 m + 1$ ($op("Yro")_(2 m + 1)$) or cross-return surplus zone
-($Delta_(upright("close")) > 0$), positive $X_(upright("shedding")) > 0$ emits shed packets that
-kick carriers out of the unstable zone along declared `exo`/`endo` routes, clearing gaps and
-locking surviving carriers onto adjacent seated shells across every fractal rank $r gt.eq 0$.
+#aod-paragraph[Derivation: seated even shells, Yro gap-clearing, and duad versus open-duon recipient SADAR outcomes.]
+When a carrier with $R D_(upright("car")) gt.eq L$ traverses a compatible even enclosure $L = 2 m$
+($sans("C")_(2 m)$), clipped pressure closes without surplus ($Delta_(upright("close")) lt.eq 0$,
+$X_(upright("shedding")) = 0$) and the carrier *seats* in a standing-packet shell
+#eqref("eq:packet-standing-propagating-split")\; on an unstable odd `Yro` window ($L = 2 m + 1$)
+with $Delta_(upright("close")) > 0$, positive $X_(upright("shedding")) > 0$ sheds packets along
+declared `exo`/`endo` routes, clearing gaps onto adjacent seated shells. Similarly, when an unfused
+or excess open-seat $3":"4$ support ($E_2^0$, $chi = 0$) drops one trion branch into seated $3":"3$
+($E_2^(plus.minus)$, $chi = +1$), chiral antisymmetry co-creates opposite-handed $1":"2$
+($E_2^(plus.minus)$, $chi = -1$) while trace and $0_H$ retention shed the unseated $E_2^0$ witness
+as an `open_duon` packet $cal(P)^0_(upright("duon"))$ (whereas a $1$-to-$1$ binary fusion
+#eqref("eq:fusion-branch-hinge-duration") locks the shared hinge below standalone $R D(3":"4)$).
 
-When an incoming shed packet $cal(P)_(upright("in"))$ with burden $P^D_(upright("in"))$ arrives
-at a seated carrier on shell $S_m$ (#eqref("eq:recipient-event-lattice")), write
-$Delta P^D := Delta P^D (m arrow.r n)$; exact burden conservation and seat admissibility partition
-the interaction into three boundary outcomes—reflection, upward kick/absorption, and downward
-kick/emission (plus same-shell chiral-flip kicks across $0_H$):
+At recipient shell $S_m$ #eqref("eq:recipient-event-lattice"), write $Delta P^D := Delta P^D (m arrow.r n)$.
+An arriving `seated_duad` packet $cal(P)^(plus.minus)_(upright("in"))$ ($E_2^(plus.minus)$) resolves into
+reflection, upward absorption, or downward spontaneous/stimulated emission, whereas an arriving
+`open_duon` packet $cal(P)^0_(upright("in"))$ ($E_2^0$) lacks paired duad closure at passive
+closed-shell walls and executes unseated traversal (`unaccepted_pass` / `pending_unseated`) with zero
+observer back-reaction:
 
 $ (S_m , cal(P)_(upright("in"))) arrow.r cases(
-  (S_m , cal(P)_(upright("ref")))\, med SADARop_B (C_(macron(e))) = - SADARop_B (C_e )\, & P^D_(upright("in")) eq.not Delta P^D " or " op("adm")(S_n ) = 0\,,
-  (S_n , emptyset)\, med P^D (S_m ) + P^D_(upright("in")) = P^D (S_n )\, & P^D_(upright("in")) = Delta P^D " and " op("adm")(S_n ) = 1\,,
-  (S_(m'), cal(P)_(upright("out")))\, med P^D (S_m ) = P^D (S_(m')) + P^D_(upright("out"))\, & m' < m " and " Delta_(upright("close")) > 0.
+  (S_m , cal(P)^(plus.minus)_(upright("ref")))\, med SADARop_B (C_(macron(e))) = - SADARop_B (C_e )\, & sigma_(upright("seat")) = E_2^(plus.minus) " and " (P^D_(upright("in")) eq.not Delta P^D " or " op("adm")(S_n ) = 0)\,,
+  (S_n , emptyset)\, med P^D (S_m ) + P^D_(upright("in")) = P^D (S_n )\, & sigma_(upright("seat")) = E_2^(plus.minus)\, P^D_(upright("in")) = Delta P^D \, op("adm")(S_n ) = 1\,,
+  (S_(m'), N_(upright("em")) cal(P)^(plus.minus)_(upright("out")))\, med P^D_(upright("in")) + Delta P^D (m arrow.r m') = N_(upright("em")) P^D_(upright("out"))\, & m' < m\, N_(upright("em")) in brace.l 1, 2 brace.r\,,
+  (S_m , cal(P)^0_(upright("pass")))\, med P^D (cal(P)^0_(upright("pass"))) = P^D_(upright("in"))\, & sigma_(upright("seat")) = E_2^0 " (unseated pass)".
 ) $ <eq:packet-recipient-three-outcomes>
 
-In reflection (`unaccepted_pass`), the carrier remains on $S_m$, the incident packet bounces with
-reversed oriented SADAR, and both histories remain retained (#eqref("eq:wavelet-cancellation-retention")).
-In an upward kick the incident packet is absorbed into $S_n$; in a downward kick the carrier emits
-an equivalent shed packet $cal(P)_(upright("out"))$, and in a stimulated downward kick triggered
-by a resonant passing packet, both stimulating and emitted packets exit in phase with zero burden
-residual (#figref("fig:all-scale-packet-kick-reflection")). On a fixed shell $S_s$, flipping carrier chirality across the mandatory hinge $0_H$
-($op("flip")_(mu)$ in #eqref("eq:hinge-chirality-flip")) exchanges counter-chiral and co-chiral
-core–shell beat ratios:
+Here $N_(upright("em")) = 1$ for spontaneous emission ($P^D_(upright("in")) = 0$) and
+$N_(upright("em")) = 2$ for resonant stimulated emission ($P^D_(upright("in")) = Delta P^D$),
+retaining incident and reflected histories under #eqref("eq:wavelet-cancellation-retention")
+(#figref("fig:all-scale-packet-kick-reflection")). On fixed $S_s$, flipping chirality across $0_H$
+#eqref("eq:hinge-chirality-flip") exchanges counter-chiral and co-chiral core–shell beats (with
+exact $P^D_(upright("in")) + Delta_(upright("state")) = N_(upright("em")) Delta_(upright("beat"))$):
 
 #figure(
   kind: image, [
 #include "../lib/figures/main/all_scale_packet_kick_reflection.typ"
   ],
-  caption: [All-scale shed duon wavelet packet recipient outcomes ($r gt.eq 0$): exact burden conservation across reflection (`unaccepted_pass`), upward shell kick (absorption), downward shell kick (emission), and same-shell $0_H$ chiral-flip kick (#eqref("eq:packet-recipient-three-outcomes"), #eqref("eq:cluster-core-shell-chiral-beat")).],
+  caption: [All-scale shed `seated_duad` ($E_2^(plus.minus)$) and `open_duon` ($E_2^0$) wavelet packet recipient outcomes ($r gt.eq 0$): exact burden conservation across reflection, upward/downward shell kicks, $0_H$ chiral-flip exchange, and unseated `open_duon` traversal via #eqref("eq:packet-recipient-three-outcomes") and #eqref("eq:cluster-core-shell-chiral-beat").],
 ) <fig:all-scale-packet-kick-reflection>
 
 $ cal(B)^(minus.plus)_(upright("chiral")) (cal(K)) = frac(R D_(upright("core")) (cal(K)_0 ), R D_(upright("core")) (cal(K)_0 ) minus.plus R D_(upright("shell")) (S_s )), wide Delta_(upright("beat")) (cal(K)) = cal(B)^(-)_(upright("chiral")) (cal(K)) - cal(B)^(+)_(upright("chiral")) (cal(K)), $ <eq:cluster-core-shell-chiral-beat>
 
-vanishing whenever paired core chiralities cancel ($op("ChiralParity")$ zero on core branches)
-and remaining nonzero whenever an unpaired core branch couples to the shell carrier.
-Across concentric seated shells at any fractal rank $r gt.eq 0$, the quadratic shell ladder and
-3D flux-balanced cadence lock for rational cadence ratios $op("biz")^(T F)_(i bar.v j) = p slash q$
-(#eqref("eq:cadence-ratio")) are expressed without radicals by exact integer-power invariants:
+vanishing when paired core chiralities cancel and remaining nonzero when an unpaired core branch couples to $S_s$.
 
-$ frac(r_n , r_1 ) = n^2 , wide ( frac(r_(upright("out")), r_(upright("in"))) )^3 = ( op("biz")^(T F)_(i bar.v j) )^2 = ( frac(p, q) )^2 . $ <eq:scale-invariant-cadence-shell-law>
+#aod-paragraph[Choice: core-dressed shell-pressure ladder and bound cadence-shell model.]
+For concentric shell comparisons at rank $r gt.eq 0$, declare the conditional core-dressed standing
+shell-pressure ladder $P^D_(S_n) (cal(K))$ and the radial cadence-shell model binding inner-to-outer
+closure cadence $op("biz")^(T F)_(upright("in") bar.v upright("out")) = Delta op("bip")_(upright("in")) slash Delta op("bip")_(upright("out")) = p slash q$
+($p > q gt.eq 1$, #eqref("eq:cadence-ratio")) without radicals:
+
+$ P^D_(S_n) (cal(K)) := - frac(cal(B)^(+)_(upright("chiral")) (cal(K)), n^2 ), wide frac(r_n , r_1 ) = n^2 , wide ( frac(r_(upright("out")), r_(upright("in"))) )^3 = ( op("biz")^(T F)_(upright("in") bar.v upright("out")) )^2 = ( frac(p, q) )^2 . $ <eq:scale-invariant-cadence-shell-law>
+
+Within any fixed cluster $cal(K)$, series transition ratios cancel $cal(B)^(+)_(upright("chiral")) (cal(K))$
+identically to normalized $hat(P)^D_(S_n) = - 1 slash n^2$, while distinct $R D_(upright("core")) (cal(K)_0)$
+shift shell transition burdens $Delta P^D (n arrow.r m ; cal(K)) = cal(B)^(+)_(upright("chiral")) (cal(K)) (1 slash m^2 - 1 slash n^2 )$
+by exact rationals.
 
 #aod-paragraph[Falsification.]
 Nonzero burden residual in #eqref("eq:packet-shedding-conservation")–#eqref("eq:packet-recipient-three-outcomes"),
-claiming a shell jump when $P^D_(upright("in")) eq.not Delta P^D (m arrow.r n)$ or
-$op("adm")(S_n ) = 0$, erasing the reflected or incident history, treating an odd `Yro` window as
-a seated even closure, or inserting empirical unit constants into
+omitting $P^D_(upright("in"))$ during $0_H$ chiral-flip accounting, conflating $E_2^(plus.minus)$
+seating with $E_2^0$ unseated traversal, inverting $op("biz")^(T F)_(upright("in") bar.v upright("out"))$
+in #eqref("eq:scale-invariant-cadence-shell-law"), treating an odd `Yro` surplus window as a seated
+even closure, or inserting empirical unit constants into
 #eqref("eq:cluster-core-shell-chiral-beat")–#eqref("eq:scale-invariant-cadence-shell-law")
 falsifies this construction.
 
@@ -857,25 +872,25 @@ falsifies this construction.
     inset: (x: 3.0pt, y: 3.0pt),
     table.header(
       toprule,
-      [Rank $r$], [Concentric enclosure / cluster], [Seated even regime ($X_(upright("shed")) = 0$)], [Unstable `Yro` / shedding kick ($X_(upright("shed")) > 0$)], [Invariant],
+      [Rank $r$], [Concentric enclosure / cluster], [Seated even regime ($X_(upright("shed")) = 0$)], [Shedding kick / conversion ($X_(upright("shed")) > 0$)], [Invariant],
       midrule,
     ),
-    [$r = 0$], [Coord-$0$ $a":"b":"c"::"L$, $sans("C")_(2 m)$, $Gamma_m = m(m + 1) - 6$], [Seated shell stack $S_n$; paired-chiral standing core ($P^(D,upright("stand")) > 0$)], [Shed packet kicks $1":"2$ up/down $S_n arrow.l.r S_m$ or flips $0_H$ chirality], [#eqref("eq:packet-recipient-three-outcomes"), #eqref("eq:cluster-core-shell-chiral-beat")],
-    [$r = 1$], [Folded ring-enclosure cluster ($op("Fold")^(arrow.t)$)], [Seated even bands ($sans("C")_6 , sans("C")_8 , sans("C")_(10) , dots.h$) & commensurable $op("biz")^(T F)$ locks], [Odd `Yro` / cross-return surplus kicks carriers out, clearing ring gaps], [#eqref("eq:packet-shedding-conservation"), #eqref("eq:scale-invariant-cadence-shell-law")],
-    [$r = 2$], [Macro-folded multi-shell orbital cluster], [Discrete seated concentric orbital shells & resonant cadence locks], [Surplus shedding drives orbital migration & clears unstable gap zones], [#eqref("eq:cluster-sadar-balance"), #eqref("eq:scale-invariant-cadence-shell-law")],
+    [$r = 0$], [Coord-$0$ $sans("C")_(2 m)$, species $(n_(33), n_(34), n_(12))$], [Seated $S_n$ stack ($P^D_(S_n) = - cal(B)^+ slash n^2$); paired standing core], [$E_2^(plus.minus)$ kicks $S_n arrow.l.r S_m$ / $0_H$ flip; $3":"4 arrow.r 3":"3$ sheds $E_2^0$], [#eqref("eq:packet-recipient-three-outcomes"), #eqref("eq:cluster-core-shell-chiral-beat")],
+    [$r = 1$], [Folded ring-enclosure cluster ($op("Fold")^(arrow.t)$)], [Seated even bands ($sans("C")_6 , sans("C")_8 , sans("C")_(10) , dots.h$) & commensurable $op("biz")^(T F)$ locks], [Odd `Yro` / cross-return surplus kicks carriers out of unstable zones], [#eqref("eq:packet-shedding-conservation"), #eqref("eq:scale-invariant-cadence-shell-law")],
+    [$r = 2$], [Macro-folded multi-shell orbital cluster], [Conditional cadence-locked concentric shells ($op("biz")^(T F)_(upright("in") bar.v upright("out")) = p slash q$)], [Surplus shedding routes carriers out of unstable odd-window zones], [#eqref("eq:cluster-sadar-balance"), #eqref("eq:scale-invariant-cadence-shell-law")],
     [$r = 3$], [Nested radial super-field shells], [Concentric radial boundary retention across $R_0 subset dots.c subset R_m$], [Inter-layer transport & radial boundary flux accounting], [#eqref("eq:b-scoped-stokes"), #eqref("eq:moving-boundary")],
     bottomrule,
   )
 }
   ],
-  caption: [Scale-invariant concentric enclosure seating versus `Yro` packet-shedding kick mechanism across admitted fractal ranks $r = 0..3$ (pure relational ontology; measured-sector names and external units belong strictly to downstream applications).],
+  caption: [Scale-invariant concentric enclosure seating, duad/duon packet shedding, and conditional shell/cadence models across admitted fractal ranks $r = 0..3$ (measured-sector names and external units belong strictly to downstream applications).],
 ) <tab:main-enclosure-shedding-ladder>
 
 #figure(
   kind: image, [
 #include "../lib/figures/main/scale_invariant_concentric_shells_r0_to_r3.typ"
   ],
-  caption: [Scale-invariant concentric shell seating ($sans("C")_(2 m)$, $X_(upright("shed")) = 0$) versus unstable odd-cycle `Yro` gap-clearing ($X_(upright("shed")) = 3$) across fractal ranks $r = 0..3$, governed by the exact radical-free invariants of #tabref("tab:main-enclosure-shedding-ladder") and #eqref("eq:scale-invariant-cadence-shell-law").],
+  caption: [Scale-invariant concentric shell seating ($sans("C")_(2 m)$, $X_(upright("shed")) = 0$) versus odd-cycle `Yro` surplus shedding ($X_(upright("shed")) = 3$) across fractal ranks $r = 0..3$, governed by #tabref("tab:main-enclosure-shedding-ladder") and #eqref("eq:scale-invariant-cadence-shell-law").],
 ) <fig:scale-invariant-concentric-shells-r0-to-r3>
 
 
@@ -1447,7 +1462,7 @@ The spine audit passes when every retained occurrence at every finite depth has 
 #aod-anchor(<subsec:naming-audit>)
 #aod-anchor(<subsec:wave-audit>)
 
-A retained field cycle must be declared before its scalar duration accessor ($cal(C)_f [p":"q]$ before $R D ( cal(C)_f [p":"q] )$), and each polyrhythm or fusion closure check binds the coupled cycles, hinge $mu$, scope $B$, pressure/attention operands of #eqref("eq:sadar-operator-beat-coupling"), and closure residual before forming $X_(upright("shedding"))$ or iterated higher-scope fusion. FRG-mediated reclosure checks RG-A1–RG-A10 in order: declared $frak(a) subset cal(A)^(upright("ret"))_8$, $B = ( partial_T F, omega )$, $(V_N ,E_N )$, $partial_T R_(upright("ring"))$, gate index $I subset.eq V_N$ with $G = brace.l g_i :i in I brace.r$, bin factors $kappa_k$ ($k in K_(upright("bin"))$), return relation $E_(upright("return")) subset.eq I times I$, path operands $SADARop_(B bar.v t) (C_(gamma) )$ or $phi.alt_(gamma) (B bar.v t)$, value map $lambda_(cal(Y)) :(T_k^(times) )_k arrow.r.bar cal(Y)$, and the retained identity $T^(times) = T^0 + C^(times)$ (#eqref("eq:frg-identity")). Labels identify declared distinctions, relations, motifs, or dynamics, while measured-sector carrier names belong to applications. For an already admitted recurrent wave, state projection $Z_f = (frak(c)_f ,I^c_f ,B^e_f ) arrow.r Z_(f + 1) = (frak(c)_(f + 1) ,I^c_(f + 1) ,B^e_(f + 1) )$ carries wave continuity under cycle compatibility and routes excess burden into shedding, reclosure, pending return, or entropic duon current when compatibility changes.
+A retained field cycle must be declared before its scalar duration accessor ($cal(C)_f [p":"q]$ before $R D ( cal(C)_f [p":"q] )$), and each polyrhythm or fusion closure check binds the coupled cycles, hinge $mu$, scope $B$, pressure/attention operands of #eqref("eq:sadar-operator-beat-coupling"), and closure residual before forming $X_(upright("shedding"))$ or iterated higher-scope fusion. FRG-mediated reclosure checks RG-A1–RG-A10 in order: declared $frak(a) subset cal(A)^(upright("ret"))_8$, $B = ( partial_T F, omega )$, $(V_N ,E_N )$, $partial_T R_(upright("ring"))$, gate index $I subset.eq V_N$ with $G = brace.l g_i :i in I brace.r$, bin factors $kappa_k$ ($k in K_(upright("bin"))$), return relation $E_(upright("return")) subset.eq I times I$, path operands $SADARop_(B bar.v t) (C_(gamma) )$ or $phi.alt_(gamma) (B bar.v t)$, value map $lambda_(cal(Y)) :(T_k^(times) )_k arrow.r.bar cal(Y)$, and the retained identity $T^(times) = T^0 + C^(times)$ #eqref("eq:frg-identity"). Labels identify declared distinctions, relations, motifs, or dynamics, while measured-sector carrier names belong to applications. For an already admitted recurrent wave, state projection $Z_f = (frak(c)_f ,I^c_f ,B^e_f ) arrow.r Z_(f + 1) = (frak(c)_(f + 1) ,I^c_(f + 1) ,B^e_(f + 1) )$ carries wave continuity under cycle compatibility and routes excess burden into shedding, reclosure, pending return, or entropic duon current when compatibility changes.
 
 
 #figure(
@@ -1465,9 +1480,9 @@ A retained field cycle must be declared before its scalar duration accessor ($ca
       midrule,
     ),
     [Finite Stokes], [$S_(upright("int")) (R;B) = 0$, $cal(E)(R,B) = 0$], [Broken antisymmetry or omitted boundary channel], [#eqref("eq:stokes-audit-internal-zero"), #eqref("eq:stokes-audit-residual")],
-    [Packet & $0_H$ integrity], [$0_H$ preserved; $bold(upright(J))^(upright("prop")) = 0$ retains $P^(D,upright("stand")) > 0$], [Hinge deletion, history erasure, or overlap double-count], [#eqref("eq:duon-wavelet-packet"), #eqref("eq:packet-standing-propagating-split")],
-    [Cluster SADAR & parity], [$bold(upright(A))_(cal(K))$ reduces to $M = 1$; parity $(a mod 2, b mod 2, c mod 2)$], [Omitted cross-return for $M gt.eq 2$ or dropped pair burden], [#eqref("eq:cluster-sadar-balance"), #eqref("eq:cluster-chiral-parity-split")],
-    [Packet kick & shedding], [$P^D_(upright("pre")) = P^D_(upright("post")) + P^D (cal(P)_(upright("shed")))$], [Nonzero burden residual or unseated jump on blocked shell], [#eqref("eq:packet-shedding-conservation"), #eqref("eq:packet-recipient-three-outcomes")],
+    [Packet & $0_H$ integrity], [$0_H$ preserved; $E_2^(plus.minus)$ vs $E_2^0$ seat typed; $P^(D,upright("stand")) > 0$], [Hinge deletion, history erasure, or seat-mode conflation], [#eqref("eq:duon-wavelet-packet"), #eqref("eq:packet-standing-propagating-split")],
+    [Cluster SADAR & parity], [$bold(upright(A))_(cal(K))$ reduces to $M = 1$; parity $(n_(33), n_(34), n_(12)) mod 2$], [Omitted cross-return for $M gt.eq 2$ or dropped pair burden], [#eqref("eq:cluster-sadar-balance"), #eqref("eq:cluster-chiral-parity-split")],
+    [Packet kick & shedding], [$P^D_(upright("pre")) = P^D_(upright("post")) + P^D (cal(P)^(plus.minus)) + P^D (cal(P)^0)$], [Nonzero burden residual or unseated jump on blocked shell], [#eqref("eq:packet-shedding-conservation"), #eqref("eq:packet-recipient-three-outcomes")],
     [FRG ring gate], [$T_k^(times) - T_k^0 = sum C_(i j,k)^(times) (B)$ (RG-A1–A10)], [Missing return witness or broken additive ring identity], [#eqref("eq:frg-identity")],
     [Operative self], [Matched removal $S_k^(+,-e)$ alters later $O$ ($t > k$)], [Same-cut feedback or zero-record substitution for absence], [#eqref("eq:awareness-active"), #eqref("eq:operative-self")],
     bottomrule,

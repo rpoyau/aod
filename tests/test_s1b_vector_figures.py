@@ -539,7 +539,7 @@ def test_s1b_all_23_data_backed_figures_match_frozen_sources(canonical_typst_pdf
         ("lensing-ray-boundary-feynman", ("RC-042", "33", "SWELLS")),
         ("registry-engine-coverage-atlas", ("RC-051", "59", "42")),
         ("qext-quarantine-firewall", ("SD-007", "SD-004", "0.51099895069", "1776.86")),
-        ("hdt-cs133-cluster-sadar-atlas", ("RC-049", "RC-050", "61/52", "227/218", "HOLD")),
+        ("hdt-decay-and-shell-atlas", ("RC-049", "RC-050", "183/280", "19/50", "31/50", "HOLD")),
         ("rings-and-star-orbits-shell-seating", ("RC-051", "RC-040", "HOLD")),
     ]
     for slug, toks in new_dec_pdf_checks:
@@ -844,7 +844,7 @@ def test_s1b_r1_figure9_compiled_math_attachment_and_negative_control(tmp_path):
     assert res["verified"] is True
     assert res["base"] == "P"
     assert res["bottom"] == "W"
-    assert res["top"] == "S"
+    assert res["top"] == "frak(S)"
     assert res["baseline_args"] == ["(", "∂", "F", ",", "ω", ")"]
 
     # 2. Restoring the defective P_W^S(partial F, omega) attachment MUST fail the compiled-structure check
@@ -853,9 +853,9 @@ def test_s1b_r1_figure9_compiled_math_attachment_and_negative_control(tmp_path):
     shutil.copy2(ROOT / "typst/lib/aod_plots.typ", sb / "typst/lib/aod_plots.typ")
     fig9_rel = "typst/lib/figures/main/cycle_disturbance_shedding.typ"
     bad_src = (ROOT / fig9_rel).read_text(encoding="utf-8").replace(
-        "P_W^S (partial F, omega)", "P_W^S(partial F, omega)", 1
+        "P_W^(frak(S)) (partial F, omega)", "P_W^(frak(S) (partial F, omega))", 1
     )
-    assert "P_W^S(partial F, omega)" in bad_src
+    assert "P_W^(frak(S) (partial F, omega))" in bad_src
     (sb / fig9_rel).write_text(bad_src, encoding="utf-8")
     with pytest.raises(ValueError, match="Figure 9 formula superscript attachment defect"):
         vtp._verify_figure9_math_attachment(typst_bin, sb, fig9_rel)

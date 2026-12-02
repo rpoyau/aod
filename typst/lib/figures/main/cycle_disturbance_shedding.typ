@@ -25,7 +25,7 @@
     (0.38, "1", [*Temporal cycle group*], [segment of duon current]),
     (3.28, "2", [*Lead-lag span*], [asymmetric return extent]),
     (6.18, "3", [*Temporal SADAR burden*], [duration & chiral mismatch]),
-    (9.08, "4", [*All-scale shedding*], [bound $cal(P)_(upright("shed"))$ ($r gt.eq 0$)]),
+    (9.08, "4", [*All-scale shedding*], [bound $cal(P)^(plus.minus), cal(P)^0$ ($r gt.eq 0$)]),
     (11.98, "5", [*Sheddic path*], [endo / exo / reflect / kick]),
   )
   #for i in range(stages.len()) {
@@ -62,7 +62,7 @@
   #for rr in (0.18, 0.35, 0.52, 0.68) {
     aod-circle(7.24, 4.44, rr, fill: none, stroke: (paint: aod-pal.slate, thickness: 0.78pt, dash: "dashed"))
   }
-  #aod-text(7.24, 5.34, [$P_W^S$], size: 8.2pt, box-w: 1.2, box-h: 0.38)
+  #aod-text(7.24, 5.34, [$P_W^(frak(S))$], size: 8.2pt, box-w: 1.2, box-h: 0.38)
   #aod-arrow(8.06, 4.44, 8.76, 4.44, stroke: 1.05pt + aod-pal.slate)
 
   // 4. All-scale shedding bifurcation (bound packet exo / reclose)
@@ -70,7 +70,7 @@
   #aod-text(9.78, 4.44, [$0_H$], size: 7.2pt, box-w: 0.5, box-h: 0.4)
   #aod-wavy-arrow(10.02, 4.32, 10.86, 3.84, amp: 0.045, waves: 2.0, stroke: 1.15pt + aod-pal.orange)
   #aod-arrow(10.02, 4.56, 10.86, 5.00, stroke: 1.15pt + aod-pal.blue)
-  #aod-text(10.92, 3.74, [exo $cal(P)_(upright("shed"))$], size: 7.2pt, anchor: "left", box-w: 1.45, box-h: 0.36)
+  #aod-text(10.92, 3.74, [exo $cal(P)^(plus.minus), cal(P)^0$], size: 7.2pt, anchor: "left", box-w: 1.45, box-h: 0.36)
   #aod-text(10.92, 5.06, [reclose], size: 7.2pt, anchor: "left", box-w: 1.35, box-h: 0.36)
 
   // 5. Sheddic path chain
@@ -84,9 +84,9 @@
   #aod-box-tl(
     0.45, 5.92, 14.10, 2.02,
     [
-      #text(size: 8.6pt)[$P_W^S (partial F, omega) = sum_(e in W) C_(3,e) rho_(omega,e)^D (partial F, omega) abs(Delta_e^(chi upright("lag")))$]
+      #text(size: 8.6pt)[$P_W^(frak(S)) (partial F, omega) = sum_(e in W) C_(3,e) rho_(omega,e)^D (partial F, omega) abs(Delta_e^(chi upright("lag")))$]
       #v(4pt)
-      #text(size: 8.3pt)[$X_upright("shedding") = P^D (cal(P)_(upright("shed"))) = max(0, P_W^S - C_W^upright("close")) quad | quad upright("SheddicPath")(X_upright("shedding")) quad | quad X_W^upright("out") = (1 - lambda_upright("reclose")) X_upright("shedding")$]
+      #text(size: 7.5pt)[$X_upright("shedding") = P^D (cal(P)^(plus.minus)) + P^D (cal(P)^0) = max(0, P_W^(frak(S)) - C_W^upright("close")) med | med upright("SheddicPath")(X_upright("shedding")) med | med X_W^upright("out") = (1 - lambda_upright("reclose")) X_upright("shedding")$]
     ],
     stroke: 0.9pt + aod-pal.navy,
     fill: aod-pal.tint-blue,

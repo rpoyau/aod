@@ -30,9 +30,9 @@
 #let cad-xs = range(cad-rows.len()).map(i => float(i + 1))
 #let cad-ys = cad-rows.map(r => float(r.value_or_X))
 #let cad-fills = cad-rows.map(r => {
-  if r.regime == "YRO_GAP_CLEARING_KICK" {
+  if r.regime == "YRO_GAP_CLEARING_LOCATOR" or r.regime == "YRO_GAP_CLEARING_KICK" {
     aod-pal.orange
-  } else if r.regime == "BOUNDARY_STEP" {
+  } else if r.regime == "BOUNDARY_CADENCE_STEP" or r.regime == "BOUNDARY_STEP" {
     aod-pal.slate
   } else if r.rank == "1" {
     aod-pal.teal
@@ -62,12 +62,12 @@
   #aod-box-tl(0.15, 0.15, 14.70, fig-height-cm - 0.30, [], stroke: 0.85pt + aod-pal.axis, fill: white, radius: 2pt)
   #aod-figure-header(
     fig-width-cm,
-    [Scale-invariant D0 planetary rings (Rank $r = 1$) & star-system orbital shells (Rank $r = 2$)],
-    subtitle: [Live RC-051 CSV outputs: uniform enclosure parity sweep $sans("C")_6 dots.h sans("C")_(12)$ & radical-free cadence-shell law $(r_(upright("out")) slash r_(upright("in")))^3 = (op("biz")^(T F))^2$],
+    [Conditional D0 cadence-shell fixture: Rank $r = 1$ rings/moons & $r = 2$ star-system orbits],
+    subtitle: [Live RC-051 CSV outputs: Ditrion ($R D = 21$) sweep $sans("C")_6 dots.h sans("C")_(12)$ & conditional law $(r_(upright("out")) slash r_(upright("in")))^3 = (op("biz")^(T F)_(upright("in") bar.v upright("out")))^2$],
     top-y: 0.24,
     pad-x: 0.35,
-    title-size: 9.4pt,
-    subtitle-size: 7.2pt,
+    title-size: 8.6pt,
+    subtitle-size: 7.0pt,
     gap-cm: 0.12,
     rule: true,
   )
@@ -80,9 +80,9 @@
     w: 5.34,
     h: 6.92,
     pad: (left: 1.02, right: 0.28, top: 0.72, bottom: 1.24),
-    title: [(a) Enclosure sweep $P_D = 3 L$ vs $C_(upright("close"))$],
+    title: [(a) Ditrion ($R D = 21$) $P_D$ vs $C_(upright("close"))$],
     title-size: 7.2pt,
-    xlabel: [Uniform enclosure $sans("C")_L$ ($X_(upright("shed")) in {0, 3}$)],
+    xlabel: [Enclosure $sans("C")_L$ ($X_(upright("shed")) in {0, 3}$)],
     ylabel: [Cycle load $P_D$ & capacity $C_(upright("close"))$],
     xlim: (0.35, 7.65),
     ylim: (0.0, 52.0),
@@ -131,12 +131,12 @@
     y0: 1.54,
     w: 8.48,
     h: 6.92,
-    pad: (left: 1.10, right: 0.30, top: 0.72, bottom: 1.44),
-    title: [(b) Exact $(r_(upright("out")) slash r_(upright("in")))^3 = (op("biz")^(T F))^2$ across Rank $r = 1$ & $r = 2$],
+    pad: (left: 1.08, right: 0.58, top: 0.72, bottom: 1.44),
+    title: [(b) Conditional $(r_(upright("out")) slash r_(upright("in")))^3 = (op("biz")^(T F)_(upright("in") bar.v upright("out")))^2$ ($r = 1, 2$)],
     title-size: 7.2pt,
     xlabel: [Rank $r = 1$ rings/moons (1--6)  |  Rank $r = 2$ gaps/orbits (7--13)],
     ylabel: [Exact $(r_(upright("out")) slash r_(upright("in")))^3$ (log)],
-    xlim: (0.3, 13.7),
+    xlim: (0.25, 13.85),
     ylim: (1.0, 56.0),
     ylog: true,
     xticks: cad-xticks,
@@ -144,7 +144,7 @@
     x-tick-dy: 0.56,
     xlabel-dy: 1.18,
     yticks: ((1.0, [$1$]), (2.0, [$2$]), (4.0, [$4$]), (9.0, [$9$]), (16.0, [$16$]), (36.0, [$36$])),
-    x-tick-size: 6.4pt,
+    x-tick-size: 6.2pt,
     y-tick-size: 6.8pt,
     ylabel-dx: 0.82,
     grid-y: true,
@@ -153,7 +153,7 @@
         type: "bars",
         xs: cad-xs,
         ys: cad-ys,
-        bar-w: 0.62,
+        bar-w: 0.58,
         fills: cad-fills,
         stroke: 0.45pt + aod-pal.axis,
       ),
@@ -161,12 +161,12 @@
     legend: (
       pos: "top-right",
       col-w: 2.95,
-      size: 6.5pt,
+      size: 6.4pt,
       items: (
-        (kind: "patch", color: aod-pal.orange, label: [Yro gap-clearing kick]),
+        (kind: "patch", color: aod-pal.orange, label: [Yro gap-clearing locator]),
         (kind: "patch", color: aod-pal.teal, label: [Rank $1$ seated shell]),
         (kind: "patch", color: aod-pal.blue, label: [Rank $2$ seated orbit]),
-        (kind: "patch", color: aod-pal.slate, label: [ring boundary step]),
+        (kind: "patch", color: aod-pal.slate, label: [boundary cadence step]),
       ),
     ),
   )
@@ -174,7 +174,7 @@
   // Bottom Boundary-Separation Invariant Bar
   #aod-box-tl(
     0.38, 8.78, 14.24, 0.86,
-    [#text(size: 7.0pt, weight: "bold")[D0 vs O0 separation lock (RC-051 vs RC-040): All $20$ enclosure & cadence rows above are exact native D0 rational derivations (residual $= 0$); O0 solar records (Mercury, Light bending, Redshift) remain independently gated under HOLD\_MISSING\_NATIVE\_SOLAR\_PRODUCER.]],
+    [#text(size: 6.9pt, weight: "bold")[D0 vs O0 separation lock (RC-051 vs RC-040): All $20$ Ditrion ($R D = 21$) enclosure & declared-cadence rows evaluate with exact residual $0$; O0 solar records (Mercury, Light bending, Redshift) remain gated under HOLD\_MISSING\_NATIVE\_SOLAR\_PRODUCER.]],
     stroke: 0.85pt + aod-pal.navy,
     fill: aod-pal.tint-gray,
     radius: 3pt,
