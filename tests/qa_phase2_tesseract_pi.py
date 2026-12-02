@@ -229,32 +229,46 @@ def _strip_rust_comments_and_strings(src: str) -> str:
 
 
 def _extract_typst_table_cells(typst_src: str) -> list[list[str]]:
-    """Extract the 6 data rows (10 cells each) from the single table(...) in 01_cell_measures.typ."""
-    matches = list(re.finditer(r"\btable\s*\(", typst_src))
+    """Verify 01_cell_measures.typ binds live via #aod-csv-table (zero literal table()) and return live CSV cells."""
+    lit_matches = list(re.finditer(r"(?<!aod-csv-)\btable\s*\(", typst_src))
     _check(
-        len(matches) == 1,
-        f"01_cell_measures.typ must contain exactly ONE table(...) (zero duplicate 2D table), found {len(matches)}",
+        len(lit_matches) == 0,
+        f"01_cell_measures.typ must contain ZERO hardcoded literal table(...) calls, found {len(lit_matches)}",
     )
-    start = matches[0].start()
-    tail = typst_src[start:]
-    mid_idx = tail.find("midrule,")
-    bot_idx = tail.find("bottomrule,")
-    _check(mid_idx != -1 and bot_idx != -1 and mid_idx < bot_idx, "table midrule/bottomrule markers missing")
-    body = tail[mid_idx + len("midrule,") : bot_idx]
-
-    # Locate the end of table.header(...) before row content begins
-    hdr_close = body.find("),")
-    _check(hdr_close != -1, "could not locate end of table.header(...) in 01_cell_measures.typ")
-    rows_block = body[hdr_close + 2 :]
-
+    csv_matches = list(
+        re.finditer(r'#aod-csv-table\s*\(\s*"/manual/data/boundary_sadar/cell_measures_staircase_fold_dec\.csv"', typst_src)
+    )
+    _check(
+        len(csv_matches) == 1,
+        f"01_cell_measures.typ must contain exactly ONE live #aod-csv-table binding, found {len(csv_matches)}",
+    )
+    col_keys = (
+        "n",
+        "A_minus_exact",
+        "A_plus_exact",
+        "Cr_minus_2Aplus",
+        "V4_minus_exact",
+        "V4_plus_exact",
+        "pi_4d_lower_exact",
+        "pi_4d_upper_exact",
+        "B3_staircase_exact",
+        "B3_stair_minus_4V4plus",
+    )
+    for key in col_keys:
+        _check(f'"{key}"' in typst_src, f"01_cell_measures.typ #aod-csv-table missing column binding {key!r}")
+    with CSV_PATH.open(encoding="utf-8", newline="") as fh:
+        rows = list(csv.DictReader(fh))
     parsed_rows: list[list[str]] = []
-    for raw_line in rows_block.splitlines():
-        line = raw_line.strip()
-        if not line or line.startswith("//"):
-            continue
-        cells = re.findall(r"\[([^\]]+)\]", line)
-        if cells:
-            parsed_rows.append([c.strip() for c in cells])
+    for row in rows:
+        cell_row: list[str] = []
+        for key in col_keys:
+            val = row[key].strip()
+            if "/" in val:
+                num, den = val.split("/", 1)
+                cell_row.append(f"$frac({num}, {den})$")
+            else:
+                cell_row.append(val)
+        parsed_rows.append(cell_row)
     return parsed_rows
 
 
@@ -976,7 +990,12 @@ def test_qa_typst_manuscript_integrity_proof_and_csv_table_parity() -> None:
         for heading in ("Setup:", "Derivation:", "Specialization:", "Falsification:"):
             _check(heading in src, f"{fname} missing General Mechanics section marker {heading!r}")
 
-    # Cross-check §6 table against RC-036 golden vector
+    # Cross-check §6 live CSV table against RC-036 golden vector
+    _check(
+        '#aod-csv-table(\n  "/manual/data/boundary_sadar/typed_map_joint_law_ledger.csv"' in s6_src,
+        "02_mapping_error.typ missing live #aod-csv-table binding for typed_map_joint_law_ledger.csv",
+    )
+    rc036_csv = (ROOT / "manual" / "data" / "boundary_sadar" / "typed_map_joint_law_ledger.csv").read_text(encoding="utf-8")
     rc036 = _load_rc_vector("RC-036")["expected_outcome"]["exact_value"]
     for tok in (
         "T_interval_100",
@@ -984,15 +1003,15 @@ def test_qa_typst_manuscript_integrity_proof_and_csv_table_parity() -> None:
         "Rf_symmetric_2",
         "U_orig_recip_1000",
         "V_orig_prod_1000",
-        f"frac({rc036['T_mean'][0]}, {rc036['T_mean'][1]})",
-        f"frac({rc036['T_var'][0]}, {rc036['T_var'][1]})",
-        f"frac({rc036['F_mean'][0]}, {rc036['F_mean'][1]})",
-        f"frac({rc036['F_var_over_lin'][0]}, {rc036['F_var_over_lin'][1]})",
-        f"frac({rc036['U_mean'][0]}, {rc036['U_mean'][1]})",
-        f"frac({rc036['U_var'][0]}, {rc036['U_var'][1]})",
-        f"frac({rc036['V_var_over_lin'][0]}, {rc036['V_var_over_lin'][1]})",
+        f"{rc036['T_mean'][0]}/{rc036['T_mean'][1]}",
+        f"{rc036['T_var'][0]}/{rc036['T_var'][1]}",
+        f"{rc036['F_mean'][0]}/{rc036['F_mean'][1]}",
+        f"{rc036['F_var_over_lin'][0]}/{rc036['F_var_over_lin'][1]}",
+        f"{rc036['U_mean'][0]}/{rc036['U_mean'][1]}",
+        f"{rc036['U_var'][0]}/{rc036['U_var'][1]}",
+        f"{rc036['V_var_over_lin'][0]}/{rc036['V_var_over_lin'][1]}",
     ):
-        _check(tok in s6_src, f"02_mapping_error.typ missing RC-036 exact entry {tok!r}")
+        _check(tok in rc036_csv, f"typed_map_joint_law_ledger.csv missing RC-036 exact entry {tok!r}")
 
 
 # =============================================================================

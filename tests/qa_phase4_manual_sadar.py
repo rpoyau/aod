@@ -440,10 +440,10 @@ def test_all_18_manual_typ_files_cite_only_canonical_vectors() -> None:
 
 
 def test_manual_section1_scope_53_vector_alignment() -> None:
-    """Verify Manual §1 (00_scope.typ) reflects 54 vectors (RC-001..RC-046 + SD-001..SD-008) and aligned chapter index."""
+    """Verify Manual §1 (00_scope.typ) reflects 59 vectors (RC-001..RC-051 + SD-001..SD-008) and aligned chapter index."""
     s1 = _read_manual_section("00_scope.typ")
-    _check("fifty-four" in s1, "§1 missing 'fifty-four' vector inventory statement")
-    _check('#raw("RC-001") through #raw("RC-046")' in s1, "§1 missing RC-001 through RC-046 range")
+    _check("fifty-nine" in s1, "§1 missing 'fifty-nine' vector inventory statement")
+    _check('#raw("RC-001") through #raw("RC-051")' in s1, "§1 missing RC-001 through RC-051 range")
     _check('#raw("SD-001") through #raw("SD-008")' in s1, "§1 missing SD-001 through SD-008 range")
     _check("fifty-two" not in s1.lower(), "§1 contains stale 'fifty-two' count")
     _check('RC-001") through #raw("RC-044")' not in s1, "§1 contains stale RC-001..RC-044 upper bound")
@@ -453,17 +453,17 @@ def test_manual_section1_scope_53_vector_alignment() -> None:
     idx_tab = s1[idx_start:]
     required_row_snippets = (
         '[§4 D.E.C. ledger]',
-        '[#raw("RC-025"), #raw("RC-026"), #raw("RC-045")]',
+        '[#raw("RC-025")--#raw("RC-026"), #raw("RC-045"), #raw("RC-047")--#raw("RC-048")]',
         '[§8 Short-window]',
         '[#raw("RC-030"), #raw("RC-038")]',
         '[§9 Rest energy]',
         '[#raw("RC-027")--#raw("RC-029"), #raw("SD-007")]',
-        '[§10 Hydrogen]',
-        '[#raw("RC-031"), #raw("RC-039"), #raw("RC-046")]',
+        '[§10 Hydrogen & clusters]',
+        '[#raw("RC-031"), #raw("RC-039"), #raw("RC-046"), #raw("RC-049")--#raw("RC-050")]',
         '[§11 Wire & Stokes]',
         '[#raw("RC-032")]',
-        '[§12 Solar O0]',
-        '[#raw("RC-040")]',
+        '[§12 Solar O0 & orbits]',
+        '[#raw("RC-040"), #raw("RC-051")]',
         '[§13 Field dynamics]',
         '[#raw("RC-041"), #raw("SD-008")]',
         '[§14 Lensing plan]',
@@ -612,39 +612,27 @@ def test_manual_anti_contradiction_audit_s4_s8_s9_s10_s11_s12_s13_s14_s15_app_ab
         "§14 missing live CSV binding",
     )
 
-    # --- §15 (09_prediction_test_fixture_registry.typ): exact 54-vector partition ---
+    # --- §15 (09_prediction_test_fixture_registry.typ): exact 59-vector live CSV partition ---
     s15 = _read_manual_section("09_prediction_test_fixture_registry.typ")
-    _check("RC-046" in s15, "§15 missing RC-046")
+    _check("RC-051" in s15, "§15 missing RC-051")
     _check("SD-008" in s15, "§15 missing SD-008")
-    _check("fifty-four" in s15, "§15 missing 'fifty-four' vector statement")
-    master_start = s15.index("== Reference-engine golden-vector")
-    master_section = s15[master_start:]
-    tbody_start = master_section.index("midrule,")
-    tbody_end = master_section.index("bottomrule,")
-    tbody = master_section[tbody_start:tbody_end]
-
-    range_pat = re.compile(
-        r'#raw\("(RC|SD)-(\d{3})"\)\s*(?:--|\u2013)\s*#raw\("(RC|SD)-(\d{3})"\)'
+    _check("fifty-nine" in s15, "§15 missing 'fifty-nine' vector statement")
+    _check(
+        _has_live_csv_binding(s15, "/manual/data/boundary_sadar/engine_golden_registry_live.csv"),
+        "§15 master registry must bind live to engine_golden_registry_live.csv",
     )
-    covered: list[str] = []
-    for m in range_pat.finditer(tbody):
-        p1, n1, p2, n2 = m.group(1), int(m.group(2)), m.group(3), int(m.group(4))
-        _check_eq(p1, p2, f"§15 range prefix mismatch: {m.group(0)}")
-        _check(n1 <= n2, f"§15 descending range: {m.group(0)}")
-        for n in range(n1, n2 + 1):
-            covered.append(f"{p1}-{n:03d}")
-    stripped_tbody = range_pat.sub("", tbody)
-    for m in re.finditer(r'#raw\("(RC|SD)-(\d{3})"\)', stripped_tbody):
-        covered.append(f"{m.group(1)}-{int(m.group(2)):03d}")
-
-    expected_54 = [f"RC-{idx:03d}" for idx in range(1, 47)] + [f"SD-{idx:03d}" for idx in range(1, 9)]
+    reg_csv_path = REPO_ROOT / "manual" / "data" / "boundary_sadar" / "engine_golden_registry_live.csv"
+    with reg_csv_path.open(encoding="utf-8", newline="") as fh:
+        reg_rows = list(csv.DictReader(fh))
+    covered: list[str] = [row["case_id"] for row in reg_rows]
+    expected_59 = [f"RC-{idx:03d}" for idx in range(1, 52)] + [f"SD-{idx:03d}" for idx in range(1, 9)]
     duplicates = sorted({x for x in covered if covered.count(x) > 1})
-    missing = sorted(set(expected_54) - set(covered))
-    extra = sorted(set(covered) - set(expected_54))
-    _check(not duplicates, f"§15 master registry table has duplicate vector IDs: {duplicates}")
-    _check(not missing, f"§15 master registry table is missing vector IDs: {missing}")
-    _check(not extra, f"§15 master registry table has unexpected vector IDs: {extra}")
-    _check_eq(len(covered), 54, "§15 master registry exact 54-vector coverage")
+    missing = sorted(set(expected_59) - set(covered))
+    extra = sorted(set(covered) - set(expected_59))
+    _check(not duplicates, f"§15 live master registry CSV has duplicate vector IDs: {duplicates}")
+    _check(not missing, f"§15 live master registry CSV is missing vector IDs: {missing}")
+    _check(not extra, f"§15 live master registry CSV has unexpected vector IDs: {extra}")
+    _check_eq(len(covered), 59, "§15 live master registry exact 59-vector coverage")
 
     # --- App. A (A_simulation_fixtures_and_tau_prediction_context.typ) ---
     app_a = _read_manual_appendix("A_simulation_fixtures_and_tau_prediction_context.typ")

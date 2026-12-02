@@ -98,28 +98,24 @@ Toy 1 is the exact internal lensing toy. It belongs to the manual fixture lane a
 
 
 #figure(
-  kind: table,
-  {
-  set text(size: 8.5pt)
-  set par(justify: false)
-  table(
-    columns: (36.0%, auto),
-    align: (left, right),
-    table.header(
-      toprule,
-      [Quantity], [Value],
-      midrule,
-    ),
-    [gates], [16],
-    [target bins], [13],
-    [events], [18],
-    [caustic bins], [0, 2],
-    [$delta_3$ total $m$], [0],
-    [checks passed], [11/11],
-    bottomrule,
-  )
-},
-  caption: [Toy 1 exact internal $delta_3$ fixture summary.],
+  kind: table, [
+#aod-csv-table(
+  "/manual/data/boundary_sadar/lensing_toy1_and_sparc5_live.csv",
+  filter-col: "table_id",
+  filter-values: ("toy1_summary",),
+  columns: (36.0%, auto),
+  align: (left, right),
+  size: 8.5pt,
+  headers: (
+    [Quantity], [Value],
+  ),
+  cells: (
+    "col1",
+    "col2",
+  ),
+)
+  ],
+  caption: [Toy 1 exact internal $delta_3$ fixture summary (live from #raw("lensing_toy1_and_sparc5_live.csv")).],
 ) <tab:manual-lensing-toy-summary>
 
 

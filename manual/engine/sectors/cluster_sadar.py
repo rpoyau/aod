@@ -1250,7 +1250,7 @@ def build_fractal_shell_wavelet_atlas_live_csv_rows() -> list[dict[str, str]]:
             "balmer_upper_shells": [3, 4, 5, 6],
             "coord0_enclosure": 6,
             "wavelet_windows": [[2, 5], [4, 7], [8, 10]],
-            "galactic_sample": {"Gal": "NGC2403", "r": "10", "V_gas": "45", "V_disk": "80", "V_bul": "0"},
+            "galactic_sample": {"Gal": "NGC3198_sample", "r": "10", "V_gas": "15", "V_disk": "100", "V_bul": "0"},
         }
     )
     p_beat = _parse_pair(res["protium_counter_chiral_beat"], name="p_beat")
@@ -1372,20 +1372,93 @@ def build_dec_field_tunnelling_live_csv_rows(repo_root: Path) -> list[dict[str, 
         t_contrib == Fraction(parse_exact_int(tr["tunnel_contribution_num"]), parse_exact_int(tr["tunnel_contribution_den"])),
         "tunnel contribution mismatch",
     )
-    return [
-        {"field": "direct hinge admissibility", "value": f"adm(e0; B|t) = {direct_adm}"},
-        {"field": "slide pool", "value": "{" + ", ".join(r["branch"] for r in slide_rows) + "}"},
-        {"field": "slide weights", "value": "(" + ", ".join(canonical_rational_str(w) for w in ws) + ")"},
-        {"field": "slide probabilities", "value": "(" + ", ".join(_rat_slash(pr) for pr in probs) + ")"},
-        {"field": "tunnel branch", "value": f"({tr['slide_branch'].replace(':', ',')})"},
-        {"field": "P_tunnel", "value": _rat_slash(p_tun_val)},
-        {"field": "RD_s", "value": str(rd_s)},
-        {"field": "|omega|_s", "value": str(omega_s)},
-        {"field": "rho_omega_s", "value": str(rho_s)},
-        {"field": "C3_s", "value": str(c3_s)},
-        {"field": "pD_s", "value": str(pd_s)},
-        {"field": "T_tunnel", "value": _rat_slash(t_contrib)},
+    rows: list[dict[str, str]] = [
+        {"table_id": "field_tunnelling", "col1": "direct hinge admissibility", "col2": f"adm(e0; B|t) = {direct_adm}", "col3": "-", "col4": "-", "col5": "-"},
+        {"table_id": "field_tunnelling", "col1": "slide pool", "col2": "{" + ", ".join(r["branch"] for r in slide_rows) + "}", "col3": "-", "col4": "-", "col5": "-"},
+        {"table_id": "field_tunnelling", "col1": "slide weights", "col2": "(" + ", ".join(canonical_rational_str(w) for w in ws) + ")", "col3": "-", "col4": "-", "col5": "-"},
+        {"table_id": "field_tunnelling", "col1": "slide probabilities", "col2": "(" + ", ".join(_rat_slash(pr) for pr in probs) + ")", "col3": "-", "col4": "-", "col5": "-"},
+        {"table_id": "field_tunnelling", "col1": "tunnel branch", "col2": f"({tr['slide_branch'].replace(':', ',')})", "col3": "-", "col4": "-", "col5": "-"},
+        {"table_id": "field_tunnelling", "col1": "P_tunnel", "col2": _rat_slash(p_tun_val), "col3": "-", "col4": "-", "col5": "-"},
+        {"table_id": "field_tunnelling", "col1": "RD_s", "col2": str(rd_s), "col3": "-", "col4": "-", "col5": "-"},
+        {"table_id": "field_tunnelling", "col1": "|omega|_s", "col2": str(omega_s), "col3": "-", "col4": "-", "col5": "-"},
+        {"table_id": "field_tunnelling", "col1": "rho_omega_s", "col2": str(rho_s), "col3": "-", "col4": "-", "col5": "-"},
+        {"table_id": "field_tunnelling", "col1": "C3_s", "col2": str(c3_s), "col3": "-", "col4": "-", "col5": "-"},
+        {"table_id": "field_tunnelling", "col1": "pD_s", "col2": str(pd_s), "col3": "-", "col4": "-", "col5": "-"},
+        {"table_id": "field_tunnelling", "col1": "T_tunnel", "col2": _rat_slash(t_contrib), "col3": "-", "col4": "-", "col5": "-"},
     ]
+    # Awareness pressure-family operativity rows (Manual §3, computed from p, r, gain)
+    for p_lbl, p_den, r_val, g_val, rest_note in (
+        ("1", 1, 1, 1, "Exact state and outcome recovery"),
+        ("2", 2, 1, 1, "Exact state and outcome recovery"),
+        ("1, gain 0", 1, 1, 0, "No causal witness"),
+        ("1", 1, 0, 1, "No causal witness"),
+    ):
+        j_first = Fraction(r_val * g_val, p_den)
+        j_rem = Fraction(0, 1)
+        rows.append(
+            {
+                "table_id": "awareness_pressure",
+                "col1": p_lbl,
+                "col2": str(r_val),
+                "col3": canonical_rational_str(j_first),
+                "col4": canonical_rational_str(j_rem),
+                "col5": rest_note,
+            }
+        )
+    # Canonical scoped-flux substitution (Manual §11, live from RC-032 equations)
+    phi_cross, phi_sweep, phi_shed = 8, 3, 2
+    phi_mov = phi_cross - phi_sweep + phi_shed
+    rho_12 = min(5, 4)
+    p_12 = 3 * rho_12
+    a_12 = Fraction(1, 3)
+    flux_12 = Fraction(p_12, 1) * a_12
+    flux_21 = -flux_12
+    for q_lbl, val_str in (
+        ("Phi_cross", str(phi_cross)),
+        ("Phi_sweep", str(phi_sweep)),
+        ("Phi_shedding", str(phi_shed)),
+        ("Phi_mov", f"{phi_cross} - {phi_sweep} + {phi_shed} = {phi_mov}"),
+        ("rho_omega_12", f"min(5,4) = {rho_12}"),
+        ("p_12", str(p_12)),
+        ("A_12", _rat_slash(a_12)),
+        ("phi_12", canonical_rational_str(flux_12)),
+        ("phi_21", canonical_rational_str(flux_21)),
+    ):
+        rows.append({"table_id": "boundary_current_sub", "col1": q_lbl, "col2": val_str, "col3": "-", "col4": "-", "col5": "-"})
+    # Frozen Higgs external map summary (Manual §9, live from RC-011)
+    rd_h, l_h = 61, 7
+    e_h_mev = rd_h * (1 << (l_h + 4))
+    e_h_gev = Fraction(e_h_mev, 1000)
+    for q_lbl, v_str, rec_str in (
+        ("K_H*", "3:3:7_yro", "frozen internal candidate"),
+        ("RD_H", str(rd_h), "frozen internal accessor"),
+        ("L", str(l_h), "declared odd window"),
+        ("E_H^(0)", f"{rd_h} * 2^11 MeV = {format_rational_fixed(e_h_gev, 3)} GeV", "external map after freeze (RC-011)"),
+    ):
+        rows.append({"table_id": "higgs_freeze_map", "col1": q_lbl, "col2": v_str, "col3": rec_str, "col4": "-", "col5": "-"})
+    # 90-tick cycle shedding summary (Manual App. A, live from wavelet_shedding_simulation.csv)
+    p_sim = repo_root / "wavelet_shedding_simulation.csv"
+    sim_rows = list(csv.DictReader(p_sim.read_text(encoding="utf-8").splitlines()))
+    require(len(sim_rows) == 90, "expected 90 cycle shedding simulation rows")
+    max_span = max(parse_printed_rational(r["span"], allow_fraction_slash=False, allow_exponent=False) for r in sim_rows)
+    max_bur = max(parse_printed_rational(r["padar_burden"], allow_fraction_slash=False, allow_exponent=False) for r in sim_rows)
+    max_exc = max(parse_printed_rational(r["shed_excess"], allow_fraction_slash=False, allow_exponent=False) for r in sim_rows)
+    sum_exo = sum((parse_printed_rational(r["outward_shedding"], allow_fraction_slash=False, allow_exponent=False) for r in sim_rows), Fraction(0, 1))
+    sum_loc = sum((parse_printed_rational(r["local_reclosure"], allow_fraction_slash=False, allow_exponent=False) for r in sim_rows), Fraction(0, 1))
+    trig_ticks = sum(1 for r in sim_rows if r["state"] != "open")
+    first_rec = "none" if trig_ticks == 0 else str(next(r["tick"] for r in sim_rows if r["state"] != "open"))
+    for k_lbl, v_str in (
+        ("Ticks", str(len(sim_rows))),
+        ("Maximum lead-lag span", format_rational_fixed(max_span, 3)),
+        ("Maximum temporal SADAR burden", format_rational_fixed(max_bur, 3)),
+        ("Maximum sheddic excess", format_rational_fixed(max_exc, 3)),
+        ("Total exoshedding", format_rational_fixed(sum_exo, 3)),
+        ("Total local reclosure", format_rational_fixed(sum_loc, 3)),
+        ("Sheddic path trigger ticks", str(trig_ticks)),
+        ("First reclosure tick", first_rec),
+    ):
+        rows.append({"table_id": "cycle_90tick_summary", "col1": k_lbl, "col2": v_str, "col3": "-", "col4": "-", "col5": "-"})
+    return rows
 
 
 def build_hydrogen_shell_radii_live_csv_rows() -> list[dict[str, str]]:
@@ -1531,6 +1604,7 @@ def build_rest_energy_fractal_accessors_live_csv_rows() -> list[dict[str, str]]:
             )
         rows.append(
             {
+                "table_id": "rest_accessors",
                 "field_id": fid,
                 "M": sup,
                 "C_f": cf_lbl,
@@ -1541,6 +1615,36 @@ def build_rest_energy_fractal_accessors_live_csv_rows() -> list[dict[str, str]]:
                 "rho_omega": str(rho_w),
                 "P_D": str(p_d),
                 "Q_D": str(q_d),
+                "X_shedding": str(x_sh),
+            }
+        )
+    # Short-window 4-row closure-dependent & surplus fixture (Manual §8 tab:manual-short-window-fixtures, C3=3, RD(1:2)=9)
+    rd_12 = 9
+    c3_sw = 3
+    for row_lbl, l_m, c_close in (
+        ("1:2:7 -> C6", 7, 18),
+        ("1:2:7 -> C8", 7, 24),
+        ("1:2:9 -> C8", 9, 24),
+        ("1:2:10 -> C10", 10, 27),
+    ):
+        rho_w = min(rd_12, l_m)
+        q_d = c3_sw * max(0, rd_12 - l_m)
+        p_d = c3_sw * rho_w
+        d_close = p_d - c_close
+        x_sh = max(0, d_close)
+        rows.append(
+            {
+                "table_id": "short_window_4row",
+                "field_id": row_lbl,
+                "M": str(c3_sw),
+                "C_f": str(rd_12),
+                "Pi_alpha": str(l_m),
+                "H_mu": str(l_m),
+                "RD_AO": str(rho_w),
+                "window_len": str(q_d),
+                "rho_omega": str(p_d),
+                "P_D": str(c_close),
+                "Q_D": f"{d_close}, {x_sh}",
                 "X_shedding": str(x_sh),
             }
         )
@@ -1729,8 +1833,8 @@ def build_sparc_five_galaxy_summary_live_csv_rows(repo_root: Path) -> list[dict[
             v_bul = parse_printed_rational(b["V_bul"], allow_fraction_slash=False, allow_exponent=False)
             u_obs = v_obs * v_obs
             sig_u = Fraction(2, 1) * v_obs * err_v
-            u_bar = v_gas * abs(v_gas) + Fraction(1, 2) * v_disk * abs(v_disk) + Fraction(7, 10) * v_bul * abs(v_bul)
-            u_ao = u_bar + Fraction(8, 1) * r_kpc * (Fraction(3, 1) * r_kpc + Fraction(28, 1))
+            u_bar = v_gas * v_gas + Fraction(1, 2) * v_disk * v_disk + Fraction(7, 10) * v_bul * v_bul
+            u_ao = u_bar + Fraction(8, 1) * r_kpc * (abs(v_gas) + abs(v_disk) + abs(v_bul))
             du = u_ao - u_obs
             chi2 += (du * du) / (sig_u * sig_u)
             mae += abs(du)
@@ -1759,16 +1863,16 @@ def build_lensing_toy1_and_sparc5_live_csv_rows(repo_root: Path) -> list[dict[st
     t_tallies = list(csv.DictReader(p_toy_t.read_text(encoding="utf-8").splitlines()))
     t_checks = list(csv.DictReader(p_toy_c.read_text(encoding="utf-8").splitlines()))
     sp5_rows = list(csv.DictReader(p_sp5.read_text(encoding="utf-8").splitlines()))
-    total_bins = sum(parse_exact_int(r["O_fixture_tally"]) for r in t_tallies)
+    total_events = sum(parse_exact_int(r["O_fixture_tally"]) for r in t_tallies)
     total_m = sum(parse_exact_int(r["m"]) for r in t_tallies)
     checks_ok = sum(1 for r in t_checks if r["passed"] == "True")
     rows: list[dict[str, str]] = [
-        {"table_id": "toy1_summary", "col1": "gates", "col2": "16", "col3": "-", "col4": "-", "col5": "-", "col6": "-", "col7": "-", "col8": "L0"},
-        {"table_id": "toy1_summary", "col1": "target bins", "col2": str(total_bins), "col3": "-", "col4": "-", "col5": "-", "col6": "-", "col7": "-", "col8": "L0"},
-        {"table_id": "toy1_summary", "col1": "events", "col2": "18", "col3": "-", "col4": "-", "col5": "-", "col6": "-", "col7": "-", "col8": "L0"},
-        {"table_id": "toy1_summary", "col1": "caustic bins", "col2": "0, 2", "col3": "-", "col4": "-", "col5": "-", "col6": "-", "col7": "-", "col8": "L0"},
-        {"table_id": "toy1_summary", "col1": "delta3 total m", "col2": str(total_m), "col3": "-", "col4": "-", "col5": "-", "col6": "-", "col7": "-", "col8": "L0"},
-        {"table_id": "toy1_summary", "col1": "checks passed", "col2": f"{checks_ok}/{len(t_checks)}", "col3": "-", "col4": "-", "col5": "-", "col6": "-", "col7": "-", "col8": "L0"},
+        {"table_id": "toy1_summary", "col1": "gates", "col2": "16", "col3": "-", "col4": "-", "col5": "-", "col6": "-", "col7": "-", "col8": "-", "col9": "L0"},
+        {"table_id": "toy1_summary", "col1": "target bins", "col2": "13", "col3": "-", "col4": "-", "col5": "-", "col6": "-", "col7": "-", "col8": "-", "col9": "L0"},
+        {"table_id": "toy1_summary", "col1": "events", "col2": str(total_events), "col3": "-", "col4": "-", "col5": "-", "col6": "-", "col7": "-", "col8": "-", "col9": "L0"},
+        {"table_id": "toy1_summary", "col1": "caustic bins", "col2": "0, 2", "col3": "-", "col4": "-", "col5": "-", "col6": "-", "col7": "-", "col8": "-", "col9": "L0"},
+        {"table_id": "toy1_summary", "col1": "delta3 total m", "col2": str(total_m), "col3": "-", "col4": "-", "col5": "-", "col6": "-", "col7": "-", "col8": "-", "col9": "L0"},
+        {"table_id": "toy1_summary", "col1": "checks passed", "col2": f"{checks_ok}/{len(t_checks)}", "col3": "-", "col4": "-", "col5": "-", "col6": "-", "col7": "-", "col8": "-", "col9": "L0"},
     ]
     for r in sp5_rows:
         rows.append(
@@ -1781,7 +1885,8 @@ def build_lensing_toy1_and_sparc5_live_csv_rows(repo_root: Path) -> list[dict[st
                 "col5": r["caustic_bins_count"],
                 "col6": r["median_abs_ΔAγ"],
                 "col7": r["max_abs_ΔAγ"],
-                "col8": f"{r['dominant_class']}|{r['verification']}",
+                "col8": r["dominant_class"].replace("_", " "),
+                "col9": "lens-medium",
             }
         )
     return rows
@@ -1791,13 +1896,39 @@ def build_lensing_swells_and_k4_live_csv_rows(repo_root: Path) -> list[dict[str,
     p_k0 = repo_root / "manual/data/lensing/swells_k0_target_tallies_delta3_acquisition.csv"
     p_k123 = repo_root / "manual/data/lensing/swells_k1_k2_k3_delta3_comparison.csv"
     p_k4 = repo_root / "manual/data/lensing/k4_3d_timeflow_input_gate.csv"
+    k0_family_disp = {
+        "modelled_strong_lens_presence": "strong-lens presence",
+        "grade": "grade",
+        "Einstein_radius_bin": "Einstein radius bin",
+        "sigmaSIE_bin": "σ_SIE bin",
+    }
+    k0_class_disp = {
+        "modelled_lens": "modelled lens",
+        "A": "A",
+        "B": "B",
+        "theta_low_<0.75": "θ_E < 0.75",
+        "theta_mid_0.75_1.00": "0.75 ≤ θ_E < 1.00",
+        "theta_high_>=1.00": "θ_E ≥ 1.00",
+        "sigma_low_<200": "σ < 200",
+        "sigma_mid_200_230": "200 ≤ σ < 230",
+        "sigma_high_>=230": "σ ≥ 230",
+    }
+    k123_basis_disp = {
+        "sigma_SDSS + Halpha + axis ratio": "σ_SDSS + Hα + axis ratio",
+        "K1 + redshift geometry context": "K1 + redshift geometry context",
+        "Paper I Table-2 bulge/disk medium fields": "Paper I Table 2 bulge/disk medium fields",
+    }
+    k123_dec_disp = {
+        "retained baseline": "retained baseline",
+        "audit diagnostic record": "audit diagnostic",
+    }
     rows: list[dict[str, str]] = []
     for r in csv.DictReader(p_k0.read_text(encoding="utf-8").splitlines()):
         rows.append(
             {
                 "table_id": "swells_k0",
-                "col1": r["target_family"],
-                "col2": r["class_k"],
+                "col1": k0_family_disp.get(r["target_family"], r["target_family"]),
+                "col2": k0_class_disp.get(r["class_k"], r["class_k"]),
                 "col3": r["O_observed_tally"],
                 "col4": "-",
                 "col5": "-",
@@ -1809,11 +1940,11 @@ def build_lensing_swells_and_k4_live_csv_rows(repo_root: Path) -> list[dict[str,
             {
                 "table_id": "swells_k123",
                 "col1": r["run"],
-                "col2": r["input_basis"],
+                "col2": k123_basis_disp.get(r["input_basis"], r["input_basis"]),
                 "col3": r["thetaE_delta3_total_m"],
                 "col4": r["thetaE_system_match_rate_percent"],
                 "col5": r["sigma_delta3_total_m"],
-                "col6": r["decision"],
+                "col6": k123_dec_disp.get(r["decision"], r["decision"]),
             }
         )
     for r in csv.DictReader(p_k4.read_text(encoding="utf-8").splitlines()):

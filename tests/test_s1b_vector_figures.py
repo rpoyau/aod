@@ -364,14 +364,13 @@ def test_s1b_all_23_data_backed_figures_match_frozen_sources(canonical_typst_pdf
     ds_pos = ds_sec.find("<tab:manual-dimonhexon-double-slit-fixture>")
     ds_tbl_start = ds_sec.rfind("#figure(", 0, ds_pos)
     ds_tbl = ds_sec[ds_tbl_start:ds_pos]
-    row_re = re.compile(
-        r"\[(\$-?\s*\d+\$|\$\d+\$)\],\s*\[(\d+)\],\s*\[(\d+)\],\s*\[(-?\d+)\],\s*\[(\d+)\],\s*\[(\d+)\],"
-    )
-    parsed_ds = [
-        (int(_parse_typ_cell_number(m.group(1))), int(m.group(2)), int(m.group(3)), int(m.group(5)), int(m.group(6)))
-        for m in row_re.finditer(ds_tbl)
-    ]
-    assert len(parsed_ds) == 11, f"Expected 11 parsed rows from double-slit table, got {len(parsed_ds)}"
+    assert '"/manual/data/boundary_sadar/dimonhexon_double_slit_ring_paths.csv"' in ds_tbl
+    with (ROOT / "manual/data/boundary_sadar/dimonhexon_double_slit_ring_paths.csv").open(encoding="utf-8") as fh:
+        parsed_ds = [
+            (int(r["k_bin"]), int(r["S_k"]), int(r["T0_k"]), int(r["T_cross_k"]), int(r["O_k"]))
+            for r in csv.DictReader(fh)
+        ]
+    assert len(parsed_ds) == 11, f"Expected 11 parsed rows from double-slit live CSV, got {len(parsed_ds)}"
     ds_src = (ROOT / "typst/lib/figures/manual/double_slit_reclosure_fixture.typ").read_text(encoding="utf-8")
     assert [int(x) for x in _parse_typ_num_tuple(ds_src, "ks")] == [r[0] for r in parsed_ds]
     assert [int(x) for x in _parse_typ_num_tuple(ds_src, "s-single")] == [r[1] for r in parsed_ds]
@@ -385,19 +384,18 @@ def test_s1b_all_23_data_backed_figures_match_frozen_sources(canonical_typst_pdf
     sol_sec = (ROOT / "typst/manual/sections/05_solar_system_field_tests.typ").read_text(encoding="utf-8")
     sol_pos = sol_sec.find("<tab:manual-solar-observable-map-results>")
     sol_tbl = sol_sec[sol_sec.rfind("#figure(", 0, sol_pos):sol_pos]
-    sol_row_re = re.compile(
-        r"\[(Mercury perihelion|Solar light bending|Solar redshift)\],\s*\[([^\]]+)\],\s*\[([^\]]+)\],\s*\[([^\]]+)\],\s*\[([^\]]+)\],"
-    )
-    parsed_sol = [
-        (m.group(1), _parse_typ_cell_number(m.group(2)), _parse_typ_cell_number(m.group(3)), _parse_typ_cell_number(m.group(5)))
-        for m in sol_row_re.finditer(sol_tbl)
-    ]
-    assert len(parsed_sol) == 3, f"Expected 3 parsed rows from solar table, got {len(parsed_sol)}"
+    assert '"/manual/data/boundary_sadar/solar_o0_display_live.csv"' in sol_tbl
+    with (ROOT / "manual/data/boundary_sadar/solar_o0_display_live.csv").open(encoding="utf-8") as fh:
+        parsed_sol = [
+            (r["record_label"], float(r["ao_display"]), float(r["target_display"]), round(float(r["abs_pct_error_7dp"]), 6))
+            for r in csv.DictReader(fh)
+        ]
+    assert len(parsed_sol) == 3, f"Expected 3 parsed rows from solar live CSV, got {len(parsed_sol)}"
     sol1 = (ROOT / "typst/lib/figures/manual/solar_calculated_vs_target.typ").read_text(encoding="utf-8")
     sol2 = (ROOT / "typst/lib/figures/manual/solar_percent_error.typ").read_text(encoding="utf-8")
     assert _parse_typ_num_tuple(sol1, "ao-vals") == [r[1] for r in parsed_sol]
     assert _parse_typ_num_tuple(sol1, "tgt-vals") == [r[2] for r in parsed_sol]
-    assert _parse_typ_num_tuple(sol2, "errs") == [r[3] for r in parsed_sol]
+    assert [round(x, 6) for x in _parse_typ_num_tuple(sol2, "errs")] == [r[3] for r in parsed_sol]
     for tok in ("Mercury perihelion", "Solar redshift"):
         assert tok in manual_text
 

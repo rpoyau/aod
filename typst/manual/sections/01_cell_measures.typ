@@ -219,36 +219,37 @@ all computed without importing continuum $pi$ from $B_(upright("ext"))$.
 
 #figure(
   kind: table, [
-#{
-  set text(size: 7.6pt)
-  set par(justify: false)
-  table(
-    columns: (0.40fr, 0.78fr, 0.78fr, 1.04fr, 1.04fr, 1.04fr, 0.86fr, 0.86fr, 1.04fr, 1.50fr),
-    align: (right, right, right, right, right, right, right, right, right, right),
-    inset: (x: 3pt, y: 3.5pt),
-    table.header(
-      toprule,
-      [$n$],
-      [$A_n^(-)$],
-      [$A_n^(+)$],
-      [$C_n r - 2 A_n^(+)$],
-      [$V_(4,n)^(-)$],
-      [$V_(4,n)^(+)$],
-      [$pi_(upright("4D"),n)^(-)$],
-      [$pi_(upright("4D"),n)^(+)$],
-      [$B_(3,upright("stair"),n)^(+)$],
-      [$B_(3,upright("stair"),n)^(+) - 4 V_(4,n)^(+)$],
-      midrule,
-    ),
-    [1], [0], [4], [0], [0], [16], [0], [6], [64], [0],
-    [2], [1], [4], [0], [1], [15], [$frac(5, 4)$], [$frac(11, 2)$], [64], [4],
-    [4], [2], [$frac(15, 4)$], [$frac(1, 2)$], [2], [10], [2], [$frac(9, 2)$], [51], [11],
-    [8], [$frac(41, 16)$], [$frac(7, 2)$], [1], [$frac(201, 64)$], [$frac(931, 128)$], [$frac(5, 2)$], [$frac(245, 64)$], [$frac(341, 8)$], [$frac(433, 32)$],
-    [16], [$frac(183, 64)$], [$frac(107, 32)$], [$frac(21, 16)$], [$frac(8127, 2048)$], [$frac(6201, 1024)$], [$frac(721, 256)$], [$frac(891, 256)$], [$frac(2443, 64)$], [$frac(3571, 256)$],
-    [32], [$frac(385, 128)$], [$frac(833, 256)$], [$frac(191, 128)$], [$frac(72561, 16384)$], [$frac(89701, 16384)$], [$frac(3047, 1024)$], [$frac(3389, 1024)$], [$frac(9179, 256)$], [$frac(57163, 4096)$],
-    bottomrule,
-  )
-}
+#aod-csv-table(
+  "/manual/data/boundary_sadar/cell_measures_staircase_fold_dec.csv",
+  columns: (0.40fr, 0.78fr, 0.78fr, 1.04fr, 1.04fr, 1.04fr, 0.86fr, 0.86fr, 1.04fr, 1.50fr),
+  align: (right, right, right, right, right, right, right, right, right, right),
+  size: 7.6pt,
+  inset: (x: 3.0pt, y: 3.5pt),
+  headers: (
+    [$n$],
+    [$A_n^(-)$],
+    [$A_n^(+)$],
+    [$C_n r - 2 A_n^(+)$],
+    [$V_(4,n)^(-)$],
+    [$V_(4,n)^(+)$],
+    [$pi_(upright("4D"),n)^(-)$],
+    [$pi_(upright("4D"),n)^(+)$],
+    [$B_(3,upright("stair"),n)^(+)$],
+    [$B_(3,upright("stair"),n)^(+) - 4 V_(4,n)^(+)$],
+  ),
+  cells: (
+    "n",
+    (kind: "rat", col: "A_minus_exact"),
+    (kind: "rat", col: "A_plus_exact"),
+    (kind: "rat", col: "Cr_minus_2Aplus"),
+    (kind: "rat", col: "V4_minus_exact"),
+    (kind: "rat", col: "V4_plus_exact"),
+    (kind: "rat", col: "pi_4d_lower_exact"),
+    (kind: "rat", col: "pi_4d_upper_exact"),
+    (kind: "rat", col: "B3_staircase_exact"),
+    (kind: "rat", col: "B3_stair_minus_4V4plus"),
+  ),
+)
   ],
-  caption: [Unified 2D unit-disk and opened #raw("G6") 4D tesseract-to-$pi$ dyadic rational enclosure and staircase falsifier ledger (#raw("RC-035")). Throughout, $r = 1 thin u$, the 2D axial perimeter is fixed at $C_n = 8 thin u$, and the bounding 4-cube 3-boundary is fixed at $B_(3,upright("box")) = 64 thin u^3$ (strictly distinct from $B_(3,upright("stair"),n)^(+) = 8 V_(3,n)^(+)$ for all $n gt.eq 4$).],
+  caption: [Unified 2D unit-disk and opened #raw("G6") 4D tesseract-to-$pi$ dyadic rational enclosure and staircase falsifier ledger (#raw("RC-035"), live from #raw("cell_measures_staircase_fold_dec.csv")). Throughout, $r = 1 thin u$, the 2D axial perimeter is fixed at $C_n = 8 thin u$, and the bounding 4-cube 3-boundary is fixed at $B_(3,upright("box")) = 64 thin u^3$ (strictly distinct from $B_(3,upright("stair"),n)^(+) = 8 V_(3,n)^(+)$ for all $n gt.eq 4$).],
 ) <tab:manual-cell-boundary-fold-ledger>

@@ -145,33 +145,25 @@ measured normalizer, the combined external target-rate uncertainty is
 
 #figure(
   kind: table, [
-#{
-  set text(size: 8.5pt)
-  set par(justify: false)
-  table(
-    columns: (auto, 1fr, auto, auto),
-    align: (center, left, center, center),
-    table.header(
-      toprule,
-      [$x$], [$op("def")(x)$], [$op("val")(x)$], [$op("unit")(x)$],
-      midrule,
-    ),
-    [$E_(tau)^(upright("tar"))$], [declared measured target], [$1776.86$], [$upright("MeV")$],
-    [$sigma_E$], [declared uncertainty], [$0.12$], [$upright("MeV")$],
-    [$E_(tau ,J)^(upright("tar"))$], [$1776.86 times 10^6 e$], [$2.84684357388924 times 10^(- 10)$], [$upright("J")$],
-    [$f_(tau)$], [$E_(tau ,J)^(upright("tar")) slash h_(upright("ext"))$], [$4.2964283646910 times 10^(23)$], [$upright("s")^(- 1)$],
-    [$eta_(upright("ext"))$], [$alpha_(upright("fs"))^(- 1)$], [$137.035999177(21)$], [$1$],
-    [$nu_(tau ,upright("tar"))$], [$f_(tau) slash eta_(upright("ext"))$], [$3.1352552544544 times 10^(21)$], [$upright("s")^(- 1)$],
-    [$sigma_(nu ,E)$], [energy uncertainty contribution], [$2.11739039955 times 10^(17)$], [$upright("s")^(- 1)$],
-    [$sigma_(nu , eta)$], [normalizer uncertainty contribution], [$4.80460322389 times 10^(11)$], [$upright("s")^(- 1)$],
-    [$sigma_(nu ,upright("comb"))$], [combined uncertainty], [$2.11739039956 times 10^(17)$], [$upright("s")^(- 1)$],
-    [$K_(upright("ext"))$], [$h_(upright("ext")) eta_(upright("ext")) slash (10^6 e)$], [$5.6673535511200 times 10^(- 19)$], [$upright("MeV") thin upright("s")$],
-    [$sigma_(K, eta)$], [normalizer contribution to $K_(upright("ext"))$], [$8.68490216354 times 10^(- 29)$], [$upright("MeV") thin upright("s")$],
-    bottomrule,
-  )
-}
+#aod-csv-table(
+  "/manual/data/boundary_sadar/qext_tau_and_precision_live.csv",
+  filter-col: "table_id",
+  filter-values: ("tau_qext",),
+  columns: (auto, 1fr, auto, auto),
+  align: (center, left, center, center),
+  size: 8.5pt,
+  headers: (
+    [$x$], [$op("def")(x)$], [$op("val")(x)$], [$op("unit")(x)$],
+  ),
+  cells: (
+    (kind: "raw-wrap", col: "col1"),
+    "col2",
+    "col3",
+    "col4",
+  ),
+)
   ],
-  caption: [Tau target record in the quarantined external-comparison coordinate.],
+  caption: [Tau target record in the quarantined external-comparison coordinate (live from #raw("qext_tau_and_precision_live.csv")).],
 )
 
 Using the identical quarantined normalizer $K_(upright("ext")) = h_(upright("ext")) eta_(upright("ext")) slash (10^6 e)$, the reference engine (#raw("manual/data/boundary_sadar/rest_energy_sadar_debris_atlas.csv"), vector #raw("SD-007")) evaluates the exact rational target rates $nu_(x, upright("tar")) = E_x^(upright("tar")) slash K_(upright("ext"))$ across all nine rest-energy target records ($0.000902$, $0.186433$, $3.135255$, $9.315477$, $9.316024$, $9.469905$, $11.071252$, $1.655574$, and $1.657856$ in units of $10^(21) thin upright("s")^(- 1)$ for $e^(-)$, $mu^(-)$, $tau^(-)$, $B^(plus.minus)$, $B^0$, $B_s^0$, $B_c^(plus.minus)$, $p^(+)$, and $n^0$), keeping SI defining constants and CODATA/PDG targets strictly inside $B_(upright("ext"))$.
@@ -228,28 +220,27 @@ At the terminal boundary $B_(upright("ext")) = sans("Q")_(upright("ext")) (nu_(x
 
 #figure(
   kind: table, [
-#{
-  set text(size: 8.0pt)
-  set par(justify: false)
-  table(
-    columns: (9fr, 18fr, 16fr, 16fr, 9fr, 20fr, 12fr),
-    align: (left, left, right, right, center, left, left),
-    inset: (x: 3.2pt, y: 3.2pt),
-    table.header(
-      toprule,
-      [Carrier], [Native $M_x$ ($R D$)], [$x_(upright("disp"))$], [$u_x$], [Unit], [Source], [Scope],
-      midrule,
-    ),
-    [$e^(-)$], [$1":"2":"6$ ($9$)], [0.51099895069], [0.00000000016], [MeV], [CODATA-2022], [$sans("Q")_(upright("ext"))$],
-    [$mu^(-)$], [$1":"2":"8$ ($9$)], [105.6583755], [0.0000023], [MeV], [CODATA-2022], [$sans("Q")_(upright("ext"))$],
-    [$tau^(-)$], [$1":"2":"9_(upright("yro"))$ ($9$)], [1776.86], [0.12], [MeV], [PDG-2024], [$sans("Q")_(upright("ext"))$],
-    [$p^(+)$], [$3":"3":"6$ ($61$)], [938.27208943], [0.00000029], [MeV], [CODATA-2022], [$sans("Q")_(upright("ext"))$],
-    [$n^0$], [$3":"4":"6$ ($137$)], [939.56542194], [0.00000048], [MeV], [CODATA-2022], [$sans("Q")_(upright("ext"))$],
-    [Higgs], [$3":"3":"7_(upright("yro"))$ ($61$)], [125090], [240], [MeV], [ATLAS+CMS Run-1], [$sans("Q")_(upright("ext"))$],
-    bottomrule,
-  )
-}
+#aod-csv-table(
+  "/manual/data/boundary_sadar/qext_tau_and_precision_live.csv",
+  filter-col: "table_id",
+  filter-values: ("precision_6tuple",),
+  columns: (9fr, 18fr, 16fr, 16fr, 9fr, 32fr),
+  align: (left, left, right, right, center, left),
+  size: 8.0pt,
+  inset: (x: 3.2pt, y: 3.2pt),
+  headers: (
+    [Carrier], [Native $M_x$ ($R D$)], [$x_(upright("disp"))$], [$u_x$], [Unit], [Source / Scope],
+  ),
+  cells: (
+    "col1",
+    (kind: "raw-wrap", col: "col2"),
+    "col3",
+    "col4",
+    "col5",
+    "col6",
+  ),
+)
   ],
-  caption: [Six-tuple quarantined $sans("Q")_(upright("ext"))$ target-precision records paired with exact native support accessors (#raw("SD-007"), #raw("SD-004"), #raw("SD-005"), #raw("RC-027")–#raw("RC-029")).],
+  caption: [Six-tuple quarantined $sans("Q")_(upright("ext"))$ target-precision records paired with exact native support accessors (#raw("SD-007"), #raw("SD-004"), #raw("SD-005"), #raw("RC-027")–#raw("RC-029"), live from #raw("qext_tau_and_precision_live.csv")).],
 ) <tab:manual-qext-precision-ledger>
 

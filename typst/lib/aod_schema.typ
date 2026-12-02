@@ -458,11 +458,7 @@
     columns: columns,
     align: align,
     inset: inset,
-    table.header(
-      toprule,
-      ..headers,
-      midrule,
-    ),
+    ..(if headers.len() > 0 { (table.header(toprule, ..headers, midrule),) } else { (toprule,) }),
     ..rows.map(r => cells.map(spec => _aod-render-csv-cell(r, spec, eff-sub-size))).flatten(),
     bottomrule,
   )

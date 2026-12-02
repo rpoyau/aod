@@ -82,25 +82,26 @@ reduction assumptions and uncertainty.
 
 #figure(
   kind: table, [
-#{
-  set text(size: 8.5pt)
-  set par(justify: false)
-  table(
-    columns: (auto, auto, auto, auto, auto),
-    align: (left, right, right, right, right),
-    table.header(
-      toprule,
-      [Record], [A$Omega$ value], [Target], [Residual], [Abs. percent error],
-      midrule,
-    ),
-    [Mercury perihelion], [$42.9799$ arcsec/cy], [$42.98$ arcsec/cy], [$- 0.0001$ arcsec/cy], [$0.0002327 "%"$],
-    [Solar light bending], [$1.75001$ arcsec], [$1.75$ arcsec], [$0.00001$ arcsec], [$0.0005714 "%"$],
-    [Solar redshift], [$2.11996 times 10^(- 6)$], [$2.12 times 10^(- 6)$], [$- 4.0 times 10^(- 11)$], [$0.001887 "%"$],
-    bottomrule,
-  )
-}
+#aod-csv-table(
+  "/manual/data/boundary_sadar/solar_o0_display_live.csv",
+  columns: (21fr, 14fr, 14fr, 14fr, 14fr, 23fr),
+  align: (left, left, right, right, right, right),
+  size: 8.0pt,
+  inset: (x: 3.0pt, y: 3.0pt),
+  headers: (
+    [Record], [Unit], [A$Omega$ value], [Target], [Residual], [Abs. % error (exact / 7dp)],
+  ),
+  cells: (
+    (kind: "plain", col: "record_label"),
+    (kind: "plain", col: "unit"),
+    (kind: "raw", col: "ao_display"),
+    (kind: "raw", col: "target_display"),
+    (kind: "raw", col: "residual_display"),
+    (kind: "stack", top: "abs_pct_error_exact", bottom: "abs_pct_error_7dp"),
+  ),
+)
   ],
-  caption: [Solar-system observable-map comparison records (carried O0 values).],
+  caption: [Solar-system observable-map comparison records (carried O0 values; live from #raw("solar_o0_display_live.csv")).],
 ) <tab:manual-solar-observable-map-results>
 
 
@@ -260,4 +261,85 @@ Vector #raw("RC-040") (#raw("dec_solar_o0_boundary_audit"))—archived in #raw("
   ],
   caption: [Engine-bound exact rational solar O0 observable-map residual and missing-producer gate ledger (#raw("RC-040"), live from #raw("solar_o0_boundary_dec_audit.csv")).],
 ) <tab:manual-solar-dec-boundary-audit>
+
+
+== Scale-invariant planetary rings and star-system concentric orbital shells <manual:solar:rings-and-star-orbits>
+
+#aod-noteblock("Support-class boundary (D0 native cadence-shell law vs. O0 solar records)")[The carried perihelion, light-bending, and redshift records above remain locked in support class O0 under #raw("HOLD_MISSING_NATIVE_SOLAR_PRODUCER") (#raw("RC-040")). The subsection below evaluates a distinct, native D0 algebraic derivation (#raw("RC-051")) from the scale-invariant enclosure-shedding and radical-free cadence-shell laws of #mainsection("main:subsec:packet-shell-kick-reflection") without altering or promoting any O0 gate.]
+
+#aod-paragraph[Setup and mechanism (#raw("RC-051")).]
+Within AOD, concentric planetary ring boundaries, commensurable moon shells, cleared asteroid-belt gaps, and star-system / Solar-System planetary orbital spacings are not accidental or random coincidences. They are the same scale-invariant SADAR enclosure seating versus odd-cycle Yro gap-clearing and shed duon-wavelet packet kick mechanism operating at Fractal Coord Rank $r = 1$ (planetary rings and moon systems) and Rank $r = 2$ (star-system orbital shells and cleared gaps). On any uniform $L$-node closed enclosure $C_L$ with three-trit cycle load $P_D (C_L) = 3 L$ and maximum closed-duon capacity $C_(upright("close")) (C_L) = 6 floor.l L / 2 floor.r$ (#maintable("main:tab:main-enclosure-shedding-ladder")):
+
+#math.equation(block: true, numbering: none, $ X_(upright("shed")) (C_L) = P_D (C_L) - C_(upright("close")) (C_L) = cases(0 & "if " L " is even (seated even shell),", 3 & "if " L " is odd (unpaired Yro gap-clearing kick).") $)
+
+Between any two nested concentric shells $(r_(upright("in")), r_(upright("out")))$ locked by an exact integer cadence ratio $upright("biz")^(T F) = p / q$ at any Fractal Coord Rank $r gt.eq 0$, the radical-free cadence-shell law (#mainequation("main:eq:scale-invariant-cadence-shell-law")) enforces
+
+#math.equation(block: true, numbering: none, $ (r_(upright("out")) / r_(upright("in")))^3 = (upright("biz")^(T F))^2 = p^2 / q^2, $)
+
+so zero floats and zero irrational radicals enter the native D.E.C. audit. Vector #raw("RC-051") (#raw("dec_scale_invariant_rings_and_star_orbits"))—materialized live in #raw("manual/data/boundary_sadar/scale_invariant_rings_and_star_orbits.csv") and verified identically by #raw("python3 -B -m manual.engine --sector cluster_sadar_live_tables") and #raw("aod-core --verify-vectors --check-zero-float")—audits the uniform enclosure parity sweep $C_6 dots.h C_(12)$ alongside Rank $r = 1$ Saturnian ring boundaries / Galilean Laplace $1 : 2 : 4$ moon shells and Rank $r = 2$ Kirkwood cleared gaps ($3 : 1$, $5 : 2$, $7 : 3$, $2 : 1$) and seated concentric planetary orbital shells (Jupiter--Saturn $5 : 2$, Neptune--Pluto $3 : 2$, Earth--Venus $13 : 8$).
+
+
+#figure(
+  kind: table, [
+#aod-csv-table(
+  "/manual/data/boundary_sadar/scale_invariant_rings_and_star_orbits.csv",
+  filter-col: "section",
+  filter-values: ("enclosure_sweep",),
+  columns: (10fr, 14fr, 28fr, 14fr, 8fr, 26fr),
+  align: (left, left, left, right, right, left),
+  size: 7.5pt,
+  inset: (x: 2.8pt, y: 3.0pt),
+  headers: (
+    [Enclosure], [Length], [Closure load & capacity], [Shed excess], [Residual], [Scale-invariant regime],
+  ),
+  cells: (
+    (kind: "raw", col: "record_id"),
+    (kind: "raw", col: "cadence_or_L"),
+    (kind: "raw-wrap", col: "metric_exact"),
+    (kind: "raw", col: "value_or_X"),
+    (kind: "raw", col: "residual"),
+    (kind: "raw-wrap", col: "regime"),
+  ),
+)
+  ],
+  caption: [Scale-invariant uniform enclosure parity sweep $C_6 dots.h C_(12)$ showing exact even-shell seating ($X_(upright("shed")) = 0$) versus odd-cycle Yro gap-clearing kick ($X_(upright("shed")) = 3$), live from #raw("scale_invariant_rings_and_star_orbits.csv") (#raw("RC-051")).],
+) <tab:manual-enclosure-seating-vs-yro>
+
+
+#figure(
+  kind: table, [
+#aod-csv-table(
+  "/manual/data/boundary_sadar/scale_invariant_rings_and_star_orbits.csv",
+  filter-col: "section",
+  filter-values: ("cadence_shell",),
+  columns: (6fr, 24fr, 15fr, 8fr, 11fr, 11fr, 5fr, 20fr),
+  align: (right, left, left, right, right, right, right, left),
+  size: 7.0pt,
+  inset: (x: 2.4pt, y: 2.8pt),
+  headers: (
+    [Rank], [Record], [Domain], [Cadence], [$(r_(upright("out"))/r_(upright("in")))^3$], [6dp value], [Res.], [Shell / gap regime],
+  ),
+  cells: (
+    (kind: "raw", col: "rank"),
+    (kind: "raw-wrap", col: "record_id"),
+    (kind: "raw-wrap", col: "domain"),
+    (kind: "raw", col: "cadence_or_L"),
+    (kind: "rat", col: "metric_exact"),
+    (kind: "raw", col: "value_or_X"),
+    (kind: "raw", col: "residual"),
+    (kind: "raw-wrap", col: "regime"),
+  ),
+)
+  ],
+  caption: [Rank $r = 1$ planetary-ring / Galilean-moon shells and Rank $r = 2$ star-system Kirkwood gaps and concentric orbital shells evaluated by the exact radical-free cadence-shell law $(r_(upright("out"))/r_(upright("in")))^3 = (upright("biz")^(T F))^2$ (#raw("RC-051"), live from #raw("scale_invariant_rings_and_star_orbits.csv")).],
+) <tab:manual-rings-and-star-orbits-shells>
+
+#aod-paragraph[Falsification and provenance.]
+Any uniform odd enclosure $C_(2 k + 1)$ yielding $X_(upright("shed")) = 0$ without an external balancing boundary, or any Rank $r in {1, 2}$ cadence pair violating $(r_(upright("out"))/r_(upright("in")))^3 = (upright("biz")^(T F))^2$ with non-zero exact rational residual, fails #raw("RC-051") under both reference engines. External planetary semi-major axis catalogs (e.g., JPL ephemerides) enter only downstream through quarantined comparison $sans("Q")_(upright("ext"))$ and never overwrite the exact native cadence integers.
+
+#aod-provenance[#mainsection("main:subsec:packet-shell-kick-reflection")\;
+#mainequation("main:eq:scale-invariant-cadence-shell-law")\;
+#maintable("main:tab:main-enclosure-shedding-ladder")\;
+#secref("manual:solar:dec-o0-boundary-audit").]
+
 

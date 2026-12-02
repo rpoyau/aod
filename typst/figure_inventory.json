@@ -449,7 +449,7 @@
         {
           "path": "typst/manual/sections/03_short_window_rcd_shedding_fixtures.typ",
           "anchor": "tab:manual-dimonhexon-double-slit-fixture",
-          "sha256": "d4e8ae425e8e798af343058c077eaf942aa96a41fc8cce2f353ec428710df0a2"
+          "sha256": "b726604d67d98af2ca1fc907790d2dffb4559081d1cf27d0ede9d45f58881a44"
         }
       ],
       "provenance_notes": "S1b-0 verified exact 44/44 integer match across bins k=-5..+5 against adjacent table <tab:manual-dimonhexon-double-slit-fixture> (S_k, T^0_k, T^x_k, O_k).",
@@ -523,7 +523,7 @@
         {
           "path": "typst/manual/sections/05_solar_system_field_tests.typ",
           "anchor": "tab:manual-solar-observable-map-results",
-          "sha256": "74e76cf8a1dbb62ef1d80de8769588836b9f9994c706b482c2cde48d1abd968e"
+          "sha256": "295d262c72015efdc3481c02695b36cdd76deee7d9978d99e8c67b24bbbbc2eb"
         }
       ],
       "provenance_notes": "S1b-0 verified exact 6/6 value match on log-y scale against adjacent O0 table <tab:manual-solar-observable-map-results> (Mercury perihelion, Light bending, Solar redshift).",
@@ -563,7 +563,7 @@
         {
           "path": "typst/manual/sections/05_solar_system_field_tests.typ",
           "anchor": "tab:manual-solar-observable-map-results",
-          "sha256": "74e76cf8a1dbb62ef1d80de8769588836b9f9994c706b482c2cde48d1abd968e"
+          "sha256": "295d262c72015efdc3481c02695b36cdd76deee7d9978d99e8c67b24bbbbc2eb"
         }
       ],
       "provenance_notes": "S1b-0 verified exact 3/3 |percent error| match (0.0002327%, 0.0005714%, 0.001887%) on log-y scale against adjacent O0 table <tab:manual-solar-observable-map-results>.",

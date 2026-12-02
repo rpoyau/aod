@@ -78,26 +78,26 @@ anisotropic integer weights as recorded in the one-node D.E.C. ledger below.
 
 #figure(
   kind: table, [
-#{
-  set text(size: 8.5pt)
-  set par(justify: false)
-  table(
-    columns: (auto, auto, auto, auto, auto, auto, auto),
-    align: (left, center, center, center, right, center, center),
-    table.header(
-      toprule,
-      [edge], [neighbor], [$sigma (e)$], [admissible], [weight], [probability], [route],
-      midrule,
-    ),
-    [$e_1$], [$(1,0,0,0)$], [$+ 1$], [1], [1], [$1 slash 8$], [outgoing],
-    [$e_2$], [$(0,1,0,0)$], [$- 1$], [1], [1], [$1 slash 8$], [returned],
-    [$e_3$], [$(0,0,1,0)$], [$0$], [1], [4], [$1 slash 2$], [hinge],
-    [$e_4$], [$(0,0,0,1)$], [$+ 1$], [1], [2], [$1 slash 4$], [outgoing],
-    bottomrule,
-  )
-}
+#aod-csv-table(
+  "/manual/data/boundary_sadar/dec_one_node_kernel_live.csv",
+  columns: (auto, auto, auto, auto, auto, auto, auto),
+  align: (left, center, center, center, right, center, center),
+  size: 8.5pt,
+  headers: (
+    [edge], [neighbor], [$sigma (e)$], [admissible], [weight], [probability], [route],
+  ),
+  cells: (
+    "edge",
+    "neighbor",
+    (kind: "signed", col: "sigma"),
+    "admissible",
+    "weight",
+    (kind: "rat", col: "probability_exact"),
+    "route",
+  ),
+)
   ],
-  caption: [One-node D.E.C. ledger.],
+  caption: [One-node D.E.C. ledger (live from #raw("dec_one_node_kernel_live.csv")).],
 ) <tab:manual-dec-one-node-ledger>
 
 
@@ -118,26 +118,22 @@ yielding the exact normalized rational kernel
 
 #figure(
   kind: table, [
-#{
-  set text(size: 8.5pt)
-  set par(justify: false)
-  table(
-    columns: (auto, auto, auto),
-    align: (left, right, center),
-    table.header(
-      toprule,
-      [edge], [weight], [probability],
-      midrule,
-    ),
-    [$e_1$], [1], [$1 slash 8$],
-    [$e_2$], [1], [$1 slash 8$],
-    [$e_3$], [4], [$1 slash 2$],
-    [$e_4$], [2], [$1 slash 4$],
-    bottomrule,
-  )
-}
+#aod-csv-table(
+  "/manual/data/boundary_sadar/dec_one_node_kernel_live.csv",
+  columns: (auto, auto, auto),
+  align: (left, right, center),
+  size: 8.5pt,
+  headers: (
+    [edge], [weight], [probability],
+  ),
+  cells: (
+    "edge",
+    "weight",
+    (kind: "rat", col: "probability_exact"),
+  ),
+)
   ],
-  caption: [Exact anisotropic kernel fractions.],
+  caption: [Exact anisotropic kernel fractions (live from #raw("dec_one_node_kernel_live.csv")).],
 ) <tab:manual-dec-kernel-fractions>
 
 #aod-literature-note[Markov kernels and random walks: Norris #aod-cite("norrisMarkov"), Levin–Peres–Wilmer #aod-cite("levinPeresWilmer"), Lawler–Limic #aod-cite("lawlerLimic").]
@@ -296,34 +292,23 @@ outgoing projection remains $6 slash 7$ under the same kernel.
 
 #figure(
   kind: table, [
-#{
-  set text(size: 8.5pt)
-  set par(justify: false)
-  table(
-    columns: (auto, auto),
-    align: (left, left),
-    table.header(
-      toprule,
-      [row], [value],
-      midrule,
-    ),
-    [direct hinge admissibility], [$op("adm")(e_0 ;B bar.v t) = 0$],
-    [slide pool], [$brace.l (e_1 , - 1),(e_2 , - 1),(e_3 , + 1) brace.r$],
-    [slide weights], [$(3,3,1)$],
-    [slide probabilities], [$(3 slash 7,3 slash 7,1 slash 7)$],
-    [tunnel branch], [$(e_3 , + 1)$],
-    [$P_(upright("tunnel"))$], [$1 slash 7$],
-    [$R D_s$], [$5$],
-    [$bar.v omega bar.v_s$], [$2$],
-    [$rho^D_(omega ,s)$], [$2$],
-    [$C_(3,s)$], [$3$],
-    [$p^D_s$], [$6$],
-    [$T^D_(upright("tunnel"))$], [$6 slash 7$],
-    bottomrule,
-  )
-}
+#aod-csv-table(
+  "/manual/data/boundary_sadar/dec_field_tunnelling_live.csv",
+  filter-col: "table_id",
+  filter-values: ("field_tunnelling",),
+  columns: (auto, auto),
+  align: (left, left),
+  size: 8.5pt,
+  headers: (
+    [row], [value],
+  ),
+  cells: (
+    "col1",
+    (kind: "raw-wrap", col: "col2"),
+  ),
+)
   ],
-  caption: [Field tunnelling hinge-slide window-clip fixture.],
+  caption: [Field tunnelling hinge-slide window-clip fixture (live from #raw("dec_field_tunnelling_live.csv")).],
 ) <tab:manual-field-tunnelling-fixture>
 
 
@@ -510,4 +495,114 @@ and polar lanes #raw("01")/$+1$ and #raw("10")/$-1$. A slide pool is entered onl
 after that hinge, kernel normalization uses already admissible support, and repeated
 updates remain continuation traces until actual closure and distinct-reclosure
 witnesses establish wave admission.
+
+
+== All-scale shed duon wavelet packets and 1:2 recipient shell-kick ledger <manual:dec-ledger:packet-kick-reflection>
+
+#aod-noteblock("Data-support class")[All-scale shed duon wavelet packets (#raw("RC-047")) and the three-outcome $1":"2$ recipient boundary ledger (#raw("RC-048")) are D0 exact zero-float fixtures computed live by Tier-2 Sector 18 (#raw("cluster_sadar_live_tables")) and audited identically in Python (#raw("python3 -B -m manual.engine --sector cluster_sadar_live_tables --check-zero-float --verify-vectors")) and Rust (#raw("aod-core --verify-vectors --check-zero-float")).]
+
+#aod-paragraph[Setup and rank-transport invariance (#raw("RC-047")).]
+Instantiating #mainsection("main:subsec:all-scale-duon-wavelet-packets"),
+#mainequation("main:eq:duon-wavelet-packet"),
+#mainequation("main:eq:packet-standing-propagating-split"), and
+#mainequation("main:eq:packet-rank-transport"), a shed duon wavelet packet at fractal
+rank $r in brace.l 0, 1, 2, 3 brace.r$ burns contiguous optional dwell ($0_D$, #raw("00"))
+while strictly preserving its mandatory structural hinge $0_H$ (#raw("11")) and exact
+overlap-deduplicated support ($11 arrow.r 9$ active ticks). Across all four ranks, the
+rank scaling factor $12^r$ multiplies both packet pressure $P_(upright("pkt")) = 27$
+and compatible closure ceiling $C_(upright("close")) = 24$ identically, leaving the
+dimensionless shedding ratio $P_(upright("pkt"), r) slash C_(upright("close"), r) = 9 slash 8$
+invariant with exact transport residual $0 slash 1$, while counter-chiral packet pairs
+cancel propagating net current ($0$) and retain positive standing pressure ($36, 54, 72, 108$).
+
+#figure(
+  kind: table, [
+#aod-csv-table(
+  "/manual/data/boundary_sadar/all_scale_duon_wavelet_packets.csv",
+  columns: (0.45fr, 0.85fr, 0.72fr, 0.55fr, 0.78fr, 1.00fr, 1.00fr, 0.80fr, 0.75fr, 0.80fr),
+  align: (right, center, center, right, right, right, right, right, right, right),
+  size: 7.5pt,
+  inset: (x: 2.4pt, y: 2.8pt),
+  headers: (
+    [$r$], [Raw word], [Burned], [$0_H$], [Ticks], [$P_(upright("pkt"), r)$], [$C_(upright("cl"), r)$], [$P slash C$], [Resid.], [$P_(upright("stand"))$],
+  ),
+  cells: (
+    "rank",
+    (kind: "raw-wrap", col: "raw_symbols"),
+    (kind: "raw-wrap", col: "burned_symbols"),
+    "hinge_count",
+    "dedup_tick_count",
+    "P_packet_scaled",
+    "C_close_scaled",
+    (kind: "rat", col: "dimensionless_ratio"),
+    (kind: "rat", col: "transport_residual"),
+    "standing_pressure",
+  ),
+)
+  ],
+  caption: [Scale-invariant shed duon wavelet packet transport across fractal ranks $r = 0..3$ (#raw("RC-047"), live from #raw("all_scale_duon_wavelet_packets.csv")).],
+) <tab:manual-all-scale-duon-packets>
+
+#aod-paragraph[Derivation: three-outcome $1":"2$ packet kick, reflection, and $0_H$ chiral-flip trace (#raw("RC-048")).]
+Instantiating #mainsection("main:subsec:packet-shell-kick-reflection"),
+#mainequation("main:eq:packet-shedding-conservation"), and
+#mainequation("main:eq:packet-recipient-three-outcomes"), when a shed $1":"2$ duon
+wavelet packet encounters a seated recipient shell $S_m$ on boundary $B_(upright("rec"))$,
+exact D.E.C. admissibility partitions the interaction into three mutually exclusive
+shell outcomes plus the intra-shell $0_H$ chiral-flip kick:
+
+1. *Unaccepted-pass reflection (`E1`, `E2`):* When the incoming packet fails shell-gap
+   commensurability ($1 slash 10$ at $S_2$) or strikes a blocked seat at $S_1$, the
+   recipient remains seated ($Delta S = 0$), the packet is reflected intact, and
+   oriented SADAR flux satisfies exact antisymmetry $SADARop_(upright("in")) + SADARop_(upright("out")) = 0$
+   ($+ 4 - 4 = 0$, $+ 6 - 6 = 0$).
+2. *Upward shell-kick absorption (`E3`, `E4`):* When an incoming packet matches a
+   declared upward shell difference ($3 slash 4$ for $S_1 arrow.r S_2$ or $5 slash 36$
+   for $S_2 arrow.r S_3$), the packet is seated into the recipient shell
+   (#raw("emitted_count") $= 0$) with conservation residual $0$.
+3. *Downward shell-kick emission (`E5`, `E6`, `E7`):* A downward transition
+   ($S_3 arrow.r S_2$ releasing $5 slash 36$, or $S_4 arrow.r S_3$ releasing $7 slash 144$)
+   emits one equivalent shed duon packet spontaneously (#raw("emitted_count") $= 1$)
+   or two equivalent coherent packets under resonant stimulation (#raw("E6"),
+   #raw("emitted_count") $= 2$), conserving packet accounting identically.
+4. *Ground-shell $0_H$ chiral-flip kick (`E8`):* At $S_1$ without shell-index change
+   ($S_1 arrow.r S_1$), a resonant chiral-flip packet ($549 slash 1820$, matching the
+   Protium $1":"0":"1"::"6$ beat contrast of #raw("RC-049")) traverses the mandatory
+   $0_H$ hinge, inverting recipient chirality ($+ 1 arrow.r - 1$) with exact antisymmetric
+   SADAR balance ($+ 4 - 4 = 0$).
+
+#figure(
+  kind: table, [
+#aod-csv-table(
+  "/manual/data/boundary_sadar/packet_shell_kick_reflection.csv",
+  columns: (1.55fr, 1.45fr, 0.80fr, 0.72fr, 0.80fr, 0.80fr, 0.80fr, 0.55fr, 0.75fr),
+  align: (left, left, center, center, right, right, right, right, right),
+  size: 7.5pt,
+  inset: (x: 2.2pt, y: 2.8pt),
+  headers: (
+    [Event], [Outcome], [$S_(upright("in")) arrow.r S_(upright("out"))$], [$chi_(upright("in")) arrow.r chi_(upright("out"))$], [Pkt in], [$Delta S$], [Emit], [$N_(upright("em"))$], [Res.],
+  ),
+  cells: (
+    (kind: "raw-wrap", col: "event_id"),
+    (kind: "raw-wrap", col: "outcome"),
+    (kind: "arrow", left: "shell_before", right: "shell_after"),
+    (kind: "arrow", left: "chi_before", right: "chi_after"),
+    (kind: "rat", col: "packet_in"),
+    (kind: "rat", col: "delta_shell"),
+    (kind: "rat", col: "emitted_packet"),
+    "emitted_count",
+    "residual",
+  ),
+)
+  ],
+  caption: [Exact eight-event $1":"2$ shed-packet reflection, upward/downward shell-kick, stimulated emission, and $0_H$ chiral-flip D.E.C. ledger (#raw("RC-048"), live from #raw("packet_shell_kick_reflection.csv")).],
+) <tab:manual-packet-shell-kick-reflection>
+
+#aod-provenance[#mainsection("main:subsec:all-scale-duon-wavelet-packets")\;
+#mainequation("main:eq:duon-wavelet-packet")\;
+#mainequation("main:eq:packet-rank-transport")\;
+#mainsection("main:subsec:packet-shell-kick-reflection")\;
+#mainequation("main:eq:packet-shedding-conservation")\;
+#mainequation("main:eq:packet-recipient-three-outcomes").]
+
 

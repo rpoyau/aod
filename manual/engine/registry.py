@@ -668,6 +668,7 @@ SECTOR_SPECS: tuple[SectorSpec, ...] = (
             "manual/data/temporal_anchor/report.json",
             "manual/engine/vectors/rational_core.jsonl",
             "manual/engine/vectors/symbolic_and_display.jsonl",
+            "wavelet_shedding_simulation.csv",
             *_SPARC_ROTMOD_FILES,
         ),
         data_subdirs=("boundary_sadar", "dec", "higgs", "lensing", "sparc", "temporal_anchor"),

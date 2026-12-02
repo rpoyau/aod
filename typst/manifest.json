@@ -189,7 +189,7 @@
       "surface": "manual",
       "tex_sha256": "8e5d10ce8eee0afab0be9e32458408d67cd0facd52ef4a3fc209d7cbbb269b09",
       "tex_source": "manual/sections/00_scope.tex",
-      "typst_sha256": "0124cbadd25181d61f20ad7642e72e72cdd7a49918b23eed88a53609cd38364f",
+      "typst_sha256": "ca6be7785b935895018f2a4eecda48a5127d56a62028cd10e386307470339830",
       "typst_target": "typst/manual/sections/00_scope.typ"
     },
     {
@@ -205,7 +205,7 @@
       "surface": "manual",
       "tex_sha256": "e2df403490df0f1b3d940c39d37436b8267281034b6f7adcc15808c572859e33",
       "tex_source": "manual/sections/00_awareness_fixtures.tex",
-      "typst_sha256": "e768ba106fe10b3f7effca1c40f4305bca99b3f6d8c2da1eef6ca4bbb3551bd9",
+      "typst_sha256": "ff0c3a44d0766f2f60c4a10430926fb331afc10896f55b106336f07ef7dcb439",
       "typst_target": "typst/manual/sections/00_awareness_fixtures.typ"
     },
     {
@@ -213,7 +213,7 @@
       "surface": "manual",
       "tex_sha256": "934828daf766319e71eda3c4b89411b9a53dfc59d9d6774debbc7aa0657d3277",
       "tex_source": "manual/sections/00_dec_ledger.tex",
-      "typst_sha256": "b9013aba1de07efe9251b140a3b70725993cc48c39b37b05f695f08b41713915",
+      "typst_sha256": "5b2ba0feae165f43e87d129936d4f96797161b1ce55a7c9b8e00380802473759",
       "typst_target": "typst/manual/sections/00_dec_ledger.typ"
     },
     {
@@ -221,7 +221,7 @@
       "surface": "manual",
       "tex_sha256": "13093b765131abf4bfb74e5333777f93ecb9a19ff9ca349d01a15471c71af24d",
       "tex_source": "manual/sections/01_cell_measures.tex",
-      "typst_sha256": "73ace99d5005747c774f099904655c45642be8f945d50c31f60100a3028411d9",
+      "typst_sha256": "9e94a132c11b1ccd313d3bc9686afa1cc8a7a08e1de5cdc6e43f8a89fa39992a",
       "typst_target": "typst/manual/sections/01_cell_measures.typ"
     },
     {
@@ -229,7 +229,7 @@
       "surface": "manual",
       "tex_sha256": "baf71f4d4d17b5504e5d973a9579ad8b8f3005b283fcfbf41aad12a5d82a66e1",
       "tex_source": "manual/sections/02_mapping_error.tex",
-      "typst_sha256": "f633e30ee492698d20c474169fd9bd5c0c7eefc33f916a9d79af029170e42010",
+      "typst_sha256": "a2c883dc55341a363f2271b8c3d81d06eb2a88c0ddaab860cbc9c71412a5d5b6",
       "typst_target": "typst/manual/sections/02_mapping_error.typ"
     },
     {
@@ -237,7 +237,7 @@
       "surface": "manual",
       "tex_sha256": "108647cd1111432bc7c6f00c331de22663bc9b5db90eeed56c3906f45b4e5e1d",
       "tex_source": "manual/sections/03_temporal_observation.tex",
-      "typst_sha256": "5da32b2b006bd29901d4af8619d360ce68f826b148bdac945b4743887fb1d1cb",
+      "typst_sha256": "c5844110b5e9033b9eeae048c6f821d3e82c9a26ad9d839a2fc6790e2a2f6bb3",
       "typst_target": "typst/manual/sections/03_temporal_observation.typ"
     },
     {
@@ -245,7 +245,7 @@
       "surface": "manual",
       "tex_sha256": "bf5ee4dc041b0fdc163a023761c46efbab5a95848e73b3f7be73d827e56d4fe4",
       "tex_source": "manual/sections/03_short_window_rcd_shedding_fixtures.tex",
-      "typst_sha256": "d4e8ae425e8e798af343058c077eaf942aa96a41fc8cce2f353ec428710df0a2",
+      "typst_sha256": "b726604d67d98af2ca1fc907790d2dffb4559081d1cf27d0ede9d45f58881a44",
       "typst_target": "typst/manual/sections/03_short_window_rcd_shedding_fixtures.typ"
     },
     {
@@ -253,7 +253,7 @@
       "surface": "manual",
       "tex_sha256": "40e6af142bfca8d4d97f8f48c50337f7c7d0099954d4e349dea09a9a76c40469",
       "tex_source": "manual/sections/01_rest_energy_prediction.tex",
-      "typst_sha256": "d5748cdf73eb8f15adedffbbd8fcc70bf996e03b19ae4cc9a4ef71c0e1bce4d6",
+      "typst_sha256": "28ab13b45dfb3051aa5988e9eea3ef751c322740e8cad034e294b55b5c44aa37",
       "typst_target": "typst/manual/sections/01_rest_energy_prediction.typ"
     },
     {
@@ -261,7 +261,7 @@
       "surface": "manual",
       "tex_sha256": "e1fd2981fcd3030da2d64aa976339389ec890818092153ef4c3b34f5c2bd586e",
       "tex_source": "manual/sections/02_hydrogen_facing_shell_tests.tex",
-      "typst_sha256": "fac54e1910fba333b2f834d83216a8a47cec989106f298a5e7845717f825f471",
+      "typst_sha256": "0fc36cad20fcc5ba4ae03a3165bd27564741fee91cf24e5288e3442112b73c74",
       "typst_target": "typst/manual/sections/02_hydrogen_facing_shell_tests.typ"
     },
     {
@@ -269,7 +269,7 @@
       "surface": "manual",
       "tex_sha256": "6d517127cb599c502cbeb06deed09451495e4a824f2c93eaaa5a7076a72c37b6",
       "tex_source": "manual/sections/04_boundary_current_applications.tex",
-      "typst_sha256": "a9ab7a3b9e9a6a81e4ddd35f3c57634a3e3b280a073ddc6a3fbc323f2276e4b4",
+      "typst_sha256": "879e0b5c3d2b4cf533d6dedd923ece60cd90a0379bcdb77ea2cae59a1f5a3b2f",
       "typst_target": "typst/manual/sections/04_boundary_current_applications.typ"
     },
     {
@@ -277,7 +277,7 @@
       "surface": "manual",
       "tex_sha256": "2a98a1bbc46c8721812da6a1c6e1b78fd2f961124d768e0563d8b3699e0a552b",
       "tex_source": "manual/sections/05_solar_system_field_tests.tex",
-      "typst_sha256": "74e76cf8a1dbb62ef1d80de8769588836b9f9994c706b482c2cde48d1abd968e",
+      "typst_sha256": "295d262c72015efdc3481c02695b36cdd76deee7d9978d99e8c67b24bbbbc2eb",
       "typst_target": "typst/manual/sections/05_solar_system_field_tests.typ"
     },
     {
@@ -293,7 +293,7 @@
       "surface": "manual",
       "tex_sha256": "f942b7f23a3e988014c311c9e2cc55ab51ef81261ec43ab0d7210d8b7a862921",
       "tex_source": "manual/data/run_tumble/run_tumble_trace_table.tex",
-      "typst_sha256": "fc4dcec5fb22e6ff75d82263918d1818032c89bb6338213890d8e0bdff5b2dd5",
+      "typst_sha256": "30209109c268f44f3272fc68150daea967c4b5c778759ba51ea9404a78348486",
       "typst_target": "typst/manual/tables/run_tumble_trace_table.typ"
     },
     {
@@ -301,7 +301,7 @@
       "surface": "manual",
       "tex_sha256": "977b15cff45f44da60dac01a95507ded32eacb7f814278ae4f2cf4657412642b",
       "tex_source": "manual/data/derived/sparc_summary_table.tex",
-      "typst_sha256": "fb61d53a03ef6d282b20830b21c0bc8c8f61ba8e53090a69c9d63565b03291a4",
+      "typst_sha256": "0078ebd0fe9e256e850500ae69a665e4c4fdd56cb8d95215fcb44ce9be2901f4",
       "typst_target": "typst/manual/tables/sparc_summary_table.typ"
     },
     {
@@ -309,7 +309,7 @@
       "surface": "manual",
       "tex_sha256": "4182272f192968d934de308ff3aad7939ab0c9b479b7d2c66999687154157ee8",
       "tex_source": "manual/sections/07_galactic_lensing_plan.tex",
-      "typst_sha256": "a2cad4494584c49b095a619b7e98ca6cda5084f5a04e46f92c4faafac2a75032",
+      "typst_sha256": "32203eee916cbe760462a2b6245e87cce781dc7d1155cfca388b3ed69f40c3e5",
       "typst_target": "typst/manual/sections/07_galactic_lensing_plan.typ"
     },
     {
@@ -317,7 +317,7 @@
       "surface": "manual",
       "tex_sha256": "eaebd5869923a9e825c323c3364e4c9bed46de889294bb11742fc1d1ec03f61b",
       "tex_source": "manual/data/lensing/sparc5_medium_diagnostic_summary_table.tex",
-      "typst_sha256": "5cdcba390695dcec98480c39ecd71a1e7e5011ea55cbbe16229461e7cc31917b",
+      "typst_sha256": "8850babe3e111677528ff0d1e8098112271bca7e9fa8b8445e086923c011a6bc",
       "typst_target": "typst/manual/tables/sparc5_medium_diagnostic_summary_table.typ"
     },
     {
@@ -325,7 +325,7 @@
       "surface": "manual",
       "tex_sha256": "9d489a2b33b54017434fafefa57ab9804b43a507245cca7fc9451c47e8dc4c6b",
       "tex_source": "manual/data/lensing/swells_k0_target_tallies_table.tex",
-      "typst_sha256": "6d456589b37495f8a180324b2af29b1db84c5ca6358410754bcdf94208ca54e9",
+      "typst_sha256": "8b4048660201a7f108c81656cfc3e8b9341ecb71cf6455cf45fddde5827ad6bb",
       "typst_target": "typst/manual/tables/swells_k0_target_tallies_table.typ"
     },
     {
@@ -333,7 +333,7 @@
       "surface": "manual",
       "tex_sha256": "813626c32c9a3dda9327884965c5aeae7da05b1118f2bddab87d72413bde9573",
       "tex_source": "manual/data/lensing/swells_k1_k2_k3_comparison_table.tex",
-      "typst_sha256": "f4a6ef521f8388b22d32298b0d4b01b9f7ad7e639bd3f9fdfc00f0d20cd1abec",
+      "typst_sha256": "0afb21b1e951c81abb2c6e2565c22803bcf88310f55b018f5073e7ed7bf42498",
       "typst_target": "typst/manual/tables/swells_k1_k2_k3_comparison_table.typ"
     },
     {
@@ -349,7 +349,7 @@
       "surface": "manual",
       "tex_sha256": "60ad7f188f2a6a1c43fda9e589f942c9dcda04543383217fb9225a671baed08e",
       "tex_source": "manual/sections/09_prediction_test_fixture_registry.tex",
-      "typst_sha256": "285aa98f3bfde86bb5696724d2b9ce97c4c23b8c64f77d437a96cdb69ef53817",
+      "typst_sha256": "d619820168e757b359d31cea638f446c9a4e8c53c964bc459ac662d429587409",
       "typst_target": "typst/manual/sections/09_prediction_test_fixture_registry.typ"
     },
     {
@@ -365,7 +365,7 @@
       "surface": "manual",
       "tex_sha256": "a422ad8364d9a1e2c3983d137d329a8935fd764e7275289ebb778ca206d105f6",
       "tex_source": "cycle_shedding_summary.tex",
-      "typst_sha256": "6c5fc0de30290cd72f0ce3f779752af078f57fb5a690195644f952df427f0aaa",
+      "typst_sha256": "9e6c002ef4c0c5a9623895215359a075ffe9675f51727cd68128be37e741ea74",
       "typst_target": "typst/manual/tables/cycle_shedding_summary.typ"
     },
     {
@@ -373,7 +373,7 @@
       "surface": "manual",
       "tex_sha256": "2a4730702a7f1aa7889f297ef58d3f15573ade2b4ce4b89a3631720b5ee10cb1",
       "tex_source": "manual/appendices/B_quarantined_external_comparison.tex",
-      "typst_sha256": "f0b0e0381fb75770133056e2aa42f1abd8628df6e1d51f49faa453c056b4ae44",
+      "typst_sha256": "1c8d44ac462fe6c5f350450860df529af997dd803b9a1e1ff159bf3c5b0e8de7",
       "typst_target": "typst/manual/appendices/B_quarantined_external_comparison.typ"
     },
     {
@@ -612,7 +612,7 @@
     "typst/lib/diagrams/short_window_setup.typ": "3cdb64d913ab775862d82a893550572d4bdfb09e95b6c52e9e18e964a01642c0",
     "typst/lib/diagrams/solar_system_spine.typ": "fb6418553d4ca17aa3ec4fa3cb23b04a13964c1fb8a422351dc069f0c2e6d04d"
   },
-  "figure_inventory_sha256": "0296f276ce9ee538762b79036af1d6caccbb8b9dd03aa573f6877c672a9c5b5a",
+  "figure_inventory_sha256": "33197330b00982f097b8a3850f8258accd1f2f7460f8559973a2c20951229da4",
   "historical_tex_snapshots_excluded": [
     "manual/data/historical_metrology/historical_target/sections/06_wave_state_relational_time.tex",
     "manual/data/temporal_anchor/source/baseline/input/upstream/appendices/H_combinatorics_rd_tests.tex",

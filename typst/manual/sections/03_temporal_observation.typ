@@ -90,24 +90,24 @@ $hat(N)_(0,upright("val")) = k_i N_(i,upright("val"))$ on the held-out half
 
 #figure(
   kind: table, [
-#{
-  set text(size: 9.5pt)
-  set par(justify: false)
-  table(
-    columns: (auto, auto, auto, auto, auto),
-    align: (left, right, right, right, right),
-    table.header(
-      toprule,
-      [Field], [$N_(i,upright("cal"))$], [$N_(i,upright("val"))$], [$hat(N)_(0,upright("val"))$], [$(hat(N)_(0,upright("val")) - 32) slash 32$],
-      midrule,
-    ),
-    [A], [58], [48], [$768 slash 29$], [$- 5 slash 29$],
-    [B], [151], [102], [$3264 slash 151$], [$- 49 slash 151$],
-    bottomrule,
-  )
-}
+#aod-csv-table(
+  "/manual/data/boundary_sadar/m3_anchor_transfer_live.csv",
+  columns: (auto, auto, auto, auto, auto),
+  align: (left, right, right, right, right),
+  size: 9.5pt,
+  headers: (
+    [Field], [$N_(i,upright("cal"))$], [$N_(i,upright("val"))$], [$hat(N)_(0,upright("val"))$], [$(hat(N)_(0,upright("val")) - 32) slash 32$],
+  ),
+  cells: (
+    "field",
+    "N_cal",
+    "N_val",
+    (kind: "rat", col: "N0_hat_val"),
+    (kind: "rat", col: "rel_residual_exact"),
+  ),
+)
   ],
-  caption: [Frozen gains and subsequent reference-count transfer ($N_(0,upright("val")) = 32$).],
+  caption: [Frozen gains and subsequent reference-count transfer ($N_(0,upright("val")) = 32$, live from #raw("m3_anchor_transfer_live.csv")).],
 ) <tab:manual-m3-anchor-transfer>
 
 Both nonzero residuals ($- 5 slash 29$ and $- 49 slash 151$) falsify constant-gain

@@ -393,6 +393,65 @@ def test_cluster_sadar_fail_closed_negative_controls_under_opt_mode() -> None:
     _check(proc.returncode == 0, f"-O negative-control probe failed:\n{proc.stderr}")
 
 
+def test_typst_manual_zero_hardcoded_numeric_tables_guard() -> None:
+    """Enforce zero hardcoded computed numeric tables across typst/manual/: all numeric tables must use #aod-csv-table."""
+    import re
+
+    manual_root = ROOT / "typst" / "manual"
+    allowed_prose_schema_literal_tables: dict[str, int] = {
+        "sections/00_awareness_fixtures.typ": 3,
+        "sections/00_dec_ledger.typ": 2,
+        "sections/00_native_closure_wave_temporal_fixtures.typ": 1,
+        "sections/00_scope.typ": 3,
+        "sections/01_rest_energy_prediction.typ": 2,
+        "sections/03_short_window_rcd_shedding_fixtures.typ": 1,
+        "sections/06_field_dynamics_applications.typ": 7,
+        "sections/07_galactic_lensing_plan.typ": 1,
+        "sections/09_prediction_test_fixture_registry.typ": 2,
+        "tables/k4_3d_timeflow_input_gate_table.typ": 1,
+    }
+    lit_table_pat = re.compile(r"(?<!aod-csv-)\btable\(")
+    csv_table_pat = re.compile(r'#aod-csv-table\(\s*"([^"]+)"')
+    raw_csv_pat = re.compile(r"(?<![A-Za-z0-9_-])csv\(")
+
+    def _audit_manual_typ_text(rel: str, text: str) -> tuple[int, list[str], bool]:
+        lit_count = len(lit_table_pat.findall(text))
+        csv_uris = csv_table_pat.findall(text)
+        has_raw_csv = raw_csv_pat.search(text) is not None
+        return lit_count, csv_uris, has_raw_csv
+
+    observed_literal: dict[str, int] = {}
+    total_csv_tables = 0
+    for typ_path in sorted(manual_root.rglob("*.typ")):
+        rel = typ_path.relative_to(manual_root).as_posix()
+        lit_count, csv_uris, has_raw_csv = _audit_manual_typ_text(rel, typ_path.read_text(encoding="utf-8"))
+        _check(not has_raw_csv, f"raw csv() call forbidden in typst/manual/{rel} (must use #aod-csv-table)")
+        if lit_count > 0:
+            observed_literal[rel] = lit_count
+        for uri in csv_uris:
+            _check(
+                uri.startswith("/manual/data/boundary_sadar/") and uri.endswith(".csv"),
+                f"invalid #aod-csv-table URI in typst/manual/{rel}: {uri!r}",
+            )
+            _check((ROOT / uri.lstrip("/")).is_file(), f"missing CSV bound by typst/manual/{rel}: {uri}")
+        total_csv_tables += len(csv_uris)
+
+    _check_eq(
+        observed_literal,
+        allowed_prose_schema_literal_tables,
+        "literal table() counts in typst/manual/ must match pure-prose/schema allowlist exactly",
+    )
+    _check_eq(total_csv_tables, 51, "total live #aod-csv-table() bindings across typst/manual/")
+
+    # Negative-control probe: injecting an unlisted hardcoded numeric table must be caught
+    poison_typ = '#figure(kind: table, [table(columns: (auto, auto), [x], [42.9799])])'
+    p_lit, _, _ = _audit_manual_typ_text("sections/02_hydrogen_facing_shell_tests.typ", poison_typ)
+    _check(
+        p_lit > allowed_prose_schema_literal_tables.get("sections/02_hydrogen_facing_shell_tests.typ", 0),
+        "Typst zero-hardcoding guard failed to catch injected literal table()",
+    )
+
+
 def test_self_ast_zero_bare_asserts_and_zero_floats() -> None:
     """Confirm this test module itself has zero bare `assert` statements and zero floats."""
     src = Path(__file__).resolve().read_text(encoding="utf-8")

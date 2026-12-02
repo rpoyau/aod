@@ -189,57 +189,47 @@ For each galaxy, the completed record carries
 
 == Reference-engine golden-vector and D.E.C. CSV master registry <manual:registry:engine-dec-master>
 
-All worked examples, rest-energy closures, collision-shedding debris chains, and boundary-audit tables across this manual bind to the fifty-four locked golden vectors—#raw("RC-001") through #raw("RC-046") ($46$ #raw("rational_core")) and #raw("SD-001") through #raw("SD-008") ($8$ #raw("symbolic_and_display"))—verified identically in Python (#raw("python3 -B -m manual.engine --verify-all --check-zero-float --verify-vectors")) and in the #raw("std")-only Rust exact core (#raw("aod-core --verify-vectors --check-zero-float")), backed by all $20$ frozen CSVs under #raw("manual/data/boundary_sadar/") and the ternary SWAR module #raw("manual/engine/ternary.py").
+All worked examples, rest-energy closures, collision-shedding debris chains, scale-invariant
+cluster-SADAR fixtures, and boundary-audit tables across this manual bind to the fifty-nine
+locked golden vectors—#raw("RC-001") through #raw("RC-051") ($51$ #raw("rational_core"))
+and #raw("SD-001") through #raw("SD-008") ($8$ #raw("symbolic_and_display"))—verified
+identically across all $18$ sectors in Python
+(#raw("python3 -B -m manual.engine --verify-all --check-zero-float --verify-vectors"))
+and in the #raw("std")-only Rust exact core (#raw("aod-core --verify-vectors --check-zero-float")),
+backed by all $42$ deterministic CSVs under #raw("manual/data/boundary_sadar/") ($20$
+frozen Sector 17 tables plus $22$ live zero-hardcoding Sector 18 tables) and the ternary
+SWAR module #raw("manual/engine/ternary.py").
 
 
 #figure(
   kind: image, [
 #include "../../lib/figures/manual/registry_engine_coverage_atlas.typ"
   ],
-  caption: [Dual S2 Python and S4 Rust zero-float reference-engine parity and fifty-four-vector registry coverage across all eighteen Manual units.],
+  caption: [Dual S2 Python and S4 Rust zero-float reference-engine parity and fifty-nine-vector registry coverage across all eighteen Manual units and eighteen engine sectors.],
 ) <fig:manual-registry-engine-coverage>
 
 
 #figure(
   kind: table, [
-#{
-  set text(size: 7.5pt)
-  set par(justify: false)
-  table(
-    columns: (16fr, 10fr, 40fr, 34fr),
-    align: (left, center, left, left),
-    inset: (x: 3.0pt, y: 2.8pt),
-    table.header(
-      toprule,
-      [Vector IDs], [Class], [Ground-truth evaluator operation], [Bound frozen CSV / source artifact],
-      midrule,
-    ),
-    [#raw("RC-001")--#raw("RC-003")], [$D 0$], [One-node D.E.C. ($Z = 8$), hinge-slide ($Z = 7$), tunnelling clip ($6 slash 7$)], [#aod-raw-wrap("manual/data/dec/dec_one_node_ledger_example.csv"), #aod-raw-wrap("dec_hinge_slide_example.csv"), #aod-raw-wrap("field_tunnelling_hinge_slide_window_clip.csv")],
-    [#raw("RC-004")--#raw("RC-008")], [$D 0$], [AFC flux antisymmetry, $Q_4$ Hamming–1, $R D$/$upright("RCD")$, relational cadence/lag, finite Stokes cut balance], [Main #aod-raw-wrap("03_afc_basis"), #aod-raw-wrap("06_field"), #aod-raw-wrap("06_wave_state_relational_time") exact algebraic oracles],
-    [#raw("RC-033"), #raw("SD-001")--#raw("SD-002")], [$D 0$], [§2 #aod-raw-wrap("dec_native_closure_wave_fold") & #aod-raw-wrap("sympy_z4_dft") (even real & odd $bb(Q)(i)$ modes)], [#aod-raw-wrap("native_closure_wave_dec_walk.csv"), #aod-raw-wrap("manual/data/native_closure_wave/harmonic_reconstruction.csv")],
-    [#raw("RC-009")--#raw("RC-010"), #raw("RC-034")], [$D 0$], [§3 Awareness update, period-$6$ delay mindfulness, #aod-raw-wrap("dec_awareness_matched_operativity") (cuts $23..34$)], [#aod-raw-wrap("awareness_operativity_dec_walk.csv"), #aod-raw-wrap("manual/scripts/aod_awareness.py")],
-    [#raw("RC-025"), #raw("RC-026")], [$D 0$], [§4 #aod-raw-wrap("dec_chiral_flip_walk") ($Z = 11 arrow.r 7$, $T = 6 slash 7$) & #aod-raw-wrap("dec_two_carrier_chiral_stokes") ($+ 4 - 4 = 0$)], [#aod-raw-wrap("dec_chiral_flip_continuous_walk.csv")],
-    [#raw("RC-045")], [$D 0$], [§4/Core #aod-raw-wrap("ternary_swar_and_trit_ratio"): 2-bit/4-bit SWAR dwell burn, carry-barrier hinges, #aod-raw-wrap("TritWord"), #aod-raw-wrap("Trit2MicroRatio"), #aod-raw-wrap("TritRatio")], [#aod-raw-wrap("manual/engine/ternary.py"), #aod-raw-wrap("crates/aod-core/src/ternary.rs")],
-    [#raw("RC-035")], [$D 0$], [§5 #aod-raw-wrap("dec_cell_measures_staircase_fold") ($Q_4$ 4-cell, 2D/4D staircase-to-$pi$ #aod-raw-wrap("TritRatio"), fold chain-map)], [#aod-raw-wrap("cell_measures_staircase_fold_dec.csv")],
-    [#raw("RC-021")--#raw("RC-024"), #raw("SD-006"), #raw("RC-036")], [$D 0$], [§6 Typed float/bool/token rejection, MAP-21 #aod-raw-wrap("i128") variance, half-ULP enclosure, #aod-raw-wrap("dec_typed_maps_exact_laws")], [#aod-raw-wrap("typed_map_joint_law_ledger.csv"), #aod-raw-wrap("manual/engine/numeric.py"), #aod-raw-wrap("manual/data/mapping_error/mapping_error.json")],
-    [#raw("RC-017")--#raw("RC-019"), #raw("SD-003"), #raw("RC-037")], [$D 0 slash O 0$], [§7 Cs-133 SI bridge, signed advance, H-maser mean, cyclotomic $bb(Z)_(12)$, #aod-raw-wrap("dec_temporal_si_bridge_bounds")], [#aod-raw-wrap("temporal_si_bridge_dec_ledger.csv"), #aod-raw-wrap("manual/data/temporal_metrology/exact_fixtures.json"), #aod-raw-wrap("report.json")],
-    [#raw("RC-030")], [$D 0$], [§8 #aod-raw-wrap("frg_dimonhexon_double_slit_ring") ($11$-bin $C_6$ path-pair generator, $410 + 38 = 448$, $sum m = 6$)], [#aod-raw-wrap("dimonhexon_double_slit_ring_paths.csv")],
-    [#raw("RC-038")], [$D 0$], [§8 #aod-raw-wrap("dec_short_window_rcd_clipping") ($12$-pair $p^D + Q^D = 3 R D$ conservation, window-$9$ surplus $X = 9$ vs $C_6 = 18$; $8$-row CSV $1":"2":"9$ $X = 3$ vs $C_8 = 24$)], [#aod-raw-wrap("short_window_rcd_dec_ledger.csv")],
-    [#raw("RC-027")], [$D 0$], [§9 #aod-raw-wrap("sadar_pp_tau_five_boundary") (sterile cut-$58$, raw $28 = 11 + 17$, unique $1":"2":"9_(upright("yro"))$, $50$-microslot rotor $(650, 703, 1147) slash 2500 arrow.r (19 slash 50, 31 slash 50)$)], [#aod-raw-wrap("tau_five_boundary_sadar_trace.csv")],
-    [#raw("RC-011"), #raw("SD-004")--#raw("SD-005")], [$D 0 slash O 0$], [§9 #aod-raw-wrap("higgs_trace_score_and_freeze") ($15616 slash 125$ GeV) & #aod-raw-wrap("higgs_lhc_rounded_display") (CMS/ATLAS 6dp half-even)], [#aod-raw-wrap("manual/data/higgs/higgs_trace_score_formula.md"), #aod-raw-wrap("higgs_external_lhc_mass_comparison_after_freeze.csv")],
-    [#raw("RC-028")], [$D 0$], [§9 #aod-raw-wrap("sadar_hadron_debris_and_higgs_saddle") ($3":"2":"6 slash 8 slash 10$ Ditrion debris & $20$-candidate $3":"3":"7_(upright("yro"))$ $sans("C")_6 slash sans("C")_8$ saddle)], [#aod-raw-wrap("higgs_baryon_overlap_saddle_scan.csv")],
-    [#raw("RC-029"), #raw("SD-007")], [$D 0 slash sans("Q")_(upright("ext"))$], [§9/App. B #aod-raw-wrap("sadar_rest_energy_atlas") ($10$ carriers, $8160$ span, $9104$ closures) & #aod-raw-wrap("sadar_rest_energy_qext") (BIPM SI $K_(upright("ext"))$)], [#aod-raw-wrap("rest_energy_sadar_debris_atlas.csv")],
-    [#raw("RC-031"), #raw("RC-039"), #raw("RC-046")], [$D 0 slash G 0$], [§10 #aod-raw-wrap("hydrogen_shell_series_exact"), #aod-raw-wrap("dec_hydrogen_shell_wavelet_step"), & #aod-raw-wrap("dec_fractal_shell_wavelet_atlas") ($r = 0..3$ fractal shell & localized wavelet atlas)], [#aod-raw-wrap("hydrogen_shell_exact_series.csv"), #aod-raw-wrap("hydrogen_shell_dec_transitions.csv"), #aod-raw-wrap("manual/engine/sectors/manual_dec_examples.py")],
-    [#raw("RC-032")], [$D 0$], [§11 #aod-raw-wrap("scoped_wire_and_moving_boundary") ($8 - 3 + 2 = 7$ & $4$-cut $1":"2":"6$ wire-electron walk $4 arrow.r 4 arrow.r 8 arrow.r 13$)], [#aod-raw-wrap("scoped_wire_and_moving_boundary_walk.csv")],
-    [#raw("RC-040")], [$O 0$], [§12 #aod-raw-wrap("dec_solar_o0_boundary_audit") (exact Hg/bend/red residuals behind #aod-raw-wrap("HOLD_MISSING_NATIVE_SOLAR_PRODUCER"))], [#aod-raw-wrap("solar_o0_boundary_dec_audit.csv")],
-    [#raw("RC-012")--#raw("RC-013"), #raw("RC-041")], [$G 3 slash D 0$], [§13 Brownian MSB-$x$, run-tumble LSB-$x$, #aod-raw-wrap("dec_run_tumble_q4_stepper") ($21$-tick $Q_4 arrow.r bb(Z)^3$ walk, tick-$16$ closure)], [#aod-raw-wrap("run_tumble_q4_dec_walk.csv"), #aod-raw-wrap("manual/data/brownian/octant_delta3.csv"), #aod-raw-wrap("run_tumble_octant_delta3.csv")],
-    [#raw("RC-015")--#raw("RC-016"), #raw("SD-008")], [$G 0$], [§13 #aod-raw-wrap("sparc_exact_bin_eval") (per-bin) & #aod-raw-wrap("sparc_pooled_primary_exact") ($209$ bins, exact $M A P E_U = 26.57055342 "%"$ from $230 slash 228$ digits)], [#aod-raw-wrap("sparc_pooled_primary_exact.csv"), #aod-raw-wrap("manual/data/derived/sparc_five_galaxy_per_bin.csv")],
-    [#raw("RC-020"), #raw("RC-042")], [$L 0 slash L 1 slash L 2$], [§14 SWELLS K1 $sum m = 8$ & Tau $1 slash 100$ non-conflation, #aod-raw-wrap("dec_lensing_ray_chiral_delta3") ($4$-shell FRG walk, $3$ flips)], [#aod-raw-wrap("lensing_ray_chiral_dec_walk.csv"), #aod-raw-wrap("manual/data/lensing/swells_k1_thetaE_delta3_scores.csv")],
-    [#raw("RC-014"), #raw("RC-043"), #raw("RC-044")], [$D 0 slash G 3$], [App. A exact rational cycle shedding (#aod-raw-wrap("cycle_shedding_step"), #aod-raw-wrap("dec_cycle_shedding_exact_summary")) & App. C #aod-raw-wrap("dec_coordinate_phase_3d_walk")], [#aod-raw-wrap("cycle_shedding_exact_rational_summary.csv"), #aod-raw-wrap("coordinate_phase_3d_dec_walk.csv")],
-    bottomrule,
-  )
-}
+#aod-csv-table(
+  "/manual/data/boundary_sadar/engine_golden_registry_live.csv",
+  columns: (0.95fr, 1.55fr, 3.00fr, 1.50fr, 1.85fr),
+  align: (left, left, left, left, left),
+  size: 7.0pt,
+  inset: (x: 2.2pt, y: 2.4pt),
+  headers: (
+    [Vector ID], [Suite], [Ground-truth evaluator operation], [Domain], [Verification status],
+  ),
+  cells: (
+    (kind: "raw-wrap", col: "case_id"),
+    (kind: "raw-wrap", col: "suite"),
+    (kind: "raw-wrap", col: "operation"),
+    (kind: "raw-wrap", col: "domain"),
+    (kind: "raw-wrap", col: "scientific_status"),
+  ),
+)
   ],
-  caption: [Master cross-language $54$-vector golden registry (#raw("RC-001")--#raw("RC-046"), #raw("SD-001")--#raw("SD-008")) and all $20$ frozen CSV artifacts under #raw("manual/data/boundary_sadar/").],
+  caption: [Live master cross-language $59$-vector golden registry (#raw("RC-001")--#raw("RC-051"), #raw("SD-001")--#raw("SD-008"), live from #raw("engine_golden_registry_live.csv")) across all $18$ sectors and $42$ CSV artifacts under #raw("manual/data/boundary_sadar/").],
 ) <tab:manual-engine-dec-master-registry>
+
 

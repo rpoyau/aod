@@ -119,24 +119,24 @@ physical time measurements.
 
 
 #align(center)[
-#{
-  set text(size: 9.5pt)
-  set par(justify: false)
-  table(
-    columns: (auto, auto, auto, auto, auto),
-    align: (left, right, right, right, left),
-    table.header(
-      toprule,
-      [Pressure], [Retained $r$], [First current], [Removed current], [Restoration],
-      midrule,
-    ),
-    [$1$], [$1$], [$1$], [$0$], [Exact state and outcome recovery],
-    [$2$], [$1$], [$1 slash 2$], [$0$], [Exact state and outcome recovery],
-    [$1$, gain $0$], [$1$], [$0$], [$0$], [No causal witness],
-    [$1$], [$0$], [$0$], [$0$], [No causal witness],
-    bottomrule,
-  )
-}
+#aod-csv-table(
+  "/manual/data/boundary_sadar/dec_field_tunnelling_live.csv",
+  filter-col: "table_id",
+  filter-values: ("awareness_pressure",),
+  columns: (auto, auto, auto, auto, auto),
+  align: (left, right, right, right, left),
+  size: 9.5pt,
+  headers: (
+    [Pressure], [Retained $r$], [First current], [Removed current], [Restoration],
+  ),
+  cells: (
+    "col1",
+    "col2",
+    (kind: "rat", col: "col3"),
+    (kind: "rat", col: "col4"),
+    "col5",
+  ),
+)
 ]
 
 Each row applies #mainequation("main:eq:awareness-active") strictly within its
