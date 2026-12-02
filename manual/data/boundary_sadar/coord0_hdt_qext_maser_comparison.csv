@@ -1,4 +1,4 @@
-isotope,native_spec,qext_freq_exact_Hz,qext_freq_display_Hz,ratio_to_H_6dp,source_binding,provenance_gate
-Protium (1H),1:0:1::6,14204057517679/10000,1420405751.7679,1.000000,Hellwig_1970,BOUND_IN_MANUAL_SEC7_AND_HOLD_Q4_SPIN_MAP
-Deuterium (2H),1:1:1::6,1636921762611/5000,327384352.5222,0.230487,Wineland_Ramsey_1972,H_REFERENCED_NOT_INDEPENDENT
-Tritium (3H),1:2:1::6,UNTRANSCRIBED,UNTRANSCRIBED,HELD,Mathur_1967_untranscribed,HOLD_PRIMARY_SOURCE_TRANSCRIPTION
+isotope,coord0_seat_decl,species_tuple,qext_freq_exact_Hz,qext_freq_display_Hz,ratio_to_H_6dp,source_binding,provenance_gate
+Protium (1H),0|-::1:1:0:6<1:0:1::6>,"(1,0,1)",14204057517679/10000,1420405751.7679,1.000000,Hellwig_1970,BOUND_IN_MANUAL_SEC7_AND_HOLD_Q4_SPIN_MAP
+Deuterium (2H),0|-::1:2:0:6<1:0:1::6>,"(1,1,1)",1636921762611/5000,327384352.5222,0.230487,Wineland_Ramsey_1972,H_REFERENCED_NOT_INDEPENDENT
+Tritium (3H),0|-::1:3:0:6<1:0:1::6>,"(1,2,1)",UNTRANSCRIBED,UNTRANSCRIBED,HELD,Mathur_1967_untranscribed,HOLD_PRIMARY_SOURCE_TRANSCRIPTION

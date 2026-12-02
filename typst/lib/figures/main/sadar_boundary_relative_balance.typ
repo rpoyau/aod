@@ -10,20 +10,20 @@
   #aod-figure-header(
     fig-width-cm,
     [Scale-invariant SADAR boundary-relative & cluster balance ($r gt.eq 0$)],
-    subtitle: [Coexisting fields or clusters ($F_1, F_2$ / $cal(K) = (K_1 parallel dots.h parallel K_m)$ on $a":"b":"c"::"L$), causal update ($k -> k+1$), and shed packets],
+    subtitle: [Coexisting fields or clusters ($F_1, F_2$ / $cal(K) = (K_1 parallel dots.h parallel K_M)$), causal update ($k -> k+1$), and shed packets],
     top-y: 0.24,
     pad-x: 0.35,
     title-size: 10.2pt,
-    subtitle-size: 7.8pt,
+    subtitle-size: 7.7pt,
     gap-cm: 0.12,
     rule: true,
   )
 
   // --- Left: Nested Scope & Cluster Geometry (x = 0.36 .. 8.80, y = 1.38 .. 8.42) ---
   #aod-box-tl(0.36, 1.38, 8.44, 7.04, [], stroke: 1.2pt + aod-pal.navy, fill: aod-pal.tint-blue, radius: 22pt)
-  #aod-box(4.58, 1.72, 7.36, 0.48, [
-    #text(size: 7.9pt)[*Enclosing cluster scope* $cal(B)_(12) = (partial F_(12), omega_(12))$ ($a":"b":"c"::"L$, $r gt.eq 0$)]
-  ], stroke: 0.85pt + aod-pal.navy, fill: white, radius: 4pt, inset: 2pt)
+  #aod-box(4.58, 1.74, 7.86, 0.54, [
+    #text(size: 7.7pt)[*Enclosing cluster scope* $cal(B)_(12) = (partial F_(12), omega_(12))$ ($r gt.eq 0$)]
+  ], stroke: 0.85pt + aod-pal.navy, fill: white, radius: 4pt, inset: 3.5pt)
 
   // Component Field F_1 on B_1
   #let x1 = 2.42
@@ -51,11 +51,11 @@
   #aod-box(4.57, 6.54, 2.18, 0.46, [#text(size: 8.4pt)[$upright("ADAR")_(1 arrow.l 2)$]], stroke: 0.75pt + aod-pal.purple, fill: aod-pal.tint-purple, radius: 3pt, inset: 2pt)
 
   // Enclosing Resultant Pill
-  #aod-box-tl(0.84, 7.12, 7.48, 1.06, [
-    #text(size: 8.6pt)[*Folded cluster resultant:* $bold(upright(A))_(cal(K)) (cal(B)_(12)) = bold(upright(A))_(F_1 parallel F_2) (cal(B)_(12))$] \
-    #v(2pt)
-    #text(size: 8.0pt)[evaluated on $partial F_(12)$ after membership & chiral parity resolve]
-  ], stroke: 0.9pt + aod-pal.navy, fill: white, radius: 4pt, inset: 4pt)
+  #aod-box-tl(0.76, 7.06, 7.64, 1.18, [
+    #text(size: 8.2pt)[*Folded cluster resultant:* $bold(upright(A))_(cal(K)) (cal(B)_(12)) = bold(upright(A))_(F_1 parallel F_2) (cal(B)_(12))$] \
+    #v(2.5pt)
+    #text(size: 7.6pt)[evaluated on $partial F_(12)$ after membership & chiral parity resolve]
+  ], stroke: 0.9pt + aod-pal.navy, fill: white, radius: 4pt, inset: 5pt)
 
   // Connector arrow from Left Scopes -> Right Causal Stack
   #aod-arrow(8.84, 4.56, 9.24, 4.56, stroke: 1.15pt + aod-pal.navy)
@@ -94,9 +94,9 @@
   #aod-box-tl(rx, 6.78, rw, 1.64, [], stroke: 0.95pt + aod-pal.orange, fill: aod-pal.tint-orange, radius: 4pt)
   #aod-circle(rx + 0.34, 7.10, 0.18, fill: white, stroke: 0.85pt + aod-pal.orange)
   #aod-text(rx + 0.34, 7.10, [*3*], size: 7.4pt, box-w: 0.4, box-h: 0.4)
-  #aod-text(rx + 0.62, 7.10, [*Declared Sheddic Packet*], size: 8.1pt, anchor: "left", box-w: 3.6, box-h: 0.40)
-  #aod-text(rx + 2.20, 7.66, [$cal(P)_(upright("shed")) -> {E_2, sans("C")_6, sans("C")_8, dots}$], size: 8.2pt, box-w: 4.1, box-h: 0.42)
-  #aod-text(rx + 2.20, 8.10, [seat-compatible outer routing], size: 7.5pt, box-w: 4.0, box-h: 0.34)
+  #aod-text(rx + 0.62, 7.10, [*Declared Sheddic Packets*], size: 8.1pt, anchor: "left", box-w: 3.8, box-h: 0.40)
+  #aod-text(rx + 2.20, 7.66, [$cal(P)^(plus.minus), cal(P)^0 -> {E_2, sans("C")_6, sans("C")_8, dots}$], size: 8.0pt, box-w: 4.1, box-h: 0.42)
+  #aod-text(rx + 2.20, 8.10, [seat-typed outer routing], size: 7.5pt, box-w: 4.0, box-h: 0.34)
   // Mini C_6 seat-ring glyph on right inside card
   #aod-seat-ring(rx + 4.70, 7.60, 0.34, 6, ring-stroke: 1.05pt + aod-pal.gold, seat-r: 0.048)
   #aod-text(rx + 4.70, 7.60, [$sans("C")_6$], size: 8.4pt, box-w: 0.6, box-h: 0.38)

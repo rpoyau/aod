@@ -114,19 +114,24 @@ open continuation into #eqref("eq:wave-identity") violates
 #eqref("eq:coupling-trace").]
 
 
-=== All-scale duon wavelet packets and standing/propagating decomposition <subsec:all-scale-duon-wavelet-packets>
+=== All-scale duon/duad wavelet packets and standing/propagating decomposition <subsec:all-scale-duon-wavelet-packets>
 
 #aod-paragraph[Setup.]
 Extend single-lineage localized continuations #eqref("eq:aod-wavelet-continuation") to a finite
-*duon wavelet packet* at arbitrary admitted fractal rank $r in bb(Z)_(gt.eq 0)$ on scope
+*shed wavelet packet* at arbitrary admitted fractal rank $r in bb(Z)_(gt.eq 0)$ on scope
 $B_r = (partial_T R_r , omega_r )$:
 
 $ cal(P)_(B_r) = (op("id")_(cal(P)) , r, W_(upright("parent")) , B_r , brace.l w_a brace.r_(a in I_(cal(P))) , sigma_(upright("seat")) , chi_(mu) , cal(W)_(cal(P)) ). $ <eq:duon-wavelet-packet>
 
-Each member $w_a$ retains its mandatory structural hinge $0_H$ (#eqref("eq:hinge-grammar")),
-seating state $sigma_(upright("seat")) in brace.l upright("open_duon"), upright("seated_duad") brace.r$,
-handed branch orientation $chi_(mu) in brace.l -1, +1 brace.r$ (#eqref("eq:hinge-chirality-tag")),
-and ordered prefix trace $Gamma_(w_a)$.
+Each member $w_a$ retains its mandatory structural hinge $0_H$ #eqref("eq:hinge-grammar"),
+handed branch orientation $chi_(mu) in brace.l -1, +1 brace.r$ #eqref("eq:hinge-chirality-tag"),
+ordered prefix trace $Gamma_(w_a)$, and seating mode
+$sigma_(upright("seat")) in brace.l upright("open_duon") thin (E_2^0), thin upright("seated_duad") thin (E_2^(plus.minus)) brace.r$
+#eqref("eq:duon-current") and #eqref("eq:duad-same-current"):
+$cal(P)^(plus.minus)_(B_r)$ ($sigma_(upright("seat")) = upright("seated_duad")$) carries paired
+opposite-handed Dion support closed across $0_H$ that couples directly to closed shell seats, whereas
+$cal(P)^0_(B_r)$ ($sigma_(upright("seat")) = upright("open_duon")$) carries unseated chiral Duon
+support ($0_D$ with $0_H$) that traverses passive closed-shell boundaries unseated.
 
 #aod-paragraph[Derivation.]
 Composing wavelets inside $cal(P)_(B_r)$ burns optional same-resolution dwell $0_D$ without
@@ -140,17 +145,18 @@ For matched oppositely oriented packets $cal(P)_(+)$ and $cal(P)_(-)$ carrying e
 reversed orientation, finite cancellation yields $bold(upright(J))^(upright("prop")) = 0$ while
 retaining strictly positive standing pressure $P^(D,upright("stand")) = p^D_(+) + p^D_(-) > 0$
 and preserving both contributing lineage histories under #eqref("eq:wavelet-cancellation-retention").
-Across nested scales $r arrow.r r'$ ($r' > r$ via #eqref("eq:fold-outer-closure"), $r' < r$ via
+Across nested scales $r arrow.r r'$ ($r' > r$ via #secref("sec:motif-field-folding") #eqref("eq:fold-outer-closure")\; $r' < r$ via
 #eqref("eq:expose-inner-lineage")), the scale-covariant packet transport map
 
 $ cal(T)_(B_r arrow.r B_(r')) : cal(P)_(B_r) arrow.r.long.bar cal(P)_(B_(r')) $ <eq:packet-rank-transport>
 
-preserves every dimensionless exact rational ratio (closure-compatibility ratios, cadence ratios
-#eqref("eq:cadence-ratio"), and opposing-chiral beat ratios) without introducing scale-specific
-external constants.
+preserves $sigma_(upright("seat"))$, $0_H$, and every dimensionless exact rational ratio
+(closure-compatibility ratios, cadence ratios #eqref("eq:cadence-ratio"), and opposing-chiral beat
+ratios) without introducing scale-specific external constants.
 
 #aod-paragraph[Falsification.]
-Deleting $0_H$ during dwell compaction, conflating zero propagating current
+Deleting $0_H$ during dwell compaction, conflating $upright("seated_duad")$ ($E_2^(plus.minus)$)
+with $upright("open_duon")$ ($E_2^0$), conflating zero propagating current
 ($bold(upright(J))^(upright("prop")) = 0$) with zero standing pressure
 ($P^(D,upright("stand")) = 0$), erasing either cancelled member history, double-counting overlapping
 same-lineage return identities, or inserting a rank-dependent external parameter into
@@ -158,6 +164,8 @@ same-lineage return identities, or inserting a rank-dependent external parameter
 
 #aod-provenance[#eqref("eq:hinge-grammar"),
 #eqref("eq:hinge-chirality-tag"),
+#eqref("eq:duon-current"),
+#eqref("eq:duad-same-current"),
 #eqref("eq:fold-outer-closure"),
 #eqref("eq:expose-inner-lineage"),
 #eqref("eq:aod-wavelet-continuation"),

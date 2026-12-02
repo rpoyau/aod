@@ -28,7 +28,7 @@ reclosure.
 #math.equation(block: true, numbering: none, $ O_t = (1 - lambda_(upright("reclose")) )X_t , wide R_t = lambda_(upright("reclose")) X_t . $)
 
 Non-reclosed outward remainder $O_t$ splits across exoshedding, redirected support routing, and open
-loss strictly after route placement (#eqref("eq:shedding-route-partition")).
+loss strictly after route placement #eqref("eq:shedding-route-partition").
 
 
 == Falsification <app:cycle-shedding-demo-falsification>

@@ -18,8 +18,8 @@
 
 The primitive support relation #eqref("eq:hinge-grammar"), crown triad #eqref("eq:hinge-triad"),
 monon #eqref("eq:monon-cycle"), curl family (#secref("subsec:curl")–#secref("subsec:curling-curls")),
-dion #secref("subsec:dion"), twelve-variant duon (#eqref("eq:duon-current"),
-#secref("subsec:duon-current-cell")), and seated duad (#secref("subsec:duad"),
+dion #secref("subsec:dion"), twelve-variant duon #eqref("eq:duon-current")
+(#secref("subsec:duon-current-cell")), and seated duad (#secref("subsec:duad"),
 #secref("subsec:e2-duon")–#secref("subsec:e2-duad")) are owned in #secref("sec:specific-distinction")–#secref("sec:motif-field-folding") and indexed in #tabref("tab:cc-active-naming-index").
 
 
