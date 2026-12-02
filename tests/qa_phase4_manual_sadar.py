@@ -60,6 +60,7 @@ from typing import Any, Iterator
 import pytest
 
 from manual.engine.sectors.boundary_sadar import build_boundary_sadar_tables
+from manual.engine.sectors.cluster_sadar import build_cluster_sadar_live_tables
 import manual.engine.sectors.manual_dec_examples as dec_mod
 from manual.engine.sectors.manual_dec_examples import (
     _octant_3d,
@@ -359,19 +360,19 @@ def _parse_rust_error_class(stderr: str) -> str | None:
 
 
 def test_canonical_53_vector_inventory_and_100_source_bindings() -> None:
-    """Verify 46 RC + 8 SD = 54 canonical golden vectors and exact 103 source_binding components."""
+    """Verify 51 RC + 8 SD = 59 canonical golden vectors and exact 121 source_binding components."""
     rc_rows, sd_rows = _load_canonical_vectors()
-    _check_eq(len(rc_rows), 46, "rational_core.jsonl vector count")
+    _check_eq(len(rc_rows), 51, "rational_core.jsonl vector count")
     _check_eq(len(sd_rows), 8, "symbolic_and_display.jsonl vector count")
 
     all_rows = rc_rows + sd_rows
-    _check_eq(len(all_rows), 54, "total canonical golden vector count")
+    _check_eq(len(all_rows), 59, "total canonical golden vector count")
 
     rc_ids = [str(r["case_id"]) for r in rc_rows]
     sd_ids = [str(r["case_id"]) for r in sd_rows]
-    expected_rc_ids = [f"RC-{idx:03d}" for idx in range(1, 47)]
+    expected_rc_ids = [f"RC-{idx:03d}" for idx in range(1, 52)]
     expected_sd_ids = [f"SD-{idx:03d}" for idx in range(1, 9)]
-    _check_eq(rc_ids, expected_rc_ids, "RC vector IDs RC-001..RC-046")
+    _check_eq(rc_ids, expected_rc_ids, "RC vector IDs RC-001..RC-051")
     _check_eq(sd_ids, expected_sd_ids, "SD vector IDs SD-001..SD-008")
 
     total_binding_components = 0
@@ -385,7 +386,7 @@ def test_canonical_53_vector_inventory_and_100_source_bindings() -> None:
         # Validate every source_binding resolves live against REPO_ROOT
         validate_source_binding(REPO_ROOT, sb)
 
-    _check_eq(total_binding_components, 103, "total semicolon-separated source_binding components")
+    _check_eq(total_binding_components, 121, "total semicolon-separated source_binding components")
 
     # Cross-check RC-044 canonical record against RC-012 directly in the JSONL inventory
     by_id = {str(r["case_id"]): r for r in all_rows}
@@ -410,10 +411,10 @@ def test_canonical_53_vector_inventory_and_100_source_bindings() -> None:
 
 
 def test_all_18_manual_typ_files_cite_only_canonical_vectors() -> None:
-    """Verify exact 18 Manual .typ files and that EVERY cited RC-NNN/SD-NNN token exists in the 54-vector set."""
+    """Verify exact 18 Manual .typ files and that EVERY cited RC-NNN/SD-NNN token exists in the 59-vector set."""
     rc_rows, sd_rows = _load_canonical_vectors()
     valid_ids = {str(r["case_id"]) for r in rc_rows + sd_rows}
-    _check_eq(len(valid_ids), 54, "valid canonical vector ID set size")
+    _check_eq(len(valid_ids), 59, "valid canonical vector ID set size")
 
     manual_files = _all_manual_typ_files()
     _check_eq(len(manual_files), 18, "Manual .typ file count (15 sections + 3 appendices)")
@@ -691,18 +692,26 @@ def test_live_csv_bindings_parse_cleanly_and_match_engine_outputs() -> None:
     csv_call_pat = re.compile(r'(?:csv|#aod-csv-table)\(\s*"([^"]+)"')
     exp_dec_map = expected_manual_dec_csv_map()
     exp_all_sadar_map = build_boundary_sadar_tables(REPO_ROOT)
+    exp_live_cluster_map = build_cluster_sadar_live_tables(REPO_ROOT)
 
     _check_eq(len(exp_dec_map), 12, "expected_manual_dec_csv_map() fixture count")
     _check_eq(len(exp_all_sadar_map), 20, "build_boundary_sadar_tables() fixture count")
+    _check_eq(len(exp_live_cluster_map), 22, "build_cluster_sadar_live_tables() fixture count")
+    _check_eq(
+        set(exp_all_sadar_map) & set(exp_live_cluster_map),
+        set(),
+        "frozen boundary_sadar and live cluster_sadar CSV paths must be disjoint",
+    )
+    exp_combined_map = {**exp_all_sadar_map, **exp_live_cluster_map}
 
-    # Verify all 20 boundary_sadar CSVs on disk match live engine generators byte-for-byte
+    # Verify all 42 boundary_sadar CSVs (20 frozen + 22 Sector 18 live) match live engine generators byte-for-byte
     disk_csvs = sorted((REPO_ROOT / "manual" / "data" / "boundary_sadar").glob("*.csv"))
-    _check_eq(len(disk_csvs), 20, "manual/data/boundary_sadar/*.csv file count")
+    _check_eq(len(disk_csvs), 42, "manual/data/boundary_sadar/*.csv file count")
     for csv_path in disk_csvs:
         rel = csv_path.relative_to(REPO_ROOT).as_posix()
-        _check(rel in exp_all_sadar_map, f"untracked CSV under manual/data/boundary_sadar: {rel}")
+        _check(rel in exp_combined_map, f"untracked CSV under manual/data/boundary_sadar: {rel}")
         actual_text = csv_path.read_text(encoding="utf-8")
-        _check_eq(actual_text, exp_all_sadar_map[rel], f"live engine byte parity for {rel}")
+        _check_eq(actual_text, exp_combined_map[rel], f"live engine byte parity for {rel}")
         if rel in exp_dec_map:
             _check_eq(actual_text, exp_dec_map[rel], f"expected_manual_dec_csv_map byte parity for {rel}")
 
@@ -1333,14 +1342,16 @@ def test_canonical_bindings_192_entries_and_acyclic_sha256_contract_chain() -> N
     _check(isinstance(frozen, dict), "CANONICAL_BINDINGS.json frozen_sha256 must be a dict")
     _check_eq(len(frozen), 192, "CANONICAL_BINDINGS.json frozen_sha256 entry count")
 
-    # Verify live SHA-256 of coordinate_phase_3d_dec_walk.csv and all 20 boundary_sadar CSVs
+    # Verify live SHA-256 of coordinate_phase_3d_dec_walk.csv and all 20 frozen boundary_sadar CSVs
     coord_rel = "manual/data/boundary_sadar/coordinate_phase_3d_dec_walk.csv"
     coord_live_sha = _sha256_file(REPO_ROOT / coord_rel)
     _check(coord_rel in frozen, f"{coord_rel} missing from CANONICAL_BINDINGS.json")
     _check_eq(frozen[coord_rel], coord_live_sha, "CANONICAL_BINDINGS SHA-256 for coordinate_phase_3d_dec_walk.csv")
 
-    for csv_path in sorted((REPO_ROOT / "manual" / "data" / "boundary_sadar").glob("*.csv")):
-        rel = csv_path.relative_to(REPO_ROOT).as_posix()
+    frozen_boundary_sadar = sorted(build_boundary_sadar_tables(REPO_ROOT).keys())
+    _check_eq(len(frozen_boundary_sadar), 20, "frozen boundary_sadar CSV count")
+    for rel in frozen_boundary_sadar:
+        csv_path = REPO_ROOT / rel
         _check(rel in frozen, f"{rel} missing from CANONICAL_BINDINGS.json")
         _check_eq(frozen[rel], _sha256_file(csv_path), f"CANONICAL_BINDINGS SHA-256 for {rel}")
 
@@ -1394,7 +1405,7 @@ def test_canonical_bindings_192_entries_and_acyclic_sha256_contract_chain() -> N
 
 
 def test_s2_and_s4_full_53_vector_verification_byte_parity(aod_core_bin: Path) -> None:
-    """Verify full S2 (normal vs -O byte-identical) and S4 53-vector verification PASS offline."""
+    """Verify full S2 (normal vs -O byte-identical) and S4 59-vector verification PASS offline."""
     with tempfile.TemporaryDirectory(prefix="qa_p4_reports_") as tmp_dir:
         tmp = Path(tmp_dir)
         s2_norm = tmp / "s2_norm.json"
@@ -1439,8 +1450,8 @@ def test_s2_and_s4_full_53_vector_verification_byte_parity(aod_core_bin: Path) -
         )
         _check_eq(s2_data["zero_float_policy_audit"]["status"], "PASS", "S2 zero_float_policy_audit status")
         _check_eq(s2_data["vectors_verification"]["status"], "PASS", "S2 vectors_verification status")
-        _check_eq(s2_data["vectors_verification"]["total_vectors"], 54, "S2 total_vectors")
-        _check_eq(s2_data["vectors_verification"]["passed_vectors"], 54, "S2 passed_vectors")
+        _check_eq(s2_data["vectors_verification"]["total_vectors"], 59, "S2 total_vectors")
+        _check_eq(s2_data["vectors_verification"]["passed_vectors"], 59, "S2 passed_vectors")
         _check_eq(s2_data["vectors_verification"]["failed_vectors"], 0, "S2 failed_vectors")
 
         proc_s4 = subprocess.run(
@@ -1464,8 +1475,8 @@ def test_s2_and_s4_full_53_vector_verification_byte_parity(aod_core_bin: Path) -
         _check_eq(s4_data["overall_status"], "PASS", "S4 overall_status")
         _check_eq(s4_data["policy_audit"]["status"], "PASS", "S4 policy_audit status")
         _check_eq(s4_data["vectors_verification"]["status"], "PASS", "S4 vectors_verification status")
-        _check_eq(s4_data["vectors_verification"]["total_vectors"], 54, "S4 total_vectors")
-        _check_eq(s4_data["vectors_verification"]["passed_vectors"], 54, "S4 passed_vectors")
+        _check_eq(s4_data["vectors_verification"]["total_vectors"], 59, "S4 total_vectors")
+        _check_eq(s4_data["vectors_verification"]["passed_vectors"], 59, "S4 passed_vectors")
         _check_eq(s4_data["vectors_verification"]["failed_vectors"], 0, "S4 failed_vectors")
         _check_json_eq(
             s2_data["vectors_verification"]["file_digests"],

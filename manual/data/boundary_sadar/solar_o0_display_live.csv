@@ -1,0 +1,4 @@
+record_id,record_label,unit,ao_display,target_display,residual_display,abs_pct_error_7dp,abs_pct_error_exact,producer_gate
+mercury_perihelion,Mercury perihelion,arcsec/cy,42.9799,42.98,-0.0001,0.0002327,1/4298,HOLD_MISSING_NATIVE_SOLAR_PRODUCER
+solar_light_bending,Solar light bending,arcsec,1.75001,1.75,0.00001,0.0005714,1/1750,HOLD_MISSING_NATIVE_SOLAR_PRODUCER
+solar_redshift,Solar redshift,dimensionless,2.11996e-6,2.12e-6,-4.0e-11,0.0018868,1/530,HOLD_MISSING_NATIVE_SOLAR_PRODUCER

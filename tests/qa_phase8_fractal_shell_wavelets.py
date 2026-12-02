@@ -47,7 +47,7 @@ def test_qa_p8_rc046_python_and_rust_parity_and_invariants(tmp_path: Path) -> No
     """Verify RC-046 exact Python/Rust parity, Markov Q4 t=4 distribution, Coord-0 beats, Balmer series, and r=0..3 ranks."""
     _, rc_rows = load_vector_file(REPO_ROOT.joinpath(RATIONAL_CORE_REL))
     _, sd_rows = load_vector_file(REPO_ROOT.joinpath(SYMBOLIC_DISPLAY_REL))
-    _check_eq(len(rc_rows), 46, "rational_core count")
+    _check_eq(len(rc_rows), 51, "rational_core count")
     _check_eq(len(sd_rows), 8, "symbolic_and_display count")
 
     rc046 = rc_rows[45]
@@ -57,8 +57,8 @@ def test_qa_p8_rc046_python_and_rust_parity_and_invariants(tmp_path: Path) -> No
 
     vv = verify_all_vectors(REPO_ROOT)
     _check_eq(vv["status"], "PASS", "verify_all_vectors status")
-    _check_eq(vv["total_vectors"], 54, "total_vectors")
-    _check_eq(vv["passed_vectors"], 54, "passed_vectors")
+    _check_eq(vv["total_vectors"], 59, "total_vectors")
+    _check_eq(vv["passed_vectors"], 59, "passed_vectors")
     _check_eq(vv["failed_vectors"], 0, "failed_vectors")
 
     inputs = rc046["inputs"]

@@ -1351,12 +1351,12 @@ def test_qa_p7_moderate_4b_rust_s4_rc031_readmes_and_counts() -> None:
                 f"{rs_label}: parse_printed_rational call must pass allow_exponent=false, got: {call!r}",
             )
 
-    # 7b. RC-031 overflow_note & exact 46 + 8 = 54 vector counts
+    # 7b. RC-031 overflow_note & exact 51 + 8 = 59 vector counts
     rc_lines = [ln for ln in _read_text("manual/engine/vectors/rational_core.jsonl").splitlines() if ln.strip()]
     sd_lines = [ln for ln in _read_text("manual/engine/vectors/symbolic_and_display.jsonl").splitlines() if ln.strip()]
-    _check_eq(len(rc_lines), 46, "rational_core.jsonl vector count")
+    _check_eq(len(rc_lines), 51, "rational_core.jsonl vector count")
     _check_eq(len(sd_lines), 8, "symbolic_and_display.jsonl vector count")
-    _check_eq(len(rc_lines) + len(sd_lines), 54, "total S4 golden vectors")
+    _check_eq(len(rc_lines) + len(sd_lines), 59, "total S4 golden vectors")
 
     rc_by_id = {}
     for ln in rc_lines:
@@ -1370,12 +1370,12 @@ def test_qa_p7_moderate_4b_rust_s4_rc031_readmes_and_counts() -> None:
         _check(tok in note31, f"RC-031 overflow_note missing exact Balmer ratio {tok!r}: {note31!r}")
     _check_eq(rc31["expected_outcome"]["exact_value"]["series_limit_ratio"], ["9", "5"], "RC-031 series_limit_ratio")
 
-    # 7c. READMEs updated: manual/engine/README.md (137) and crates/aod-core/README.md (53)
+    # 7c. READMEs updated: manual/engine/README.md (159) and crates/aod-core/README.md (59)
     eng_readme = _read_text("manual/engine/README.md")
     core_readme = _read_text("crates/aod-core/README.md")
-    _check("`137` regular files" in eng_readme, "manual/engine/README.md missing '`137` regular files'")
+    _check("`159` regular files" in eng_readme, "manual/engine/README.md missing '`159` regular files'")
     _check("136 regular files" not in eng_readme and "`136`" not in eng_readme, "manual/engine/README.md has stale 136 count")
-    _check("Verify all 54 S4 golden vectors" in core_readme, "crates/aod-core/README.md missing 'Verify all 54 S4 golden vectors'")
+    _check("Verify all 59 S4 golden vectors" in core_readme, "crates/aod-core/README.md missing 'Verify all 59 S4 golden vectors'")
     _check("40 S4 golden vectors" not in core_readme, "crates/aod-core/README.md has stale 40 golden vectors count")
 
     # 7d. Exact 476 Main / 285 Manual / 188 MainRef counts & Gate A2 evaluation policy clean

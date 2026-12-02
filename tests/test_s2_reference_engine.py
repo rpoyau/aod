@@ -108,17 +108,17 @@ def _repin_temp_bindings(temp_root: Path, rel_path: str) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Gate G1 — Coverage (17 Sectors + 18 manual/data Subdirs / 137 Files + Root)
+# Gate G1 — Coverage (18 Sectors + 18 manual/data Subdirs / 159 Files + Root)
 # ---------------------------------------------------------------------------
 
 
 def test_g1_registry_16_sectors_and_deterministic_digest():
     verify_registry_completeness()
-    _check(len(SECTOR_SPECS) == 17)
-    _check(len(SECTOR_MAP) == 17)
+    _check(len(SECTOR_SPECS) == 18)
+    _check(len(SECTOR_MAP) == 18)
     tiers = [s.tier for s in SECTOR_SPECS]
     _check(tiers.count("tier1_canonical_adapter") == 9)
-    _check(tiers.count("tier2_exact_data_verifier") == 7)
+    _check(tiers.count("tier2_exact_data_verifier") == 8)
     _check(tiers.count("tier3_provenance_guard") == 1)
     d1 = registry_digest()
     d2 = registry_digest()
@@ -128,7 +128,7 @@ def test_g1_registry_16_sectors_and_deterministic_digest():
     _check(proc.returncode == 0, proc.stderr)
     listed = loads_zero_float(proc.stdout)
     _check(isinstance(listed, dict))
-    _check(listed["sector_count"] == 17)
+    _check(listed["sector_count"] == 18)
     _check(listed["registry_digest"] == d1)
 
 
@@ -136,7 +136,7 @@ def test_g1_dual_data_coverage_17_subdirs_116_files_plus_root():
     cov = verify_data_coverage(ROOT)
     _check(cov["status"] == "PASS")
     _check(cov["manual_data_subdirs"] == 18)
-    _check(cov["manual_data_files"] == 137)
+    _check(cov["manual_data_files"] == 159)
     _check(cov["root_data_files"] == 2)
     _check(cov["uncovered_files"] == 0)
     overlaps = cov["declared_data_overlaps"]
@@ -154,13 +154,13 @@ def test_g1_uncovered_or_missing_manual_data_file_fails_closed(tmp_path: Path):
     # Extra uncovered file fails closed
     extra = tmp_path / "manual/data/dec/unbound_extra.csv"
     extra.write_text("a,b\n1,2\n", encoding="utf-8")
-    with pytest.raises(ValueError, match="expected 137 files"):
+    with pytest.raises(ValueError, match="expected 159 files"):
         verify_data_coverage(tmp_path)
     extra.unlink()
 
     # Missing required file fails closed
     (tmp_path / "manual/data/dec/dec_hinge_slide_example.csv").unlink()
-    with pytest.raises(ValueError, match="expected 137 files"):
+    with pytest.raises(ValueError, match="expected 159 files"):
         verify_data_coverage(tmp_path)
 
 
@@ -199,11 +199,11 @@ def test_g2_15_fast_sectors_execute_with_orthogonal_status_and_diagnostics(tmp_p
 
     _check(parsed["schema"] == REPORT_SCHEMA)
     _check(parsed["base_commit_binding"] == BASE_COMMIT_BINDING)
-    _check(parsed["outcomes_summary"] == {"total_executed": 16, "PASS": 16, "FAIL": 0})
+    _check(parsed["outcomes_summary"] == {"total_executed": 17, "PASS": 17, "FAIL": 0})
     _check(
         parsed["scientific_status_summary"]
         == {
-            "AUTHENTICATED_EXACT": 9,
+            "AUTHENTICATED_EXACT": 10,
             "CONFORMANT_DECLARED_FIXTURE": 2,
             "RETAINED_DATA_CONFORMANT": 4,
             "UNRESOLVED_PROVENANCE_QUARANTINED": 1,
@@ -211,7 +211,7 @@ def test_g2_15_fast_sectors_execute_with_orthogonal_status_and_diagnostics(tmp_p
     )
     _check(parsed["zero_float_policy_audit"]["status"] == "PASS")
     _check(parsed["vectors_verification"]["status"] == "PASS")
-    _check(parsed["vectors_verification"]["total_vectors"] == 54)
+    _check(parsed["vectors_verification"]["total_vectors"] == 59)
 
     by_id = {sec["sector_id"]: sec for sec in parsed["sectors"]}
     pq = by_id["provenance_quarantine"]
@@ -914,10 +914,10 @@ def test_g3_explicit_python_minus_O_subprocess_enforces_validators_and_g5_contro
 def test_g3_golden_vectors_all_30_pass_and_schema_valid_with_or_without_vectors():
     vec_summary = verify_all_vectors(ROOT)
     _check(vec_summary["status"] == "PASS", vec_summary)
-    _check(vec_summary["rational_core_count"] == 46)
+    _check(vec_summary["rational_core_count"] == 51)
     _check(vec_summary["symbolic_and_display_count"] == 8)
-    _check(vec_summary["total_vectors"] == 54)
-    _check(vec_summary["passed_vectors"] == 54)
+    _check(vec_summary["total_vectors"] == 59)
+    _check(vec_summary["passed_vectors"] == 59)
     _check(vec_summary["failed_vectors"] == 0)
 
     sec = tier2_exact.run_tier2_sector(SECTOR_MAP["dec_ledger"], ROOT)
@@ -938,7 +938,7 @@ def test_g3_golden_vectors_all_30_pass_and_schema_valid_with_or_without_vectors(
         vectors_verification=vec_summary,
     )
     validate_report(rep_with)
-    _check(rep_with["vectors_verification"]["passed_vectors"] == 54)
+    _check(rep_with["vectors_verification"]["passed_vectors"] == 59)
 
     # Non-circularity, 0-based RC-016 binding, hardened vector checks, and oracle mismatch controls
     rc_lines = (ROOT / "manual/engine/vectors/rational_core.jsonl").read_text(encoding="utf-8").splitlines()
@@ -1087,7 +1087,7 @@ def test_g4_canonical_report_byte_identical_normal_vs_O_and_two_paths(tmp_path: 
 
     bad_vec_pass = deepcopy(rep)
     bad_vec_pass["vectors_verification"]["failed_vectors"] = 1
-    bad_vec_pass["vectors_verification"]["passed_vectors"] = 53
+    bad_vec_pass["vectors_verification"]["passed_vectors"] = 58
     with pytest.raises(ValueError, match="failed_vectors == 0"):
         validate_report(bad_vec_pass)
 
@@ -1513,14 +1513,14 @@ def test_g6_source_zip_extraction_runs_all_fast_15_and_coverage_preserves_invent
     _check(not (extracted / ".git").exists())
     inv_before = ci_test.expected_source_inventory(extracted)
 
-    # Verify complete 18-subdir / 137-file + root data coverage on extracted non-Git archive
+    # Verify complete 18-subdir / 159-file + root data coverage on extracted non-Git archive
     ext_cov = verify_data_coverage(extracted)
     _check(ext_cov["status"] == "PASS")
     _check(ext_cov["manual_data_subdirs"] == 18)
-    _check(ext_cov["manual_data_files"] == 137)
+    _check(ext_cov["manual_data_files"] == 159)
     _check(ext_cov["uncovered_files"] == 0)
 
-    # Run all 16 fast sectors + AST audit + 40 golden vectors from extracted non-Git archive
+    # Run all 17 fast sectors + AST audit + 59 golden vectors from extracted non-Git archive
     ext_report = tmp_path / "external_report.json"
     args = [
         "--check-zero-float",
@@ -1535,11 +1535,11 @@ def test_g6_source_zip_extraction_runs_all_fast_15_and_coverage_preserves_invent
     _check(proc.returncode == 0, proc.stderr)
     parsed = loads_zero_float(ext_report.read_text(encoding="utf-8"))
     validate_report(parsed)
-    _check(parsed["outcomes_summary"] == {"total_executed": 16, "PASS": 16, "FAIL": 0})
+    _check(parsed["outcomes_summary"] == {"total_executed": 17, "PASS": 17, "FAIL": 0})
     _check(
         parsed["scientific_status_summary"]
         == {
-            "AUTHENTICATED_EXACT": 9,
+            "AUTHENTICATED_EXACT": 10,
             "CONFORMANT_DECLARED_FIXTURE": 2,
             "RETAINED_DATA_CONFORMANT": 4,
             "UNRESOLVED_PROVENANCE_QUARANTINED": 1,
@@ -1885,10 +1885,10 @@ def test_s2_f1_diagnostics_child_symlinks_and_report_hardlinks_preserve_protecte
 
 
 def test_s2_f2_exact_typed_equality_rejects_bool_int_substitutions(tmp_path: Path):
-    # All 40 committed vectors pass baseline
+    # All 59 committed vectors pass baseline
     baseline = verify_all_vectors(ROOT)
     _check(baseline["status"] == "PASS", baseline)
-    _check(baseline["passed_vectors"] == 54 and baseline["failed_vectors"] == 0)
+    _check(baseline["passed_vectors"] == 59 and baseline["failed_vectors"] == 0)
 
     rc_raw_lines = (ROOT / "manual/engine/vectors/rational_core.jsonl").read_text(encoding="utf-8").splitlines()
     rc_records = [loads_zero_float(line) for line in rc_raw_lines if line.strip()]
@@ -1950,7 +1950,7 @@ def test_s2_f2_exact_typed_equality_rejects_bool_int_substitutions(tmp_path: Pat
         )
         res = verify_all_vectors(vec_repo)
         _check(res["status"] == "FAIL", f"{case_id} mutation unexpectedly passed: {res}")
-        _check(res["failed_vectors"] == 1 and res["passed_vectors"] == 53, res)
+        _check(res["failed_vectors"] == 1 and res["passed_vectors"] == 58, res)
         _check(res["failures"][0]["case_id"] == case_id)
         _check(
             "type mismatch" in res["failures"][0]["error"]
@@ -1961,7 +1961,7 @@ def test_s2_f2_exact_typed_equality_rejects_bool_int_substitutions(tmp_path: Pat
     # Restore unmodified rational_core.jsonl and confirm full pass on detached repo
     (vec_repo / "manual/engine/vectors/rational_core.jsonl").write_text(orig_rc_text, encoding="utf-8")
     restored = verify_all_vectors(vec_repo)
-    _check(restored["status"] == "PASS" and restored["passed_vectors"] == 54, restored)
+    _check(restored["status"] == "PASS" and restored["passed_vectors"] == 59, restored)
 
 
 def test_s2_f3_source_binding_selectors_verified_and_broken_bindings_rejected(tmp_path: Path):
@@ -1979,7 +1979,7 @@ def test_s2_f3_source_binding_selectors_verified_and_broken_bindings_rejected(tm
         sb = str(rec["source_binding"])
         component_count += len(sb.split(";"))
         validate_source_binding(ROOT, sb)
-    _check(component_count == 103, f"expected 103 source_binding components, got {component_count}")
+    _check(component_count == 121, f"expected 121 source_binding components, got {component_count}")
 
     # Negative controls on live repo
     bad_bindings = (
@@ -2128,7 +2128,7 @@ def test_s2_f3_source_binding_selectors_verified_and_broken_bindings_rejected(tm
     validate_report(parsed_hostile)
     vv_hostile = parsed_hostile["vectors_verification"]
     _check(vv_hostile["status"] == "FAIL", vv_hostile)
-    _check(vv_hostile["failed_vectors"] == 1 and vv_hostile["passed_vectors"] == 53, vv_hostile)
+    _check(vv_hostile["failed_vectors"] == 1 and vv_hostile["passed_vectors"] == 58, vv_hostile)
     _check(vv_hostile["failures"][0]["case_id"] == "RC-005", vv_hostile["failures"])
     _check("<HOST_PATH>" in vv_hostile["failures"][0]["error"], vv_hostile["failures"])
 

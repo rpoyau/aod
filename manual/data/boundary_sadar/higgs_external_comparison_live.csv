@@ -1,0 +1,5 @@
+target_name,source_note,target_GeV,sigma_GeV,prediction_GeV,delta_GeV,abs_pct_error_6dp,z_score_6dp
+ATLAS_CMS_Run1_combined,ATLAS+CMS Run-1 combined,125.09,0.24,124.928,-0.162,0.129507,-0.675000
+CMS_H_to_4l_Run2_on_shell,CMS HIG-21-019 four-lepton mass,125.04,0.12,124.928,-0.112,0.089571,-0.933333
+ATLAS_Run1_Run2_combined,ATLAS combined gamma-gamma and ZZ* to 4l,125.11,0.11,124.928,-0.182,0.145472,-1.654545
+ATLAS_H_to_gammagamma,ATLAS diphoton channel,125.22,0.14,124.928,-0.292,0.233190,-2.085714

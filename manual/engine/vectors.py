@@ -41,6 +41,13 @@ from manual.engine.sectors.boundary_sadar import (
     eval_sparc_pooled_primary_exact,
     eval_ternary_swar_and_trit_ratio,
 )
+from manual.engine.sectors.cluster_sadar import (
+    eval_dec_all_scale_duon_wavelet_packets,
+    eval_dec_coord0_hdt_maser_cluster_sadar,
+    eval_dec_heavy_enclosure_cs133_cluster_sadar,
+    eval_dec_packet_shell_kick_reflection,
+    eval_dec_scale_invariant_rings_and_star_orbits,
+)
 from manual.engine.sectors.manual_dec_examples import (
     eval_dec_awareness_matched_operativity,
     eval_dec_cell_measures_staircase_fold,
@@ -728,6 +735,21 @@ def _eval_operation(operation: str, inputs: dict[str, object]) -> dict[str, obje
     if operation == "dec_fractal_shell_wavelet_atlas":
         return eval_dec_fractal_shell_wavelet_atlas(inputs)
 
+    if operation == "dec_all_scale_duon_wavelet_packets":
+        return eval_dec_all_scale_duon_wavelet_packets(inputs)
+
+    if operation == "dec_packet_shell_kick_reflection":
+        return eval_dec_packet_shell_kick_reflection(inputs)
+
+    if operation == "dec_coord0_hdt_maser_cluster_sadar":
+        return eval_dec_coord0_hdt_maser_cluster_sadar(inputs)
+
+    if operation == "dec_heavy_enclosure_cs133_cluster_sadar":
+        return eval_dec_heavy_enclosure_cs133_cluster_sadar(inputs)
+
+    if operation == "dec_scale_invariant_rings_and_star_orbits":
+        return eval_dec_scale_invariant_rings_and_star_orbits(inputs)
+
     raise ValueError(f"unsupported vector operation: {operation!r}")
 
 
@@ -1137,17 +1159,17 @@ def verify_single_vector(
 
 
 def verify_all_vectors(repo_root: Path) -> dict[str, object]:
-    """Load and execute all 54 golden vectors (46 rational_core + 8 symbolic_and_display)."""
+    """Load and execute all 59 golden vectors (51 rational_core + 8 symbolic_and_display)."""
     root = Path(repo_root).resolve()
     rc_sha, rc_rows = load_vector_file(root / RATIONAL_CORE_REL)
     sd_sha, sd_rows = load_vector_file(root / SYMBOLIC_DISPLAY_REL)
 
-    require(len(rc_rows) == 46, f"expected 46 rational_core vectors, got {len(rc_rows)}")
+    require(len(rc_rows) == 51, f"expected 51 rational_core vectors, got {len(rc_rows)}")
     require(len(sd_rows) == 8, f"expected 8 symbolic_and_display vectors, got {len(sd_rows)}")
 
     rc_ids = [str(r["case_id"]) for r in rc_rows]
     sd_ids = [str(r["case_id"]) for r in sd_rows]
-    require(rc_ids == [f"RC-{i:03d}" for i in range(1, 47)], f"unexpected rational_core IDs: {rc_ids}")
+    require(rc_ids == [f"RC-{i:03d}" for i in range(1, 52)], f"unexpected rational_core IDs: {rc_ids}")
     require(sd_ids == [f"SD-{i:03d}" for i in range(1, 9)], f"unexpected symbolic_and_display IDs: {sd_ids}")
 
     failures: list[dict[str, str]] = []

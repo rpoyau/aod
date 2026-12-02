@@ -66,6 +66,10 @@ def _pair(q: Fraction | int) -> list[str]:
     return [n_s, d_s]
 
 
+def _rat_slash(q: Fraction) -> str:
+    return f"{q.numerator}/{q.denominator}"
+
+
 def _trit_pair(q: TritRatio) -> list[str]:
     n_s, d_s = q.canonical_pair()
     return [n_s, d_s]
@@ -255,103 +259,139 @@ def eval_dec_native_closure_wave_fold(inputs: dict[str, object]) -> dict[str, ob
 
 
 def build_native_closure_wave_csv_rows() -> list[dict[str, str]]:
-    """Build deterministic 8-row D.E.C. walk table for Manual §2."""
+    """Build deterministic 8-row D.E.C. walk table for Manual §2 live from RC-033 evaluator."""
+    dwell_m = 2
+    seps = [10, 10]
+    sig = [1, 0, -1, 0]
+    res = eval_dec_native_closure_wave_fold(
+        {"dwell_m": dwell_m, "beat_separations": seps, "harmonic_signal": sig}
+    )
+    v0 = _bits4(0)
+    v1 = _bits4(0 ^ 1)
+    v_fold = _bits4(0 ^ 4)
+    sym_edges = require_exact_int(res["sym_edges"], name="sym_edges")
+    sym_phases = require_exact_int(res["sym_phases"], name="sym_phases")
+    dwell_burned = require_exact_int(res["dwell_burned_to"], name="dwell_burned_to")
+    asym_edges = require_exact_int(res["asym_edges"], name="asym_edges")
+    asym_phases = require_exact_int(res["asym_phases"], name="asym_phases")
+    closures = require_exact_int(res["closures"], name="closures")
+    beats = require_exact_int(res["beats"], name="beats")
+    single_nf = require_exact_int(res["single_field_nF"], name="single_field_nF")
+    fold_preserved = require_exact_int(
+        res["fold_inner_cycles_preserved"], name="fold_inner_cycles_preserved"
+    )
+    flux_fwd = _parse_pair(res["afc_flux_fwd"], name="afc_flux_fwd")
+    flux_rev = _parse_pair(res["afc_flux_rev"], name="afc_flux_rev")
+    mem_hi = (Fraction(1, 1) + flux_fwd) / 2
+    z4_re = res["z4_dft_re"]
+    require(isinstance(z4_re, list) and len(z4_re) == 4, "z4_dft_re must have 4 entries")
+    z4_resid = _parse_pair(res["z4_recon_residual"], name="z4_recon_residual")
+
+    seps_tok = "_".join(str(s) for s in seps)
+    sig_tok = "_".join(f"m{-x}" if x < 0 else str(x) for x in sig)
+    hat_tok = "_".join(str(require_exact_int(x, name="z4_re")) for x in z4_re)
+    recon_tok = "exact" if z4_resid == 0 else "nonzero"
+    one_prob = _rat_slash(Fraction(1, 1))
+
     return [
         {
             "step_id": "M1_leg_out",
             "scope_B": "B_monon",
-            "vertex_v": "0000",
+            "vertex_v": v0,
             "edge_e": "e0",
-            "target_ve": "0001",
+            "target_ve": v1,
             "sigma": "+1",
             "adm": "1",
             "weight_w": "1",
-            "prob_exact": "1/1",
+            "prob_exact": one_prob,
             "route_note": "branch_out_H1",
         },
         {
             "step_id": "M1_hinge_dwell",
             "scope_B": "B_monon",
-            "vertex_v": "0001",
-            "edge_e": "0_H+0_D^2",
-            "target_ve": "0001",
+            "vertex_v": v1,
+            "edge_e": f"0_H+0_D^{dwell_m}",
+            "target_ve": v1,
             "sigma": "0",
             "adm": "1",
             "weight_w": "1",
-            "prob_exact": "1/1",
-            "route_note": "hinge_mandatory_dwell_burned_m0",
+            "prob_exact": one_prob,
+            "route_note": f"hinge_mandatory_dwell_burned_m{dwell_burned}",
         },
         {
             "step_id": "M1_return_cert",
             "scope_B": "B_monon",
-            "vertex_v": "0001",
+            "vertex_v": v1,
             "edge_e": "e0",
-            "target_ve": "0000",
+            "target_ve": v0,
             "sigma": "-1",
             "adm": "1",
             "weight_w": "1",
-            "prob_exact": "1/1",
-            "route_note": "certified_return_edges2_phases1",
+            "prob_exact": one_prob,
+            "route_note": f"certified_return_edges{sym_edges}_phases{sym_phases}",
         },
         {
             "step_id": "M2_asym_4step",
             "scope_B": "B_asym",
-            "vertex_v": "0000",
+            "vertex_v": v0,
             "edge_e": "e0->e1->e1->e0",
-            "target_ve": "0000",
+            "target_ve": v0,
             "sigma": "+1/-1",
             "adm": "1",
             "weight_w": "1",
-            "prob_exact": "1/1",
-            "route_note": "reflected_1plus3_edges4_phases1",
+            "prob_exact": one_prob,
+            "route_note": f"reflected_1plus{asym_edges - 1}_edges{asym_edges}_phases{asym_phases}",
         },
         {
             "step_id": "M3_beat_cadence",
             "scope_B": "B_wave",
-            "vertex_v": "0000",
-            "edge_e": "bip_1..3",
-            "target_ve": "0000",
+            "vertex_v": v0,
+            "edge_e": f"bip_1..{closures}",
+            "target_ve": v0,
             "sigma": "+1/-1",
             "adm": "1",
-            "weight_w": "3",
-            "prob_exact": "1/1",
-            "route_note": "separations_10_10_beats2_nF1",
+            "weight_w": str(closures),
+            "prob_exact": one_prob,
+            "route_note": f"separations_{seps_tok}_beats{beats}_nF{single_nf}",
         },
         {
             "step_id": "M4_fold_expose",
             "scope_B": "B_fold",
-            "vertex_v": "0000",
+            "vertex_v": v0,
             "edge_e": "Fold_up",
-            "target_ve": "0100",
+            "target_ve": v_fold,
             "sigma": "+1",
             "adm": "1",
             "weight_w": "1",
-            "prob_exact": "1/1",
-            "route_note": "outer_cycle1_inner_wave_preserved",
+            "prob_exact": one_prob,
+            "route_note": f"outer_cycle{fold_preserved}_inner_wave_preserved",
         },
         {
             "step_id": "M5_afc_swap",
             "scope_B": "B_swap",
-            "vertex_v": "0000",
+            "vertex_v": v0,
             "edge_e": "e0",
-            "target_ve": "0001",
+            "target_ve": v1,
             "sigma": "+1",
             "adm": "1",
-            "weight_w": "3",
-            "prob_exact": "3/4",
-            "route_note": "afc_flux_plus_1_2_rev_minus_1_2",
+            "weight_w": str(mem_hi.numerator),
+            "prob_exact": _rat_slash(mem_hi),
+            "route_note": (
+                f"afc_flux_plus_{flux_fwd.numerator}_{flux_fwd.denominator}"
+                f"_rev_minus_{-flux_rev.numerator}_{flux_rev.denominator}"
+            ),
         },
         {
             "step_id": "M6_z4_harmonic",
             "scope_B": "B_harm",
-            "vertex_v": "0000",
+            "vertex_v": v0,
             "edge_e": "Z4_DFT",
-            "target_ve": "0000",
+            "target_ve": v0,
             "sigma": "0",
             "adm": "1",
-            "weight_w": "4",
-            "prob_exact": "1/1",
-            "route_note": "signal_1_0_m1_0_hat_0_2_0_2_recon_exact",
+            "weight_w": str(len(sig)),
+            "prob_exact": one_prob,
+            "route_note": f"signal_{sig_tok}_hat_{hat_tok}_recon_{recon_tok}",
         },
     ]
 
@@ -425,84 +465,125 @@ def eval_dec_awareness_matched_operativity(inputs: dict[str, object]) -> dict[st
 
 
 def build_awareness_operativity_csv_rows() -> list[dict[str, str]]:
-    """Build deterministic 7-row D.E.C. operativity ledger for Manual §3."""
+    """Build deterministic 7-row D.E.C. operativity ledger for Manual §3 live from RC-034 evaluator."""
+    rec_flux = 3
+    ind_flux = 2
+    pressures = [1, 2]
+    res = eval_dec_awareness_matched_operativity(
+        {
+            "target_seps": [10, 10, 10],
+            "peer_seps": [7, 7, 7],
+            "recurrent_flux": rec_flux,
+            "independent_flux": ind_flux,
+            "gain": 1,
+            "active_query": 1,
+            "pressures": pressures,
+        }
+    )
+    c23 = require_exact_int(res["cut_contact"], name="cut_contact")
+    c24 = require_exact_int(res["cut_retain"], name="cut_retain")
+    c33 = require_exact_int(res["cut_boundary"], name="cut_boundary")
+    c34 = require_exact_int(res["cut_response"], name="cut_response")
+    r_e = require_exact_int(res["retained_rebalancing_r"], name="retained_rebalancing_r")
+    fams = res["pressure_families"]
+    require(isinstance(fams, list) and len(fams) == 2, "expected 2 pressure families")
+    fam0 = fams[0]
+    fam1 = fams[1]
+    require(isinstance(fam0, dict) and isinstance(fam1, dict), "pressure family must be dict")
+    p0 = require_exact_int(fam0["pressure"], name="p0")
+    p1 = require_exact_int(fam1["pressure"], name="p1")
+    j_ret_0 = _parse_pair(fam0["J_retained"], name="J_retained_0")
+    j_rem_0 = _parse_pair(fam0["J_removed"], name="J_removed_0")
+    j_ret_1 = _parse_pair(fam1["J_retained"], name="J_retained_1")
+    v_ret_0 = str(fam0["next_vertex_retained"])
+    v_rem_0 = str(fam0["next_vertex_removed"])
+    v_ret_1 = str(fam1["next_vertex_retained"])
+    op_0 = require_exact_int(fam0["operativity_Op"], name="op_0")
+    p_delta = _parse_pair(res["passive_readonly_delta"], name="passive_readonly_delta")
+    act_j = _parse_pair(res["active_query_J_first_p"], name="active_query_J_first_p")
+    v0 = _bits4(0)
+    zero_j = _rat_slash(Fraction(0, 1))
+
     return [
         {
-            "cut_k": "23",
+            "cut_k": str(c23),
             "branch_mode": "shared_contact",
-            "state_S": "(X_23, M_23^C, {})",
-            "vertex_v": "0000",
+            "state_S": f"(X_{c23}, M_{c23}^C, {{}})",
+            "vertex_v": v0,
             "edge_e": "e_cross",
-            "target_ve": "0000",
-            "current_J": "0/1",
+            "target_ve": v0,
+            "current_J": zero_j,
             "adm": "1",
-            "route_outcome": "recurrent_3_minus_indep_2",
+            "route_outcome": f"recurrent_{rec_flux}_minus_indep_{ind_flux}",
         },
         {
-            "cut_k": "24",
+            "cut_k": str(c24),
             "branch_mode": "S_plus_retained",
-            "state_S": "(X_24, M_24^C, {r_e=1})",
-            "vertex_v": "0000",
+            "state_S": f"(X_{c24}, M_{c24}^C, {{r_e={r_e}}})",
+            "vertex_v": v0,
             "edge_e": "0_H",
-            "target_ve": "0000",
-            "current_J": "0/1",
+            "target_ve": v0,
+            "current_J": zero_j,
             "adm": "1",
-            "route_outcome": "commit_r_e_to_R_24",
+            "route_outcome": f"commit_r_e_to_R_{c24}",
         },
         {
-            "cut_k": "24",
+            "cut_k": str(c24),
             "branch_mode": "S_minus_e_removed",
-            "state_S": "(X_24, M_24^C, {})",
-            "vertex_v": "0000",
+            "state_S": f"(X_{c24}, M_{c24}^C, {{}})",
+            "vertex_v": v0,
             "edge_e": "0_H",
-            "target_ve": "0000",
-            "current_J": "0/1",
+            "target_ve": v0,
+            "current_J": zero_j,
             "adm": "1",
             "route_outcome": "structural_absence_no_zero_fill",
         },
         {
-            "cut_k": "33",
-            "branch_mode": "matched_boundary_p1",
-            "state_S": "S_33^+ vs S_33^{-e}",
-            "vertex_v": "0000",
+            "cut_k": str(c33),
+            "branch_mode": f"matched_boundary_p{p0}",
+            "state_S": f"S_{c33}^+ vs S_{c33}^{{-e}}",
+            "vertex_v": v0,
             "edge_e": "0_H",
-            "target_ve": "0000",
-            "current_J": "0/1 vs 0/1",
+            "target_ve": v0,
+            "current_J": f"{zero_j} vs {zero_j}",
             "adm": "1",
-            "route_outcome": "matched_X_M_pressure_p1",
+            "route_outcome": f"matched_X_M_pressure_p{p0}",
         },
         {
-            "cut_k": "34",
-            "branch_mode": "response_p1_retained",
-            "state_S": "S_34^+(p=1)",
-            "vertex_v": "0000",
+            "cut_k": str(c34),
+            "branch_mode": f"response_p{p0}_retained",
+            "state_S": f"S_{c34}^+(p={p0})",
+            "vertex_v": v0,
             "edge_e": "e0",
-            "target_ve": "0001",
-            "current_J": "1/1",
+            "target_ve": v_ret_0,
+            "current_J": _rat_slash(j_ret_0),
             "adm": "1",
-            "route_outcome": "selector_pos_branch_0001_Op1",
+            "route_outcome": f"selector_pos_branch_{v_ret_0}_Op{op_0}",
         },
         {
-            "cut_k": "34",
-            "branch_mode": "response_p1_removed",
-            "state_S": "S_34^{-e}(p=1)",
-            "vertex_v": "0000",
+            "cut_k": str(c34),
+            "branch_mode": f"response_p{p0}_removed",
+            "state_S": f"S_{c34}^{{-e}}(p={p0})",
+            "vertex_v": v0,
             "edge_e": "e1",
-            "target_ve": "0010",
-            "current_J": "0/1",
+            "target_ve": v_rem_0,
+            "current_J": _rat_slash(j_rem_0),
             "adm": "1",
-            "route_outcome": "selector_nonpos_branch_0010_Op1",
+            "route_outcome": f"selector_nonpos_branch_{v_rem_0}_Op{op_0}",
         },
         {
-            "cut_k": "34",
-            "branch_mode": "response_p2_and_sensor",
-            "state_S": "S_34^+(p=2, q=0)",
-            "vertex_v": "0000",
+            "cut_k": str(c34),
+            "branch_mode": f"response_p{p1}_and_sensor",
+            "state_S": f"S_{c34}^+(p={p1}, q=0)",
+            "vertex_v": v0,
             "edge_e": "e0",
-            "target_ve": "0001",
-            "current_J": "1/2",
+            "target_ve": v_ret_1,
+            "current_J": _rat_slash(j_ret_1),
             "adm": "1",
-            "route_outcome": "passive_sensor_delta_0_1_active_q_2_1",
+            "route_outcome": (
+                f"passive_sensor_delta_{p_delta.numerator}_{p_delta.denominator}"
+                f"_active_q_{act_j.numerator}_{act_j.denominator}"
+            ),
         },
     ]
 
@@ -1288,55 +1369,130 @@ def eval_dec_typed_maps_exact_laws(inputs: dict[str, object]) -> dict[str, objec
     return out
 
 
+def _format_log10_fixed6(q: Fraction) -> str:
+    """Compute certified exact 6dp log10(q) for positive Fraction q using zero-float integer squaring."""
+    require(q > 0, f"log10 requires positive rational, got {q}")
+    char_exp = 0
+    x = q
+    ten = Fraction(10, 1)
+    one = Fraction(1, 1)
+    while x >= ten:
+        x = x / ten
+        char_exp += 1
+    while x < one:
+        x = x * ten
+        char_exp -= 1
+
+    scale = 10**24
+    lo = (x.numerator * scale) // x.denominator
+    hi = (x.numerator * scale + x.denominator - 1) // x.denominator
+    ten_scale = 10 * scale
+    bits_n = 36
+    frac_bits = 0
+    for _ in range(bits_n):
+        lo = (lo * lo) // scale
+        hi = (hi * hi + scale - 1) // scale
+        frac_bits <<= 1
+        if lo >= ten_scale:
+            frac_bits |= 1
+            lo = lo // 10
+            hi = (hi + 9) // 10
+        else:
+            require(hi < ten_scale, "log10 interval straddled decade boundary; increase precision")
+    denom = 1 << bits_n
+    lo_val = Fraction(char_exp, 1) + Fraction(frac_bits, denom)
+    hi_val = Fraction(char_exp, 1) + Fraction(frac_bits + 1, denom)
+    s_lo = format_rational_fixed(lo_val, 6)
+    s_hi = format_rational_fixed(hi_val, 6)
+    require(s_lo == s_hi, f"log10 6dp rounding ambiguous between {s_lo} and {s_hi}")
+    return s_lo
+
+
 def build_typed_maps_csv_rows() -> list[dict[str, str]]:
-    """Build deterministic 5-row joint-law vs linearized variance CSV for Manual §6."""
-    return [
+    """Build deterministic 5-row joint-law vs linearized variance CSV for Manual §6 live from RC-036."""
+    res = eval_dec_typed_maps_exact_laws(
         {
-            "law_id": "T_interval_100",
-            "formula": "1/[(1+d)(1-d)]",
-            "exact_mean": "19999/19998",
-            "exact_var": "1/399920004",
-            "linear_var": "0/1",
-            "var_over_lin_exact": "inf_zero_lin",
-            "log10_ratio_plot": "6.000000",
-        },
-        {
-            "law_id": "F_near_cancel_100",
-            "formula": "(1+d)(1-999d/1000)",
-            "exact_mean": "19999001/20000000",
-            "exact_var": "1018001/400000000000000",
-            "linear_var": "1/20000000000",
-            "var_over_lin_exact": "1018001/20000",
-            "log10_ratio_plot": "1.706718",
-        },
-        {
-            "law_id": "Rf_symmetric_2",
-            "formula": "(1+d)(1-d)",
-            "exact_mean": "7/8",
-            "exact_var": "1/64",
-            "linear_var": "0/1",
-            "var_over_lin_exact": "inf_zero_lin",
-            "log10_ratio_plot": "6.000000",
-        },
-        {
-            "law_id": "U_orig_recip_1000",
-            "formula": "1/(1+y)+y",
-            "exact_mean": "1000000/999999",
-            "exact_var": "1/999998000001000000",
-            "linear_var": "0/1",
-            "var_over_lin_exact": "inf_zero_lin",
-            "log10_ratio_plot": "6.000000",
-        },
-        {
-            "law_id": "V_orig_prod_1000",
-            "formula": "(1+x)(1-bx)",
-            "exact_mean": "1999999000001/2000000000000",
-            "exact_var": "1000000000001/4000000000000000000000000",
-            "linear_var": "1/2000000000000000000",
-            "var_over_lin_exact": "1000000000001/2000000",
-            "log10_ratio_plot": "5.698970",
-        },
+            "x_in": 3,
+            "delta_small_den": 100,
+            "a_orig_den": 1000,
+            "eps_den": 1000,
+            "del_orig_den": 1000000,
+        }
+    )
+    d_sym = Fraction(1, 2)
+    rf_vals = (
+        (Fraction(1, 1) - d_sym) * (Fraction(1, 1) + d_sym),
+        Fraction(1, 1),
+        (Fraction(1, 1) + d_sym) * (Fraction(1, 1) - d_sym),
+    )
+    rf_mean, rf_var = _three_point_moments(rf_vals)
+    rf_lin_var = Fraction(0, 1)
+    cap_log10 = format_rational_fixed(Fraction(6, 1), 6)
+
+    specs: list[tuple[str, str, Fraction, Fraction, Fraction, Fraction | None]] = [
+        (
+            "T_interval_100",
+            "1/[(1+d)(1-d)]",
+            _parse_pair(res["T_mean"], name="T_mean"),
+            _parse_pair(res["T_var"], name="T_var"),
+            _parse_pair(res["T_lin_var"], name="T_lin_var"),
+            None,
+        ),
+        (
+            "F_near_cancel_100",
+            "(1+d)(1-999d/1000)",
+            _parse_pair(res["F_mean"], name="F_mean"),
+            _parse_pair(res["F_var"], name="F_var"),
+            _parse_pair(res["F_lin_var"], name="F_lin_var"),
+            _parse_pair(res["F_var_over_lin"], name="F_var_over_lin"),
+        ),
+        (
+            "Rf_symmetric_2",
+            "(1+d)(1-d)",
+            rf_mean,
+            rf_var,
+            rf_lin_var,
+            None,
+        ),
+        (
+            "U_orig_recip_1000",
+            "1/(1+y)+y",
+            _parse_pair(res["U_mean"], name="U_mean"),
+            _parse_pair(res["U_var"], name="U_var"),
+            _parse_pair(res["U_lin_var"], name="U_lin_var"),
+            None,
+        ),
+        (
+            "V_orig_prod_1000",
+            "(1+x)(1-bx)",
+            _parse_pair(res["V_mean"], name="V_mean"),
+            _parse_pair(res["V_var"], name="V_var"),
+            _parse_pair(res["V_lin_var"], name="V_lin_var"),
+            _parse_pair(res["V_var_over_lin"], name="V_var_over_lin"),
+        ),
     ]
+
+    rows: list[dict[str, str]] = []
+    for law_id, formula, exact_m, exact_v, lin_v, ratio_opt in specs:
+        if lin_v == 0:
+            ratio_str = "inf_zero_lin"
+            log10_str = cap_log10
+        else:
+            require(ratio_opt is not None, f"missing ratio for nonzero linear variance on {law_id}")
+            ratio_str = _rat_slash(ratio_opt)
+            log10_str = _format_log10_fixed6(ratio_opt)
+        rows.append(
+            {
+                "law_id": law_id,
+                "formula": formula,
+                "exact_mean": _rat_slash(exact_m),
+                "exact_var": _rat_slash(exact_v),
+                "linear_var": _rat_slash(lin_v),
+                "var_over_lin_exact": ratio_str,
+                "log10_ratio_plot": log10_str,
+            }
+        )
+    return rows
 
 
 # =============================================================================
@@ -2221,23 +2377,39 @@ def eval_dec_short_window_rcd_clipping(inputs: dict[str, object]) -> dict[str, o
 
 
 def build_short_window_csv_rows() -> list[dict[str, str]]:
-    """Build deterministic 8-row short-window D.E.C. clipping & overhang CSV for Manual §8."""
-    cases = [
-        ("1:2", 9, 2, 18),
-        ("1:2", 9, 4, 18),
-        ("1:2", 9, 6, 18),
-        ("1:2", 9, 9, 24),
-        ("3:3", 61, 4, 18),
-        ("3:3", 61, 6, 18),
-        ("3:4", 137, 4, 18),
-        ("3:4", 137, 6, 18),
-    ]
+    """Build deterministic 8-row short-window D.E.C. clipping & overhang CSV for Manual §8 live from RC-038."""
+    c3 = 3
+    res_18 = eval_dec_short_window_rcd_clipping({"windows": [2, 4, 6], "c3": c3, "c_close": 18})
+    res_24 = eval_dec_short_window_rcd_clipping({"windows": [9], "c3": c3, "c_close": 24})
+
+    index: dict[tuple[str, int, int], dict[str, object]] = {}
+    for c_cl, payload in ((18, res_18), (24, res_24)):
+        recs = payload["records"]
+        require(isinstance(recs, list), "records must be list")
+        for rec in recs:
+            require(isinstance(rec, dict), "record must be dict")
+            fam = str(rec["support"])
+            win = require_exact_int(rec["window"], name="window")
+            index[(fam, win, c_cl)] = rec
+
+    cases: tuple[tuple[str, int, int], ...] = (
+        ("1:2", 2, 18),
+        ("1:2", 4, 18),
+        ("1:2", 6, 18),
+        ("1:2", 9, 24),
+        ("3:3", 4, 18),
+        ("3:3", 6, 18),
+        ("3:4", 4, 18),
+        ("3:4", 6, 18),
+    )
     rows: list[dict[str, str]] = []
-    for fam, rd, w, c_cl in cases:
-        rho_w = rd if rd < w else w
-        p_d = 3 * rho_w
-        q_d = 3 * (rd - w if rd > w else 0)
-        x_sh = p_d - c_cl if p_d > c_cl else 0
+    for fam, w, c_cl in cases:
+        rec = index[(fam, w, c_cl)]
+        rd = require_exact_int(rec["RD"], name="RD")
+        rho_w = require_exact_int(rec["rho_omega"], name="rho_omega")
+        p_d = require_exact_int(rec["p_D"], name="p_D")
+        q_d = require_exact_int(rec["Q_D"], name="Q_D")
+        x_sh = require_exact_int(rec["X_shed_vs_Cclose"], name="X_shed_vs_Cclose")
         rows.append(
             {
                 "support": fam,
@@ -2248,7 +2420,7 @@ def build_short_window_csv_rows() -> list[dict[str, str]]:
                 "Q_D": str(q_d),
                 "C_close": str(c_cl),
                 "X_shedding": str(x_sh),
-                "total_3RD": str(3 * rd),
+                "total_3RD": str(p_d + q_d),
             }
         )
     return rows
@@ -2424,11 +2596,10 @@ def _octant_3d(x: int, y: int, z: int) -> int:
     return b0 | b1 | b2
 
 
-def eval_dec_run_tumble_q4_stepper(inputs: dict[str, object]) -> dict[str, object]:
-    """Generate 20-tick Q4->Z^3 run-tumble trace from 2-step hinge-saturation slide law (RC-041)."""
-    ticks = require_exact_int(inputs.get("ticks"), name="ticks")
-    sat_lim = require_exact_int(inputs.get("run_saturation_limit"), name="run_saturation_limit")
-    beta_a = require_exact_int(inputs.get("beta_a"), name="beta_a")
+def _step_run_tumble_q4_trace(
+    ticks: int, sat_lim: int, beta_a: int
+) -> tuple[list[dict[str, str]], dict[str, object]]:
+    """Execute the canonical 8-leg Q4->Z^3 hinge-saturation stepper and return (csv_rows, summary)."""
     require(ticks == 20 and sat_lim == 2 and beta_a == 5, "canonical 20-tick run-tumble parameters required")
 
     # 8-leg 4D closed cycle: first 4 legs (+1,+1,-1,+1) on (e1,e2,e3,e4), next 4 legs flipped (-1,-1,+1,-1)
@@ -2449,53 +2620,6 @@ def eval_dec_run_tumble_q4_stepper(inputs: dict[str, object]) -> dict[str, objec
     sum_q3 = 0
     sum_q4 = 0
     closure_at_16 = 0
-
-    for t in range(1, ticks + 1):
-        leg_idx = ((t - 1) // sat_lim) % len(base_legs)
-        in_leg = (t - 1) % sat_lim
-        _ename, axis, sigma = base_legs[leg_idx]
-        mode = "run" if (t == 1 or in_leg > 0) else "tumble"
-        require(mode in ("run", "tumble"), "invalid mode")
-        h[axis] += sigma
-        x, y, z = h[0], h[1], h[2]
-        q3 = x * x + y * y + z * z
-        q4 = q3 + h[3] * h[3]
-        theta = q3 % beta_a
-        oct_code = _octant_3d(x, y, z)
-        phase_counts[theta] += 1
-        octant_counts[oct_code] += 1
-        sum_q3 += q3
-        sum_q4 += q4
-        if t == 16 and h == [0, 0, 0, 0]:
-            closure_at_16 = 1
-
-    require(closure_at_16 == 1, "Q4 run-tumble walk must close to (0,0,0,0) at tick 16")
-    out: dict[str, object] = {
-        "active_ticks": ticks,
-        "closure_at_tick_16": closure_at_16,
-        "final_h4": list(h),
-        "sum_Q3": sum_q3,
-        "sum_Q4": sum_q4,
-        "phase_counts": phase_counts,
-        "octant_counts": octant_counts,
-    }
-    require_no_floats(out)
-    return out
-
-
-def build_run_tumble_dec_csv_rows() -> list[dict[str, str]]:
-    """Build deterministic 21-row Q4->Z^3 D.E.C. run-tumble walk CSV for Manual §13."""
-    base_legs: tuple[tuple[str, int, int], ...] = (
-        ("e1", 0, 1),
-        ("e2", 1, 1),
-        ("e3", 2, -1),
-        ("e4", 3, 1),
-        ("e1", 0, -1),
-        ("e2", 1, -1),
-        ("e3", 2, 1),
-        ("e4", 3, -1),
-    )
-    h = [0, 0, 0, 0]
     rows: list[dict[str, str]] = [
         {
             "t": "0",
@@ -2513,18 +2637,26 @@ def build_run_tumble_dec_csv_rows() -> list[dict[str, str]]:
             "octant": "0",
         }
     ]
-    for t in range(1, 21):
-        leg_idx = ((t - 1) // 2) % len(base_legs)
-        in_leg = (t - 1) % 2
+
+    for t in range(1, ticks + 1):
+        leg_idx = ((t - 1) // sat_lim) % len(base_legs)
+        in_leg = (t - 1) % sat_lim
         ename, axis, sigma = base_legs[leg_idx]
         mode = "run" if (t == 1 or in_leg > 0) else "tumble"
+        require(mode in ("run", "tumble"), "invalid mode")
         dwell_adm = "0" if mode == "tumble" else "1"
         h[axis] += sigma
         x, y, z = h[0], h[1], h[2]
         q3 = x * x + y * y + z * z
         q4 = q3 + h[3] * h[3]
-        theta = q3 % 5
+        theta = q3 % beta_a
         oct_code = _octant_3d(x, y, z)
+        phase_counts[theta] += 1
+        octant_counts[oct_code] += 1
+        sum_q3 += q3
+        sum_q4 += q4
+        if t == 16 and h == [0, 0, 0, 0]:
+            closure_at_16 = 1
         rows.append(
             {
                 "t": str(t),
@@ -2542,6 +2674,36 @@ def build_run_tumble_dec_csv_rows() -> list[dict[str, str]]:
                 "octant": str(oct_code),
             }
         )
+
+    require(closure_at_16 == 1, "Q4 run-tumble walk must close to (0,0,0,0) at tick 16")
+    summary: dict[str, object] = {
+        "active_ticks": ticks,
+        "closure_at_tick_16": closure_at_16,
+        "final_h4": list(h),
+        "sum_Q3": sum_q3,
+        "sum_Q4": sum_q4,
+        "phase_counts": phase_counts,
+        "octant_counts": octant_counts,
+    }
+    require_no_floats(summary)
+    return (rows, summary)
+
+
+def eval_dec_run_tumble_q4_stepper(inputs: dict[str, object]) -> dict[str, object]:
+    """Generate 20-tick Q4->Z^3 run-tumble trace from 2-step hinge-saturation slide law (RC-041)."""
+    ticks = require_exact_int(inputs.get("ticks"), name="ticks")
+    sat_lim = require_exact_int(inputs.get("run_saturation_limit"), name="run_saturation_limit")
+    beta_a = require_exact_int(inputs.get("beta_a"), name="beta_a")
+    _rows, out = _step_run_tumble_q4_trace(ticks, sat_lim, beta_a)
+    return out
+
+
+def build_run_tumble_dec_csv_rows() -> list[dict[str, str]]:
+    """Build deterministic 21-row Q4->Z^3 D.E.C. run-tumble walk CSV for Manual §13 live from RC-041."""
+    params: dict[str, object] = {"ticks": 20, "run_saturation_limit": 2, "beta_a": 5}
+    checked = eval_dec_run_tumble_q4_stepper(params)
+    rows, summary = _step_run_tumble_q4_trace(20, 2, 5)
+    require(checked == summary, "run-tumble CSV stepper diverged from RC-041 evaluator")
     return rows
 
 
