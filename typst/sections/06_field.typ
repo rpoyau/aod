@@ -816,9 +816,16 @@ reversed oriented SADAR, and both histories remain retained (#eqref("eq:wavelet-
 In an upward kick the incident packet is absorbed into $S_n$; in a downward kick the carrier emits
 an equivalent shed packet $cal(P)_(upright("out"))$, and in a stimulated downward kick triggered
 by a resonant passing packet, both stimulating and emitted packets exit in phase with zero burden
-residual. On a fixed shell $S_s$, flipping carrier chirality across the mandatory hinge $0_H$
+residual (#figref("fig:all-scale-packet-kick-reflection")). On a fixed shell $S_s$, flipping carrier chirality across the mandatory hinge $0_H$
 ($op("flip")_(mu)$ in #eqref("eq:hinge-chirality-flip")) exchanges counter-chiral and co-chiral
 core–shell beat ratios:
+
+#figure(
+  kind: image, [
+#include "../lib/figures/main/all_scale_packet_kick_reflection.typ"
+  ],
+  caption: [All-scale shed duon wavelet packet recipient outcomes ($r gt.eq 0$): exact burden conservation across reflection (`unaccepted_pass`), upward shell kick (absorption), downward shell kick (emission), and same-shell $0_H$ chiral-flip kick (#eqref("eq:packet-recipient-three-outcomes"), #eqref("eq:cluster-core-shell-chiral-beat")).],
+) <fig:all-scale-packet-kick-reflection>
 
 $ cal(B)^(minus.plus)_(upright("chiral")) (cal(K)) = frac(R D_(upright("core")) (cal(K)_0 ), R D_(upright("core")) (cal(K)_0 ) minus.plus R D_(upright("shell")) (S_s )), wide Delta_(upright("beat")) (cal(K)) = cal(B)^(-)_(upright("chiral")) (cal(K)) - cal(B)^(+)_(upright("chiral")) (cal(K)), $ <eq:cluster-core-shell-chiral-beat>
 
@@ -863,6 +870,13 @@ falsifies this construction.
   ],
   caption: [Scale-invariant concentric enclosure seating versus `Yro` packet-shedding kick mechanism across admitted fractal ranks $r = 0..3$ (pure relational ontology; measured-sector names and external units belong strictly to downstream applications).],
 ) <tab:main-enclosure-shedding-ladder>
+
+#figure(
+  kind: image, [
+#include "../lib/figures/main/scale_invariant_concentric_shells_r0_to_r3.typ"
+  ],
+  caption: [Scale-invariant concentric shell seating ($sans("C")_(2 m)$, $X_(upright("shed")) = 0$) versus unstable odd-cycle `Yro` gap-clearing ($X_(upright("shed")) = 3$) across fractal ranks $r = 0..3$, governed by the exact radical-free invariants of #tabref("tab:main-enclosure-shedding-ladder") and #eqref("eq:scale-invariant-cadence-shell-law").],
+) <fig:scale-invariant-concentric-shells-r0-to-r3>
 
 
 #aod-provenance[#eqnref("eq:sadar-field"),

@@ -537,9 +537,13 @@ def test_qa_p7_b4_rc034_cut33_rc025_dwell_cuts_and_17_sector_atlas() -> None:
     )
     _check("Three-cut" not in dec_typ, "00_dec_ledger.typ still contains stale 'Three-cut' heading")
 
-    # 3f. registry_engine_coverage_atlas.typ states 17 verified sectors / 18 manual/data/ subdirs
+    # 3f. registry_engine_coverage_atlas.typ binds verified sectors live from engine_golden_registry_live.csv
     atlas_fig = _read_text("typst/lib/figures/manual/registry_engine_coverage_atlas.typ")
-    _check("$17$ verified sectors" in atlas_fig, "registry_engine_coverage_atlas.typ missing '$17$ verified sectors'")
+    _check(
+        "/manual/data/boundary_sadar/engine_golden_registry_live.csv" in atlas_fig,
+        "registry_engine_coverage_atlas.typ missing live engine_golden_registry_live.csv binding",
+    )
+    _check("$#n-sectors$ verified sectors" in atlas_fig, "registry_engine_coverage_atlas.typ missing live '$#n-sectors$ verified sectors'")
     _check(
         "$18$ manual/data/ subdirs" in atlas_fig,
         "registry_engine_coverage_atlas.typ missing '$18$ manual/data/ subdirs'",
@@ -807,11 +811,11 @@ def test_qa_p7_b6_b8_verify_typst_parity_gate_b_and_gate_c_hardening(tmp_path: P
 
     # Helper 1 & 2: _expected_post_baseline_float_delta & _verify_baseline_float_number_sets
     _check_eq(vtp._expected_post_baseline_float_delta("main", "Table"), 4, "Main Table float delta")
-    _check_eq(vtp._expected_post_baseline_float_delta("main", "Figure"), 0, "Main Figure float delta")
+    _check_eq(vtp._expected_post_baseline_float_delta("main", "Figure"), 2, "Main Figure float delta")
     man_tbl_delta = vtp._expected_post_baseline_float_delta("manual", "Table")
     man_fig_delta = vtp._expected_post_baseline_float_delta("manual", "Figure")
     _check_eq(man_tbl_delta, 25, "Manual Table float delta")
-    _check_eq(man_fig_delta, 19, "Manual Figure float delta")
+    _check_eq(man_fig_delta, 21, "Manual Figure float delta")
 
     base_man_tbls = [i for i in range(1, 44) if i not in (2, 3)]
     cand_man_tbls = [i for i in range(1, 69) if i not in (3, 5)]
@@ -827,7 +831,7 @@ def test_qa_p7_b6_b8_verify_typst_parity_gate_b_and_gate_c_hardening(tmp_path: P
     _expect_raises(
         ValueError,
         lambda: vtp._verify_baseline_float_number_sets(
-            "manual", "Figure", list(range(1, 35)), list(range(1, 53))
+            "manual", "Figure", list(range(1, 35)), list(range(1, 55))
         ),
         "float_number_sets wrong figure delta",
         match="count delta mismatch",
@@ -844,10 +848,10 @@ def test_qa_p7_b6_b8_verify_typst_parity_gate_b_and_gate_c_hardening(tmp_path: P
     # Helper 3 & 4: _extract_tex_baseline_anchor_numbers & _verify_resolved_anchor_presence
     main_reg = _load_json("typst/lib/main_registry.json")
     main_reg_entries = main_reg["entries"]
-    _check_eq(len(main_reg_entries), 476, "main_registry.json entries count")
+    _check_eq(len(main_reg_entries), 478, "main_registry.json entries count")
     if has_latex_tree:
         gen_main_anchors = vtp._extract_tex_baseline_anchor_numbers(REPO_ROOT.joinpath("latex"), "main")
-        _check_eq(len(gen_main_anchors), 476, "extracted latex/main anchor count")
+        _check_eq(len(gen_main_anchors), 478, "extracted latex/main anchor count")
         _check_eq(
             set(gen_main_anchors.keys()),
             set(main_reg_entries.keys()),
@@ -1378,17 +1382,17 @@ def test_qa_p7_moderate_4b_rust_s4_rc031_readmes_and_counts() -> None:
     _check("Verify all 59 S4 golden vectors" in core_readme, "crates/aod-core/README.md missing 'Verify all 59 S4 golden vectors'")
     _check("40 S4 golden vectors" not in core_readme, "crates/aod-core/README.md has stale 40 golden vectors count")
 
-    # 7d. Exact 476 Main / 296 Manual / 218 MainRef counts & Gate A2 evaluation policy clean
+    # 7d. Exact 478 Main / 298 Manual / 218 MainRef counts & Gate A2 evaluation policy clean
     aud = _load_script_module("qa_p7_audit_scientific_sources", "scripts/audit_scientific_sources.py")
     main_labs = aud.label_map(REPO_ROOT, "main")
     manual_labs = aud.label_map(REPO_ROOT, "manual")
-    _check_eq(len(main_labs), 476, "canonical Typst main_labels")
-    _check_eq(len(manual_labs), 296, "canonical Typst manual_labels")
+    _check_eq(len(main_labs), 478, "canonical Typst main_labels")
+    _check_eq(len(manual_labs), 298, "canonical Typst manual_labels")
     if REPO_ROOT.joinpath("latex", "main.tex").is_file():
         latex_main_labs = aud.latex_label_map(REPO_ROOT, "main")
         latex_manual_labs = aud.latex_label_map(REPO_ROOT, "manual")
-        _check_eq(len(latex_main_labs), 476, "generated LaTeX main_labels")
-        _check_eq(len(latex_manual_labs), 296, "generated LaTeX manual_labels")
+        _check_eq(len(latex_main_labs), 478, "generated LaTeX main_labels")
+        _check_eq(len(latex_manual_labs), 298, "generated LaTeX manual_labels")
         _check_eq(set(latex_main_labs.keys()), set(main_labs.keys()), "LaTeX vs Typst Main label set")
         _check_eq(set(latex_manual_labs.keys()), set(manual_labs.keys()), "LaTeX vs Typst Manual label set")
 
@@ -1402,8 +1406,8 @@ def test_qa_p7_moderate_4b_rust_s4_rc031_readmes_and_counts() -> None:
     _check_eq(len(lit_refs), 218, "active Manual literal_provenance (MainRef count)")
 
     main_reg = _load_json("typst/lib/main_registry.json")
-    _check_eq(main_reg["entry_count"], 476, "main_registry.json entry_count")
-    _check_eq(len(main_reg["entries"]), 476, "main_registry.json len(entries)")
+    _check_eq(main_reg["entry_count"], 478, "main_registry.json entry_count")
+    _check_eq(len(main_reg["entries"]), 478, "main_registry.json len(entries)")
 
     # Cross-check exact 218 Manual->Main #main*(...) references directly across typst/manual/
     mainref_pat = re.compile(r'#main(?:equation|section|table|figure|appendix|ref)\("main:[^"]+"\)')

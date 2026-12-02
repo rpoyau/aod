@@ -3,7 +3,7 @@
 #import "/typst/lib/aod_plots.typ": *
 
 #let fig-width-cm = 15.0
-#let fig-height-cm = 8.8
+#let fig-height-cm = 8.9
 #let y-off = 0.25
 
 #aod-canvas(fig-width-cm, fig-height-cm)[
@@ -33,15 +33,15 @@
   #aod-text(4.86, 1.72 + y-off, [*$B_(upright("core"))$ D.E.C.*], size: 8.0pt, box-w: 2.2, box-h: 0.36)
   #aod-box-tl(3.40, 2.15 + y-off, 2.56, 2.20, [#text(size: 6.9pt)[*9-column step:* \ $(B, v, e, v_e, sigma,$ \ $op("adm"), w, P, op("route"))$ \ Live $x x x dots.h -> x$ \ burns $0_D^m$, keeps $0_H$]], stroke: 0.8pt + aod-pal.teal, fill: white, inset: 3.5pt, leading: 0.35em)
   #aod-chiral-vertex(4.68, 4.83 + y-off, [$0_H$], r: 0.28, fill: aod-pal.tint-amber, stroke: 1.0pt + aod-pal.gold, text-size: 7.2pt)
-  #aod-box-tl(3.40, 5.30 + y-off, 2.56, 1.42, [#text(size: 6.9pt)[*SADAR flux:* \ $frak(S)_B = C_3 rho_omega^D A_(i j)$ \ Exact $bb(Z) slash bb(Q)$ only]], stroke: 0.8pt + aod-pal.gold, fill: aod-pal.tint-amber, inset: 3.5pt, leading: 0.36em)
+  #aod-box-tl(3.40, 5.30 + y-off, 2.56, 1.42, [#text(size: 6.9pt)[*Cluster SADAR:* \ $frak(S)_B = C_3 rho_omega^D A_(i j)$ \ Exact $bb(Z) slash bb(Q)$ ($r gt.eq 0$)]], stroke: 0.8pt + aod-pal.gold, fill: aod-pal.tint-amber, inset: 3.5pt, leading: 0.36em)
 
-  // Stage 3: B_shed (Slide, Clipping, Stokes & Shedding)
+  // Stage 3: B_shed (Slide, Clipping, Stokes & Shed Packets)
   #aod-wavy-arrow(6.13, 4.18 + y-off, 6.45, 4.18 + y-off, amp: 0.055, waves: 1.5, stroke: 1.05pt + aod-pal.orange)
   #aod-box-tl(6.47, 1.40 + y-off, 2.74, 5.55, [], stroke: 0.9pt + aod-pal.gold, fill: aod-pal.tint-amber, radius: 4pt)
   #aod-badge(6.80, 1.72 + y-off, [3], r: 0.18, fill: white, stroke: 0.9pt + aod-pal.gold)
   #aod-text(8.02, 1.72 + y-off, [*$B_(upright("shed"))$ Audit*], size: 8.0pt, box-w: 2.1, box-h: 0.36)
   #aod-box-tl(6.62, 2.15 + y-off, 2.44, 2.15, [#text(size: 6.9pt)[*Window clip:* \ $rho_omega^D = min(rho^D, |omega|)$ \ Overhang $Q^D$ \ $p^D + Q^D = C_3 R D$]], stroke: 0.8pt + aod-pal.gold, fill: white, inset: 3.5pt, leading: 0.36em)
-  #aod-box-tl(6.62, 4.52 + y-off, 2.44, 2.15, [#text(size: 6.9pt)[*Finite Stokes:* \ $phi.alt_(i j) + phi.alt_(j i) = 0$ \ Shedding surplus: \ $X = max(0, P^D - C)$]], stroke: 0.85pt + aod-pal.orange, fill: white, inset: 3.5pt, leading: 0.36em)
+  #aod-box-tl(6.62, 4.52 + y-off, 2.44, 2.15, [#text(size: 6.9pt)[*Finite Stokes:* \ $phi.alt_(i j) + phi.alt_(j i) = 0$ \ Shed packets: \ $X = max(0, P^D - C)$]], stroke: 0.85pt + aod-pal.orange, fill: white, inset: 3.5pt, leading: 0.36em)
 
   // Stage 4: Passive ReadOnly Sensor Wall B_sensor
   #aod-boundary-wall(9.40, 1.40 + y-off, 9.40, 6.95 + y-off, stroke: 1.35pt + aod-pal.crimson, hatch-side: 1, hatch-count: 10, double-line: true)
@@ -62,9 +62,9 @@
 
   // Bottom engine parity bar
   #aod-box-tl(
-    0.35, 7.47, 14.30, 0.90,
-    [#text(size: 7.2pt)[
-      *Dual Reference Engine execution:* Every Manual 1 example executes in zero-float Python ($bb(Z) slash bb(Q)$) and zero-float Rust ($53 slash 53$ cross-language golden vectors RC-001..RC-045 + SD-001..SD-008, including TritWord/TritRatio SWAR; tables store evaluated outputs, never replace the calculus).
+    0.35, 7.47, 14.30, 1.02,
+    [#text(size: 7.1pt)[
+      *Dual Reference Engine execution (zero hardcoded tables):* Every Manual 1 example executes in zero-float Python ($bb(Z) slash bb(Q)$) and zero-float Rust ($59 slash 59$ cross-language golden vectors RC-001..RC-051 + SD-001..SD-008 across $18$ sectors; all $51$ numeric tables render live from engine CSVs).
     ]],
     stroke: 0.85pt + aod-pal.navy,
     fill: aod-pal.tint-gray,

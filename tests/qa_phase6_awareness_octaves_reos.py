@@ -740,17 +740,17 @@ def test_manual_awareness_fixtures_pr55_integration_and_controls() -> None:
 
 
 def test_main_registry_460_entries_201_equations_and_live_digest() -> None:
-    """Verify typst/lib/main_registry.json has 476 entries, 210 numbered equations, and matches live Main digest."""
+    """Verify typst/lib/main_registry.json has 478 entries, 210 numbered equations, and matches live Main digest."""
     bt = _load_script_module("qa_p6_build_typst", "scripts/build_typst.py")
     reg = _load_json("typst/lib/main_registry.json")
 
     _check_eq(reg.get("schema"), "aod.typst.main-registry.v1", "main_registry schema")
     _check_eq(reg.get("main_pdf_filename"), "main.pdf", "main_registry main_pdf_filename")
-    _check_eq(reg.get("entry_count"), 476, "main_registry entry_count")
+    _check_eq(reg.get("entry_count"), 478, "main_registry entry_count")
 
     entries = reg.get("entries")
     _check(isinstance(entries, dict), "main_registry.entries must be a dict")
-    _check_eq(len(entries), 476, "main_registry len(entries)")
+    _check_eq(len(entries), 478, "main_registry len(entries)")
 
     eq_plain = sum(1 for item in entries.values() if item.get("kind") == "equation")
     eq_rg = sum(1 for item in entries.values() if item.get("kind") == "rg-equation")
@@ -803,10 +803,10 @@ def test_gate_a2_evaluation_policy_and_post_baseline_parity_constants() -> None:
     res = vtp.verify_typst_evaluation_policy(REPO_ROOT, manifest)
     _check_eq(res["content_policy_violations"], 0, "Gate A2 content_policy_violations")
     _check_eq(res["manifest_typst_digests_enforced"], 48, "Gate A2 manifest_typst_digests_enforced")
-    _check_eq(res["content_files_policy_checked"], 110, "Gate A2 content_files_policy_checked")
+    _check_eq(res["content_files_policy_checked"], 114, "Gate A2 content_files_policy_checked")
     _check_eq(res["trusted_template_files_pinned"], 6, "Gate A2 trusted_template_files_pinned")
     _check_eq(res["diagram_components_pinned"], 4, "Gate A2 diagram_components_pinned")
-    _check_eq(res["vector_figure_components_pinned"], 62, "Gate A2 vector_figure_components_pinned")
+    _check_eq(res["vector_figure_components_pinned"], 66, "Gate A2 vector_figure_components_pinned")
 
     # Verify Phase 6 post-baseline extension labels remain preserved inside current post-baseline sets
     _check(
@@ -818,7 +818,7 @@ def test_gate_a2_evaluation_policy_and_post_baseline_parity_constants() -> None:
         PR55_MAIN_EQUATION_LABELS <= vtp.POST_BASELINE_MAIN_EQUATION_LABELS,
         "PR55_MAIN_EQUATION_LABELS missing from POST_BASELINE_MAIN_EQUATION_LABELS",
     )
-    _check_eq(len(vtp.POST_BASELINE_MAIN_LABELS), 21, "len(POST_BASELINE_MAIN_LABELS)")
+    _check_eq(len(vtp.POST_BASELINE_MAIN_LABELS), 23, "len(POST_BASELINE_MAIN_LABELS)")
     _check(
         PR55_MAIN_ALL_LABELS <= vtp.POST_BASELINE_MAIN_LABELS,
         "PR55_MAIN_ALL_LABELS missing from POST_BASELINE_MAIN_LABELS",
@@ -921,12 +921,12 @@ def test_typ2tex_check_and_audit_scientific_sources_sync() -> None:
     )
     aud_report = json.loads(aud_out)
     _check_eq(aud_report.get("canonical_authority"), "typst", "audit_scientific_sources canonical_authority")
-    _check_eq(aud_report.get("main_labels"), 476, "audit_scientific_sources main_labels")
-    _check_eq(aud_report.get("manual_labels"), 296, "audit_scientific_sources manual_labels")
+    _check_eq(aud_report.get("main_labels"), 478, "audit_scientific_sources main_labels")
+    _check_eq(aud_report.get("manual_labels"), 298, "audit_scientific_sources manual_labels")
     if has_latex:
         gen_compat = aud_report.get("generated_latex_compatibility", {})
-        _check_eq(gen_compat.get("main_labels"), 476, "audit_scientific_sources generated latex main_labels")
-        _check_eq(gen_compat.get("manual_labels"), 296, "audit_scientific_sources generated latex manual_labels")
+        _check_eq(gen_compat.get("main_labels"), 478, "audit_scientific_sources generated latex main_labels")
+        _check_eq(gen_compat.get("manual_labels"), 298, "audit_scientific_sources generated latex manual_labels")
     _check(MAIN_S6_TYP_REL in aud_report.get("main_files", []), f"{MAIN_S6_TYP_REL} missing from active main_files")
     _check(
         MANUAL_AWARENESS_TYP_REL in aud_report.get("manual_files", []),

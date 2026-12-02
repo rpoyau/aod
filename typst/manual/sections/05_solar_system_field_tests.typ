@@ -334,6 +334,13 @@ so zero floats and zero irrational radicals enter the native D.E.C. audit. Vecto
   caption: [Rank $r = 1$ planetary-ring / Galilean-moon shells and Rank $r = 2$ star-system Kirkwood gaps and concentric orbital shells evaluated by the exact radical-free cadence-shell law $(r_(upright("out"))/r_(upright("in")))^3 = (upright("biz")^(T F))^2$ (#raw("RC-051"), live from #raw("scale_invariant_rings_and_star_orbits.csv")).],
 ) <tab:manual-rings-and-star-orbits-shells>
 
+#figure(
+  kind: image, [
+#include "../../lib/figures/manual/rings_and_star_orbits_shell_seating.typ"
+  ],
+  caption: [Live CSV-driven Rank $r = 1$ planetary-ring and Rank $r = 2$ star-system orbital shell atlas contrasting even enclosure seating ($X_(upright("shed")) = 0$) against odd `Yro` gap-clearing ($X_(upright("shed")) = 3$) and plotting exact radical-free $(r_(upright("out"))/r_(upright("in")))^3 = (upright("biz")^(T F))^2$ locks (#raw("RC-051")).],
+) <fig:manual-rings-and-star-orbits-shells>
+
 #aod-paragraph[Falsification and provenance.]
 Any uniform odd enclosure $C_(2 k + 1)$ yielding $X_(upright("shed")) = 0$ without an external balancing boundary, or any Rank $r in {1, 2}$ cadence pair violating $(r_(upright("out"))/r_(upright("in")))^3 = (upright("biz")^(T F))^2$ with non-zero exact rational residual, fails #raw("RC-051") under both reference engines. External planetary semi-major axis catalogs (e.g., JPL ephemerides) enter only downstream through quarantined comparison $sans("Q")_(upright("ext"))$ and never overwrite the exact native cadence integers.
 

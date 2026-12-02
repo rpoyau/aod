@@ -549,6 +549,13 @@ External hyperfine clock calibration ($9192631770 thin upright("Hz")$, audited i
   caption: [Heavy-enclosure Cs-133 cluster SADAR ($L = 16$, $k = 6$) full-inventory and outer-group reduction ledger (#raw("RC-050"), live from #raw("heavy_enclosure_cs133_cluster_sadar.csv")).],
 ) <tab:manual-heavy-enclosure-cs133>
 
+#figure(
+  kind: image, [
+#include "../../lib/figures/manual/hdt_cs133_cluster_sadar_atlas.typ"
+  ],
+  caption: [Live CSV-driven Coord-0 H/D/T and Cs-133 cluster-SADAR atlas comparing exact counter-chiral versus co-chiral beats, unpaired chiral parities, and scale-covariant $L = 16$ to $L = 6$ rotor capacity reduction (#raw("RC-049"), #raw("RC-050")).],
+) <fig:manual-hdt-cs133-cluster-sadar>
+
 #aod-provenance[#mainsection("main:subsec:cluster-sadar-scale-invariant")\;
 #mainequation("main:eq:cluster-sadar-balance")\;
 #mainequation("main:eq:cluster-chiral-parity-split")\;
