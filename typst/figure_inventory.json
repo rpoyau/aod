@@ -1,0 +1,2274 @@
+{
+  "schema": "aod.m4.s1b.figure-inventory.v1",
+  "phase2_checkpoint_commit": "1a0c345ac8101fe0e047aac7e702af7ab04b6cc7",
+  "phase2_checkpoint_tree": "6deb3219f7a32909708b060497345b0088d61abd",
+  "historical_raster_retention_policy": "All 34 historical rasters under figures_jpg/ and manual/figures/ remain retained byte-for-byte with frozen CANONICAL_BINDINGS.json digests intact.",
+  "summary": {
+    "total_active_rasters": 34,
+    "main_rasters": 6,
+    "manual_rasters": 28,
+    "authored_native_vector": 28,
+    "total_vector_figures": 62,
+    "DATA_BACKED_VERIFIED": 39,
+    "CONCEPTUAL_SCHEMATIC": 23,
+    "UNRESOLVED_RETAINED": 0,
+    "converted_vector": 34,
+    "retained_raster": 0
+  },
+  "figures": [
+    {
+      "slug": "null-four-edge-x-witness",
+      "surface": "main",
+      "typst_section": "typst/sections/03_afc_basis.typ",
+      "label": "fig:null-four-edge-x-witness",
+      "caption_sha256": "f06aeaf878ce0ace9c47099537f4dd94174bf667b40c58016306a1eadfcb8aee",
+      "caption_excerpt": "Finite four-edge encoding of a retained occurrence. The vertex is a post-distinction witness; Null itself has no vertex address.",
+      "raster_path": "figures_jpg/null_four_edge_x_witness.png",
+      "raster_sha256": "7b446097b578068cb77b2b3b80844f446a31ff42d708160bef997f3b5bf19ac2",
+      "raster_bytes": 235729,
+      "raster_dimensions_px": [
+        2671,
+        1307
+      ],
+      "provenance_class": "CONCEPTUAL_SCHEMATIC",
+      "figure_subtype": "three_panel_topology_schematic",
+      "generator_script": "scripts/generate_null_four_edge.py",
+      "generator_script_sha256": "a86c8b8bb446ea5f6e1a64c00d21acf1c676adcfce445f68cd9e89a9d3b706ae",
+      "data_sources": [],
+      "provenance_notes": "Three-panel schematic of null potential x > x = x, four-edge Q4 Hamming-1 star witness deg_Q4(x_eps)=4, and ternary monon fibre Q4 x {-1,0,+1}_mu.",
+      "target_typst_component": "typst/lib/figures/main/null_four_edge_x_witness.typ",
+      "target_exported_pdf": "latex/figures/generated/null-four-edge-x-witness.pdf",
+      "conversion_status": "CONVERTED_VECTOR",
+      "typst_component_sha256": "92cc869532d1d57096fde4281acacfa8539cbea7c2dbd353b3ad5c3b46bf99dc",
+      "exported_pdf_sha256": "bdd8a34bb0d47184283ec9339bdebdfba41573b56de3018a83b1cf47b623630d",
+      "exported_pdf_bytes": 24531,
+      "exported_page_points": [
+        413.858,
+        205.512
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": false,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "fractal-tesseract-q4-witness",
+      "surface": "main",
+      "typst_section": "typst/sections/03_afc_basis.typ",
+      "label": "fig:v39-fractal-tesseract-q4-witness",
+      "caption_sha256": "2201e95bbf45311cac1eb37ccc9f20724c31a5f5116428de83a5e0c533d7079e",
+      "caption_excerpt": "The finite tesseract support. Local degree and total closure-word length are distinct quantities; oriented ancestry remains in the trace.",
+      "raster_path": "figures_jpg/fractal_tesseract_q4_witness.jpg",
+      "raster_sha256": "313146c288ffa53f23be25103547e88590bf83b12faa4a0ca13a83f4ca6e968e",
+      "raster_bytes": 210175,
+      "raster_dimensions_px": [
+        3046,
+        1615
+      ],
+      "provenance_class": "CONCEPTUAL_SCHEMATIC",
+      "figure_subtype": "workflow_and_q4_cube_schematic",
+      "generator_script": "scripts/generate_fractal_tesseract_q4_witness.py",
+      "generator_script_sha256": "c1cf4328978a08db48413488392a8f93ecbef7ea2072ed896044db2b57014a3b",
+      "data_sources": [],
+      "provenance_notes": "Conceptual schematic showing recursive cut-unspooling into finite Q4 witness chart, jittering notes, and duon current D_i mu D_j.",
+      "target_typst_component": "typst/lib/figures/main/fractal_tesseract_q4_witness.typ",
+      "target_exported_pdf": "latex/figures/generated/fractal-tesseract-q4-witness.pdf",
+      "conversion_status": "CONVERTED_VECTOR",
+      "typst_component_sha256": "d3510a7ac4451d1dd51aed3a1c35d3c93886199a8e0aad972498e6ca137640ac",
+      "exported_pdf_sha256": "4e1b9061c430947b8d80b74990260c7467bac915c9f767b4378a33d91e9f54fe",
+      "exported_pdf_bytes": 30606,
+      "exported_page_points": [
+        419.528,
+        221.102
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": false,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "curling-curl-layers",
+      "surface": "main",
+      "typst_section": "typst/sections/05_curl_closure_duon_current.typ",
+      "label": "fig:curling-curl-shell-families",
+      "caption_sha256": "54ec7c91e624cda633618a91f529851b24ef1e55a0069bde57eb6ba457030f6d",
+      "caption_excerpt": "Curling-curl shell families.",
+      "raster_path": "figures_jpg/curling_curl_layers.png",
+      "raster_sha256": "f9b7ff99375ae2a41bee2142b3b8d85d010841bae1537ab276cee9e72f73c3c4",
+      "raster_bytes": 271431,
+      "raster_dimensions_px": [
+        3080,
+        1870
+      ],
+      "provenance_class": "CONCEPTUAL_SCHEMATIC",
+      "figure_subtype": "shell_family_hierarchy_schematic",
+      "generator_script": "scripts/generate_curl_support_figures.py",
+      "generator_script_sha256": "185801d68d6fe2e18430670927451edccbd80dd03080f2addf249f86e67e017f",
+      "data_sources": [],
+      "provenance_notes": "Conceptual taxonomy of Tetrion -> Tetron -> Core families (1:2, 3:3, 3:4) -> Outer shell paths (C6 hexon, C8 octon, C10 decon) with concentric seat rings.",
+      "target_typst_component": "typst/lib/figures/main/curling_curl_layers.typ",
+      "target_exported_pdf": "latex/figures/generated/curling-curl-layers.pdf",
+      "conversion_status": "CONVERTED_VECTOR",
+      "typst_component_sha256": "4dcd45168b4de44d2653d562b1759e2df18d1eb376d4340b6d08a71e2ae1f7de",
+      "exported_pdf_sha256": "b58631099e20e8ca5214bbcae92826f44d13cf73c7015c8c7b9bed1162e4330d",
+      "exported_pdf_bytes": 24021,
+      "exported_page_points": [
+        413.858,
+        249.449
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": false,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "field-dynamics-layered-main",
+      "surface": "main",
+      "typst_section": "typst/sections/06_field.typ",
+      "label": "fig:field-dynamics-layered",
+      "caption_sha256": "6bcd757f4e5d0abbc7f829eadb1d2b023cb44178d0a9434c49e3311b2302939f",
+      "caption_excerpt": "Layered field dynamics. Boundaries separate layers; same-sense circulation remains on each layer; coupling arrows cross declared inter-layer",
+      "raster_path": "figures_jpg/field_dynamics_layered_main.png",
+      "raster_sha256": "d7b6118b8f4a0e018336da23f596b70653eeb5db9bb5d70c249465d0c6a0f5b9",
+      "raster_bytes": 442846,
+      "raster_dimensions_px": [
+        1522,
+        1937
+      ],
+      "provenance_class": "CONCEPTUAL_SCHEMATIC",
+      "figure_subtype": "concentric_layered_field_schematic",
+      "generator_script": "scripts/generate_field_dynamics_layered.py",
+      "generator_script_sha256": "5cf9a42770aeb52efeaec1ee5e5cdd8ec9147c95eaad0b1e5845c56f66d464cb",
+      "data_sources": [],
+      "provenance_notes": "Conceptual concentric layered field dynamics diagram (core coupling, inter-layer coupling, outer-layer coupling, decoupling/lift, inset A lift/exoshedding view, and arrow key).",
+      "target_typst_component": "typst/lib/figures/main/field_dynamics_layered_main.typ",
+      "target_exported_pdf": "latex/figures/generated/field-dynamics-layered-main.pdf",
+      "conversion_status": "CONVERTED_VECTOR",
+      "typst_component_sha256": "ed5d76d16e856dd5072c53d66f1496054e636efc769ece4f4569181b7f0a9cc3",
+      "exported_pdf_sha256": "a6b1d1ae6616e581a009c7a00e2bde6031c1253d263ea6beb17f6956fd4955e2",
+      "exported_pdf_bytes": 28262,
+      "exported_page_points": [
+        391.181,
+        430.866
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": false,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "support-enclosure-retention",
+      "surface": "main",
+      "typst_section": "typst/sections/06_field.typ",
+      "label": "fig:support-enclosure-retention",
+      "caption_sha256": "75d07db2656697a5dd7d5b520f86807afb41a4f9a7a28d79e940194c49f307e8",
+      "caption_excerpt": "Seat compatibility and support-retention duration for sheddic paths.",
+      "raster_path": "figures_jpg/support_enclosure_retention.png",
+      "raster_sha256": "d868abf47b42dbbe056cb92bb0163aa41e1901bdc25c18c50f8c8f180d7a97aa",
+      "raster_bytes": 219942,
+      "raster_dimensions_px": [
+        3080,
+        1716
+      ],
+      "provenance_class": "CONCEPTUAL_SCHEMATIC",
+      "figure_subtype": "enclosure_retention_schematic",
+      "generator_script": "scripts/generate_curl_support_figures.py",
+      "generator_script_sha256": "185801d68d6fe2e18430670927451edccbd80dd03080f2addf249f86e67e017f",
+      "data_sources": [],
+      "provenance_notes": "Conceptual schematic of E4 tetron, C6 hexon, C8 octon, C10 decon seat rings and TTL_C vs window retention branches.",
+      "target_typst_component": "typst/lib/figures/main/support_enclosure_retention.typ",
+      "target_exported_pdf": "latex/figures/generated/support-enclosure-retention.pdf",
+      "conversion_status": "CONVERTED_VECTOR",
+      "typst_component_sha256": "389fa90e2377edf9262bc1442f701fd72e4147a8d6c1c38a1589b81bae9ee2b5",
+      "exported_pdf_sha256": "ed44dd4bd2df75a3e775c27fd3cc82295eaecb7bf6546e860145aebf60311b0d",
+      "exported_pdf_bytes": 26070,
+      "exported_page_points": [
+        413.858,
+        232.441
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": false,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "cycle-disturbance-shedding",
+      "surface": "main",
+      "typst_section": "typst/sections/06_field.typ",
+      "label": "fig:v39-cycle-disturbance-shedding",
+      "caption_sha256": "c9c9551543319d9ad64e56fe21d82631e98e0768f5c712c974779c825c1a4ed2",
+      "caption_excerpt": "Temporal cycle lead\u2013lag disturbance and shedding. On the declared boundary/window $B = ( partial F, omega )$, the schematic $Delta_e^(chi up",
+      "raster_path": "figures_jpg/cycle_disturbance_shedding.png",
+      "raster_sha256": "64e5559ad3f2a6ed1d8933e328923634be8871367958d4723e2d293a6ef7c1be",
+      "raster_bytes": 199209,
+      "raster_dimensions_px": [
+        2970,
+        1584
+      ],
+      "provenance_class": "CONCEPTUAL_SCHEMATIC",
+      "figure_subtype": "five_stage_shedding_schematic",
+      "generator_script": null,
+      "generator_script_sha256": null,
+      "data_sources": [],
+      "provenance_notes": "Visually audited in S1b-0: pure 5-stage conceptual schematic (Temporal cycle group -> Lead-lag span -> Temporal SADAR burden -> Shedding -> Sheddic path) plus declared equations; no empirical dataset.",
+      "target_typst_component": "typst/lib/figures/main/cycle_disturbance_shedding.typ",
+      "target_exported_pdf": "latex/figures/generated/cycle-disturbance-shedding.pdf",
+      "conversion_status": "CONVERTED_VECTOR",
+      "typst_component_sha256": "51080817f2f817db67fe7e514d4500fed33e210ed6d858b16f5138eef93837f0",
+      "exported_pdf_sha256": "7ccc5f0a0c1657db710bfce15a04dfeb437bca227741e4aeed6bb0320c2488aa",
+      "exported_pdf_bytes": 27411,
+      "exported_page_points": [
+        413.858,
+        215.433
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": false,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "cycle-disturbance-shedding-fixture",
+      "surface": "manual",
+      "typst_section": "typst/manual/appendices/A_simulation_fixtures_and_tau_prediction_context.typ",
+      "label": "fig:v39-cycle-shedding-simulation",
+      "caption_sha256": "b3fc3e017b426d782a2b7a666edee9a4ba24768b2666fd4d5a5e3cfa5abd1395",
+      "caption_excerpt": "Retained temporal-cycle fixture. The burden $P_t$ is post-clipping, with $P_t lt.eq C_t$; the stacked outward and local fractions sum to $X_",
+      "raster_path": "figures_jpg/cycle_disturbance_shedding_fixture.png",
+      "raster_sha256": "cda868137826a61f74b1b22a45f55556bbcf2dd155ff2b1d35d04f747589ed04",
+      "raster_bytes": 232822,
+      "raster_dimensions_px": [
+        1710,
+        1278
+      ],
+      "provenance_class": "DATA_BACKED_VERIFIED",
+      "figure_subtype": "three_panel_timeseries_and_stackplot",
+      "generator_script": "manual/scripts/generate_cycle_shedding_fixture.py",
+      "generator_script_sha256": "593f5023461e0b999398d3d99c7074f4b750740d3c26cac03d8423df5ece8326",
+      "data_sources": [
+        {
+          "path": "wavelet_shedding_simulation.csv",
+          "sha256": "d7b0592997d47b2b550508d663afe8943a98ba9d58d087ce77e9d4d0a0c3ff40"
+        }
+      ],
+      "provenance_notes": "90-tick deterministic CSV fixture (lead, lag, span, post-clipping burden, compatibility, stacked outward remainder + local fraction + total excess).",
+      "target_typst_component": "typst/lib/figures/manual/cycle_disturbance_shedding_fixture.typ",
+      "target_exported_pdf": "latex/manual/figures/generated/cycle-disturbance-shedding-fixture.pdf",
+      "conversion_status": "CONVERTED_VECTOR",
+      "typst_component_sha256": "c71df388e2ce3e59edef4abee05624f9230a4e420e379891e0f07eff8aa7e1b2",
+      "exported_pdf_sha256": "5536e217a33de44b788949e69be6d3a769edf0beebb886ec063317534d705063",
+      "exported_pdf_bytes": 25437,
+      "exported_page_points": [
+        413.858,
+        323.15
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": true,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "coordinate-phase-delta3-wireframe",
+      "surface": "manual",
+      "typst_section": "typst/manual/appendices/C_3d_coordinate_phase_cycle_delta3_fixture.typ",
+      "label": "fig:manual-coordinate-phase-delta3",
+      "caption_sha256": "e3593766610f776d73b4d433aca9338d3d4be64fab2da70cdc4b106293f76175",
+      "caption_excerpt": "3D coordinate phase-cycle $delta_3$ fixture. The coordinate fixture maps trajectory positions into $bb(Z)^3$, forms integer squared displace",
+      "raster_path": "manual/figures/coordinate_phase_delta3_wireframe.png",
+      "raster_sha256": "b3ae1f69dc01631d6d67fac8ec67e5d34b6e3ca1d974144c5240752a47d0d953",
+      "raster_bytes": 273493,
+      "raster_dimensions_px": [
+        2104,
+        1214
+      ],
+      "provenance_class": "DATA_BACKED_VERIFIED",
+      "figure_subtype": "3d_trajectory_and_delta3_histograms",
+      "generator_script": "manual/scripts/aod_3d_coordinate_phase_delta3.py",
+      "generator_script_sha256": "55ab9a657321282f0560cc031f5baf41087072560840551a932a503ae63e412d",
+      "data_sources": [
+        {
+          "path": "manual/data/brownian/brownian_sample_track.csv",
+          "sha256": "96280533fb6c26a13b1914dbd939919234754ec3da94b6a2b0d720a668cb59d3"
+        },
+        {
+          "path": "manual/data/brownian/phase_cycle_delta3.csv",
+          "sha256": "768395563ac52c766c3967d0288f239ab7c8ef0833c4ccf66187fec659b41a21"
+        },
+        {
+          "path": "manual/data/brownian/octant_delta3.csv",
+          "sha256": "46af0e42928b9250de099bfb5f638984f07f2e0ad3c6d9d10cdf81f01c7df878"
+        }
+      ],
+      "provenance_notes": "9-point Z^3 track (elev=22, azim=-58), declared equations, phase counts O_theta [0,0,4,4,0], octant counts O_q [6,0,1,0,1,0,0,0], and pipeline strip.",
+      "target_typst_component": "typst/lib/figures/manual/coordinate_phase_delta3_wireframe.typ",
+      "target_exported_pdf": "latex/manual/figures/generated/coordinate-phase-delta3-wireframe.pdf",
+      "conversion_status": "CONVERTED_VECTOR",
+      "typst_component_sha256": "b780045e120ccd112de818df4c5fe57ca32bd8a3e590636f236d73e4a0ceeae1",
+      "exported_pdf_sha256": "3248d27744665624fe470eb37efeba4f40d788fc33b48f130b844018c752ea81",
+      "exported_pdf_bytes": 31747,
+      "exported_page_points": [
+        413.858,
+        243.78
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": true,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "higgs-mass-comparison",
+      "surface": "manual",
+      "typst_section": "typst/manual/sections/01_rest_energy_prediction.typ",
+      "label": "fig:manual-higgs-mass-comparison",
+      "caption_sha256": "97490fb0e761e79a061a183db80dd7730cf531ec7023a7b824d36c1382079721",
+      "caption_excerpt": "Tritrioseptyro mass comparison. The frozen external map $E_H = R D thin 2^(L + 4)$ MeV sends the selected candidate to $124.928 thin upright",
+      "raster_path": "manual/figures/higgs/higgs_mass_comparison.png",
+      "raster_sha256": "a801efba81e384ca0e1a09bb0b443368f195096414f91678e3f869bf7eba3b54",
+      "raster_bytes": 96461,
+      "raster_dimensions_px": [
+        1936,
+        1034
+      ],
+      "provenance_class": "DATA_BACKED_VERIFIED",
+      "figure_subtype": "errorbar_comparison_plot",
+      "generator_script": "manual/scripts/generate_higgs_trace_figures.py",
+      "generator_script_sha256": "7c162117d7771ef45219b476ade7b5cde72a6242d4f16a6f6adec04fa41a94f3",
+      "data_sources": [
+        {
+          "path": "manual/data/higgs/higgs_external_lhc_mass_comparison_after_freeze.csv",
+          "sha256": "a87e3e915367fe044ddd703d12f4a94f4ad61c509a3d312f91ebf5015c075a2b"
+        }
+      ],
+      "provenance_notes": "Four LHC target mass \u00b1 sigma points vs horizontal dashed frozen external map line at 124.928 GeV.",
+      "target_typst_component": "typst/lib/figures/manual/higgs_mass_comparison.typ",
+      "target_exported_pdf": "latex/manual/figures/generated/higgs-mass-comparison.pdf",
+      "conversion_status": "CONVERTED_VECTOR",
+      "typst_component_sha256": "61bcda7671dfbb6de4f38cf4f946674689dd6f904ef4423e138925fddb90c9da",
+      "exported_pdf_sha256": "a2e0e6aebd00984b12d26883185a0708b61e17aa1742b8bef36b5179c9c90e9a",
+      "exported_pdf_bytes": 17977,
+      "exported_page_points": [
+        396.85,
+        215.433
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": true,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "higgs-tritrioseptyro-trace-flow",
+      "surface": "manual",
+      "typst_section": "typst/manual/sections/01_rest_energy_prediction.typ",
+      "label": "fig:manual-higgs-trace-flow",
+      "caption_sha256": "883c37144d5091f0ea6571c60c2a365f4b33cb55bbee4504cb98c085e6af1a63",
+      "caption_excerpt": "Tritrioseptyro trace flow. The AFC run produces $Pi = 30$, $R D = 61$, $rho^D_(omega) = 7$, $P^D_H = 21$, and $Q^D_H = 162$. A$Omega$ names ",
+      "raster_path": "manual/figures/higgs/higgs_tritrioseptyro_trace_flow.png",
+      "raster_sha256": "54fd6d25942d8e671b6ead0517a4f8c94194022d1fe470d863d8c1c75e5ce9ba",
+      "raster_bytes": 106480,
+      "raster_dimensions_px": [
+        1628,
+        1364
+      ],
+      "provenance_class": "DATA_BACKED_VERIFIED",
+      "figure_subtype": "six_stage_trace_flow_schematic",
+      "generator_script": "manual/scripts/generate_higgs_trace_figures.py",
+      "generator_script_sha256": "7c162117d7771ef45219b476ade7b5cde72a6242d4f16a6f6adec04fa41a94f3",
+      "data_sources": [
+        {
+          "path": "manual/data/higgs/higgs_trace_internal_candidates_selection.csv",
+          "sha256": "462885db9b133fde44c9cd887da1be427da0595462336ae41eabd7755e585bf5"
+        },
+        {
+          "path": "manual/data/higgs/higgs_external_map_after_candidate_freeze.csv",
+          "sha256": "18403c7ad4344b278fcc9f9c2d35e5f609c41e5daf100267846cd24be94a225f"
+        }
+      ],
+      "provenance_notes": "Six-stage vertical calculation flow displaying exact frozen trace values (3:3:7_yro, Pi=30, RD=61, rho^D_omega=7, C_3,H=3, P^D_H=21, Q^D_H=162, C_6:+3/C_8:-3, E^(0)_H=124.928 GeV).",
+      "target_typst_component": "typst/lib/figures/manual/higgs_tritrioseptyro_trace_flow.typ",
+      "target_exported_pdf": "latex/manual/figures/generated/higgs-tritrioseptyro-trace-flow.pdf",
+      "conversion_status": "CONVERTED_VECTOR",
+      "typst_component_sha256": "12e9b2bb50b083c3eeff57f910366fb504645abd9f00bb35cb3b0f823fca80ec",
+      "exported_pdf_sha256": "7d54e22396c249f0890208c6c16b384bdb5f540211e76089cd960b261c810a4e",
+      "exported_pdf_bytes": 38562,
+      "exported_page_points": [
+        419.528,
+        255.118
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": true,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "higgs-yro-saddle-signature",
+      "surface": "manual",
+      "typst_section": "typst/manual/sections/01_rest_energy_prediction.typ",
+      "label": "fig:manual-higgs-yro-saddle",
+      "caption_sha256": "935a413cf3698ed8e21c13dbe30ba95e11be2cbf9401d1357ef572e67a414d83",
+      "caption_excerpt": "Tritrioseptyro yro saddle signature. The internal AFC trace gives $P^D_H = 21$, placing the selected $3\":\"3\":\"7_(upright(\"yro\"))$ candidate ",
+      "raster_path": "manual/figures/higgs/higgs_yro_saddle_signature.png",
+      "raster_sha256": "2e1419b70144491b962b0e328e31700a6652ca2f948647cf08e5e9ce0ce0f288",
+      "raster_bytes": 42399,
+      "raster_dimensions_px": [
+        1540,
+        814
+      ],
+      "provenance_class": "DATA_BACKED_VERIFIED",
+      "figure_subtype": "signed_bar_chart",
+      "generator_script": "manual/scripts/generate_higgs_trace_figures.py",
+      "generator_script_sha256": "7c162117d7771ef45219b476ade7b5cde72a6242d4f16a6f6adec04fa41a94f3",
+      "data_sources": [
+        {
+          "path": "manual/data/higgs/higgs_trace_internal_candidates_selection.csv",
+          "sha256": "462885db9b133fde44c9cd887da1be427da0595462336ae41eabd7755e585bf5"
+        }
+      ],
+      "provenance_notes": "Exact integer saddle closure residuals P^D_H - C_6 = +3 and P^D_H - C_8 = -3 for K*_H = 3:3:7_yro (P^D_H = 21).",
+      "target_typst_component": "typst/lib/figures/manual/higgs_yro_saddle_signature.typ",
+      "target_exported_pdf": "latex/manual/figures/generated/higgs-yro-saddle-signature.pdf",
+      "conversion_status": "CONVERTED_VECTOR",
+      "typst_component_sha256": "b67ea65688bd4882784b91a806095f12ac513bc11e1f0598cfca6f45160ece8c",
+      "exported_pdf_sha256": "6d979734a5b8c69a92b7fa7f863727a4f41d3494036d7b85efc28518b19f69c2",
+      "exported_pdf_bytes": 16276,
+      "exported_page_points": [
+        391.181,
+        204.094
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": true,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "double-slit-reclosure-fixture",
+      "surface": "manual",
+      "typst_section": "typst/manual/sections/03_short_window_rcd_shedding_fixtures.typ",
+      "label": "fig:manual-double-slit-reclosure-fixture",
+      "caption_sha256": "09a3d1ef77915d66dbf7579c9ce2dd9fb380d108c390f9845156be990cd24cd4",
+      "caption_excerpt": "Dimonhexon double-slit reclosure fixture. Cross-return changes the two-gate distribution; the exact internal comparison is recorded by $delt",
+      "raster_path": "manual/figures/double_slit_reclosure_fixture.png",
+      "raster_sha256": "998892233c9ff3ac2bcbbf87bf67d2f61db14ed4214b8895977c8b359ee08504",
+      "raster_bytes": 118977,
+      "raster_dimensions_px": [
+        1440,
+        864
+      ],
+      "provenance_class": "DATA_BACKED_VERIFIED",
+      "figure_subtype": "multi_series_line_marker_plot",
+      "generator_script": null,
+      "generator_script_sha256": null,
+      "data_sources": [
+        {
+          "path": "typst/manual/sections/03_short_window_rcd_shedding_fixtures.typ",
+          "anchor": "tab:manual-dimonhexon-double-slit-fixture",
+          "sha256": "d4e8ae425e8e798af343058c077eaf942aa96a41fc8cce2f353ec428710df0a2"
+        }
+      ],
+      "provenance_notes": "S1b-0 verified exact 44/44 integer match across bins k=-5..+5 against adjacent table <tab:manual-dimonhexon-double-slit-fixture> (S_k, T^0_k, T^x_k, O_k).",
+      "target_typst_component": "typst/lib/figures/manual/double_slit_reclosure_fixture.typ",
+      "target_exported_pdf": "latex/manual/figures/generated/double-slit-reclosure-fixture.pdf",
+      "conversion_status": "CONVERTED_VECTOR",
+      "typst_component_sha256": "fc698f113b5d54a2fd8603866ef6d63ddf24b508be1cf0f590615da2f0c1660a",
+      "exported_pdf_sha256": "dc43b90e42a5c86577f4a46c8b0c8bc60485e321a94f46137aeb973bd876e7a8",
+      "exported_pdf_bytes": 13643,
+      "exported_page_points": [
+        396.85,
+        238.11
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": true,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "double-slit-cross-return-setup",
+      "surface": "manual",
+      "typst_section": "typst/manual/sections/03_short_window_rcd_shedding_fixtures.typ",
+      "label": "fig:manual-recurrent-ring-double-slit",
+      "caption_sha256": "60e97ea385ce47a0c177dafdc65422a99955b1ce29110b5eb31b9c15b87b1b47",
+      "caption_excerpt": "Recurrent-ring double-slit cross-return setup. Two boundary gates produce independent one-gate contributions; the no-cross baseline is the s",
+      "raster_path": "manual/figures/double_slit_cross_return_setup.png",
+      "raster_sha256": "a3fb47d9bfbfa8174282e8229c331efc6c034392cc7c5d77f72d48879d43eddc",
+      "raster_bytes": 102920,
+      "raster_dimensions_px": [
+        2354,
+        1245
+      ],
+      "provenance_class": "CONCEPTUAL_SCHEMATIC",
+      "figure_subtype": "two_gate_cross_return_schematic",
+      "generator_script": "scripts/generate_manual_figures.py",
+      "generator_script_sha256": "9e0f18a75f4e95849bb86373b55b5ad1d9f1ef9f5b019ff88baf9e58dbf2ce63",
+      "data_sources": [],
+      "provenance_notes": "Conceptual schematic of boundary gates g_a, g_b with dashed cross-return arc, S^(a)_k and S^(b)_k paths, T^0_k sum, T_cross = T_no + C_cross, and reclosure bins.",
+      "target_typst_component": "typst/lib/figures/manual/double_slit_cross_return_setup.typ",
+      "target_exported_pdf": "latex/manual/figures/generated/double-slit-cross-return-setup.pdf",
+      "conversion_status": "CONVERTED_VECTOR",
+      "typst_component_sha256": "dc4eaac4a8047177d6766b41f5fb68796d2609aa30e64fc6574165fd350f0f2f",
+      "exported_pdf_sha256": "2b02f011094fcf2b331ff29f68898435865663bd6a918efebad2c431da672cb1",
+      "exported_pdf_bytes": 35148,
+      "exported_page_points": [
+        419.528,
+        238.11
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": false,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "solar-calculated-vs-target",
+      "surface": "manual",
+      "typst_section": "typst/manual/sections/05_solar_system_field_tests.typ",
+      "label": "fig:manual-solar-calculated-target",
+      "caption_sha256": "0b3df0c52a3d037ac4806f601137c6c42517578e1e71fe30fd9231d213cc08e3",
+      "caption_excerpt": "Solar-system carried observable-map values versus declared targets. The vertical axis is logarithmic; each record is compared only within it",
+      "raster_path": "manual/figures/solar_calculated_vs_target.png",
+      "raster_sha256": "2df323ecf99dbcf828a318259dffbfeb043eb0ae1364afb30701fd679b6dddf3",
+      "raster_bytes": 80330,
+      "raster_dimensions_px": [
+        1600,
+        900
+      ],
+      "provenance_class": "DATA_BACKED_VERIFIED",
+      "figure_subtype": "grouped_log_bar_chart",
+      "generator_script": null,
+      "generator_script_sha256": null,
+      "data_sources": [
+        {
+          "path": "typst/manual/sections/05_solar_system_field_tests.typ",
+          "anchor": "tab:manual-solar-observable-map-results",
+          "sha256": "74e76cf8a1dbb62ef1d80de8769588836b9f9994c706b482c2cde48d1abd968e"
+        }
+      ],
+      "provenance_notes": "S1b-0 verified exact 6/6 value match on log-y scale against adjacent O0 table <tab:manual-solar-observable-map-results> (Mercury perihelion, Light bending, Solar redshift).",
+      "target_typst_component": "typst/lib/figures/manual/solar_calculated_vs_target.typ",
+      "target_exported_pdf": "latex/manual/figures/generated/solar-calculated-vs-target.pdf",
+      "conversion_status": "CONVERTED_VECTOR",
+      "typst_component_sha256": "a21c36d34ddfebac1ca6e6ea98f020e5b0b0685f7798269051e04aa9de8f0227",
+      "exported_pdf_sha256": "4d616f9d1155c8b7dfc2b71180f82729508ff15b42c978d683a079ae324a2f3e",
+      "exported_pdf_bytes": 17780,
+      "exported_page_points": [
+        402.52,
+        226.772
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": true,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "solar-percent-error",
+      "surface": "manual",
+      "typst_section": "typst/manual/sections/05_solar_system_field_tests.typ",
+      "label": "fig:manual-solar-percent-error",
+      "caption_sha256": "c9a1700fef43a5c42f1ee3a9a1d3b889c5b722f30137d89533111c73b1f0c3af",
+      "caption_excerpt": "Solar-system field tests: absolute percent error.",
+      "raster_path": "manual/figures/solar_percent_error.png",
+      "raster_sha256": "40e1aba659d280aebd4e6ff65df4e4774e13413eab2dc8b519e44affe714cae5",
+      "raster_bytes": 72455,
+      "raster_dimensions_px": [
+        1600,
+        900
+      ],
+      "provenance_class": "DATA_BACKED_VERIFIED",
+      "figure_subtype": "log_bar_chart",
+      "generator_script": null,
+      "generator_script_sha256": null,
+      "data_sources": [
+        {
+          "path": "typst/manual/sections/05_solar_system_field_tests.typ",
+          "anchor": "tab:manual-solar-observable-map-results",
+          "sha256": "74e76cf8a1dbb62ef1d80de8769588836b9f9994c706b482c2cde48d1abd968e"
+        }
+      ],
+      "provenance_notes": "S1b-0 verified exact 3/3 |percent error| match (0.0002327%, 0.0005714%, 0.001887%) on log-y scale against adjacent O0 table <tab:manual-solar-observable-map-results>.",
+      "target_typst_component": "typst/lib/figures/manual/solar_percent_error.typ",
+      "target_exported_pdf": "latex/manual/figures/generated/solar-percent-error.pdf",
+      "conversion_status": "CONVERTED_VECTOR",
+      "typst_component_sha256": "a1a6314c3de4929131678b80e8481ea01c6ca79aed319b337af510076ed4137e",
+      "exported_pdf_sha256": "f25e78463f387750b65f93b83e4f961c25bd723fc195384642e4bdfc877befd6",
+      "exported_pdf_bytes": 17052,
+      "exported_page_points": [
+        402.52,
+        226.772
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": true,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "sparc-declaration-controls",
+      "surface": "manual",
+      "typst_section": "typst/manual/sections/06_field_dynamics_applications.typ",
+      "label": "fig:manual-sparc-controls",
+      "caption_sha256": "4df4a0c4f68f452deea0da8cbcd0bd42e93c31fbad4216720f335aef1a196a4a",
+      "caption_excerpt": "SPARC carried declaration-control scores. The four values in #raw(\"sparc_declaration_controls.csv\") are frozen comparison records; their var",
+      "raster_path": "manual/figures/sparc_declaration_controls.png",
+      "raster_sha256": "dbaf9c68c9f3ff6c2840315c6a77d402a4e20a53bf793e0a0f82fd97599ebf4a",
+      "raster_bytes": 64939,
+      "raster_dimensions_px": [
+        1440,
+        810
+      ],
+      "provenance_class": "DATA_BACKED_VERIFIED",
+      "figure_subtype": "bar_chart",
+      "generator_script": "manual/scripts/score_sparc_field_dynamics.py",
+      "generator_script_sha256": "568804a535858031a0a6886748e6ef4da357bfb86ffd8d045ef1b1c4ac6f5b89",
+      "data_sources": [
+        {
+          "path": "manual/data/derived/sparc_declaration_controls.csv",
+          "sha256": "e16ef11585c814112e6f19f4cbabee1b5442f6bd1981f9d3d9f70cc76f7afd12"
+        }
+      ],
+      "provenance_notes": "Exact 4/4 match to frozen manual/data/derived/sparc_declaration_controls.csv (carried frozen comparison records as documented in score_sparc_field_dynamics.py).",
+      "target_typst_component": "typst/lib/figures/manual/sparc_declaration_controls.typ",
+      "target_exported_pdf": "latex/manual/figures/generated/sparc-declaration-controls.pdf",
+      "conversion_status": "CONVERTED_VECTOR",
+      "typst_component_sha256": "d39365c67b2126e4c3f81fcbf7a016d9f7684951cdc429bfb7564b1ff07c36d8",
+      "exported_pdf_sha256": "c0551d51a84a96d25121dcd71bd96a9dea80843b2d60b7d48f987891ccdbd355",
+      "exported_pdf_bytes": 15792,
+      "exported_page_points": [
+        402.52,
+        226.772
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": true,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "sparc-display-speed-view",
+      "surface": "manual",
+      "typst_section": "typst/manual/sections/06_field_dynamics_applications.typ",
+      "label": "fig:manual-sparc-display-speed",
+      "caption_sha256": "5fd02ea510b6a563cfa53e1ff84cd7da2dc8c7ac2754430b1536c6615d72d9ed",
+      "caption_excerpt": "Display speed view. This presentation view uses $V_(upright(\"disp\")) = sqrt(U)$ after scoring; the score coordinate is $U$.",
+      "raster_path": "manual/figures/sparc_display_speed_view.png",
+      "raster_sha256": "c1847fa3fb6f92059e7d268ca018dd50d8c815771c9f191e580cf5dff9620957",
+      "raster_bytes": 73807,
+      "raster_dimensions_px": [
+        1440,
+        810
+      ],
+      "provenance_class": "DATA_BACKED_VERIFIED",
+      "figure_subtype": "two_series_line_plot",
+      "generator_script": "manual/scripts/score_sparc_field_dynamics.py",
+      "generator_script_sha256": "568804a535858031a0a6886748e6ef4da357bfb86ffd8d045ef1b1c4ac6f5b89",
+      "data_sources": [
+        {
+          "path": "manual/data/derived/sparc_five_galaxy_per_bin.csv",
+          "sha256": "2ceec667b927d9cc6e1c65ae0980dadfdbb0ca4a0497bbd2fdc8999314b7e2e4"
+        }
+      ],
+      "provenance_notes": "Exact NGC3198 display speed Vobs vs V_disp = sqrt(max(0, U_AO)) (display-only, not scoring coordinate).",
+      "target_typst_component": "typst/lib/figures/manual/sparc_display_speed_view.typ",
+      "target_exported_pdf": "latex/manual/figures/generated/sparc-display-speed-view.pdf",
+      "conversion_status": "CONVERTED_VECTOR",
+      "typst_component_sha256": "c58f005b6e5f81c7ab6d548ae9ff742a8d6ed274003c83ac24b989ba252a2ad0",
+      "exported_pdf_sha256": "88d635c6e24942f303d45b6de6fa760fc34c122b2fceafcbc49158c65d90cd67",
+      "exported_pdf_bytes": 16255,
+      "exported_page_points": [
+        402.52,
+        226.772
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": true,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "sparc-square-speed-residuals",
+      "surface": "manual",
+      "typst_section": "typst/manual/sections/06_field_dynamics_applications.typ",
+      "label": "fig:manual-sparc-residuals",
+      "caption_sha256": "4292283baf1e5d2310dee0fb8e87a1eea3c11110e95f3e39c86de68b89ff95de",
+      "caption_excerpt": "SPARC square-speed residuals for the NGC3198 display record. The residual is $Delta U = U_(AO) - U_(upright(\"obs\"))$.",
+      "raster_path": "manual/figures/sparc_square_speed_residuals.png",
+      "raster_sha256": "849eb1637c57a7cf44599249b4316a6c1bde0a5eae6506202ab21b2e775974a2",
+      "raster_bytes": 62092,
+      "raster_dimensions_px": [
+        1440,
+        810
+      ],
+      "provenance_class": "DATA_BACKED_VERIFIED",
+      "figure_subtype": "residual_line_plot",
+      "generator_script": "manual/scripts/score_sparc_field_dynamics.py",
+      "generator_script_sha256": "568804a535858031a0a6886748e6ef4da357bfb86ffd8d045ef1b1c4ac6f5b89",
+      "data_sources": [
+        {
+          "path": "manual/data/derived/sparc_five_galaxy_per_bin.csv",
+          "sha256": "2ceec667b927d9cc6e1c65ae0980dadfdbb0ca4a0497bbd2fdc8999314b7e2e4"
+        }
+      ],
+      "provenance_notes": "Exact NGC3198 radial residuals Delta_U = U_AO - U_obs with zero reference line.",
+      "target_typst_component": "typst/lib/figures/manual/sparc_square_speed_residuals.typ",
+      "target_exported_pdf": "latex/manual/figures/generated/sparc-square-speed-residuals.pdf",
+      "conversion_status": "CONVERTED_VECTOR",
+      "typst_component_sha256": "2f53536d9a216c571383fda14f25363e6a911dcb651f5930a48e504825b7ab32",
+      "exported_pdf_sha256": "ae1cd0d5e3e0315deccad7890709a037c351baf634a9072f40e141e480a6830e",
+      "exported_pdf_bytes": 15955,
+      "exported_page_points": [
+        402.52,
+        226.772
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": true,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "sparc-square-speed-comparison",
+      "surface": "manual",
+      "typst_section": "typst/manual/sections/06_field_dynamics_applications.typ",
+      "label": "fig:manual-sparc-square-speed-comparison",
+      "caption_sha256": "e617f2bd87fe751acfa5a21f4bccce72e8ed63e0cf7d804019dc159d602a28dd",
+      "caption_excerpt": "SPARC square-speed comparison for the NGC3198 display record. The scored coordinate is $U = V^2$.",
+      "raster_path": "manual/figures/sparc_square_speed_comparison.png",
+      "raster_sha256": "fbd8b3a9371a82c54dd65fec942832eaae1971fb78390ac325642d022fc1baf7",
+      "raster_bytes": 70554,
+      "raster_dimensions_px": [
+        1440,
+        810
+      ],
+      "provenance_class": "DATA_BACKED_VERIFIED",
+      "figure_subtype": "two_series_line_plot",
+      "generator_script": "manual/scripts/score_sparc_field_dynamics.py",
+      "generator_script_sha256": "568804a535858031a0a6886748e6ef4da357bfb86ffd8d045ef1b1c4ac6f5b89",
+      "data_sources": [
+        {
+          "path": "manual/data/derived/sparc_five_galaxy_per_bin.csv",
+          "sha256": "2ceec667b927d9cc6e1c65ae0980dadfdbb0ca4a0497bbd2fdc8999314b7e2e4"
+        }
+      ],
+      "provenance_notes": "Exact NGC3198 radial profile (43 bins sorted by R): U_obs vs AOmega boundary-derived U_AO.",
+      "target_typst_component": "typst/lib/figures/manual/sparc_square_speed_comparison.typ",
+      "target_exported_pdf": "latex/manual/figures/generated/sparc-square-speed-comparison.pdf",
+      "conversion_status": "CONVERTED_VECTOR",
+      "typst_component_sha256": "08fc52ab406d8613b64b2df80806c6bc87943f6e7324fe3a5c30572a559d1c2a",
+      "exported_pdf_sha256": "69e1ed68b7047b8cb9692852ca293881ca4994028993da05e5ce4124db446410",
+      "exported_pdf_bytes": 17509,
+      "exported_page_points": [
+        402.52,
+        226.772
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": true,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "tau-declaration-controls",
+      "surface": "manual",
+      "typst_section": "typst/manual/sections/06_field_dynamics_applications.typ",
+      "label": "fig:manual-tau-controls",
+      "caption_sha256": "e4810ebd060165fa921c1ac2a31501476aa487422b5556755fa0e0eb5c75526f",
+      "caption_excerpt": "Tau declaration controls. Labels are declaration controls for the internal diagnostic lane.",
+      "raster_path": "manual/figures/tau_declaration_controls.png",
+      "raster_sha256": "2079c070499370107b74db1dabb414e3dfae79e72c8fd0f22f0912002a81fcc8",
+      "raster_bytes": 48983,
+      "raster_dimensions_px": [
+        1440,
+        810
+      ],
+      "provenance_class": "DATA_BACKED_VERIFIED",
+      "figure_subtype": "bar_chart",
+      "generator_script": null,
+      "generator_script_sha256": null,
+      "data_sources": [
+        {
+          "path": "manual/data/derived/tau_declaration_controls.csv",
+          "sha256": "d1769dd1161a4f12f0be0bd7916f89c708f429560ba2fedbb2ecfd7c24ea5cab"
+        }
+      ],
+      "provenance_notes": "S1b-0 verified exact 4/4 match to frozen manual/data/derived/tau_declaration_controls.csv (winner margins 161%, 158%, 147%, 166%; carried frozen comparison records).",
+      "target_typst_component": "typst/lib/figures/manual/tau_declaration_controls.typ",
+      "target_exported_pdf": "latex/manual/figures/generated/tau-declaration-controls.pdf",
+      "conversion_status": "CONVERTED_VECTOR",
+      "typst_component_sha256": "60ab9626fa0e1839d04c3fa2f0fa0d2e0b90eaa4c0907b98c26ea7f714404f2c",
+      "exported_pdf_sha256": "b55a7610c5a74bc257824845ec9881100b89b2358c011a0dd44ae03e3dac460c",
+      "exported_pdf_bytes": 11990,
+      "exported_page_points": [
+        402.52,
+        226.772
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": true,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "tau-missing-burden-diagnostic",
+      "surface": "manual",
+      "typst_section": "typst/manual/sections/06_field_dynamics_applications.typ",
+      "label": "fig:manual-tau-missing",
+      "caption_sha256": "2a345c2b1a336ea7075415bb21688061716cc609af7f027dd0a271561ba961d3",
+      "caption_excerpt": "Tau missing-burden diagnostic. The plot renders the exact missing-burden ratio $31 slash 50$ as the presentation value $0.62$ for the $1\":\"2",
+      "raster_path": "manual/figures/tau_missing_burden_diagnostic.png",
+      "raster_sha256": "35ef395570960b9da44708408fdcc1cfc058e5cbbea35d5ecb1aa32b44b4a123",
+      "raster_bytes": 73334,
+      "raster_dimensions_px": [
+        1296,
+        756
+      ],
+      "provenance_class": "DATA_BACKED_VERIFIED",
+      "figure_subtype": "line_marker_with_target_line",
+      "generator_script": null,
+      "generator_script_sha256": null,
+      "data_sources": [
+        {
+          "path": "manual/data/derived/tau_ring_diagnostic.csv",
+          "sha256": "c15898ce88098fbe4086f45f43d9e7323c26d36a863fe2da52ea19edb84a15bd"
+        },
+        {
+          "path": "manual/data/dec/tau_missing_burden_exact_ratio_patch.csv",
+          "sha256": "ee90703644a41d7568bb1f4ebaaa5ff56fa111df0a77ee96ba0f44c74137c1e1"
+        }
+      ],
+      "provenance_notes": "S1b-0 verified exact 5/5 match: missing_fraction [0.42, 0.62, 0.45, 0.26] vs horizontal target line 31/50 = 0.62.",
+      "target_typst_component": "typst/lib/figures/manual/tau_missing_burden_diagnostic.typ",
+      "target_exported_pdf": "latex/manual/figures/generated/tau-missing-burden-diagnostic.pdf",
+      "conversion_status": "CONVERTED_VECTOR",
+      "typst_component_sha256": "8cc81c2de4679517d90064b0b50fd61fd58442d22788bd63c2e94095e421eb7c",
+      "exported_pdf_sha256": "d7958fbb1fac156f4863e86008f877ae5b4e8205a03d5798369f95257d506394",
+      "exported_pdf_bytes": 15208,
+      "exported_page_points": [
+        396.85,
+        221.102
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": true,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "tau-support-residuals",
+      "surface": "manual",
+      "typst_section": "typst/manual/sections/06_field_dynamics_applications.typ",
+      "label": "fig:manual-tau-residuals",
+      "caption_sha256": "7926a211a57deae70d285f27829418df50e67e3b23098c0d98e6dd9314ac6bd2",
+      "caption_excerpt": "Tau-support residuals against the declared support-score target.",
+      "raster_path": "manual/figures/tau_support_residuals.png",
+      "raster_sha256": "b8dda0b3fa4576d56ee892bc021b48ea99ba16847c0124ac39726241632c9de2",
+      "raster_bytes": 58524,
+      "raster_dimensions_px": [
+        1296,
+        756
+      ],
+      "provenance_class": "DATA_BACKED_VERIFIED",
+      "figure_subtype": "line_marker_plot",
+      "generator_script": null,
+      "generator_script_sha256": null,
+      "data_sources": [
+        {
+          "path": "manual/data/derived/tau_ring_diagnostic.csv",
+          "sha256": "c15898ce88098fbe4086f45f43d9e7323c26d36a863fe2da52ea19edb84a15bd"
+        }
+      ],
+      "provenance_notes": "S1b-0 verified exact 4/4 match: S_tau_ring [1.473, -0.105804, 2.14, 1.715] labeled 'Delta S_tau, primary declaration' with zero reference line.",
+      "target_typst_component": "typst/lib/figures/manual/tau_support_residuals.typ",
+      "target_exported_pdf": "latex/manual/figures/generated/tau-support-residuals.pdf",
+      "conversion_status": "CONVERTED_VECTOR",
+      "typst_component_sha256": "0cb06b5c90c64e07df735f1a9913ce5779272b142bdfe0c56bb31b9e37318c6c",
+      "exported_pdf_sha256": "07fc68b7bd94233cf501ab434094a6fe553baf8d11ad2a99bdaf54ee436d0b9d",
+      "exported_pdf_bytes": 17269,
+      "exported_page_points": [
+        396.85,
+        221.102
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": true,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "tau-ring-support-score",
+      "surface": "manual",
+      "typst_section": "typst/manual/sections/06_field_dynamics_applications.typ",
+      "label": "fig:manual-tau-ring-score",
+      "caption_sha256": "d32bf120ae85794d74ed17604842e266240d054e2747c13f2e97031c6e6cf805",
+      "caption_excerpt": "Tau ring support score. The ring diagnostic preserves $1\":\"2\":\"9_(upright(\"yro\"))$ / Dimonnanyro as the closest candidate.",
+      "raster_path": "manual/figures/tau_ring_support_score.png",
+      "raster_sha256": "767f7700eaec07048f499a850876f177b8eb61b55709c718235132cec0b53852",
+      "raster_bytes": 87620,
+      "raster_dimensions_px": [
+        1440,
+        810
+      ],
+      "provenance_class": "DATA_BACKED_VERIFIED",
+      "figure_subtype": "two_series_line_marker_plot",
+      "generator_script": null,
+      "generator_script_sha256": null,
+      "data_sources": [
+        {
+          "path": "manual/data/derived/tau_ring_diagnostic.csv",
+          "sha256": "c15898ce88098fbe4086f45f43d9e7323c26d36a863fe2da52ea19edb84a15bd"
+        }
+      ],
+      "provenance_notes": "S1b-0 verified exact 8/8 value match to frozen manual/data/derived/tau_ring_diagnostic.csv (S_tau cell score and S_tau_ring ring score across 1:2:8, 1:2:9, 1:2:10, 3:3:8).",
+      "target_typst_component": "typst/lib/figures/manual/tau_ring_support_score.typ",
+      "target_exported_pdf": "latex/manual/figures/generated/tau-ring-support-score.pdf",
+      "conversion_status": "CONVERTED_VECTOR",
+      "typst_component_sha256": "6aa497aa985ffe753c311040f02c18c3bda4b5064752096b95842fa7d959c15e",
+      "exported_pdf_sha256": "7c691dc971bfbbecf6600fe86b1c3460d07bac898579949acad768fad20a5488",
+      "exported_pdf_bytes": 15288,
+      "exported_page_points": [
+        396.85,
+        221.102
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": true,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "run-tumble-trace-3d-projection",
+      "surface": "manual",
+      "typst_section": "typst/manual/sections/06_field_dynamics_applications.typ",
+      "label": "fig:run-tumble-tracer-current-projection",
+      "caption_sha256": "5a657c72b52b93cb1cd64729f182ea4cdc3c7485383a0d46f0d8e3d7a77f66db",
+      "caption_excerpt": "Run-tumble tracer-current projection. The plotted path is the declared $bb(Z)^3$ projection of the retained $bb(Z)^4$ accumulated trace. The",
+      "raster_path": "manual/figures/run_tumble_trace_3d_projection.png",
+      "raster_sha256": "249355364c3ac29213afeba6dd61dd87f0e23414b16a443d1e02d715e3953c3d",
+      "raster_bytes": 102693,
+      "raster_dimensions_px": [
+        1259,
+        1051
+      ],
+      "provenance_class": "DATA_BACKED_VERIFIED",
+      "figure_subtype": "five_panel_3d_step_strip_bar_plot",
+      "generator_script": "manual/scripts/aod_run_tumble_3d_trace.py",
+      "generator_script_sha256": "601f6c6718248219e7f7c3ecc2c52ede0704941822eebc6453bd5af08a6efdd7",
+      "data_sources": [
+        {
+          "path": "manual/data/run_tumble/run_tumble_trace_20_ticks.csv",
+          "sha256": "67fe77c99d57a0de0841ac5f023ae2443a422257963b1ff6b8b0728a147f20b7"
+        },
+        {
+          "path": "manual/data/run_tumble/run_tumble_phase_cycle_delta3.csv",
+          "sha256": "19ec7d8e75b916b8bdbf610c439ced726b756b9ab93da8045b65abf2ef4b7009"
+        },
+        {
+          "path": "manual/data/run_tumble/run_tumble_octant_delta3.csv",
+          "sha256": "eb7fff97653233a68c01ad7551477f6d7239ae47d48ff82ac00b236202089568"
+        }
+      ],
+      "provenance_notes": "Five-panel deterministic 20-tick fixture: 3D pi_3(h_t) path in Z^3, Q^2_3D post-step trace, init/run/tumble mode strip, phase counts O, and octant delta_3 magnitudes m.",
+      "target_typst_component": "typst/lib/figures/manual/run_tumble_trace_3d_projection.typ",
+      "target_exported_pdf": "latex/manual/figures/generated/run-tumble-trace-3d-projection.pdf",
+      "conversion_status": "CONVERTED_VECTOR",
+      "typst_component_sha256": "9e84d6d17e0eba18af34b5d5847611095c90baeed57b08440056b5a56c71bc76",
+      "exported_pdf_sha256": "7679f83d46abb44c7f7b4c4625c66fbf656e7b75fac9f9314e780cfdaa3c1c7e",
+      "exported_pdf_bytes": 21434,
+      "exported_page_points": [
+        408.189,
+        345.827
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": true,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "lensing-10-lensing-calculation-spine",
+      "surface": "manual",
+      "typst_section": "typst/manual/sections/07_galactic_lensing_plan.typ",
+      "label": "fig:manual-lensing-calculation-spine",
+      "caption_sha256": "e6c8ff7906de8c9f87ec7c2c5b0f301c08100b354d09898dd18047b7dd0247d2",
+      "caption_excerpt": "Galactic lensing calculation spine. The $U$-projection and lensing targets remain downstream of declared field-ring values.",
+      "raster_path": "manual/figures/lensing/10_lensing_calculation_spine.png",
+      "raster_sha256": "6fd82b24252cded79270931a6f8bc295651b28cd1623385e5f5b7083323870d4",
+      "raster_bytes": 30966,
+      "raster_dimensions_px": [
+        1744,
+        752
+      ],
+      "provenance_class": "CONCEPTUAL_SCHEMATIC",
+      "figure_subtype": "seven_stage_spine_flowchart",
+      "generator_script": null,
+      "generator_script_sha256": null,
+      "data_sources": [],
+      "provenance_notes": "Visually audited in S1b-0: pure 7-box conceptual lensing calculation spine (B_lens -> T^0_k -> C^x_{ij,k} -> T^x_k -> Delta^Z_k -> delta_{3,k} -> audit) with bottom identity equation; no empirical dataset.",
+      "target_typst_component": "typst/lib/figures/manual/lensing_10_lensing_calculation_spine.typ",
+      "target_exported_pdf": "latex/manual/figures/generated/lensing-10-lensing-calculation-spine.pdf",
+      "conversion_status": "CONVERTED_VECTOR",
+      "typst_component_sha256": "83a140ea29d7aebbb17bcb3fbbb43971665af1a4edd31b6b3635cbb602f01b59",
+      "exported_pdf_sha256": "0274592bf2e237f21044f592f5897d1735fc26705548e571e29fd9c8df98919c",
+      "exported_pdf_bytes": 16393,
+      "exported_page_points": [
+        413.858,
+        153.071
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": false,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "lensing-02-frg-value-identity-delta3",
+      "surface": "manual",
+      "typst_section": "typst/manual/sections/07_galactic_lensing_plan.typ",
+      "label": "fig:manual-lensing-frg-delta3",
+      "caption_sha256": "fb3239542d1fd590d74853e08c631fa320faf28202a5feda7c3c4a8a8821c35a",
+      "caption_excerpt": "FRG value identity and $delta_3$ audit. Gate values $T^0$, $C^(times)$, and $T^(times)$ are computed before the fixture comparator joins.",
+      "raster_path": "manual/figures/lensing/02_frg_value_identity_delta3.png",
+      "raster_sha256": "09c68be4dfaa270c81a49e575ae5934f069946f53d4d3eb66811e4c344238ba8",
+      "raster_bytes": 53529,
+      "raster_dimensions_px": [
+        1584,
+        703
+      ],
+      "provenance_class": "CONCEPTUAL_SCHEMATIC",
+      "figure_subtype": "five_box_identity_flowchart",
+      "generator_script": null,
+      "generator_script_sha256": null,
+      "data_sources": [],
+      "provenance_notes": "Visually audited in S1b-0: pure 5-box conceptual identity diagram (T^0_k -> C^x_{ij,k}(B_lens) -> T^x_k -> Delta^Z_k -> delta_{3,k}) with top and bottom equations; no empirical dataset.",
+      "target_typst_component": "typst/lib/figures/manual/lensing_02_frg_value_identity_delta3.typ",
+      "target_exported_pdf": "latex/manual/figures/generated/lensing-02-frg-value-identity-delta3.pdf",
+      "conversion_status": "CONVERTED_VECTOR",
+      "typst_component_sha256": "76da2adb52c6c25fe3c543de1466727fd2ae382be16b8f03cc88a991dbd59e38",
+      "exported_pdf_sha256": "575963dedb053d8921828fc1c7673e2611dd9a510d634794fee0d0e0ae8e3465",
+      "exported_pdf_bytes": 17642,
+      "exported_page_points": [
+        408.189,
+        184.252
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": false,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "lensing-07-k4-3d-timeflow-input-gate",
+      "surface": "manual",
+      "typst_section": "typst/manual/sections/07_galactic_lensing_plan.typ",
+      "label": "fig:manual-lensing-k4-gate",
+      "caption_sha256": "482692c3d74467d02c08ad1c18d1feb5ce49e4fdb605755d59dfc1781467e42d",
+      "caption_excerpt": "K4 higher-resolution lensing data-support gate. The L3 input package records independent 3D + time-flow medium data before the target side j",
+      "raster_path": "manual/figures/lensing/07_k4_3d_timeflow_input_gate.png",
+      "raster_sha256": "84d06ac8c62c626f653e68bfb045eccb32914bf49e20bdd0a656ee40688179d5",
+      "raster_bytes": 65480,
+      "raster_dimensions_px": [
+        1270,
+        708
+      ],
+      "provenance_class": "DATA_BACKED_VERIFIED",
+      "figure_subtype": "grouped_count_gate_card",
+      "generator_script": "manual/scripts/generate_k4_input_gate_figure.py",
+      "generator_script_sha256": "3f4f514d7f424919ac1c68b13782b8a511ecb30d73589ad2895773ed818f66cc",
+      "data_sources": [
+        {
+          "path": "manual/data/lensing/k4_3d_timeflow_input_gate.csv",
+          "sha256": "0bd0f3422b4f66a9547898d56486372ce0458fff5c9a907a5ceee945493e21b6"
+        }
+      ],
+      "provenance_notes": "Exact 6 input groups with field counts (2, 1, 2, 1, 1, 2) aggregated directly from manual/data/lensing/k4_3d_timeflow_input_gate.csv.",
+      "target_typst_component": "typst/lib/figures/manual/lensing_07_k4_3d_timeflow_input_gate.typ",
+      "target_exported_pdf": "latex/manual/figures/generated/lensing-07-k4-3d-timeflow-input-gate.pdf",
+      "conversion_status": "CONVERTED_VECTOR",
+      "typst_component_sha256": "9da2d92171d711cdbdccbe06ef1e956044c5d202878d36b523212cce9b36c5ee",
+      "exported_pdf_sha256": "7114df1c222d7fd87723541e520135ae582fe5d91b72782d87c5f93ae8859dae",
+      "exported_pdf_bytes": 13468,
+      "exported_page_points": [
+        402.52,
+        221.102
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": true,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "lensing-04-sparc5-class-tally-heatmap",
+      "surface": "manual",
+      "typst_section": "typst/manual/sections/07_galactic_lensing_plan.typ",
+      "label": "fig:manual-lensing-sparc5-classes",
+      "caption_sha256": "3cda1590d956c060dafcdeb37a1e699a04b39beaa065cfdef6b20696d57002ba",
+      "caption_excerpt": "SPARC5 lens-medium class tallies. The dominant diagnostic route class is recorded for audit.",
+      "raster_path": "manual/figures/lensing/04_sparc5_class_tally_heatmap.png",
+      "raster_sha256": "0abd311f29096328e499f52ce6fbb51995d2641bc92ad34039f8bdc98c00772b",
+      "raster_bytes": 97480,
+      "raster_dimensions_px": [
+        1920,
+        960
+      ],
+      "provenance_class": "DATA_BACKED_VERIFIED",
+      "figure_subtype": "annotated_heatmap_with_colorbar",
+      "generator_script": null,
+      "generator_script_sha256": null,
+      "data_sources": [
+        {
+          "path": "manual/data/lensing/sparc5_lensing_class_tallies.csv",
+          "sha256": "3256c12827e38bde89691303c467e3f19401b7caf5b37501f6388dd73bf2f5a2"
+        }
+      ],
+      "provenance_notes": "S1b-0 verified exact 35/35 integer cell match (5 galaxies x 7 classes, 0..31 colorbar) against manual/data/lensing/sparc5_lensing_class_tallies.csv.",
+      "target_typst_component": "typst/lib/figures/manual/lensing_04_sparc5_class_tally_heatmap.typ",
+      "target_exported_pdf": "latex/manual/figures/generated/lensing-04-sparc5-class-tally-heatmap.pdf",
+      "conversion_status": "CONVERTED_VECTOR",
+      "typst_component_sha256": "c4db19427b4f03f84a5d04e333141eb6f46c391b6960b3a9f62b123e6088759f",
+      "exported_pdf_sha256": "f9970510ef461a707ecf0a2ce4eaa8581941194bf86caa0cb3e7c5b31c3ce2cc",
+      "exported_pdf_bytes": 15898,
+      "exported_page_points": [
+        408.189,
+        215.433
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": true,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "lensing-03-sparc5-lens-medium-phase-proxy",
+      "surface": "manual",
+      "typst_section": "typst/manual/sections/07_galactic_lensing_plan.typ",
+      "label": "fig:manual-lensing-sparc5-proxy",
+      "caption_sha256": "2ee3aab31ab2daca2677b4566288c401ee2157b6422115f4a2fb0e72ecb42bad",
+      "caption_excerpt": "SPARC5 radial lens-medium data-support class. The plotted quantities are diagnostic medium proxies; lensing targets are carried by SWELLS or",
+      "raster_path": "manual/figures/lensing/03_sparc5_lens_medium_phase_proxy.png",
+      "raster_sha256": "c716f30bc2f84129891ee5ced4c6553a7f437530a8c1346d4f830907e2e767a1",
+      "raster_bytes": 44105,
+      "raster_dimensions_px": [
+        1760,
+        800
+      ],
+      "provenance_class": "DATA_BACKED_VERIFIED",
+      "figure_subtype": "grouped_bar_chart",
+      "generator_script": null,
+      "generator_script_sha256": null,
+      "data_sources": [
+        {
+          "path": "manual/data/lensing/sparc5_medium_diagnostic_summary.csv",
+          "sha256": "678e38efdf95445722acc661c420fdd863bfab756e56357360cb2fd70aa1807f"
+        }
+      ],
+      "provenance_notes": "S1b-0 verified exact 10/10 match (median |Delta A_gamma| and max |Delta A_gamma| for 5 SPARC galaxies) against manual/data/lensing/sparc5_medium_diagnostic_summary.csv.",
+      "target_typst_component": "typst/lib/figures/manual/lensing_03_sparc5_lens_medium_phase_proxy.typ",
+      "target_exported_pdf": "latex/manual/figures/generated/lensing-03-sparc5-lens-medium-phase-proxy.pdf",
+      "conversion_status": "CONVERTED_VECTOR",
+      "typst_component_sha256": "caf7ce266c8e9789b5070b3950de1b05cbd10c7d225a3682c9ac742f53af425e",
+      "exported_pdf_sha256": "fda7b440a6213a5bebb667e413628ae263faf8e9768b4915778bc37ebddc1324",
+      "exported_pdf_bytes": 16462,
+      "exported_page_points": [
+        408.189,
+        209.764
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": true,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "lensing-09-staged-lensing-lane",
+      "surface": "manual",
+      "typst_section": "typst/manual/sections/07_galactic_lensing_plan.typ",
+      "label": "fig:manual-lensing-staged-lane",
+      "caption_sha256": "50fc9ab5459e29ab3fcf252d2ae75f1a225d564728ac923d94bddfa71d28a67a",
+      "caption_excerpt": "Staged galactic lensing lane. Toy fixtures, SPARC5 diagnostics, SWELLS acquisition, retained baseline, K2/K3 audit diagnostics, and K4 gate ",
+      "raster_path": "manual/figures/lensing/09_staged_lensing_lane.png",
+      "raster_sha256": "ccfd26c58ca326048620e32cd88abf53ab3c9b9ba2cee61b465bfa718f7b260f",
+      "raster_bytes": 36739,
+      "raster_dimensions_px": [
+        1904,
+        592
+      ],
+      "provenance_class": "CONCEPTUAL_SCHEMATIC",
+      "figure_subtype": "six_stage_pipeline_flowchart",
+      "generator_script": null,
+      "generator_script_sha256": null,
+      "data_sources": [],
+      "provenance_notes": "Visually audited in S1b-0: pure 6-box conceptual staged lensing lane (Toy 1 -> SPARC5 -> SWELLS K0 -> K1 -> K2/K3 -> K4); no empirical dataset.",
+      "target_typst_component": "typst/lib/figures/manual/lensing_09_staged_lensing_lane.typ",
+      "target_exported_pdf": "latex/manual/figures/generated/lensing-09-staged-lensing-lane.pdf",
+      "conversion_status": "CONVERTED_VECTOR",
+      "typst_component_sha256": "4cf548d5745b96520b0c311b607e8633030288449c248dedd7ae62295f524836",
+      "exported_pdf_sha256": "31ca2543a32173e2d7432d4b282c97421b57f81f4dc80f92628cabdba424fe7a",
+      "exported_pdf_bytes": 14740,
+      "exported_page_points": [
+        413.858,
+        119.055
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": false,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "lensing-05-swells-k-comparison-delta3",
+      "surface": "manual",
+      "typst_section": "typst/manual/sections/07_galactic_lensing_plan.typ",
+      "label": "fig:manual-lensing-swells-comparison",
+      "caption_sha256": "2f19e057792d074aad52e99ec8d8b1154029020e140c8b8e5f96fe03d7fcbaab",
+      "caption_excerpt": "SWELLS K1/K2/K3 $delta_3$ comparison. K2/K3 are audit diagnostics with $delta_3$ comparison tallies.",
+      "raster_path": "manual/figures/lensing/05_swells_k_comparison_delta3.png",
+      "raster_sha256": "444b91e394289d453c4a7bfbed3a596e0d804b050f284403deb549ff022b0f95",
+      "raster_bytes": 33699,
+      "raster_dimensions_px": [
+        1423,
+        752
+      ],
+      "provenance_class": "DATA_BACKED_VERIFIED",
+      "figure_subtype": "grouped_bar_chart",
+      "generator_script": null,
+      "generator_script_sha256": null,
+      "data_sources": [
+        {
+          "path": "manual/data/lensing/swells_k1_k2_k3_delta3_comparison.csv",
+          "sha256": "10af49ec35953722e275cbf22bb94fd56dcf4e8535251ddd38b8b00a3ab7790d"
+        }
+      ],
+      "provenance_notes": "S1b-0 verified exact 6/6 integer match (K1: 8/4, K2: 18/4, K3: 10/12) against manual/data/lensing/swells_k1_k2_k3_delta3_comparison.csv.",
+      "target_typst_component": "typst/lib/figures/manual/lensing_05_swells_k_comparison_delta3.typ",
+      "target_exported_pdf": "latex/manual/figures/generated/lensing-05-swells-k-comparison-delta3.pdf",
+      "conversion_status": "CONVERTED_VECTOR",
+      "typst_component_sha256": "ead325673d3cc7924217cfb33bcf3ea3acfd116e75bdc6787cf80ced3c165851",
+      "exported_pdf_sha256": "49b13f81eb10d2419ffd34797924413266d258e8426d687da283d3ffdec67723",
+      "exported_pdf_bytes": 16244,
+      "exported_page_points": [
+        402.52,
+        215.433
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": true,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "lensing-06-swells-k1-thetae-delta3-tallies",
+      "surface": "manual",
+      "typst_section": "typst/manual/sections/07_galactic_lensing_plan.typ",
+      "label": "fig:manual-lensing-swells-k1",
+      "caption_sha256": "5c0620311f2742236a44cbf651fb2d8e00e8d5808917f2b120795eaa0dc21fae",
+      "caption_excerpt": "SWELLS K1 retained-baseline $theta_E$ $delta_3$ tallies.",
+      "raster_path": "manual/figures/lensing/06_swells_k1_thetaE_delta3_tallies.png",
+      "raster_sha256": "fb5cfa962466722252b7e30cf1ed842f26698cb8dfa42f40a77f09903e8b97d1",
+      "raster_bytes": 47379,
+      "raster_dimensions_px": [
+        1600,
+        880
+      ],
+      "provenance_class": "DATA_BACKED_VERIFIED",
+      "figure_subtype": "grouped_bar_with_line_overlay",
+      "generator_script": null,
+      "generator_script_sha256": null,
+      "data_sources": [
+        {
+          "path": "manual/data/lensing/swells_k1_thetaE_delta3_scores.csv",
+          "sha256": "ae1081cdd1834c92d40c87f689a564fbece85db2f1470b0494074afc5a21c65d"
+        }
+      ],
+      "provenance_notes": "S1b-0 verified exact 9/9 integer match across 3 theta_E bins against manual/data/lensing/swells_k1_thetaE_delta3_scores.csv.",
+      "target_typst_component": "typst/lib/figures/manual/lensing_06_swells_k1_thetae_delta3_tallies.typ",
+      "target_exported_pdf": "latex/manual/figures/generated/lensing-06-swells-k1-thetae-delta3-tallies.pdf",
+      "conversion_status": "CONVERTED_VECTOR",
+      "typst_component_sha256": "8cf4b1e4caccd6a6681181ed449a9360e96b14eeb0b2d4518ee670731bbabaab",
+      "exported_pdf_sha256": "98acbdb8bd8f0507438381f4f5b5c804895b16071bd863300c3a45d360e9c7ba",
+      "exported_pdf_bytes": 17149,
+      "exported_page_points": [
+        402.52,
+        221.102
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": true,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "lensing-08-target-quarantine",
+      "surface": "manual",
+      "typst_section": "typst/manual/sections/07_galactic_lensing_plan.typ",
+      "label": "fig:manual-lensing-target-quarantine",
+      "caption_sha256": "8006216a25b083f0ebd567337a928460150752cb3cc81a13b2082b3aa13fc46a",
+      "caption_excerpt": "Target-side quarantine. A$Omega$ values freeze before target tallies join.",
+      "raster_path": "manual/figures/lensing/08_target_quarantine.png",
+      "raster_sha256": "8dd4a633807d0d13efedd3cec302fc931d8643be0cf3f7031d76dc6091f5b97f",
+      "raster_bytes": 35603,
+      "raster_dimensions_px": [
+        1584,
+        592
+      ],
+      "provenance_class": "CONCEPTUAL_SCHEMATIC",
+      "figure_subtype": "three_stage_quarantine_flowchart",
+      "generator_script": null,
+      "generator_script_sha256": null,
+      "data_sources": [],
+      "provenance_notes": "Visually audited in S1b-0: pure 3-box conceptual quarantine schematic (AO input side -> AO values freeze -> target side quarantine); no empirical dataset.",
+      "target_typst_component": "typst/lib/figures/manual/lensing_08_target_quarantine.typ",
+      "target_exported_pdf": "latex/manual/figures/generated/lensing-08-target-quarantine.pdf",
+      "conversion_status": "CONVERTED_VECTOR",
+      "typst_component_sha256": "b76fc28bd085c69d66f7c386229982d28e076c919f5ad1da04058302e7b23638",
+      "exported_pdf_sha256": "0631213f00c3c696e6198bdd0d6d1903ed26ad7ad8b14badde1fc6a48cae5339",
+      "exported_pdf_bytes": 15975,
+      "exported_page_points": [
+        402.52,
+        130.394
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": false,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "lensing-01-toy1-delta3-class-tallies",
+      "surface": "manual",
+      "typst_section": "typst/manual/sections/07_galactic_lensing_plan.typ",
+      "label": "fig:manual-lensing-toy-delta3",
+      "caption_sha256": "18d54c18841e7a3512a758fe264139c097669db78cbab922412b58e45608a808",
+      "caption_excerpt": "Toy 1 exact internal $delta_3$ class tallies.",
+      "raster_path": "manual/figures/lensing/01_toy1_delta3_class_tallies.png",
+      "raster_sha256": "115908e2576dbb52deb53f420e85c2d9212d027eacb49b3ac2c25f83be067cb3",
+      "raster_bytes": 76099,
+      "raster_dimensions_px": [
+        1920,
+        960
+      ],
+      "provenance_class": "DATA_BACKED_VERIFIED",
+      "figure_subtype": "grouped_bar_with_marker_overlay",
+      "generator_script": null,
+      "generator_script_sha256": null,
+      "data_sources": [
+        {
+          "path": "manual/data/lensing/toy1_delta3_class_tallies.csv",
+          "sha256": "e6c21ebc81511ea7dbc6d1d2a94e4f483350016854422756f121e528d9b4c983"
+        }
+      ],
+      "provenance_notes": "S1b-0 verified exact 21/21 integer match across 7 classes against manual/data/lensing/toy1_delta3_class_tallies.csv (T^x predicted, fixture comparator O, m=|Delta^Z|=0).",
+      "target_typst_component": "typst/lib/figures/manual/lensing_01_toy1_delta3_class_tallies.typ",
+      "target_exported_pdf": "latex/manual/figures/generated/lensing-01-toy1-delta3-class-tallies.pdf",
+      "conversion_status": "CONVERTED_VECTOR",
+      "typst_component_sha256": "0dc88335bf1d9a473fd1dd49ea93788e4cede76b85e9bc95174a3f103115bc53",
+      "exported_pdf_sha256": "f2a2e12e2eb7237a205d4e64169843e12539e1af4ce106bcc43e3025661771b6",
+      "exported_pdf_bytes": 17204,
+      "exported_page_points": [
+        408.189,
+        221.102
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": true,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "dec-hinge-slide-chiral-vertex",
+      "surface": "manual",
+      "typst_section": "typst/manual/sections/00_dec_ledger.typ",
+      "label": "fig:manual-dec-chiral-flip-walk",
+      "caption_sha256": "6a537ab75c91797576e8f4dc6bff9bc1a6b8b15c0998fe44ddae3d8de78a90a2",
+      "caption_excerpt": "Boundary-Feynman Q4 D.E.C. walk across partial_T R_core: live xxxxx... is x dwell block (m = 0, structural 0_H preserved), exact slide renormalization (Z' = 7), and post-hinge chiral flip D_alpha -> D_Omega into vertex 0100.",
+      "raster_path": null,
+      "raster_sha256": null,
+      "raster_bytes": null,
+      "raster_dimensions_px": null,
+      "provenance_class": "DATA_BACKED_VERIFIED",
+      "figure_subtype": "boundary_feynman_q4_walk",
+      "generator_script": null,
+      "generator_script_sha256": null,
+      "data_sources": [
+        {
+          "path": "manual/data/boundary_sadar/dec_chiral_flip_continuous_walk.csv",
+          "sha256": "b75047ec4ac8ef0efb1f756ac8dabd4be94a0983de085a33ef8e4d01c01c19ff"
+        }
+      ],
+      "provenance_notes": "Exact multi-cut Q4 D.E.C. walk from dec_chiral_flip_continuous_walk.csv (single-carrier chiral flip).",
+      "target_typst_component": "typst/lib/figures/manual/dec_hinge_slide_chiral_vertex.typ",
+      "target_exported_pdf": "latex/manual/figures/generated/dec-hinge-slide-chiral-vertex.pdf",
+      "conversion_status": "AUTHORED_NATIVE_VECTOR",
+      "typst_component_sha256": "d9a25e51a99cae7e436c83334d35adc0085adc21b841b3944aaaae795afdc6d5",
+      "exported_pdf_sha256": "d2cbe1b2426364f32a3c4c97601eafe3c8a7c56d53c61171cc4fa1a1ce313228",
+      "exported_pdf_bytes": 44011,
+      "exported_page_points": [
+        419.528,
+        269.291
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": true,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "chiral-flip-boundary-stokes",
+      "surface": "manual",
+      "typst_section": "typst/manual/sections/00_dec_ledger.typ",
+      "label": "fig:manual-chiral-stokes-feynman",
+      "caption_sha256": "f10fc89d069e83389a2fdbdf17d74b2a3b096f321718f3f72dbb8e1cb3f7bb71",
+      "caption_excerpt": "Two-carrier Disoma chiral exchange across partial R_1 inter partial R_2. Opposite oriented interface fluxes cancel in B_12 (+4 - 4 = 0) while both bound channel histories remain operative at cut k + 1.",
+      "raster_path": null,
+      "raster_sha256": null,
+      "raster_bytes": null,
+      "raster_dimensions_px": null,
+      "provenance_class": "CONCEPTUAL_SCHEMATIC",
+      "figure_subtype": "boundary_feynman_stokes_exchange",
+      "generator_script": null,
+      "generator_script_sha256": null,
+      "data_sources": [],
+      "provenance_notes": "Exact D0 Disoma two-carrier chiral exchange schematic (vector RC-026).",
+      "target_typst_component": "typst/lib/figures/manual/chiral_flip_boundary_stokes.typ",
+      "target_exported_pdf": "latex/manual/figures/generated/chiral-flip-boundary-stokes.pdf",
+      "conversion_status": "AUTHORED_NATIVE_VECTOR",
+      "typst_component_sha256": "67010f7711cf7f3758c35793f44dc2d39b59b193a5a5d78246d3836905d34963",
+      "exported_pdf_sha256": "45b6bbd6c66039a96cd558da3973842001c9379786705697ed8e0b5726f8b533",
+      "exported_pdf_bytes": 37474,
+      "exported_page_points": [
+        419.528,
+        240.945
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": false,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "rest-energy-stability-debris-atlas",
+      "surface": "manual",
+      "typst_section": "typst/manual/sections/01_rest_energy_prediction.typ",
+      "label": "fig:manual-rest-energy-debris-atlas",
+      "caption_sha256": "b888e176135e99e31fb3fa207a709d1620cd0d5f89415d2759830ee7dc9b73f1",
+      "caption_excerpt": "Exact support window pressure P_sup^D, pending overhang Q_sup^D, and closure counts per 8160 common bit-window span across all ten rest-energy and collision-shedding debris carriers.",
+      "raster_path": null,
+      "raster_sha256": null,
+      "raster_bytes": null,
+      "raster_dimensions_px": null,
+      "provenance_class": "DATA_BACKED_VERIFIED",
+      "figure_subtype": "two_panel_grouped_bar_atlas",
+      "generator_script": null,
+      "generator_script_sha256": null,
+      "data_sources": [
+        {
+          "path": "manual/data/boundary_sadar/rest_energy_sadar_debris_atlas.csv",
+          "sha256": "5140da9cc3fc0b75b044c8585d460f64e0f9e9aa8fe49e4a0b01f23f28c8483f"
+        }
+      ],
+      "provenance_notes": "Exact 10-carrier support pressure, pending overhang, and 8160 common bit-window closure counts (vector RC-029).",
+      "target_typst_component": "typst/lib/figures/manual/rest_energy_stability_debris_atlas.typ",
+      "target_exported_pdf": "latex/manual/figures/generated/rest-energy-stability-debris-atlas.pdf",
+      "conversion_status": "AUTHORED_NATIVE_VECTOR",
+      "typst_component_sha256": "11e640423ce2b6ed28db4c7ab89e5fff137c598abfe791ed8e8210e794c56ab7",
+      "exported_pdf_sha256": "a70c1f6fea1c40a17cbc1b3ce2994474213301a96d2b4e266fe3650c2854628b",
+      "exported_pdf_bytes": 29229,
+      "exported_page_points": [
+        425.197,
+        238.11
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": true,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "tau-five-boundary-sadar-setup",
+      "surface": "manual",
+      "typst_section": "typst/manual/sections/01_rest_energy_prediction.typ",
+      "label": "fig:manual-tau-five-boundary-sadar",
+      "caption_sha256": "851d13e03407c431eefca7898f9ea0ce29e0a9e74ea4389a52822016cfef9f2c",
+      "caption_excerpt": "Five-boundary AOmegaD SADAR stack B_hard -> B_tau -> B_shed -> B_sensor -> B_ext for 1:2:9_yro Dimonnanyro.",
+      "raster_path": null,
+      "raster_sha256": null,
+      "raster_bytes": null,
+      "raster_dimensions_px": null,
+      "provenance_class": "DATA_BACKED_VERIFIED",
+      "figure_subtype": "five_boundary_sadar_stack",
+      "generator_script": null,
+      "generator_script_sha256": null,
+      "data_sources": [
+        {
+          "path": "manual/data/boundary_sadar/tau_five_boundary_sadar_trace.csv",
+          "sha256": "8730277d89b3547d49c802434975964d6ca006dcaaa524a3a5871656410d1a96"
+        }
+      ],
+      "provenance_notes": "Five-boundary SADAR cavity competition and 2500-slot sensor split from tau_five_boundary_sadar_trace.csv (vector RC-027).",
+      "target_typst_component": "typst/lib/figures/manual/tau_five_boundary_sadar_setup.typ",
+      "target_exported_pdf": "latex/manual/figures/generated/tau-five-boundary-sadar-setup.pdf",
+      "conversion_status": "AUTHORED_NATIVE_VECTOR",
+      "typst_component_sha256": "1cb8169020ce683e63fe563b7439b2e105a55802516c89caf2005823b357c99f",
+      "exported_pdf_sha256": "4a7666582dc1745110510549cae0d5e609025aa037b75043a884e7d371ef4072",
+      "exported_pdf_bytes": 52560,
+      "exported_page_points": [
+        425.197,
+        286.299
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": true,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "collision-shedding-debris-feynman",
+      "surface": "manual",
+      "typst_section": "typst/manual/sections/01_rest_energy_prediction.typ",
+      "label": "fig:manual-collision-debris-feynman",
+      "caption_sha256": "b17256bef41f0c5d33411aad93857b6bf669f56284bc56498bd028258a73e4ed",
+      "caption_excerpt": "Boundary-Feynman branching of inner even closures, 3:3:7_yro overlap-saddle selection, 3:2 Ditrion core-starvation debris, and 1:2:9_yro odd-window lepton shedding into the witness-ordered recipient event lattice.",
+      "raster_path": null,
+      "raster_sha256": null,
+      "raster_bytes": null,
+      "raster_dimensions_px": null,
+      "provenance_class": "CONCEPTUAL_SCHEMATIC",
+      "figure_subtype": "boundary_feynman_debris_branching",
+      "generator_script": null,
+      "generator_script_sha256": null,
+      "data_sources": [],
+      "provenance_notes": "Boundary-Feynman collision-shedding debris branching topology and witness-ordered recipient event lattice.",
+      "target_typst_component": "typst/lib/figures/manual/collision_shedding_debris_feynman.typ",
+      "target_exported_pdf": "latex/manual/figures/generated/collision-shedding-debris-feynman.pdf",
+      "conversion_status": "AUTHORED_NATIVE_VECTOR",
+      "typst_component_sha256": "5614c38870cdf25826c31a573c00dcc5681615e24c89e063e681d24fed21bf2f",
+      "exported_pdf_sha256": "7c8c8da8fee915747f1ce5fb96beadbe88324d50d4b0a5b456439f489ff3bba7",
+      "exported_pdf_bytes": 48599,
+      "exported_page_points": [
+        425.197,
+        277.795
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": false,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "five-boundary-calculation-spine",
+      "surface": "manual",
+      "typst_section": "typst/manual/sections/00_scope.typ",
+      "label": "fig:manual-five-boundary-calculation-spine",
+      "caption_sha256": "59bfae6e53613f990bc880c51b551065c046a211a7e26faf5a3f85a08571ff46",
+      "caption_excerpt": "Five-boundary D.E.C. calculation spine B_in -> B_core -> B_shed/slide -> B_sensor -> B_ext = Q_ext binding all Manual sections and appendices to the zero-float reference engines.",
+      "raster_path": null,
+      "raster_sha256": null,
+      "raster_bytes": null,
+      "raster_dimensions_px": null,
+      "provenance_class": "CONCEPTUAL_SCHEMATIC",
+      "figure_subtype": "five_boundary_calculation_spine",
+      "generator_script": null,
+      "generator_script_sha256": null,
+      "data_sources": [],
+      "provenance_notes": "Uniform five-boundary D.E.C. calculation spine schematic across all 18 Manual units.",
+      "target_typst_component": "typst/lib/figures/manual/five_boundary_calculation_spine.typ",
+      "target_exported_pdf": "latex/manual/figures/generated/five-boundary-calculation-spine.pdf",
+      "conversion_status": "AUTHORED_NATIVE_VECTOR",
+      "typst_component_sha256": "704258c337c8569c217f38ca46ee7230e5e870705086280b7f1687e435759bd8",
+      "exported_pdf_sha256": "c485fce4f8a665774d94f8f4e19877277fa8f883a9e0c7548d3ee1400b6f50eb",
+      "exported_pdf_bytes": 45296,
+      "exported_page_points": [
+        425.197,
+        249.449
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": false,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "native-closure-q4-dec-walk",
+      "surface": "manual",
+      "typst_section": "typst/manual/sections/00_native_closure_wave_temporal_fixtures.typ",
+      "label": "fig:manual-native-closure-q4-walk",
+      "caption_sha256": "e68de946bc7e46352f0257b7498d2dc880f1fc830934441f1125684a1ca4079c",
+      "caption_excerpt": "Boundary-Feynman Q4 closure, asymmetric (4, 1) return, three-closure beat cadence, preassembled Fold^up shell, and downstream Z4 harmonic readout.",
+      "raster_path": null,
+      "raster_sha256": null,
+      "raster_bytes": null,
+      "raster_dimensions_px": null,
+      "provenance_class": "DATA_BACKED_VERIFIED",
+      "figure_subtype": "two_panel_q4_closure_dec_walk",
+      "generator_script": null,
+      "generator_script_sha256": null,
+      "data_sources": [
+        {
+          "path": "manual/data/boundary_sadar/native_closure_wave_dec_walk.csv",
+          "sha256": "5cdff18ece2ca0ad66d2a4d12ee09eb3c76db10316a2583c031df00653ee2969"
+        }
+      ],
+      "provenance_notes": "Eight-stage Q4 closure, asymmetric return, beat cadence, Fold shell, and Z4 harmonic readout (vector RC-033).",
+      "target_typst_component": "typst/lib/figures/manual/native_closure_q4_dec_walk.typ",
+      "target_exported_pdf": "latex/manual/figures/generated/native-closure-q4-dec-walk.pdf",
+      "conversion_status": "AUTHORED_NATIVE_VECTOR",
+      "typst_component_sha256": "6b5af5448e23cbf0cf449115fa2fca935e45f30abd739b7f96f7c672c997964f",
+      "exported_pdf_sha256": "d7de09683452394402d8301e39472d7b33723e5b452e3e8039905aeb903d89ba",
+      "exported_pdf_bytes": 40079,
+      "exported_page_points": [
+        425.197,
+        249.449
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": true,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "awareness-matched-operativity-feynman",
+      "surface": "manual",
+      "typst_section": "typst/manual/sections/00_awareness_fixtures.typ",
+      "label": "fig:manual-awareness-matched-feynman",
+      "caption_sha256": "46e84590b0213a21afea1be185429ed8b8b35fd39bb0ed55fddc9310b598d25d",
+      "caption_excerpt": "Boundary-Feynman matched-state operativity walk S_k^+ versus structural removal S_k^{-e}, strictly-later cut-34 branching, and passive sensor zero-perturbation wall.",
+      "raster_path": null,
+      "raster_sha256": null,
+      "raster_bytes": null,
+      "raster_dimensions_px": null,
+      "provenance_class": "DATA_BACKED_VERIFIED",
+      "figure_subtype": "matched_state_operativity_feynman",
+      "generator_script": null,
+      "generator_script_sha256": null,
+      "data_sources": [
+        {
+          "path": "manual/data/boundary_sadar/awareness_operativity_dec_walk.csv",
+          "sha256": "ddbc50227a6f03b6c8232190f525df5903e82742b2c11a8c0fdae6352d7c1d52"
+        }
+      ],
+      "provenance_notes": "Matched-boundary counterfactual operativity walk across cuts 23..34 and passive ReadOnly sensor wall (vector RC-034).",
+      "target_typst_component": "typst/lib/figures/manual/awareness_matched_operativity_feynman.typ",
+      "target_exported_pdf": "latex/manual/figures/generated/awareness-matched-operativity-feynman.pdf",
+      "conversion_status": "AUTHORED_NATIVE_VECTOR",
+      "typst_component_sha256": "03b9b5314dbc29dcc43739f8ffafe6cd758d12e562c6c340ab1b7e5da086720b",
+      "exported_pdf_sha256": "2629fa9c0d805657999205ae176b0f5f46020eccb7560dbd2d2fa915901221cd",
+      "exported_pdf_bytes": 41892,
+      "exported_page_points": [
+        425.197,
+        252.283
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": true,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "cell-staircase-fold-boundary",
+      "surface": "manual",
+      "typst_section": "typst/manual/sections/01_cell_measures.typ",
+      "label": "fig:manual-cell-staircase-fold",
+      "caption_sha256": "ef8cd7a9fcbe407fb2b4ac5b534b2b575feea82d43e7249e3a9297b00a829dc7",
+      "caption_excerpt": "Projected 4D tesseract B^4 microcell geometry, dyadic convergence of pure 4D pi_{4D,n}^+- and 2D A_{2,n}^+- bounds, 4D volume 4 V_{4,n}^+- -> 2 pi^2 versus exposed staircase B_{3,stair,n}^+ = 8 V_{3,n}^+ -> 32 pi/3 and box B_{3,box} = 64, and two-square cellular fold commutation B_d^L F_d = F_{d-1} B_d^K.",
+      "raster_path": null,
+      "raster_sha256": null,
+      "raster_bytes": null,
+      "raster_dimensions_px": null,
+      "provenance_class": "DATA_BACKED_VERIFIED",
+      "figure_subtype": "four_panel_4d_tesseract_pi_and_fold",
+      "generator_script": null,
+      "generator_script_sha256": null,
+      "data_sources": [
+        {
+          "path": "manual/data/boundary_sadar/cell_measures_staircase_fold_dec.csv",
+          "sha256": "30769ace39f4f024479ec558b06fb6cf6d13c7ed763cd35d5310cedf94a34b33"
+        }
+      ],
+      "provenance_notes": "Projected 4D tesseract B^4 microcells, pure 4D pi_4D and 2D disk dyadic enclosures, exposed 4D staircase B3_staircase = 8*V3_plus vs box 64 falsifier, and exact G5 cellular fold chain-map commutation B_d^L F_d = F_{d-1} B_d^K (vector RC-035).",
+      "target_typst_component": "typst/lib/figures/manual/cell_staircase_fold_boundary.typ",
+      "target_exported_pdf": "latex/manual/figures/generated/cell-staircase-fold-boundary.pdf",
+      "conversion_status": "AUTHORED_NATIVE_VECTOR",
+      "typst_component_sha256": "a74b294eef1e99b0f3dc73520e8e845e4838a794b359f258f74f1150ddb267b2",
+      "exported_pdf_sha256": "0561476591629e6fd89bee418e99b8053fd3729d84402036babc6b65e50ef947",
+      "exported_pdf_bytes": 57881,
+      "exported_page_points": [
+        425.197,
+        260.787
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": true,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "typed-map-variance-feynman",
+      "surface": "manual",
+      "typst_section": "typst/manual/sections/02_mapping_error.typ",
+      "label": "fig:manual-typed-map-variance-feynman",
+      "caption_sha256": "609d9cf82e6b0aa5d2fd195683c61a1e47826a44537bf3b21f23b880226a021a",
+      "caption_excerpt": "Typed boundary-provenance DAG, evaluation-role firewall, and exact versus linearized variance ratios across all five joint-law fixtures.",
+      "raster_path": null,
+      "raster_sha256": null,
+      "raster_bytes": null,
+      "raster_dimensions_px": null,
+      "provenance_class": "DATA_BACKED_VERIFIED",
+      "figure_subtype": "two_panel_provenance_dag_and_variance_bars",
+      "generator_script": null,
+      "generator_script_sha256": null,
+      "data_sources": [
+        {
+          "path": "manual/data/boundary_sadar/typed_map_joint_law_ledger.csv",
+          "sha256": "72a99b58deb5488f1fc60a3f654d7ebc07203765297bc0afbf87d06bfc59f6e4"
+        }
+      ],
+      "provenance_notes": "Provenance-deduplicated map chain, disjoint role scopes, and exact pushforward variance ratios across five joint laws (vector RC-036).",
+      "target_typst_component": "typst/lib/figures/manual/typed_map_variance_feynman.typ",
+      "target_exported_pdf": "latex/manual/figures/generated/typed-map-variance-feynman.pdf",
+      "conversion_status": "AUTHORED_NATIVE_VECTOR",
+      "typst_component_sha256": "168a3beff8f1edcf2a1e4454680a25e586b62a7f03b68e0e0dfdd48bb9b8b28d",
+      "exported_pdf_sha256": "2b11519055269cd03368761245599eecd793b79426abf8fef719b30f76bf5ce8",
+      "exported_pdf_bytes": 36246,
+      "exported_page_points": [
+        425.197,
+        257.953
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": true,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "temporal-si-bridge-feynman",
+      "surface": "manual",
+      "typst_section": "typst/manual/sections/03_temporal_observation.typ",
+      "label": "fig:manual-temporal-si-bridge-feynman",
+      "caption_sha256": "63aa1a4795258b1c14606278804ca1e2ba0d61f7052b0847b42a33e300206273",
+      "caption_excerpt": "Coupled closure-beat lineages on B_pair (0, 30], conditional Cesium/Hydrogen SI bridge chains at B_bridge, and held-out cross-field transfer rejection at B_val.",
+      "raster_path": null,
+      "raster_sha256": null,
+      "raster_bytes": null,
+      "raster_dimensions_px": null,
+      "provenance_class": "DATA_BACKED_VERIFIED",
+      "figure_subtype": "three_zone_temporal_si_bridge_feynman",
+      "generator_script": null,
+      "generator_script_sha256": null,
+      "data_sources": [
+        {
+          "path": "manual/data/boundary_sadar/temporal_si_bridge_dec_ledger.csv",
+          "sha256": "9b38a547aa93394113e5c2ed0c2d841b2b9a8e0e22ea8f73cf0c9c5ff0305a5b"
+        }
+      ],
+      "provenance_notes": "Relational closure-beat time, conditional Cesium/Hydrogen SI bridge chains, and held-out transfer rejection residuals (vector RC-037).",
+      "target_typst_component": "typst/lib/figures/manual/temporal_si_bridge_feynman.typ",
+      "target_exported_pdf": "latex/manual/figures/generated/temporal-si-bridge-feynman.pdf",
+      "conversion_status": "AUTHORED_NATIVE_VECTOR",
+      "typst_component_sha256": "c996bd528a3ccf18b0bb96592a4cdbec8d680a548d98f418f721d13c9fc2a52b",
+      "exported_pdf_sha256": "3a16fc865bcc997a503f85fe652643b0c39aba2a12f526f7f57790af65e92850",
+      "exported_pdf_bytes": 53934,
+      "exported_page_points": [
+        425.197,
+        286.299
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": true,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "short-window-boundary-feynman",
+      "surface": "manual",
+      "typst_section": "typst/manual/sections/03_short_window_rcd_shedding_fixtures.typ",
+      "label": "fig:manual-short-window-boundary-feynman",
+      "caption_sha256": "eae6dc390fe532164955c99827ec959c35f1812e9b256298cab17271c27d8536",
+      "caption_excerpt": "Short-window boundary gate B_omega clipping 3 RD into active pressure p^D = 3 rho_omega^D and retained overhang Q^D with exact conservation p^D + Q^D = 3 RD.",
+      "raster_path": null,
+      "raster_sha256": null,
+      "raster_bytes": null,
+      "raster_dimensions_px": null,
+      "provenance_class": "DATA_BACKED_VERIFIED",
+      "figure_subtype": "two_panel_window_gate_and_grouped_bars",
+      "generator_script": null,
+      "generator_script_sha256": null,
+      "data_sources": [
+        {
+          "path": "manual/data/boundary_sadar/short_window_rcd_dec_ledger.csv",
+          "sha256": "26a0959a30c67a998b29cd924f452c1ed5e58d05571ee46af2c9d2ee8e8b38b4"
+        }
+      ],
+      "provenance_notes": "Short-window RCD clipping, overhang conservation p^D + Q^D = 3 RD, and odd-window yro shedding activation (vector RC-038).",
+      "target_typst_component": "typst/lib/figures/manual/short_window_boundary_feynman.typ",
+      "target_exported_pdf": "latex/manual/figures/generated/short-window-boundary-feynman.pdf",
+      "conversion_status": "AUTHORED_NATIVE_VECTOR",
+      "typst_component_sha256": "4a8bcd3e6289c326d345236f41c36281f4b5e3c41ff2878f02384633f2e546d8",
+      "exported_pdf_sha256": "519fb85ccf1097ea8f15358039019d5217dbb4f4659d68db025ec374aec1f0e6",
+      "exported_pdf_bytes": 41193,
+      "exported_page_points": [
+        425.197,
+        266.457
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": true,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "hydrogen-shell-wavelet-atlas",
+      "surface": "manual",
+      "typst_section": "typst/manual/sections/02_hydrogen_facing_shell_tests.typ",
+      "label": "fig:manual-hydrogen-shell-wavelet-atlas",
+      "caption_sha256": "ae93c14631a3dfe29327bf2a401c3f4bdc1628a16d4f92f07dd050d1738a3354",
+      "caption_excerpt": "Concentric hydrogen shell boundaries S_1..S_6, outgoing Lyman/Balmer/Paschen wavelet packets across B_sensor, and exact within-series rational ratios.",
+      "raster_path": null,
+      "raster_sha256": null,
+      "raster_bytes": null,
+      "raster_dimensions_px": null,
+      "provenance_class": "DATA_BACKED_VERIFIED",
+      "figure_subtype": "two_panel_concentric_shells_and_series_bars",
+      "generator_script": null,
+      "generator_script_sha256": null,
+      "data_sources": [
+        {
+          "path": "manual/data/boundary_sadar/hydrogen_shell_dec_transitions.csv",
+          "sha256": "feec79a8a771e9ae4c0ec09a717c6fc170cac0decbd6a36ee439cef4e21a90f8"
+        }
+      ],
+      "provenance_notes": "Exact rational hydrogen shell-step pressure differences and Lyman/Balmer/Paschen series ratios (vector RC-039).",
+      "target_typst_component": "typst/lib/figures/manual/hydrogen_shell_wavelet_atlas.typ",
+      "target_exported_pdf": "latex/manual/figures/generated/hydrogen-shell-wavelet-atlas.pdf",
+      "conversion_status": "AUTHORED_NATIVE_VECTOR",
+      "typst_component_sha256": "73926922819436b45215bf5ea69cf223d93d67f107f21be4ddf36d3b0c32fe69",
+      "exported_pdf_sha256": "a2875dded6a836b8ab607b0c264450979a5891290d9ba1c56cf2575148029e51",
+      "exported_pdf_bytes": 34223,
+      "exported_page_points": [
+        425.197,
+        263.622
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": true,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "wire-moving-boundary-feynman",
+      "surface": "manual",
+      "typst_section": "typst/manual/sections/04_boundary_current_applications.typ",
+      "label": "fig:manual-wire-moving-boundary-feynman",
+      "caption_sha256": "89658571ec94de451f056b5b46349bc48844086d2f57e9615f9cb000af446412",
+      "caption_excerpt": "Moving-boundary Stokes decomposition (Phi_mov^D = 8 - 3 + 2 = 7) and four-cut 1:2:6 electron-above-wire SADAR walk.",
+      "raster_path": null,
+      "raster_sha256": null,
+      "raster_bytes": null,
+      "raster_dimensions_px": null,
+      "provenance_class": "DATA_BACKED_VERIFIED",
+      "figure_subtype": "two_panel_moving_boundary_and_wire_walk",
+      "generator_script": null,
+      "generator_script_sha256": null,
+      "data_sources": [
+        {
+          "path": "manual/data/boundary_sadar/scoped_wire_and_moving_boundary_walk.csv",
+          "sha256": "6805b8a87c75d428901f0e2e38e0a93297f5bce8207521412654ae66851873c5"
+        }
+      ],
+      "provenance_notes": "Moving-boundary Stokes balance and 4-cut 1:2:6 electron-above-wire interface cancellation vs current growth (vector RC-032).",
+      "target_typst_component": "typst/lib/figures/manual/wire_moving_boundary_feynman.typ",
+      "target_exported_pdf": "latex/manual/figures/generated/wire-moving-boundary-feynman.pdf",
+      "conversion_status": "AUTHORED_NATIVE_VECTOR",
+      "typst_component_sha256": "6f6b3e3041a30cc2cb4768f748aa6ad2931c9b5ce3edb1703527160470fe3bda",
+      "exported_pdf_sha256": "ca539adc8d39d984ce97ab0aea00699c14a95d600df3529af7f331a9153338a9",
+      "exported_pdf_bytes": 35338,
+      "exported_page_points": [
+        425.197,
+        257.953
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": true,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "solar-boundary-scopes-feynman",
+      "surface": "manual",
+      "typst_section": "typst/manual/sections/05_solar_system_field_tests.typ",
+      "label": "fig:manual-solar-boundary-scopes-feynman",
+      "caption_sha256": "7b5bc13219a15519a0c937b8bbc8cfb4827aa2602decc6d8ac37cb57f84dcf8c",
+      "caption_excerpt": "Typed solar boundary scopes (B_Hg, B_bend, B_red), explicit HOLD_MISSING_NATIVE_SOLAR_PRODUCER gate, and exact rational O0 comparison ledger.",
+      "raster_path": null,
+      "raster_sha256": null,
+      "raster_bytes": null,
+      "raster_dimensions_px": null,
+      "provenance_class": "DATA_BACKED_VERIFIED",
+      "figure_subtype": "two_panel_solar_scopes_and_o0_ledger",
+      "generator_script": null,
+      "generator_script_sha256": null,
+      "data_sources": [
+        {
+          "path": "manual/data/boundary_sadar/solar_o0_boundary_dec_audit.csv",
+          "sha256": "2f13d1b0f1b1c171cdfa15abe9ecdef4aeeaac18f61be281bc766e509d1b79cd"
+        }
+      ],
+      "provenance_notes": "Three typed solar trajectory scopes, explicit missing-producer gate, and exact rational O0 residuals (vector RC-040).",
+      "target_typst_component": "typst/lib/figures/manual/solar_boundary_scopes_feynman.typ",
+      "target_exported_pdf": "latex/manual/figures/generated/solar-boundary-scopes-feynman.pdf",
+      "conversion_status": "AUTHORED_NATIVE_VECTOR",
+      "typst_component_sha256": "6de24320fa92ab6a981972d586c94e2a7acc6f1845b68cbb11c7a7871f634c24",
+      "exported_pdf_sha256": "a8344a218a4372b94082ce88104fcba4ffde86d254834bb475682e3c08fdd1aa",
+      "exported_pdf_bytes": 37143,
+      "exported_page_points": [
+        425.197,
+        263.622
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": true,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "field-dynamics-boundary-feynman",
+      "surface": "manual",
+      "typst_section": "typst/manual/sections/06_field_dynamics_applications.typ",
+      "label": "fig:manual-field-dynamics-boundary-feynman",
+      "caption_sha256": "ccdc909439c7f5995256b61ebce11efd5f2eeaa9a9fc9e2cd64b9109769cfa37",
+      "caption_excerpt": "Two-step hinge-saturation Q4 -> Z^3 run-tumble D.E.C. trajectory (Q4 versus projected Q3) and concentric galactic radial-ring SPARC pooled audit.",
+      "raster_path": null,
+      "raster_sha256": null,
+      "raster_bytes": null,
+      "raster_dimensions_px": null,
+      "provenance_class": "DATA_BACKED_VERIFIED",
+      "figure_subtype": "two_panel_run_tumble_and_sparc_rings",
+      "generator_script": null,
+      "generator_script_sha256": null,
+      "data_sources": [
+        {
+          "path": "manual/data/boundary_sadar/run_tumble_q4_dec_walk.csv",
+          "sha256": "df187be5a90a2c853b6886427f515c3cf85548c28afb79693878492409de8500"
+        },
+        {
+          "path": "manual/data/boundary_sadar/sparc_pooled_primary_exact.csv",
+          "sha256": "7d1b0714de03b3cb842085b8157c2c9f1eaf4e60860023a81ded1ed39e8a47ae"
+        }
+      ],
+      "provenance_notes": "Deterministic 21-tick hinge-saturation Q4 run-tumble stepper and exact 209-bin rational SPARC pooled audit (vectors SD-008, RC-041).",
+      "target_typst_component": "typst/lib/figures/manual/field_dynamics_boundary_feynman.typ",
+      "target_exported_pdf": "latex/manual/figures/generated/field-dynamics-boundary-feynman.pdf",
+      "conversion_status": "AUTHORED_NATIVE_VECTOR",
+      "typst_component_sha256": "0d34320ae5daffdc79bf3b9b6ac895bb3b7106801112b501fc77958fc9d8fc31",
+      "exported_pdf_sha256": "a4a65d6ae831c84c58e5c69feac45d7ab14aac587af06ad449dd57d1764b30f2",
+      "exported_pdf_bytes": 39508,
+      "exported_page_points": [
+        425.197,
+        266.457
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": true,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "lensing-ray-boundary-feynman",
+      "surface": "manual",
+      "typst_section": "typst/manual/sections/07_galactic_lensing_plan.typ",
+      "label": "fig:manual-lensing-ray-boundary-feynman",
+      "caption_sha256": "f231c30b8d1dc28d2f639dc717be2cc46ec7643e1545354eb0000d076e684745",
+      "caption_excerpt": "Grazing ray walk across concentric lens shells k = 1..4, active chiral-flip vertices 0_H, exact FRG totals T_k^0, T_k^x versus comparator O_k, and pre-SWELLS target quarantine.",
+      "raster_path": null,
+      "raster_sha256": null,
+      "raster_bytes": null,
+      "raster_dimensions_px": null,
+      "provenance_class": "DATA_BACKED_VERIFIED",
+      "figure_subtype": "two_panel_lensing_shells_and_frg_bars",
+      "generator_script": null,
+      "generator_script_sha256": null,
+      "data_sources": [
+        {
+          "path": "manual/data/boundary_sadar/lensing_ray_chiral_dec_walk.csv",
+          "sha256": "b148c6cf1e777045086422fd306894c6898348ab7cd6d180810f0ed9d3b82d85"
+        }
+      ],
+      "provenance_notes": "Four-shell galactic lensing FRG cross-return identity, chiral-flip walk, and target-side quarantine (vector RC-042).",
+      "target_typst_component": "typst/lib/figures/manual/lensing_ray_boundary_feynman.typ",
+      "target_exported_pdf": "latex/manual/figures/generated/lensing-ray-boundary-feynman.pdf",
+      "conversion_status": "AUTHORED_NATIVE_VECTOR",
+      "typst_component_sha256": "c5d00e968f537f5502a567075a375fb8daca779095c440ea7eaa2ec7e9ec6c71",
+      "exported_pdf_sha256": "7ab153f03363d0d29093f62abf3c805796a74bc1a5379136a669a493c8508b02",
+      "exported_pdf_bytes": 38231,
+      "exported_page_points": [
+        425.197,
+        263.622
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": true,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "registry-engine-coverage-atlas",
+      "surface": "manual",
+      "typst_section": "typst/manual/sections/09_prediction_test_fixture_registry.typ",
+      "label": "fig:manual-registry-engine-coverage",
+      "caption_sha256": "1dd25eb9df23911323daf90e24d15e3b7a0746f5e7d0954a18f901010e4daafa",
+      "caption_excerpt": "Dual S2 Python and S4 Rust zero-float reference-engine parity and fifty-three-vector registry coverage across all eighteen Manual units.",
+      "raster_path": null,
+      "raster_sha256": null,
+      "raster_bytes": null,
+      "raster_dimensions_px": null,
+      "provenance_class": "DATA_BACKED_VERIFIED",
+      "figure_subtype": "two_panel_engine_parity_and_vector_bars",
+      "generator_script": null,
+      "generator_script_sha256": null,
+      "data_sources": [
+        {
+          "path": "manual/data/boundary_sadar/rest_energy_sadar_debris_atlas.csv",
+          "sha256": "5140da9cc3fc0b75b044c8585d460f64e0f9e9aa8fe49e4a0b01f23f28c8483f"
+        },
+        {
+          "path": "manual/data/boundary_sadar/solar_o0_boundary_dec_audit.csv",
+          "sha256": "2f13d1b0f1b1c171cdfa15abe9ecdef4aeeaac18f61be281bc766e509d1b79cd"
+        }
+      ],
+      "provenance_notes": "Cross-language S2/S4 engine verification architecture and 53-vector registry coverage (RC-001..RC-045, SD-001..SD-008) across all 18 Manual units.",
+      "target_typst_component": "typst/lib/figures/manual/registry_engine_coverage_atlas.typ",
+      "target_exported_pdf": "latex/manual/figures/generated/registry-engine-coverage-atlas.pdf",
+      "conversion_status": "AUTHORED_NATIVE_VECTOR",
+      "typst_component_sha256": "bf0db34431ba6bff2bc088c449aabda13ba246d57743c6541faf255a41c4d3a1",
+      "exported_pdf_sha256": "a1d30f984588305a092ce7eda8541d11d6a3e95f9e0142243e6c0a8496360cb7",
+      "exported_pdf_bytes": 31991,
+      "exported_page_points": [
+        425.197,
+        260.787
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": true,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "qext-quarantine-firewall",
+      "surface": "manual",
+      "typst_section": "typst/manual/appendices/B_quarantined_external_comparison.typ",
+      "label": "fig:manual-qext-quarantine-firewall",
+      "caption_sha256": "b4dca756651a7472017cd820c5ff95e1894c9c181ee7a583b0b50c13cb936bf8",
+      "caption_excerpt": "Quarantined external comparison firewall B_ext = Q_ext(nu_{x,AOmega}; T_x), six-tuple decimal precision record, exact eta_ext cancellation, and standing R04 S3 quarantine.",
+      "raster_path": null,
+      "raster_sha256": null,
+      "raster_bytes": null,
+      "raster_dimensions_px": null,
+      "provenance_class": "DATA_BACKED_VERIFIED",
+      "figure_subtype": "two_zone_quarantine_firewall",
+      "generator_script": null,
+      "generator_script_sha256": null,
+      "data_sources": [
+        {
+          "path": "manual/data/boundary_sadar/rest_energy_sadar_debris_atlas.csv",
+          "sha256": "5140da9cc3fc0b75b044c8585d460f64e0f9e9aa8fe49e4a0b01f23f28c8483f"
+        }
+      ],
+      "provenance_notes": "One-way Q_ext precision record firewall, exact eta_ext round-trip cancellation, and standing R04 S3 quarantine (vectors SD-004, SD-005, SD-007, RC-027, RC-029).",
+      "target_typst_component": "typst/lib/figures/manual/qext_quarantine_firewall.typ",
+      "target_exported_pdf": "latex/manual/figures/generated/qext-quarantine-firewall.pdf",
+      "conversion_status": "AUTHORED_NATIVE_VECTOR",
+      "typst_component_sha256": "945b2da27032bacb244886dfa393411505c0c9e92e1d23bd8d60174846a33635",
+      "exported_pdf_sha256": "e44b89699189905563601493cd039e6d560f8ec1acbbfebba0651a95f3cc8cc7",
+      "exported_pdf_bytes": 44380,
+      "exported_page_points": [
+        425.197,
+        272.126
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": true,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "curl-to-duon-current-support",
+      "surface": "main",
+      "typst_section": "typst/sections/05_curl_closure_duon_current.typ",
+      "label": "fig:curl-to-duon-current-support",
+      "caption_sha256": "d70967f34601ecc91e201f6ecd01b1134bdab78e6792a02f1e007512a1b7eab3",
+      "caption_excerpt": "Curl-to-duon-current support.",
+      "raster_path": null,
+      "raster_sha256": null,
+      "raster_bytes": null,
+      "raster_dimensions_px": null,
+      "provenance_class": "CONCEPTUAL_SCHEMATIC",
+      "figure_subtype": "three_stage_curl_support_schematic",
+      "generator_script": null,
+      "generator_script_sha256": null,
+      "data_sources": [],
+      "provenance_notes": "Native conceptual schematic tracing oriented branch-hinge-return closure through 0_H into dions, duon currents, waves, and scoped fields.",
+      "target_typst_component": "typst/lib/figures/main/curl_to_duon_current_support.typ",
+      "target_exported_pdf": "latex/figures/generated/curl-to-duon-current-support.pdf",
+      "conversion_status": "AUTHORED_NATIVE_VECTOR",
+      "typst_component_sha256": "03df4c9a46b0a338ebbe21aedcd146bcda9477bc4503f34ba6b23e1e0edacdc9",
+      "exported_pdf_sha256": "fee15de343cafbc08b7ae3a522faa65a850e58f6502b0083a8cb82d82df51535",
+      "exported_pdf_bytes": 40121,
+      "exported_page_points": [
+        419.528,
+        259.37
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": false,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "closure-ladder",
+      "surface": "main",
+      "typst_section": "typst/sections/05_curl_closure_duon_current.typ",
+      "label": "fig:closure-ladder",
+      "caption_sha256": "4c862b0659fc3042c9820860b36162cd04cb06c661c065077804f12158ce37e7",
+      "caption_excerpt": "Primitive closure ladder.",
+      "raster_path": null,
+      "raster_sha256": null,
+      "raster_bytes": null,
+      "raster_dimensions_px": null,
+      "provenance_class": "CONCEPTUAL_SCHEMATIC",
+      "figure_subtype": "five_rung_closure_ladder_schematic",
+      "generator_script": null,
+      "generator_script_sha256": null,
+      "data_sources": [],
+      "provenance_notes": "Native conceptual schematic of retained hinge 0_H across Monon, Dion (not Dimonon), open Duon E2^0, seated Duad E2^+- and wave.",
+      "target_typst_component": "typst/lib/figures/main/closure_ladder.typ",
+      "target_exported_pdf": "latex/figures/generated/closure-ladder.pdf",
+      "conversion_status": "AUTHORED_NATIVE_VECTOR",
+      "typst_component_sha256": "801895002a70e64b373712019cb33e920cc4fb652a4cc21190f22ef7a0abcc15",
+      "exported_pdf_sha256": "8b22b7919a770849da9725e0accd470730eb47ce9eb14cae58fd619c47e521e0",
+      "exported_pdf_bytes": 40187,
+      "exported_page_points": [
+        419.528,
+        342.992
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": false,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "sadar-b-scoped-afc-flux",
+      "surface": "main",
+      "typst_section": "typst/sections/06_field.typ",
+      "label": "fig:sadar-b-scoped-afc-flux",
+      "caption_sha256": "71ee1c767202e9d519b8aa57a7a03c2cea0987e5a2edaf585b90bb4b637e5a05",
+      "caption_excerpt": "SADAR as B-scoped AOmegaD flux.",
+      "raster_path": null,
+      "raster_sha256": null,
+      "raster_bytes": null,
+      "raster_dimensions_px": null,
+      "provenance_class": "CONCEPTUAL_SCHEMATIC",
+      "figure_subtype": "scoped_boundary_flux_schematic",
+      "generator_script": null,
+      "generator_script_sha256": null,
+      "data_sources": [],
+      "provenance_notes": "Native conceptual schematic of magnitude p_ij^D and chiral direction A_ij composing into antisymmetric flux phi_ij(B) on B = (partial F, omega).",
+      "target_typst_component": "typst/lib/figures/main/sadar_b_scoped_afc_flux.typ",
+      "target_exported_pdf": "latex/figures/generated/sadar-b-scoped-afc-flux.pdf",
+      "conversion_status": "AUTHORED_NATIVE_VECTOR",
+      "typst_component_sha256": "e96b402226947976a8820c5a2ea84c36e1bd0c89544b57f554a76624d8351912",
+      "exported_pdf_sha256": "b4738b47cd0e7b079eb4a8c43206a270777a810409a58929a4e8edbc2553c318",
+      "exported_pdf_bytes": 46704,
+      "exported_page_points": [
+        425.197,
+        327.402
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": false,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "duon-current-boundary-accounting",
+      "surface": "main",
+      "typst_section": "typst/sections/06_field.typ",
+      "label": "fig:v39-duon-current-boundary-accounting",
+      "caption_sha256": "38123a47d913b3ec16e48f4f66be54eeb92a5ca784969ee830f9a75c07d6bfac",
+      "caption_excerpt": "Duon-current boundary accounting.",
+      "raster_path": null,
+      "raster_sha256": null,
+      "raster_bytes": null,
+      "raster_dimensions_px": null,
+      "provenance_class": "CONCEPTUAL_SCHEMATIC",
+      "figure_subtype": "boundary_cross_section_accounting_schematic",
+      "generator_script": null,
+      "generator_script_sha256": null,
+      "data_sources": [],
+      "provenance_notes": "Native conceptual schematic of cross-section across partial R(t): core retention, exoshedding, shell return, pending overhang, and window slices.",
+      "target_typst_component": "typst/lib/figures/main/duon_current_boundary_accounting.typ",
+      "target_exported_pdf": "latex/figures/generated/duon-current-boundary-accounting.pdf",
+      "conversion_status": "AUTHORED_NATIVE_VECTOR",
+      "typst_component_sha256": "7468ab9519f8148aaecda22c70443e39284a59017d8589c628fb1a5a0bcd7a28",
+      "exported_pdf_sha256": "63110453b24a60f72c59828ffb8a6a46e475b241c90b5552e3b0cdf311e0bb44",
+      "exported_pdf_bytes": 37009,
+      "exported_page_points": [
+        425.197,
+        282.047
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": false,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "sadar-boundary-relative-balance",
+      "surface": "main",
+      "typst_section": "typst/sections/06_field.typ",
+      "label": "fig:sadar-boundary-relative-balance",
+      "caption_sha256": "63701af26ff8bb85c8ebd93b99c273cc51bfe313b703e65639115bd1184a1d42",
+      "caption_excerpt": "SADAR boundary-relative balance. Component fields carry local SADAR attention vectors on their own declared boundaries. An enclosing boundary binds them as a super-field with its own SADAR attention vector. Phase bias shifts the boundary/window-specific SADAR balance; unresolved excess follows a sheddic path.",
+      "raster_path": null,
+      "raster_sha256": null,
+      "raster_bytes": null,
+      "raster_dimensions_px": null,
+      "provenance_class": "CONCEPTUAL_SCHEMATIC",
+      "figure_subtype": "nested_boundary_balance_schematic",
+      "generator_script": null,
+      "generator_script_sha256": null,
+      "data_sources": [],
+      "provenance_notes": "Native conceptual schematic of coexisting scopes (B_1, B_2, B_12), committed causal update (k -> k+1), and declared sheddic excess.",
+      "target_typst_component": "typst/lib/figures/main/sadar_boundary_relative_balance.typ",
+      "target_exported_pdf": "latex/figures/generated/sadar-boundary-relative-balance.pdf",
+      "conversion_status": "AUTHORED_NATIVE_VECTOR",
+      "typst_component_sha256": "afbe5a574a4595076f6b0720fe2007a06b31f804b9b245de002ca229feea965b",
+      "exported_pdf_sha256": "4d595884baba695ea38556f905233671a73271eabe9b01801d03a0b9b9308179",
+      "exported_pdf_bytes": 39130,
+      "exported_page_points": [
+        425.197,
+        274.961
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": false,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "fractal-calculus-spine",
+      "surface": "main",
+      "typst_section": "typst/sections/06_field.typ",
+      "label": "fig:fractal-calculus-spine",
+      "caption_sha256": "e769f2870dc4f1329281cbdaa76384892e215459d07d9aed2093cb102227994e",
+      "caption_excerpt": "Fractal-cycle calculus spine.",
+      "raster_path": null,
+      "raster_sha256": null,
+      "raster_bytes": null,
+      "raster_dimensions_px": null,
+      "provenance_class": "CONCEPTUAL_SCHEMATIC",
+      "figure_subtype": "six_step_derivation_spine_schematic",
+      "generator_script": null,
+      "generator_script_sha256": null,
+      "data_sources": [],
+      "provenance_notes": "Native conceptual schematic pairing geometric witnesses with the six-step finite derivation from distinction to boundary flux.",
+      "target_typst_component": "typst/lib/figures/main/fractal_calculus_spine.typ",
+      "target_exported_pdf": "latex/figures/generated/fractal-calculus-spine.pdf",
+      "conversion_status": "AUTHORED_NATIVE_VECTOR",
+      "typst_component_sha256": "f855e87dfffe91b0144cdcdb1c2bc0f353fa79acca6cf631a672ffc57ee0b628",
+      "exported_pdf_sha256": "a795b1ec14ee6289033ffe5a9c3b18e14c43da962fbf14fa86b1abbadd4a1929",
+      "exported_pdf_bytes": 38239,
+      "exported_page_points": [
+        425.197,
+        282.047
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": false,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "cycle-wave-identity",
+      "surface": "main",
+      "typst_section": "typst/sections/06_field.typ",
+      "label": "fig:cycle-wave-identity",
+      "caption_sha256": "056134213efc7e9bb32d57ed0e875b8326cb532ccce8e801e170e4c6301b1482",
+      "caption_excerpt": "An admitted recurring lineage has a chiral hinge-return presentation and a downstream SADAR value trace.",
+      "raster_path": null,
+      "raster_sha256": null,
+      "raster_bytes": null,
+      "raster_dimensions_px": null,
+      "provenance_class": "CONCEPTUAL_SCHEMATIC",
+      "figure_subtype": "two_panel_chiral_return_and_trace_schematic",
+      "generator_script": null,
+      "generator_script_sha256": null,
+      "data_sources": [],
+      "provenance_notes": "Native conceptual schematic projecting chiral return alternation (flip_mu) onto signed discrete cut trace v_B(W) over omega = (u, v].",
+      "target_typst_component": "typst/lib/figures/main/cycle_wave_identity.typ",
+      "target_exported_pdf": "latex/figures/generated/cycle-wave-identity.pdf",
+      "conversion_status": "AUTHORED_NATIVE_VECTOR",
+      "typst_component_sha256": "e49cc0e907f430168330c899b760eb5c757bc2c8b7e1c88a1bbde904010cd3d7",
+      "exported_pdf_sha256": "adec62dbe7ee9e215acd1b4f880f8f87e068df9bc65b24f06e27e8f354feda5e",
+      "exported_pdf_bytes": 35930,
+      "exported_page_points": [
+        419.528,
+        270.709
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": false,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "field-count-scope",
+      "surface": "manual",
+      "typst_section": "typst/manual/sections/00_native_closure_wave_temporal_fixtures.typ",
+      "label": "fig:field-count",
+      "caption_sha256": "53ab711be52556cd8025c531d1c139635b86cc17fd2ada1d06156ce94cfc9920",
+      "caption_excerpt": "Fixed-scope field count and SADAR scope.",
+      "raster_path": null,
+      "raster_sha256": null,
+      "raster_bytes": null,
+      "raster_dimensions_px": null,
+      "provenance_class": "CONCEPTUAL_SCHEMATIC",
+      "figure_subtype": "fixed_scope_alias_resolution_schematic",
+      "generator_script": null,
+      "generator_script_sha256": null,
+      "data_sources": [],
+      "provenance_notes": "Native conceptual schematic of recurrence and alias resolution governing n_F(B) = |F_B| and O_{partial F}(B) = n_F log n_F.",
+      "target_typst_component": "typst/lib/figures/manual/field_count_scope.typ",
+      "target_exported_pdf": "latex/manual/figures/generated/field-count-scope.pdf",
+      "conversion_status": "AUTHORED_NATIVE_VECTOR",
+      "typst_component_sha256": "6525f6b86def2573d5fbe5048fe84639078469a000ae77ce53633c41d0460c94",
+      "exported_pdf_sha256": "ae96be47ec126d7006fa5206276793963018d418d152305cce2f9c5cb4eea5e9",
+      "exported_pdf_bytes": 36135,
+      "exported_page_points": [
+        419.528,
+        260.787
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": false,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "fractal-tesseract-beat-family",
+      "surface": "manual",
+      "typst_section": "typst/manual/sections/00_native_closure_wave_temporal_fixtures.typ",
+      "label": "fig:fractal-tesseract-beat-family",
+      "caption_sha256": "b65a5b4d2a3f585f1fc39a3df42b8363c88fa096dd89d66e5fbf6834f6b498cf",
+      "caption_excerpt": "Fractal-tesseract cycle range and support family.",
+      "raster_path": null,
+      "raster_sha256": null,
+      "raster_bytes": null,
+      "raster_dimensions_px": null,
+      "provenance_class": "CONCEPTUAL_SCHEMATIC",
+      "figure_subtype": "tesseract_range_and_beat_coupling_schematic",
+      "generator_script": null,
+      "generator_script_sha256": null,
+      "data_sources": [],
+      "provenance_notes": "Native conceptual schematic of declared range a, grade r, and Sigma = (3:4, 3:3; C_6) resolving Q4 section supports with S_B beat coupling.",
+      "target_typst_component": "typst/lib/figures/manual/fractal_tesseract_beat_family.typ",
+      "target_exported_pdf": "latex/manual/figures/generated/fractal-tesseract-beat-family.pdf",
+      "conversion_status": "AUTHORED_NATIVE_VECTOR",
+      "typst_component_sha256": "e3b655c317de44d75ba7410ac14fb84e1bb8f8b3bea8602b316d578350390e94",
+      "exported_pdf_sha256": "79a5b6209fb18dcb61711bbdf724e33709937a3086da10588bd87e57b89d6392",
+      "exported_pdf_bytes": 37387,
+      "exported_page_points": [
+        425.197,
+        282.047
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": false,
+      "visual_comparison_recorded": true
+    }
+  ]
+}

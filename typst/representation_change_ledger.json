@@ -1,0 +1,388 @@
+{
+  "schema": "aod.m4.phase2.representation-change-ledger.v1",
+  "historical_scientific_baseline_commit": "98ddfa0ebb38293adfa99c8c11da5a15cdd9eea3",
+  "phase1_accepted_commit": "e6f20970c8ac63713c112000e3fe83b9695c7ffc",
+  "policy": "Representation paths, source-format digests, and build/test path bindings only; zero scientific prose, equations, definitions, data values, models, qualifications, or historical provenance altered.",
+  "contract_amendments": [
+    {
+      "contract": "contracts/scientific/AWARENESS_ACTIVE_CAUSAL_SPEC.json",
+      "old_sha256": "ad4070efbdc8ca584812a1a947d083d2f6f4676f2aef22638dfb7f5854da4f27",
+      "new_sha256": "ad365ac80b4fcc0fc46ceacc76e736fd80941109d85d7f953b02bd54a7b40b54",
+      "scope": "representation_path_only",
+      "fields_amended": [
+        "source_anchor_bindings[*].path (8 entries remapped to typst/)"
+      ],
+      "scientific_substance_changed": false
+    },
+    {
+      "contract": "contracts/scientific/ROUND_TRIP_PHASE_FACTOR_SPEC.json",
+      "old_sha256": "a54b0a8b799228c11b60b88c706824045aaefae2000c1cf081e838582dcba11e",
+      "new_sha256": "9d704b35c510d3f3d932a4856bbc59195eb0aec23929307ec16e22ca3f4d4c28",
+      "scope": "representation_path_only",
+      "fields_amended": [
+        "path (remapped to typst/sections/04_cut_running_fractal_tesseract.typ)"
+      ],
+      "scientific_substance_changed": false
+    },
+    {
+      "contract": "contracts/scientific/CELL_MAPPING_MATHEMATICAL_BINDINGS.json",
+      "old_sha256": "b1861d94cd79f4cbd81916dd2c6dd6da869e612185e4d6f2dd4cc887f1f73a0b",
+      "new_sha256": "541cdd9ab197a79c7dc65fd7008a44e2abecaa178f0126817ac4a9b5bf228698",
+      "scope": "representation_path_and_source_digest_only",
+      "fields_amended": [
+        "sources (2 typst/ paths + SHA-256s)",
+        "equations[*].path (7 entries; all formulas unchanged)"
+      ],
+      "scientific_substance_changed": false
+    },
+    {
+      "contract": "contracts/scientific/M3_WAVELET_COMPACTION_BINDINGS.json",
+      "old_sha256": "e35553d9bf455cc503699b22e8e6da9f314062a0cd572f9824dded06ebbeaa6a",
+      "new_sha256": "a12219ce5d4ef6957ec4e0e291d41b3e1cd5af3bdc5f478f91e55e3bdc21efb5",
+      "scope": "representation_path_and_source_digest_only",
+      "fields_amended": [
+        "sources (6 typst/ paths + SHA-256s)",
+        "equations[*].path (11 entries; all formulas/status/dependencies unchanged)",
+        "relocated_figures[*].path (2 entries; historical previous_path preserved)",
+        "retained_anchors[*].path (6 entries)",
+        "new_anchors[*].path (2 entries)"
+      ],
+      "scientific_substance_changed": false
+    },
+    {
+      "contract": "contracts/scientific/OWNERSHIP_AND_FIXTURES.json",
+      "old_sha256": "935d97f71f9127195febebb276cf43b5355f3b09a59d5d60d02b9c09be484ca4",
+      "new_sha256": "a1a9101b5ed232c94f375cb272dbb535fa4fb15f1205b7f975a0f3e8d75d504a",
+      "scope": "representation_path_only",
+      "fields_amended": [
+        "anchor_owners[*].path (26 entries; all formula_sha256 unchanged)",
+        "fixture_bindings[*].current_construct.path (47 entries; all fixture/provenance digests unchanged)"
+      ],
+      "scientific_substance_changed": false
+    },
+    {
+      "contract": "contracts/scientific/FOURIER_SCOPE.md",
+      "old_sha256": "0bb855f5666a97a285d4e2ded98adf9cb70dc372b9039c33bcaeb43b38435328",
+      "new_sha256": "8cc902c9fd4b7aceb8cb67f4345059eec752bbe0d04e3c2dc79c2fcf36a577e1",
+      "scope": "representation_path_only",
+      "fields_amended": [
+        "Canonical source path reference updated from sections/06_field.tex to typst/sections/06_field.typ"
+      ],
+      "scientific_substance_changed": false
+    },
+    {
+      "contract": "contracts/scientific/CANONICAL_BINDINGS.json",
+      "old_sha256": "10ee953f5005054e639993d97d1b1b20bbc4b8b1e0c079d22d9156fd07efbc24",
+      "new_sha256": "8bfb5fa6712260ab36fe599977b3f74eb881cfa6bc8718e0142dbd8410a123a2",
+      "scope": "representation_path_and_frozen_ledger_only",
+      "fields_amended": [
+        "ownership[*].path (44 entries; concepts, anchors, depends_on unchanged)",
+        "unique_signatures[*].path (9 entries; anchors, patterns unchanged)",
+        "manual_families[*].manual_path (9 entries; anchors unchanged)",
+        "supplemental_formulas[*].path (5 entries; all formula strings unchanged)",
+        "formulas (81 entries): UNCHANGED",
+        "frozen_sha256: 6 relocated to archive/latex_baseline_98ddfa0/, 6 canonical typst/ counterparts + 20 boundary_sadar CSVs added, 18 representation/tooling/test digests updated"
+      ],
+      "scientific_substance_changed": false
+    },
+    {
+      "contract": "contracts/scientific/CELL_MEASURE_SPEC.json",
+      "old_sha256": "75fc35552c419d831d8fcd5dfe1ee1b46dffa4e862535d4b74029f3c2018c9ea",
+      "new_sha256": "3c3e495357606a73a9bb2a142ec08dd102472eaf455a74e4626960e464ca61c2",
+      "scope": "m4_5_g6_tesseract_extension",
+      "fields_amended": [
+        "tesseract_4d_ball (opened G6 4D tesseract-to-pi declared verification model)",
+        "scope_limits (explicitly scoped G6 verification-model boundary)"
+      ],
+      "scientific_substance_changed": true
+    }
+  ],
+  "frozen_sha256_relocations": [
+    {
+      "old_path": "main.tex",
+      "new_path": "archive/latex_baseline_98ddfa0/main.tex",
+      "sha256": "1648c6a5d8afebf4a94e8761b2e4faa6efb2632f9e719dd5c407409f3751d93a",
+      "reason": "Retired root editorial TeX preserved byte-for-byte in archive/latex_baseline_98ddfa0/"
+    },
+    {
+      "old_path": "manual/main.tex",
+      "new_path": "archive/latex_baseline_98ddfa0/manual/main.tex",
+      "sha256": "d8791ecfb6a95c60f8585b68094cb55704535dcc01e1f92cb5f64f07aab96de9",
+      "reason": "Retired root editorial TeX preserved byte-for-byte in archive/latex_baseline_98ddfa0/"
+    },
+    {
+      "old_path": "manual/preamble.tex",
+      "new_path": "archive/latex_baseline_98ddfa0/manual/preamble.tex",
+      "sha256": "3f9700a9ed234b7402fae87d5de11f7d246e0e3d01d62b2c5e1ca0f43e19a3f1",
+      "reason": "Retired root editorial TeX preserved byte-for-byte in archive/latex_baseline_98ddfa0/"
+    },
+    {
+      "old_path": "preamble.tex",
+      "new_path": "archive/latex_baseline_98ddfa0/preamble.tex",
+      "sha256": "a2c8c0b3dbc6eddc6f78dba4791236ce3ab89c5ad264d5975126d33db6ecfca8",
+      "reason": "Retired root editorial TeX preserved byte-for-byte in archive/latex_baseline_98ddfa0/"
+    },
+    {
+      "old_path": "sections/00_title.tex",
+      "new_path": "archive/latex_baseline_98ddfa0/sections/00_title.tex",
+      "sha256": "c86e23a01c95c43c2cb3603afc2d3c574d36f44360da626ebe86f734ad4ce4d4",
+      "reason": "Retired root editorial TeX preserved byte-for-byte in archive/latex_baseline_98ddfa0/"
+    },
+    {
+      "old_path": "sections/01_abstract.tex",
+      "new_path": "archive/latex_baseline_98ddfa0/sections/01_abstract.tex",
+      "sha256": "a42ebe256def1106badff156f495206d39fe32a984b97e9fe2ed07ba12c1803c",
+      "reason": "Retired root editorial TeX preserved byte-for-byte in archive/latex_baseline_98ddfa0/"
+    }
+  ],
+  "frozen_sha256_additions": [
+    {
+      "path": "typst/main.typ",
+      "sha256": "fc8d4cb59c86b59f0a6ee6fe1b0ea968edcf00f2e84d05e2cfcfb25abf57db70",
+      "reason": "Canonical Typst authority counterpart for relocated baseline main.tex"
+    },
+    {
+      "path": "typst/manual/main.typ",
+      "sha256": "c3d6a18bb6a8020481259a6771611e41c50f188190e35e1c9b5ec58848d8760a",
+      "reason": "Canonical Typst authority counterpart for relocated baseline manual/main.tex"
+    },
+    {
+      "path": "typst/manual/preamble.typ",
+      "sha256": "2b7deae2f0fa3d7011edabd8d7299b835290fb60e47990c7fe861e55bd914196",
+      "reason": "Canonical Typst authority counterpart for relocated baseline manual/preamble.tex"
+    },
+    {
+      "path": "typst/preamble.typ",
+      "sha256": "7a9c255c2411bc4bd3487be0196f10ac453eefa240f6c16095d426f210b4f112",
+      "reason": "Canonical Typst authority counterpart for relocated baseline preamble.tex"
+    },
+    {
+      "path": "typst/sections/00_title.typ",
+      "sha256": "bc84ca2a2ec90cf6419661cccee913e9ffdf1cb04499348486f14cf811693b5a",
+      "reason": "Canonical Typst authority counterpart for relocated baseline sections/00_title.tex"
+    },
+    {
+      "path": "typst/sections/01_abstract.typ",
+      "sha256": "567d74bd51d4198f264d43dcb5781767a66fd6c9b0627e5031299f29ea3875cd",
+      "reason": "Canonical Typst authority counterpart for relocated baseline sections/01_abstract.tex"
+    },
+    {
+      "path": "manual/data/boundary_sadar/awareness_operativity_dec_walk.csv",
+      "sha256": "ddbc50227a6f03b6c8232190f525df5903e82742b2c11a8c0fdae6352d7c1d52",
+      "reason": "Deterministic zero-float Boundary-Full AOmegaD SADAR reference engine CSV fixture (Sector boundary_sadar)"
+    },
+    {
+      "path": "manual/data/boundary_sadar/cell_measures_staircase_fold_dec.csv",
+      "sha256": "30769ace39f4f024479ec558b06fb6cf6d13c7ed763cd35d5310cedf94a34b33",
+      "reason": "Deterministic zero-float Boundary-Full AOmegaD SADAR reference engine CSV fixture (Sector boundary_sadar)"
+    },
+    {
+      "path": "manual/data/boundary_sadar/coordinate_phase_3d_dec_walk.csv",
+      "sha256": "f08fa90773e6112642c785e14506c6b5af376608bf2543d522f1efbc69a2e838",
+      "reason": "Deterministic zero-float Boundary-Full AOmegaD SADAR reference engine CSV fixture (Sector boundary_sadar)"
+    },
+    {
+      "path": "manual/data/boundary_sadar/cycle_shedding_exact_rational_summary.csv",
+      "sha256": "f6e5c406a5c298fee1249c25c7d866ee9d7ddb3428a226742b4c90db04708d4c",
+      "reason": "Deterministic zero-float Boundary-Full AOmegaD SADAR reference engine CSV fixture (Sector boundary_sadar)"
+    },
+    {
+      "path": "manual/data/boundary_sadar/dec_chiral_flip_continuous_walk.csv",
+      "sha256": "b75047ec4ac8ef0efb1f756ac8dabd4be94a0983de085a33ef8e4d01c01c19ff",
+      "reason": "Deterministic zero-float Boundary-Full AOmegaD SADAR reference engine CSV fixture (Sector boundary_sadar)"
+    },
+    {
+      "path": "manual/data/boundary_sadar/dimonhexon_double_slit_ring_paths.csv",
+      "sha256": "e210c53dca6989ce0bb7605ebb27aaf97b37fc9c85098cf068d831f93aa44c7e",
+      "reason": "Deterministic zero-float Boundary-Full AOmegaD SADAR reference engine CSV fixture (Sector boundary_sadar)"
+    },
+    {
+      "path": "manual/data/boundary_sadar/higgs_baryon_overlap_saddle_scan.csv",
+      "sha256": "672d73e7f3095eb714dfe53961e5a458b579e96c148b14d5a256337402a3189b",
+      "reason": "Deterministic zero-float Boundary-Full AOmegaD SADAR reference engine CSV fixture (Sector boundary_sadar)"
+    },
+    {
+      "path": "manual/data/boundary_sadar/hydrogen_shell_dec_transitions.csv",
+      "sha256": "feec79a8a771e9ae4c0ec09a717c6fc170cac0decbd6a36ee439cef4e21a90f8",
+      "reason": "Deterministic zero-float Boundary-Full AOmegaD SADAR reference engine CSV fixture (Sector boundary_sadar)"
+    },
+    {
+      "path": "manual/data/boundary_sadar/hydrogen_shell_exact_series.csv",
+      "sha256": "0f69e73bec291d51fe51da16128ef2831fc93ad968091a79a3f7d445fdd1232f",
+      "reason": "Deterministic zero-float Boundary-Full AOmegaD SADAR reference engine CSV fixture (Sector boundary_sadar)"
+    },
+    {
+      "path": "manual/data/boundary_sadar/lensing_ray_chiral_dec_walk.csv",
+      "sha256": "b148c6cf1e777045086422fd306894c6898348ab7cd6d180810f0ed9d3b82d85",
+      "reason": "Deterministic zero-float Boundary-Full AOmegaD SADAR reference engine CSV fixture (Sector boundary_sadar)"
+    },
+    {
+      "path": "manual/data/boundary_sadar/native_closure_wave_dec_walk.csv",
+      "sha256": "5cdff18ece2ca0ad66d2a4d12ee09eb3c76db10316a2583c031df00653ee2969",
+      "reason": "Deterministic zero-float Boundary-Full AOmegaD SADAR reference engine CSV fixture (Sector boundary_sadar)"
+    },
+    {
+      "path": "manual/data/boundary_sadar/rest_energy_sadar_debris_atlas.csv",
+      "sha256": "5140da9cc3fc0b75b044c8585d460f64e0f9e9aa8fe49e4a0b01f23f28c8483f",
+      "reason": "Deterministic zero-float Boundary-Full AOmegaD SADAR reference engine CSV fixture (Sector boundary_sadar)"
+    },
+    {
+      "path": "manual/data/boundary_sadar/run_tumble_q4_dec_walk.csv",
+      "sha256": "df187be5a90a2c853b6886427f515c3cf85548c28afb79693878492409de8500",
+      "reason": "Deterministic zero-float Boundary-Full AOmegaD SADAR reference engine CSV fixture (Sector boundary_sadar)"
+    },
+    {
+      "path": "manual/data/boundary_sadar/scoped_wire_and_moving_boundary_walk.csv",
+      "sha256": "6805b8a87c75d428901f0e2e38e0a93297f5bce8207521412654ae66851873c5",
+      "reason": "Deterministic zero-float Boundary-Full AOmegaD SADAR reference engine CSV fixture (Sector boundary_sadar)"
+    },
+    {
+      "path": "manual/data/boundary_sadar/short_window_rcd_dec_ledger.csv",
+      "sha256": "26a0959a30c67a998b29cd924f452c1ed5e58d05571ee46af2c9d2ee8e8b38b4",
+      "reason": "Deterministic zero-float Boundary-Full AOmegaD SADAR reference engine CSV fixture (Sector boundary_sadar)"
+    },
+    {
+      "path": "manual/data/boundary_sadar/solar_o0_boundary_dec_audit.csv",
+      "sha256": "2f13d1b0f1b1c171cdfa15abe9ecdef4aeeaac18f61be281bc766e509d1b79cd",
+      "reason": "Deterministic zero-float Boundary-Full AOmegaD SADAR reference engine CSV fixture (Sector boundary_sadar)"
+    },
+    {
+      "path": "manual/data/boundary_sadar/sparc_pooled_primary_exact.csv",
+      "sha256": "7d1b0714de03b3cb842085b8157c2c9f1eaf4e60860023a81ded1ed39e8a47ae",
+      "reason": "Deterministic zero-float Boundary-Full AOmegaD SADAR reference engine CSV fixture (Sector boundary_sadar)"
+    },
+    {
+      "path": "manual/data/boundary_sadar/tau_five_boundary_sadar_trace.csv",
+      "sha256": "8730277d89b3547d49c802434975964d6ca006dcaaa524a3a5871656410d1a96",
+      "reason": "Deterministic zero-float Boundary-Full AOmegaD SADAR reference engine CSV fixture (Sector boundary_sadar)"
+    },
+    {
+      "path": "manual/data/boundary_sadar/temporal_si_bridge_dec_ledger.csv",
+      "sha256": "9b38a547aa93394113e5c2ed0c2d841b2b9a8e0e22ea8f73cf0c9c5ff0305a5b",
+      "reason": "Deterministic zero-float Boundary-Full AOmegaD SADAR reference engine CSV fixture (Sector boundary_sadar)"
+    },
+    {
+      "path": "manual/data/boundary_sadar/typed_map_joint_law_ledger.csv",
+      "sha256": "72a99b58deb5488f1fc60a3f654d7ebc07203765297bc0afbf87d06bfc59f6e4",
+      "reason": "Deterministic zero-float Boundary-Full AOmegaD SADAR reference engine CSV fixture (Sector boundary_sadar)"
+    }
+  ],
+  "frozen_sha256_amendments": [
+    {
+      "path": "contracts/scientific/AWARENESS_ACTIVE_CAUSAL_SPEC.json",
+      "old_sha256": "ad4070efbdc8ca584812a1a947d083d2f6f4676f2aef22638dfb7f5854da4f27",
+      "new_sha256": "ad365ac80b4fcc0fc46ceacc76e736fd80941109d85d7f953b02bd54a7b40b54",
+      "reason": "Scientific contract representation-only path update (Typst primary authority; scientific formulas/values unchanged)"
+    },
+    {
+      "path": "contracts/scientific/FOURIER_SCOPE.md",
+      "old_sha256": "0bb855f5666a97a285d4e2ded98adf9cb70dc372b9039c33bcaeb43b38435328",
+      "new_sha256": "8cc902c9fd4b7aceb8cb67f4345059eec752bbe0d04e3c2dc79c2fcf36a577e1",
+      "reason": "Scientific contract representation-only path update (Typst primary authority; scientific formulas/values unchanged)"
+    },
+    {
+      "path": "contracts/scientific/ROUND_TRIP_PHASE_FACTOR_SPEC.json",
+      "old_sha256": "a54b0a8b799228c11b60b88c706824045aaefae2000c1cf081e838582dcba11e",
+      "new_sha256": "9d704b35c510d3f3d932a4856bbc59195eb0aec23929307ec16e22ca3f4d4c28",
+      "reason": "Scientific contract representation-only path update (Typst primary authority; scientific formulas/values unchanged)"
+    },
+    {
+      "path": "scripts/build_release_bundle.py",
+      "old_sha256": "b263140c7e04fc05d2eb2a1787aed9474d8b14603f6f3cd038c25706eaa11092",
+      "new_sha256": "3fad802a2bd8ff9bb04d2371aeae6ddf5ce0142d662214df7c46118bd5df393e",
+      "reason": "Release archive stages archive/, latex/, and manifest-declared exported vector diagram/figure PDFs while excluding .uow/ workspace records after retiring root editorial TeX and converting 34 active figures (S1b)"
+    },
+    {
+      "path": "tests/test_active_scientific_sources.py",
+      "old_sha256": "bafff3c6d541902172415a3d72051d03fc40e427f183c564d5cdbd4ce0ce8a6a",
+      "new_sha256": "3d5580448416a6c4a081007ae0048b8171feb339f5c77d8150b54f898cea8209",
+      "reason": "Test harness updated to verify canonical typst/ sources by default (with optional generated latex/ checks gated behind @pytest.mark.latex_export)"
+    },
+    {
+      "path": "tests/test_ci_release_builder.py",
+      "old_sha256": "7c19def3130f8c43a3e82a144ab9a4d2b9a320e131c6837b4f29a0d45ea31da9",
+      "new_sha256": "9eeeb515989b85421da4b9520a56e3bffbf1ae6aecedbf0a9e209dbed3d9f01a",
+      "reason": "Test harness verifies canonical typst/, parallel pure-Typst default CI workflow (no optional LaTeX export), manual-only optional LaTeX workflow, and detached source packaging"
+    },
+    {
+      "path": "tests/test_main_container_language_minimalism.py",
+      "old_sha256": "002dcc2d854a5bd7bd13cc2a912d969facff4946461140e815b9021c5748f7ad",
+      "new_sha256": "7924544dfcfa5edada3806e0160a4970d436ca7ab153db0ef4da41e150320d3d",
+      "reason": "Test harness updated to verify canonical typst/ sources by default (with optional generated latex/ checks gated behind @pytest.mark.latex_export)"
+    },
+    {
+      "path": "tests/test_manual_brownian_phase_delta3.py",
+      "old_sha256": "f7aec8d26bd9eacbe63600a2b624cc7aaba666a5b74eea25ade706c47aa3f556",
+      "new_sha256": "4e85f0a6a478ae54a2b5bd82592b07f32ca778f18c2a9992eb7a0940f3757fdc",
+      "reason": "Test harness updated to verify canonical typst/ sources by default (with optional generated latex/ checks gated behind @pytest.mark.latex_export)"
+    },
+    {
+      "path": "tests/test_manual_dec_ledger.py",
+      "old_sha256": "f37b5533c39526edddaa78a19c7eaf3c0c6d9b905ec5d493aef8b06191763849",
+      "new_sha256": "52dbb0336e80fbd380d03f3ef391126c2ab93f3782ed07ec11a0e4a06ecc04e3",
+      "reason": "Test harness updated to verify canonical typst/ sources by default (with optional generated latex/ checks gated behind @pytest.mark.latex_export)"
+    },
+    {
+      "path": "tests/test_manual_field_tunnelling.py",
+      "old_sha256": "f499e27f050e6a100772bfca665cdea0510416049d2b01408f40803b3a314f7d",
+      "new_sha256": "bf2caf7fdf8853562f53cd371b1da2d3e3494c58a1654b3d5d7fba195ceb2c87",
+      "reason": "Test harness updated to verify canonical typst/ sources by default (with optional generated latex/ checks gated behind @pytest.mark.latex_export)"
+    },
+    {
+      "path": "tests/test_manual_run_tumble_tracer_current.py",
+      "old_sha256": "6be2de1c44176917784a24bf01a23ecb3d873c720fff2876d17b0fd2e3c55b53",
+      "new_sha256": "cfc20625fd86722f13d39e2c9432228b39b65f531564c3d8f60cbeff3d76e4a1",
+      "reason": "Test harness updated to verify canonical typst/ sources by default (with optional generated latex/ checks gated behind @pytest.mark.latex_export)"
+    },
+    {
+      "path": "tests/test_manual_sparc_protocol.py",
+      "old_sha256": "3115dd4c359615581b838b49e2f8e8fc14816a748da622364dcd0c39cd6ead22",
+      "new_sha256": "bd65aec2248855892a58eb0f40dd99b0a986512adb2326a285c43a52908533bc",
+      "reason": "Test harness updated to verify canonical typst/ sources by default (with optional generated latex/ checks gated behind @pytest.mark.latex_export)"
+    },
+    {
+      "path": "tests/test_manual_table_grammar_release_polish.py",
+      "old_sha256": "b0dcb336d6e496639ff3b19c1074f632aaa982f60bbd74cae7a5b53cbb4ce544",
+      "new_sha256": "e59f5482f9b150aab047bd3ec476ca1d0aae3a047005008b6e998b2f5b4d21ab",
+      "reason": "Test harness updated to verify canonical typst/ sources by default (with optional generated latex/ checks gated behind @pytest.mark.latex_export)"
+    },
+    {
+      "path": "tests/test_manual_zenodo_wording_polish.py",
+      "old_sha256": "0a4f65dc3032689a1530265491d1ba101dfd60a7b76601e1f35b937ba91f95ba",
+      "new_sha256": "2ff1e8e2bd40ac0df04379434a4389feadfa333ec88ced8556330107d710581a",
+      "reason": "Test harness updated to verify canonical typst/ sources by default (with optional generated latex/ checks gated behind @pytest.mark.latex_export)"
+    },
+    {
+      "path": "tests/test_release_naming_hygiene.py",
+      "old_sha256": "b3f565d494eafbf06b7acad323035d0edf149be65a3ccd98d013ac25b8f2168c",
+      "new_sha256": "95a41b426d51a96e3435a10411b5e4a765c3a01d7a2fdff281fc60725960c4a6",
+      "reason": "Test harness updated to verify canonical typst/ sources by default (with optional generated latex/ checks gated behind @pytest.mark.latex_export)"
+    },
+    {
+      "path": "tests/test_sheddic_route_naming.py",
+      "old_sha256": "a4595ef26be81423f5f351c4ade24c872ed00dd4720c95a31975089c2ee96ee4",
+      "new_sha256": "81ed5d7a396cd01af2d061f917402e6450f2a4f7e5c53ad71800862f2a791133",
+      "reason": "Test harness updated to verify canonical typst/ sources by default (with optional generated latex/ checks gated behind @pytest.mark.latex_export)"
+    },
+    {
+      "path": "tests/test_title_and_table_layout.py",
+      "old_sha256": "dedb37c2aee7aeaa664958b4233b9c0dd7a381b992f64c723d0d86d6379b1097",
+      "new_sha256": "e02ad3f5f0a6243a8fb5ca8836f97424612fc073cc97c51695eb8d6aad6fca1d",
+      "reason": "Test harness updated to verify canonical typst/ sources by default (with optional generated latex/ checks gated behind @pytest.mark.latex_export)"
+    },
+    {
+      "path": "tests/test_yro_tritrioseptyro.py",
+      "old_sha256": "deb75157001900f0ec00826bf07ebae4cc6653b6b41d56adc30fcaaa2a658215",
+      "new_sha256": "9f61d8d1f9c846bd2c070e69837c4e3002af2f148a0d755e0a0b04bf545ee165",
+      "reason": "Test harness updated to verify canonical typst/ sources by default (with optional generated latex/ checks gated behind @pytest.mark.latex_export)"
+    }
+  ],
+  "summary": {
+    "contracts_amended": 8,
+    "contracts_untouched": 9,
+    "frozen_relocations": 6,
+    "frozen_additions": 26,
+    "frozen_amendments": 18,
+    "frozen_total_after": 192
+  }
+}
