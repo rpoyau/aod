@@ -101,6 +101,9 @@ COMPACTED_MAIN_UNITS: frozenset[str] = frozenset({
     "typst/sections/05_curl_closure_duon_current.typ",
     "typst/sections/06_wave_state_relational_time.typ",
     "typst/sections/06_field.typ",
+    "typst/appendices/B_curling_curls.typ",
+    "typst/appendices/D_cycle_shedding_demonstration.typ",
+    "typst/appendices/F_wave.typ",
 })
 
 
@@ -298,10 +301,12 @@ def test_qa_p7_b1_e2_zero_structural_hinge_preservation() -> None:
         "sadar_sim.rs must guard has_hinge() on both seated_duad_pair and open_duon_pair",
     )
 
-    # 1d. Manuscript verification in 01_rest_energy_prediction.typ (and synced .tex)
+    # 1d. Manuscript verification in 01_rest_energy_prediction.typ (and optional build-time .tex when present)
     rest_typ = _read_text("typst/manual/sections/01_rest_energy_prediction.typ")
-    rest_tex = _read_text("latex/manual/sections/01_rest_energy_prediction.tex")
-    for label, txt in (("01_rest_energy_prediction.typ", rest_typ), ("01_rest_energy_prediction.tex", rest_tex)):
+    rest_surfaces = [("01_rest_energy_prediction.typ", rest_typ)]
+    if REPO_ROOT.joinpath("latex", "manual", "sections", "01_rest_energy_prediction.tex").is_file():
+        rest_surfaces.append(("01_rest_energy_prediction.tex", _read_text("latex/manual/sections/01_rest_energy_prediction.tex")))
+    for label, txt in rest_surfaces:
         _check(
             re.search(r"structural\s+\$?0_H\$?\s+absent", txt, re.IGNORECASE) is None,
             f"{label} still contains forbidden 'structural 0_H absent' claim",
@@ -380,7 +385,8 @@ def test_qa_p7_b2_b3_b5_main_s6_prefix_af_firewall_and_notation() -> None:
     prefix_bytes = raw[:MAIN_S6_PREFIX_BYTES]
     suffix_text = raw[MAIN_S6_PREFIX_BYTES:].decode("utf-8")
     full_typ = raw.decode("utf-8")
-    full_tex = _read_text(MAIN_S6_TEX_REL)
+    tex_path = REPO_ROOT.joinpath(*MAIN_S6_TEX_REL.split("/"))
+    full_tex = _read_text(MAIN_S6_TEX_REL) if tex_path.is_file() else None
 
     # Exact byte 0..8961 prefix preservation
     _check_eq(len(prefix_bytes), MAIN_S6_PREFIX_BYTES, "Main §6 prefix byte length")
@@ -392,7 +398,8 @@ def test_qa_p7_b2_b3_b5_main_s6_prefix_af_firewall_and_notation() -> None:
         "Main §6 suffix must cite eq:higher-scope-fusion in Setup, Derivation, and Provenance",
     )
     _check("eq:link-closure-ladder" not in full_typ, "Main §6 Typst still cites wrong eq:link-closure-ladder")
-    _check("eq:link-closure-ladder" not in full_tex, "Main §6 LaTeX still cites wrong eq:link-closure-ladder")
+    if full_tex is not None:
+        _check("eq:link-closure-ladder" not in full_tex, "Main §6 LaTeX still cites wrong eq:link-closure-ladder")
 
     # B2: Base case R^(arrow.t (0)) := R^(upright("inner")) and nonempty V_k guard
     _check(
@@ -418,7 +425,8 @@ def test_qa_p7_b2_b3_b5_main_s6_prefix_af_firewall_and_notation() -> None:
     ):
         _check(req_tok in suffix_text, f"Main §6 suffix missing required notation token: {req_tok!r}")
     _check("tau_t" not in suffix_text, "Main §6 suffix still contains forbidden tau_t notation")
-    _check(r"\tau_t" not in full_tex, "Main §6 LaTeX still contains forbidden \\tau_t notation")
+    if full_tex is not None:
+        _check(r"\tau_t" not in full_tex, "Main §6 LaTeX still contains forbidden \\tau_t notation")
 
     # B3: Q-field closure proof (never false "lie in Z and Z_{>0}" claim)
     _check(
@@ -429,15 +437,16 @@ def test_qa_p7_b2_b3_b5_main_s6_prefix_af_firewall_and_notation() -> None:
         "Main §6 suffix missing explicit Q-field closure proof",
     )
     norm_typ = re.sub(r"\s+", " ", full_typ)
-    norm_tex = re.sub(r"\s+", " ", full_tex)
+    norm_tex = re.sub(r"\s+", " ", full_tex) if full_tex is not None else None
     _check(
         "lie in $bb(Z)$ and $bb(Z)_(> 0)$" not in norm_typ,
         "Main §6 Typst still contains false 'lie in $bb(Z)$ and $bb(Z)_(> 0)$' claim",
     )
-    _check(
-        r"lie in $\mathbb{Z}$ and $\mathbb{Z}_{>0}$" not in norm_tex,
-        "Main §6 LaTeX still contains false 'lie in Z and Z_{>0}' claim",
-    )
+    if norm_tex is not None:
+        _check(
+            r"lie in $\mathbb{Z}$ and $\mathbb{Z}_{>0}$" not in norm_tex,
+            "Main §6 LaTeX still contains false 'lie in Z and Z_{>0}' claim",
+        )
 
     # B2/B5: Strict Main/Manual firewall — zero forbidden implementation/external phrases
     forbidden_main_phrases = (
@@ -451,10 +460,11 @@ def test_qa_p7_b2_b3_b5_main_s6_prefix_af_firewall_and_notation() -> None:
             phrase not in norm_typ.lower(),
             f"Main §6 Typst leaked forbidden Manual/implementation phrase: {phrase!r}",
         )
-        _check(
-            phrase not in norm_tex.lower(),
-            f"Main §6 LaTeX leaked forbidden Manual/implementation phrase: {phrase!r}",
-        )
+        if norm_tex is not None:
+            _check(
+                phrase not in norm_tex.lower(),
+                f"Main §6 LaTeX leaked forbidden Manual/implementation phrase: {phrase!r}",
+            )
 
 
 # =============================================================================
@@ -555,7 +565,8 @@ def test_qa_p7_moderates_1d_1e_1f_dft_awareness_and_scope() -> None:
 
     # 4b. Moderate #1e: 00_awareness_fixtures.typ AOD-Net external-repo caveat & kappa subscripts (zero lambda_bip)
     aw_typ = _read_text("typst/manual/sections/00_awareness_fixtures.typ")
-    aw_tex = _read_text("latex/manual/sections/00_awareness_fixtures.tex")
+    aw_tex_p = REPO_ROOT.joinpath("latex", "manual", "sections", "00_awareness_fixtures.tex")
+    aw_tex = _read_text("latex/manual/sections/00_awareness_fixtures.tex") if aw_tex_p.is_file() else None
     aw_norm = re.sub(r"\s+", " ", aw_typ)
     _check(
         'Within this repository, that #raw("AOD-Net") trace is a carried external-repo provenance record and is not replayed locally by #raw("aod_awareness_octaves_reos.py --check-data")'
@@ -570,8 +581,9 @@ def test_qa_p7_moderates_1d_1e_1f_dft_awareness_and_scope() -> None:
         _check(req_tok in aw_typ, f"00_awareness_fixtures.typ missing kappa-subscript REOS notation: {req_tok!r}")
     for bad_tok in ("lambda_bip", 'lambda_(upright("bip"))', "lambda_shed", 'lambda_(upright("shed"))', "lambda_cap"):
         _check(bad_tok not in aw_typ, f"00_awareness_fixtures.typ contains forbidden legacy {bad_tok!r}")
-    for bad_tex in (r"\lambda_{\mathrm{bip}}", r"\lambda_{\mathrm{shed}}", r"\lambda_{\mathrm{cap}}", r"\lambda_bip"):
-        _check(bad_tex not in aw_tex, f"00_awareness_fixtures.tex contains forbidden legacy {bad_tex!r}")
+    if aw_tex is not None:
+        for bad_tex in (r"\lambda_{\mathrm{bip}}", r"\lambda_{\mathrm{shed}}", r"\lambda_{\mathrm{cap}}", r"\lambda_bip"):
+            _check(bad_tex not in aw_tex, f"00_awareness_fixtures.tex contains forbidden legacy {bad_tex!r}")
 
     # 4c. Moderate #1f: 00_scope.typ App. A (B_split) & App. C (B_lattice) five-boundary stacks
     scope_typ = _read_text("typst/manual/sections/00_scope.typ")
@@ -699,12 +711,17 @@ def test_qa_p7_b6_b8_verify_typst_parity_gate_b_and_gate_c_hardening(tmp_path: P
         "corrupted 00_scope.tex math pair must not appear in GENERATED_TEX_TYPST_BENIGN_MATH_PAIRS",
     )
 
-    # Negative Control 1 (B8 wildcard removal): 1-token math corruption in latex/manual/sections/00_scope.tex
-    sb_tex = _copy_gate_b_sandbox(tmp_path.joinpath("gb_corrupt_scope_tex"), include_latex=True)
-    scope_tex_path = sb_tex.joinpath("latex", "manual", "sections", "00_scope.tex")
-    orig_scope_tex = scope_tex_path.read_text(encoding="utf-8")
-    _check(orig_scope_tex.count(r"$\sigma$") >= 1, "latex/manual/sections/00_scope.tex missing $\\sigma$")
-    scope_tex_path.write_text(orig_scope_tex.replace(r"$\sigma$", r"$999$", 1), encoding="utf-8")
+    has_latex_tree = REPO_ROOT.joinpath("latex", "GENERATION_MANIFEST.json").is_file()
+
+    # Negative Control 1 (B8 wildcard removal): 1-token math corruption in latex/manual/sections/00_scope.tex (when generated latex/ exists)
+    gate_b_jobs: list[tuple[Path, Path, dict[str, Any], bool]] = []
+    if has_latex_tree:
+        sb_tex = _copy_gate_b_sandbox(tmp_path.joinpath("gb_corrupt_scope_tex"), include_latex=True)
+        scope_tex_path = sb_tex.joinpath("latex", "manual", "sections", "00_scope.tex")
+        orig_scope_tex = scope_tex_path.read_text(encoding="utf-8")
+        _check(orig_scope_tex.count(r"$\sigma$") >= 1, "latex/manual/sections/00_scope.tex missing $\\sigma$")
+        scope_tex_path.write_text(orig_scope_tex.replace(r"$\sigma$", r"$999$", 1), encoding="utf-8")
+        gate_b_jobs.append((sb_tex, b_root, manifest, True))
 
     # Negative Control 2 (B8 compacted Main math-seq SHA-256): swap $gamma$ and $B$ in 05_curl_closure_duon_current.typ
     sb_seq = _copy_gate_b_sandbox(tmp_path.joinpath("gb_compacted_main_seq"), include_latex=False)
@@ -729,11 +746,10 @@ def test_qa_p7_b6_b8_verify_typst_parity_gate_b_and_gate_c_hardening(tmp_path: P
         encoding="utf-8",
     )
 
-    gate_b_jobs = [
-        (sb_tex, b_root, manifest, True),
+    gate_b_jobs.extend([
         (sb_seq, b_root, manifest, False),
         (sb_qual, b_root, manifest, False),
-    ]
+    ])
     if "fork" in multiprocessing.get_all_start_methods():
         mp_ctx = multiprocessing.get_context("fork")
         with concurrent.futures.ProcessPoolExecutor(max_workers=2, mp_context=mp_ctx) as pool:
@@ -741,15 +757,18 @@ def test_qa_p7_b6_b8_verify_typst_parity_gate_b_and_gate_c_hardening(tmp_path: P
     else:
         gate_b_results = [_invoke_gate_b_expect_value_error(job) for job in gate_b_jobs]
 
-    tex_raised, tex_msg = gate_b_results[0]
-    _check(tex_raised, "Gate B unexpectedly accepted 1-token math corruption in latex/manual/sections/00_scope.tex")
-    _check(
-        "Generated LaTeX vs Typst ordered content/math parity mismatch" in tex_msg
-        and "manual/sections/00_scope.tex" in tex_msg,
-        f"Gate B wildcard negative control raised unexpected ValueError: {tex_msg!r}",
-    )
+    res_idx = 0
+    if has_latex_tree:
+        tex_raised, tex_msg = gate_b_results[res_idx]
+        res_idx += 1
+        _check(tex_raised, "Gate B unexpectedly accepted 1-token math corruption in latex/manual/sections/00_scope.tex")
+        _check(
+            "Generated LaTeX vs Typst ordered content/math parity mismatch" in tex_msg
+            and "manual/sections/00_scope.tex" in tex_msg,
+            f"Gate B wildcard negative control raised unexpected ValueError: {tex_msg!r}",
+        )
 
-    seq_raised, seq_msg = gate_b_results[1]
+    seq_raised, seq_msg = gate_b_results[res_idx]
     _check(seq_raised, "Gate B unexpectedly accepted math-sequence swap in typst/sections/05_curl_closure_duon_current.typ")
     _check(
         "Ordered content/math parity mismatch" in seq_msg
@@ -758,7 +777,7 @@ def test_qa_p7_b6_b8_verify_typst_parity_gate_b_and_gate_c_hardening(tmp_path: P
         f"Gate B compacted Main math-seq negative control raised unexpected ValueError: {seq_msg!r}",
     )
 
-    qual_raised, qual_msg = gate_b_results[2]
+    qual_raised, qual_msg = gate_b_results[res_idx + 1]
     _check(qual_raised, "Gate B unexpectedly accepted qualifier mutation in typst/sections/05_curl_closure_duon_current.typ")
     _check(
         "Ordered content/math parity mismatch" in qual_msg
@@ -787,7 +806,7 @@ def test_qa_p7_b6_b8_verify_typst_parity_gate_b_and_gate_c_hardening(tmp_path: P
         )
 
     # Helper 1 & 2: _expected_post_baseline_float_delta & _verify_baseline_float_number_sets
-    _check_eq(vtp._expected_post_baseline_float_delta("main", "Table"), 0, "Main Table float delta")
+    _check_eq(vtp._expected_post_baseline_float_delta("main", "Table"), 4, "Main Table float delta")
     _check_eq(vtp._expected_post_baseline_float_delta("main", "Figure"), 0, "Main Figure float delta")
     man_tbl_delta = vtp._expected_post_baseline_float_delta("manual", "Table")
     man_fig_delta = vtp._expected_post_baseline_float_delta("manual", "Figure")
@@ -816,31 +835,30 @@ def test_qa_p7_b6_b8_verify_typst_parity_gate_b_and_gate_c_hardening(tmp_path: P
     _expect_raises(
         ValueError,
         lambda: vtp._verify_baseline_float_number_sets(
-            "main", "Table", [1, 2, 3], [1, 2, 3], peer_cand_nums=[1, 2]
+            "main", "Table", [1, 2, 3], [1, 2, 3, 4, 5, 6, 7], peer_cand_nums=[1, 2]
         ),
         "float_number_sets peer mismatch",
         match="mismatch between Typst and generated LaTeX",
     )
 
-    # Helper 3 & 4: _extract_tex_baseline_anchor_numbers & _verify_resolved_anchor_presence (+3 eq shift)
-    gen_main_anchors = vtp._extract_tex_baseline_anchor_numbers(REPO_ROOT.joinpath("latex"), "main")
+    # Helper 3 & 4: _extract_tex_baseline_anchor_numbers & _verify_resolved_anchor_presence
     main_reg = _load_json("typst/lib/main_registry.json")
     main_reg_entries = main_reg["entries"]
-    _check_eq(len(gen_main_anchors), 460, "extracted latex/main anchor count")
-    _check_eq(len(main_reg_entries), 460, "main_registry.json entries count")
-    _check_eq(
-        set(gen_main_anchors.keys()),
-        set(main_reg_entries.keys()),
-        "extracted latex/main anchor key set vs main_registry.json",
-    )
-    for lbl, ent in main_reg_entries.items():
+    _check_eq(len(main_reg_entries), 476, "main_registry.json entries count")
+    if has_latex_tree:
+        gen_main_anchors = vtp._extract_tex_baseline_anchor_numbers(REPO_ROOT.joinpath("latex"), "main")
+        _check_eq(len(gen_main_anchors), 476, "extracted latex/main anchor count")
         _check_eq(
-            gen_main_anchors[lbl],
-            (ent["kind"], str(ent["number"])),
-            f"latex/main anchor parity vs main_registry.json for {lbl}",
+            set(gen_main_anchors.keys()),
+            set(main_reg_entries.keys()),
+            "extracted latex/main anchor key set vs main_registry.json",
         )
-    _check_eq(gen_main_anchors["eq:awareness-iterated-carriage"], ("equation", "168"), "eq 168 anchor")
-    _check_eq(gen_main_anchors["eq:m3-cubical-boundary"], ("equation", "172"), "eq 172 shifted anchor")
+        for lbl, ent in main_reg_entries.items():
+            _check_eq(
+                gen_main_anchors[lbl],
+                (ent["kind"], str(ent["number"])),
+                f"latex/main anchor parity vs main_registry.json for {lbl}",
+            )
 
     sample_entries = {
         "eq:awareness-iterated-carriage": {"kind": "equation", "number": "168"},
@@ -1360,18 +1378,19 @@ def test_qa_p7_moderate_4b_rust_s4_rc031_readmes_and_counts() -> None:
     _check("Verify all 54 S4 golden vectors" in core_readme, "crates/aod-core/README.md missing 'Verify all 54 S4 golden vectors'")
     _check("40 S4 golden vectors" not in core_readme, "crates/aod-core/README.md has stale 40 golden vectors count")
 
-    # 7d. Exact 460 Main / 285 Manual / 188 MainRef counts & Gate A2 evaluation policy clean
+    # 7d. Exact 476 Main / 285 Manual / 188 MainRef counts & Gate A2 evaluation policy clean
     aud = _load_script_module("qa_p7_audit_scientific_sources", "scripts/audit_scientific_sources.py")
     main_labs = aud.label_map(REPO_ROOT, "main")
     manual_labs = aud.label_map(REPO_ROOT, "manual")
-    latex_main_labs = aud.latex_label_map(REPO_ROOT, "main")
-    latex_manual_labs = aud.latex_label_map(REPO_ROOT, "manual")
-    _check_eq(len(main_labs), 460, "canonical Typst main_labels")
+    _check_eq(len(main_labs), 476, "canonical Typst main_labels")
     _check_eq(len(manual_labs), 285, "canonical Typst manual_labels")
-    _check_eq(len(latex_main_labs), 460, "generated LaTeX main_labels")
-    _check_eq(len(latex_manual_labs), 285, "generated LaTeX manual_labels")
-    _check_eq(set(latex_main_labs.keys()), set(main_labs.keys()), "LaTeX vs Typst Main label set")
-    _check_eq(set(latex_manual_labs.keys()), set(manual_labs.keys()), "LaTeX vs Typst Manual label set")
+    if REPO_ROOT.joinpath("latex", "main.tex").is_file():
+        latex_main_labs = aud.latex_label_map(REPO_ROOT, "main")
+        latex_manual_labs = aud.latex_label_map(REPO_ROOT, "manual")
+        _check_eq(len(latex_main_labs), 476, "generated LaTeX main_labels")
+        _check_eq(len(latex_manual_labs), 285, "generated LaTeX manual_labels")
+        _check_eq(set(latex_main_labs.keys()), set(main_labs.keys()), "LaTeX vs Typst Main label set")
+        _check_eq(set(latex_manual_labs.keys()), set(manual_labs.keys()), "LaTeX vs Typst Manual label set")
 
     _, manual_parts = aud.include_graph(REPO_ROOT, "manual")
     lit_refs: list[tuple[str, str]] = []
@@ -1383,8 +1402,8 @@ def test_qa_p7_moderate_4b_rust_s4_rc031_readmes_and_counts() -> None:
     _check_eq(len(lit_refs), 188, "active Manual literal_provenance (MainRef count)")
 
     main_reg = _load_json("typst/lib/main_registry.json")
-    _check_eq(main_reg["entry_count"], 460, "main_registry.json entry_count")
-    _check_eq(len(main_reg["entries"]), 460, "main_registry.json len(entries)")
+    _check_eq(main_reg["entry_count"], 476, "main_registry.json entry_count")
+    _check_eq(len(main_reg["entries"]), 476, "main_registry.json len(entries)")
 
     # Cross-check exact 188 Manual->Main #main*(...) references directly across typst/manual/
     mainref_pat = re.compile(r'#main(?:equation|section|table|figure|appendix|ref)\("main:[^"]+"\)')

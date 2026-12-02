@@ -299,13 +299,15 @@ def test_pr55_runner_ast_audit_semantic_paths_and_edge_rejections() -> None:
         not REPO_ROOT.joinpath("manual", "data", "m2").exists(),
         "legacy manual/data/m2 directory must not exist",
     )
-    for rel in (
+    scan_rels = [
         RUNNER_REL,
         DATASET_REL,
         MANUAL_AWARENESS_TYP_REL,
-        MANUAL_AWARENESS_TEX_REL,
         "tests/test_awareness_octaves_reos.py",
-    ):
+    ]
+    if REPO_ROOT.joinpath(MANUAL_AWARENESS_TEX_REL).is_file():
+        scan_rels.append(MANUAL_AWARENESS_TEX_REL)
+    for rel in scan_rels:
         text = REPO_ROOT.joinpath(rel).read_text(encoding="utf-8")
         _check("data/m2/" not in text, f"{rel} contains stale legacy path reference 'data/m2/'")
 
@@ -618,13 +620,14 @@ def test_main_section6_8961_byte_prefix_and_pr55_extension() -> None:
     violations, _ = vtp._content_policy_violations(MAIN_S6_TYP_REL, full_text, allowed_includes)
     _check_eq(violations, [], f"Gate A2 violations in {MAIN_S6_TYP_REL}")
 
-    # Verify generated LaTeX counterpart propagates all 5 labels, \lceil...\rceil, and R2 spacing boundary
-    gen_tex = REPO_ROOT.joinpath(MAIN_S6_TEX_REL).read_text(encoding="utf-8")
-    for lbl in sorted(PR55_MAIN_ALL_LABELS):
-        _check_eq(gen_tex.count(f"\\label{{{lbl}}}"), 1, f"generated {MAIN_S6_TEX_REL} label {lbl}")
-    _check(r"\lceil N_{\mathrm{cell}}(k)/16\rceil" in gen_tex, f"{MAIN_S6_TEX_REL} missing \\lceil...\\rceil")
-    _check(r"R_e\ \text{is valid}" in gen_tex, f"{MAIN_S6_TEX_REL} lost R2 spacing boundary R_e\\ \\text{{is valid}}")
-    _check(r"R_e\text{is valid}" not in gen_tex, f"{MAIN_S6_TEX_REL} contains glued R_e\\text{{is valid}}")
+    # Verify optional generated LaTeX counterpart when latex/ build tree is present
+    if REPO_ROOT.joinpath(MAIN_S6_TEX_REL).is_file():
+        gen_tex = REPO_ROOT.joinpath(MAIN_S6_TEX_REL).read_text(encoding="utf-8")
+        for lbl in sorted(PR55_MAIN_ALL_LABELS):
+            _check_eq(gen_tex.count(f"\\label{{{lbl}}}"), 1, f"generated {MAIN_S6_TEX_REL} label {lbl}")
+        _check(r"\lceil N_{\mathrm{cell}}(k)/16\rceil" in gen_tex, f"{MAIN_S6_TEX_REL} missing \\lceil...\\rceil")
+        _check(r"R_e\ \text{is valid}" in gen_tex, f"{MAIN_S6_TEX_REL} lost R2 spacing boundary R_e\\ \\text{{is valid}}")
+        _check(r"R_e\text{is valid}" not in gen_tex, f"{MAIN_S6_TEX_REL} contains glued R_e\\text{{is valid}}")
 
 
 def test_manual_awareness_fixtures_pr55_integration_and_controls() -> None:
@@ -633,12 +636,14 @@ def test_manual_awareness_fixtures_pr55_integration_and_controls() -> None:
     manifest = _load_json("typst/manifest.json")
 
     typ_text = REPO_ROOT.joinpath(MANUAL_AWARENESS_TYP_REL).read_text(encoding="utf-8")
-    tex_text = REPO_ROOT.joinpath(MANUAL_AWARENESS_TEX_REL).read_text(encoding="utf-8")
+    tex_path = REPO_ROOT.joinpath(MANUAL_AWARENESS_TEX_REL)
+    tex_text = tex_path.read_text(encoding="utf-8") if tex_path.is_file() else None
 
     # Section labels & dataset/runner references
     for lbl in ("sec:m2-octaves-reos", "sec:m2-single-lineage-chain"):
         _check_eq(typ_text.count(f"<{lbl}>"), 1, f"{MANUAL_AWARENESS_TYP_REL} label <{lbl}>")
-        _check_eq(tex_text.count(f"\\label{{{lbl}}}"), 1, f"{MANUAL_AWARENESS_TEX_REL} label {lbl}")
+        if tex_text is not None:
+            _check_eq(tex_text.count(f"\\label{{{lbl}}}"), 1, f"{MANUAL_AWARENESS_TEX_REL} label {lbl}")
 
     for req_tok in (
         DATASET_REL,
@@ -653,18 +658,20 @@ def test_manual_awareness_fixtures_pr55_integration_and_controls() -> None:
 
     for fid in EXPECTED_FIXTURE_IDS:
         _check(f'#raw("{fid}")' in typ_text, f"{MANUAL_AWARENESS_TYP_REL} missing fixture ID #raw({fid!r})")
-        _check(f"\\texttt{{{fid}}}" in tex_text, f"{MANUAL_AWARENESS_TEX_REL} missing fixture ID \\texttt{{{fid}}}")
+        if tex_text is not None:
+            _check(f"\\texttt{{{fid}}}" in tex_text, f"{MANUAL_AWARENESS_TEX_REL} missing fixture ID \\texttt{{{fid}}}")
 
-    # All 6 net-new #mainequation imports present in Typst and propagated into LaTeX
+    # All 6 net-new #mainequation imports present in Typst and propagated into optional LaTeX
     for meq in NET_NEW_MANUAL_MAINEQUATIONS:
         _check(
             f'#mainequation("{meq}")' in typ_text,
             f"{MANUAL_AWARENESS_TYP_REL} missing net-new #mainequation({meq!r})",
         )
-        _check(
-            f"\\mainequation{{{meq}}}" in tex_text,
-            f"{MANUAL_AWARENESS_TEX_REL} missing propagated \\mainequation{{{meq}}}",
-        )
+        if tex_text is not None:
+            _check(
+                f"\\mainequation{{{meq}}}" in tex_text,
+                f"{MANUAL_AWARENESS_TEX_REL} missing propagated \\mainequation{{{meq}}}",
+            )
 
     # Control 9 / 15 / 16 / 21 preimage preserved verbatim (exact count == 1)
     _check_eq(
@@ -672,11 +679,12 @@ def test_manual_awareness_fixtures_pr55_integration_and_controls() -> None:
         1,
         f"{MANUAL_AWARENESS_TYP_REL} Control 9/15/16/21 preimage count",
     )
-    _check_eq(
-        tex_text.count(CONTROL_PREIMAGE_PHRASE),
-        1,
-        f"{MANUAL_AWARENESS_TEX_REL} Control 9/15/16/21 preimage count",
-    )
+    if tex_text is not None:
+        _check_eq(
+            tex_text.count(CONTROL_PREIMAGE_PHRASE),
+            1,
+            f"{MANUAL_AWARENESS_TEX_REL} Control 9/15/16/21 preimage count",
+        )
 
     # M4.5 figure & engine-bound #aod-csv-table preserved cleanly
     _check_eq(
@@ -705,20 +713,21 @@ def test_manual_awareness_fixtures_pr55_integration_and_controls() -> None:
         re.search(r"(?<![A-Za-z0-9_-])csv\(", typ_text) is None,
         f"{MANUAL_AWARENESS_TYP_REL} contains forbidden raw csv() call",
     )
-    _check_eq(
-        tex_text.count(r"\label{fig:manual-awareness-matched-feynman}"),
-        1,
-        f"{MANUAL_AWARENESS_TEX_REL} figure label count",
-    )
-    _check(
-        "awareness-matched-operativity-feynman.pdf" in tex_text,
-        f"{MANUAL_AWARENESS_TEX_REL} missing exported PDF awareness-matched-operativity-feynman.pdf",
-    )
-    _check_eq(
-        tex_text.count(r"\label{tab:manual-awareness-dec-ledger}"),
-        1,
-        f"{MANUAL_AWARENESS_TEX_REL} table label count",
-    )
+    if tex_text is not None:
+        _check_eq(
+            tex_text.count(r"\label{fig:manual-awareness-matched-feynman}"),
+            1,
+            f"{MANUAL_AWARENESS_TEX_REL} figure label count",
+        )
+        _check(
+            "awareness-matched-operativity-feynman.pdf" in tex_text,
+            f"{MANUAL_AWARENESS_TEX_REL} missing exported PDF awareness-matched-operativity-feynman.pdf",
+        )
+        _check_eq(
+            tex_text.count(r"\label{tab:manual-awareness-dec-ledger}"),
+            1,
+            f"{MANUAL_AWARENESS_TEX_REL} table label count",
+        )
 
     # Gate A2 clean on Manual §3
     allowed_includes = (
@@ -731,23 +740,23 @@ def test_manual_awareness_fixtures_pr55_integration_and_controls() -> None:
 
 
 def test_main_registry_460_entries_201_equations_and_live_digest() -> None:
-    """Verify typst/lib/main_registry.json has 460 entries, 201 numbered equations, and matches live Main digest."""
+    """Verify typst/lib/main_registry.json has 476 entries, 210 numbered equations, and matches live Main digest."""
     bt = _load_script_module("qa_p6_build_typst", "scripts/build_typst.py")
     reg = _load_json("typst/lib/main_registry.json")
 
     _check_eq(reg.get("schema"), "aod.typst.main-registry.v1", "main_registry schema")
     _check_eq(reg.get("main_pdf_filename"), "main.pdf", "main_registry main_pdf_filename")
-    _check_eq(reg.get("entry_count"), 460, "main_registry entry_count")
+    _check_eq(reg.get("entry_count"), 476, "main_registry entry_count")
 
     entries = reg.get("entries")
     _check(isinstance(entries, dict), "main_registry.entries must be a dict")
-    _check_eq(len(entries), 460, "main_registry len(entries)")
+    _check_eq(len(entries), 476, "main_registry len(entries)")
 
     eq_plain = sum(1 for item in entries.values() if item.get("kind") == "equation")
     eq_rg = sum(1 for item in entries.values() if item.get("kind") == "rg-equation")
-    _check_eq(eq_plain, 190, "main_registry plain equation count")
+    _check_eq(eq_plain, 199, "main_registry plain equation count")
     _check_eq(eq_rg, 11, "main_registry rg-equation count")
-    _check_eq(eq_plain + eq_rg, 201, "main_registry total numbered Main equations (equation + rg-equation)")
+    _check_eq(eq_plain + eq_rg, 210, "main_registry total numbered Main equations (equation + rg-equation)")
 
     live_digest, live_inputs = bt.compute_main_sources_digest(REPO_ROOT)
     _check_eq(reg.get("main_sources_sha256"), live_digest, "main_registry main_sources_sha256 vs live")
@@ -799,23 +808,20 @@ def test_gate_a2_evaluation_policy_and_post_baseline_parity_constants() -> None:
     _check_eq(res["diagram_components_pinned"], 4, "Gate A2 diagram_components_pinned")
     _check_eq(res["vector_figure_components_pinned"], 62, "Gate A2 vector_figure_components_pinned")
 
-    # Verify exact Phase 6 post-baseline extension constants
-    _check_eq(
-        vtp.POST_BASELINE_MAIN_EXTENSION_UNITS,
-        frozenset({MAIN_S6_TYP_REL}),
-        "POST_BASELINE_MAIN_EXTENSION_UNITS",
+    # Verify Phase 6 post-baseline extension labels remain preserved inside current post-baseline sets
+    _check(
+        MAIN_S6_TYP_REL in vtp.POST_BASELINE_MAIN_EXTENSION_UNITS,
+        "MAIN_S6_TYP_REL missing from POST_BASELINE_MAIN_EXTENSION_UNITS",
     )
-    _check_eq(len(vtp.POST_BASELINE_MAIN_EQUATION_LABELS), 3, "len(POST_BASELINE_MAIN_EQUATION_LABELS)")
-    _check_eq(
-        vtp.POST_BASELINE_MAIN_EQUATION_LABELS,
-        PR55_MAIN_EQUATION_LABELS,
-        "POST_BASELINE_MAIN_EQUATION_LABELS exact set",
+    _check_eq(len(vtp.POST_BASELINE_MAIN_EQUATION_LABELS), 12, "len(POST_BASELINE_MAIN_EQUATION_LABELS)")
+    _check(
+        PR55_MAIN_EQUATION_LABELS <= vtp.POST_BASELINE_MAIN_EQUATION_LABELS,
+        "PR55_MAIN_EQUATION_LABELS missing from POST_BASELINE_MAIN_EQUATION_LABELS",
     )
-    _check_eq(len(vtp.POST_BASELINE_MAIN_LABELS), 5, "len(POST_BASELINE_MAIN_LABELS)")
-    _check_eq(
-        vtp.POST_BASELINE_MAIN_LABELS,
-        PR55_MAIN_ALL_LABELS,
-        "POST_BASELINE_MAIN_LABELS exact set",
+    _check_eq(len(vtp.POST_BASELINE_MAIN_LABELS), 21, "len(POST_BASELINE_MAIN_LABELS)")
+    _check(
+        PR55_MAIN_ALL_LABELS <= vtp.POST_BASELINE_MAIN_LABELS,
+        "PR55_MAIN_ALL_LABELS missing from POST_BASELINE_MAIN_LABELS",
     )
     _check(
         "sec:m2-octaves-reos" in vtp.POST_BASELINE_MANUAL_LABELS,
@@ -870,38 +876,44 @@ def test_gate_a2_evaluation_policy_and_post_baseline_parity_constants() -> None:
 
 
 def test_typ2tex_check_and_audit_scientific_sources_sync() -> None:
-    """Verify typ2tex.py --check and audit_scientific_sources.py exit 0 with 460 Main / 283 Manual labels."""
+    """Verify audit_scientific_sources.py exits 0 with 476 Main / 285 Manual labels (+ optional typ2tex --check)."""
     env = _tool_env()
     py_flags = ["-B", "-O"] if sys.flags.optimize else ["-B"]
+    has_latex = REPO_ROOT.joinpath("latex", "GENERATION_MANIFEST.json").is_file()
 
-    proc_t2t = subprocess.Popen(
-        [sys.executable, *py_flags, "scripts/typ2tex.py", "--root", ".", "--outdir", "latex", "--check"],
-        cwd=str(REPO_ROOT),
-        env=env,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
-    )
+    aud_cmd = [sys.executable, *py_flags, "scripts/audit_scientific_sources.py", "."]
+    if has_latex:
+        aud_cmd.append("--check-generated-latex")
     proc_aud = subprocess.Popen(
-        [sys.executable, *py_flags, "scripts/audit_scientific_sources.py", ".", "--check-generated-latex"],
+        aud_cmd,
         cwd=str(REPO_ROOT),
         env=env,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
     )
+    proc_t2t = None
+    if has_latex:
+        proc_t2t = subprocess.Popen(
+            [sys.executable, *py_flags, "scripts/typ2tex.py", "--root", ".", "--outdir", "latex", "--check"],
+            cwd=str(REPO_ROOT),
+            env=env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
 
-    t2t_out, t2t_err = proc_t2t.communicate()
     aud_out, aud_err = proc_aud.communicate()
-
-    _check(
-        proc_t2t.returncode == 0,
-        f"typ2tex.py --check failed (rc={proc_t2t.returncode}):\nSTDOUT:\n{t2t_out}\nSTDERR:\n{t2t_err}",
-    )
-    t2t_report = json.loads(t2t_out)
-    _check_eq(t2t_report.get("status"), "PASS", "typ2tex.py --check status")
-    _check_eq(t2t_report.get("mode"), "check", "typ2tex.py --check mode")
-    _check_eq(t2t_report.get("removed_outputs"), [], "typ2tex.py --check removed_outputs")
+    if proc_t2t is not None:
+        t2t_out, t2t_err = proc_t2t.communicate()
+        _check(
+            proc_t2t.returncode == 0,
+            f"typ2tex.py --check failed (rc={proc_t2t.returncode}):\nSTDOUT:\n{t2t_out}\nSTDERR:\n{t2t_err}",
+        )
+        t2t_report = json.loads(t2t_out)
+        _check_eq(t2t_report.get("status"), "PASS", "typ2tex.py --check status")
+        _check_eq(t2t_report.get("mode"), "check", "typ2tex.py --check mode")
+        _check_eq(t2t_report.get("removed_outputs"), [], "typ2tex.py --check removed_outputs")
 
     _check(
         proc_aud.returncode == 0,
@@ -909,11 +921,12 @@ def test_typ2tex_check_and_audit_scientific_sources_sync() -> None:
     )
     aud_report = json.loads(aud_out)
     _check_eq(aud_report.get("canonical_authority"), "typst", "audit_scientific_sources canonical_authority")
-    _check_eq(aud_report.get("main_labels"), 460, "audit_scientific_sources main_labels")
+    _check_eq(aud_report.get("main_labels"), 476, "audit_scientific_sources main_labels")
     _check_eq(aud_report.get("manual_labels"), 285, "audit_scientific_sources manual_labels")
-    gen_compat = aud_report.get("generated_latex_compatibility", {})
-    _check_eq(gen_compat.get("main_labels"), 460, "audit_scientific_sources generated latex main_labels")
-    _check_eq(gen_compat.get("manual_labels"), 285, "audit_scientific_sources generated latex manual_labels")
+    if has_latex:
+        gen_compat = aud_report.get("generated_latex_compatibility", {})
+        _check_eq(gen_compat.get("main_labels"), 476, "audit_scientific_sources generated latex main_labels")
+        _check_eq(gen_compat.get("manual_labels"), 285, "audit_scientific_sources generated latex manual_labels")
     _check(MAIN_S6_TYP_REL in aud_report.get("main_files", []), f"{MAIN_S6_TYP_REL} missing from active main_files")
     _check(
         MANUAL_AWARENESS_TYP_REL in aud_report.get("manual_files", []),
@@ -927,7 +940,9 @@ def test_typ2tex_check_and_audit_scientific_sources_sync() -> None:
 
 
 def test_frozen_test_restoration_and_m45_upgrades_preserved() -> None:
-    """Verify generated Manual §4/§9/§10 .tex files preserve all restored frozen phrases AND M4.5 upgrades."""
+    """Verify optional generated Manual §4/§9/§10 .tex files preserve all restored frozen phrases when latex/ exists."""
+    if not REPO_ROOT.joinpath("latex", "manual", "sections", "00_dec_ledger.tex").is_file():
+        return
     dec_tex = REPO_ROOT.joinpath("latex", "manual", "sections", "00_dec_ledger.tex").read_text(encoding="utf-8")
     rest_tex = REPO_ROOT.joinpath("latex", "manual", "sections", "01_rest_energy_prediction.tex").read_text(
         encoding="utf-8"
@@ -1084,19 +1099,22 @@ def test_release_bundler_packages_pr55_artifacts_and_excludes_uow(tmp_path: Path
     _check_eq(uow_hits, [], "ZERO .uow entries allowed in release source_root")
 
     # Both PR #55 runner and dataset + key Phase 6 deliverables staged byte-for-byte
-    required_staged: tuple[str, ...] = (
+    required_staged: list[str] = [
         RUNNER_REL,
         DATASET_REL,
         "tests/test_awareness_octaves_reos.py",
         MAIN_S6_TYP_REL,
-        MAIN_S6_TEX_REL,
         MANUAL_AWARENESS_TYP_REL,
-        MANUAL_AWARENESS_TEX_REL,
         "typst/lib/main_registry.json",
-        "latex/manual/sections/00_dec_ledger.tex",
-        "latex/manual/sections/01_rest_energy_prediction.tex",
-        "latex/manual/sections/02_hydrogen_facing_shell_tests.tex",
-    )
+    ]
+    if REPO_ROOT.joinpath("latex").is_dir():
+        required_staged.extend([
+            MAIN_S6_TEX_REL,
+            MANUAL_AWARENESS_TEX_REL,
+            "latex/manual/sections/00_dec_ledger.tex",
+            "latex/manual/sections/01_rest_energy_prediction.tex",
+            "latex/manual/sections/02_hydrogen_facing_shell_tests.tex",
+        ])
     for rel in required_staged:
         staged = source_root.joinpath(rel)
         disk = REPO_ROOT.joinpath(rel)

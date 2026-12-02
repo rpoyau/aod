@@ -5,16 +5,15 @@
 
 
 
-== Scope <app:cycle-shedding-demo-scope>
+== Scope and setup <app:cycle-shedding-demo-scope>
+#aod-anchor(<app:cycle-shedding-demo-setup>)
 
-This declared A$Omega$D model relates lead–lag span, temporal SADAR
-burden, sheddic excess, outward remainder and local reclosure on one retained
-field. The coefficients are model parameters.
-
-
-== Setup <app:cycle-shedding-demo-setup>
-
-For native index $t$, let $L_t$ be the lead component, $G_t$ the lag component, $S_t$ the disturbance span, $P_t$ the burden, $C_t$ local closure compatibility, $X_t$ sheddic excess, $O_t$ outward remainder, and $R_t$ local reclosure.
+Declared discrete-tick specialization of #secref("subsec:temporal-sadar-burden")–#secref("subsec:sheddic-path")
+and #secref("subsec:packet-shell-kick-reflection") on one retained field, with model parameters
+$(eta_(upright("ret")), gamma_(upright("span")), lambda_(upright("reclose")))$. At native index $t$,
+$L_t$ and $G_t$ denote lead and lag components, $S_t$ disturbance span, $P_t$ retained burden, $C_t$
+local closure compatibility, $X_t$ sheddic packet surplus, $O_t$ outward remainder, and $R_t$ local
+reclosure.
 
 
 == Burden and reclosure recurrence <app:cycle-shedding-demo-statements>
@@ -28,15 +27,17 @@ For native index $t$, let $L_t$ be the lead component, $G_t$ the lag component, 
 
 #math.equation(block: true, numbering: none, $ O_t = (1 - lambda_(upright("reclose")) )X_t , wide R_t = lambda_(upright("reclose")) X_t . $)
 
-Here $O_t$ is the non-reclosed outward remainder; route placement may later split it into exoshedding, redirected support routing, and open loss.
+Non-reclosed outward remainder $O_t$ splits across exoshedding, redirected support routing, and open
+loss strictly after route placement (#eqref("eq:shedding-route-partition")).
 
 
 == Falsification <app:cycle-shedding-demo-falsification>
 
-A proposed burden/reclosure sequence that violates any stated recurrence
-for the declared parameters is not a solution of this model.
+Any burden/reclosure sequence violating the stated recurrences or conserving $tilde(P)_t = P_t + X_t$
+improperly fails admission under this declared model.
 
 
 #aod-provenance[#secref("subsec:temporal-sadar-burden"),
 #secref("subsec:shedding"),
-#secref("subsec:sheddic-path").]
+#secref("subsec:sheddic-path"),
+#secref("subsec:packet-shell-kick-reflection").]
