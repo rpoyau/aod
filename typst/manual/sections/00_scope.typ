@@ -277,7 +277,7 @@ Every worked example across this manual instantiates one uniform five-boundary e
 
 #math.equation(block: true, numbering: none, $ B_(upright("in")) arrow.r B_(upright("core")) arrow.r B_(upright("shed") slash upright("slide")) arrow.r B_(upright("sensor")) arrow.r B_(upright("ext")) = sans("Q")_(upright("ext")). $)
 
-Zero-float evaluations execute in both the Python reference engine (#raw("python3 -B -m manual.engine --sector boundary_sadar")) and the Rust exact core (#raw("aod-core --verify-vectors --check-zero-float")) across all fifty-three locked golden vectors—#raw("RC-001") through #raw("RC-045") ($45$ #raw("rational_core")) and #raw("SD-001") through #raw("SD-008") ($8$ #raw("symbolic_and_display")). No floating-point value, background continuum clock, or external SI constant enters $B_(upright("in")) arrow.r B_(upright("sensor"))$.
+Zero-float evaluations execute in both the Python reference engine (#raw("python3 -B -m manual.engine --sector boundary_sadar")) and the Rust exact core (#raw("aod-core --verify-vectors --check-zero-float")) across all fifty-four locked golden vectors—#raw("RC-001") through #raw("RC-046") ($46$ #raw("rational_core")) and #raw("SD-001") through #raw("SD-008") ($8$ #raw("symbolic_and_display")). No floating-point value, background continuum clock, or external SI constant enters $B_(upright("in")) arrow.r B_(upright("sensor"))$.
 
 
 #figure(
@@ -310,7 +310,7 @@ Zero-float evaluations execute in both the Python reference engine (#raw("python
     [§7 Temporal & SI], [$B_(upright("pair")) arrow.r B_(upright("lag")) arrow.r B_(upright("bridge")) arrow.r B_(upright("val")) arrow.r B_(upright("ext"))$], [#raw("RC-017")--#raw("RC-019"), #raw("RC-037"), #raw("SD-003")], [#aod-raw-wrap("temporal_si_bridge_dec_ledger.csv")],
     [§8 Short-window], [$B_(upright("core")) arrow.r B_(omega) arrow.r B_(upright("close")) arrow.r B_(upright("shed")) arrow.r B_(upright("ext"))$], [#raw("RC-030"), #raw("RC-038")], [#aod-raw-wrap("dimonhexon_double_slit_ring_paths.csv"), #aod-raw-wrap("short_window_rcd_dec_ledger.csv")],
     [§9 Rest energy], [$B_(upright("hard")) arrow.r B_(tau) arrow.r B_(upright("shed")) arrow.r B_(upright("sensor")) arrow.r B_(upright("ext"))$], [#raw("RC-027")--#raw("RC-029"), #raw("SD-007")], [#aod-raw-wrap("tau_five_boundary_sadar_trace.csv"), #aod-raw-wrap("higgs_baryon_overlap_saddle_scan.csv"), #aod-raw-wrap("rest_energy_sadar_debris_atlas.csv")],
-    [§10 Hydrogen], [$B_(upright("core")) arrow.r B_(S_n) arrow.r B_(S_m) arrow.r B_(upright("sensor")) arrow.r B_(upright("ext"))$], [#raw("RC-031"), #raw("RC-039")], [#aod-raw-wrap("hydrogen_shell_exact_series.csv"), #aod-raw-wrap("hydrogen_shell_dec_transitions.csv")],
+    [§10 Hydrogen], [$B_(upright("core")) arrow.r B_(S_n) arrow.r B_(S_m) arrow.r B_(upright("sensor")) arrow.r B_(upright("ext"))$], [#raw("RC-031"), #raw("RC-039"), #raw("RC-046")], [#aod-raw-wrap("hydrogen_shell_exact_series.csv"), #aod-raw-wrap("hydrogen_shell_dec_transitions.csv"), #aod-raw-wrap("dec_fractal_shell_wavelet_atlas")],
     [§11 Wire & Stokes], [$B_(upright("wire")) arrow.r B_e arrow.r B_(upright("int")) arrow.r B_(R_1 union R_2) arrow.r B_(upright("ext"))$], [#raw("RC-032")], [#aod-raw-wrap("scoped_wire_and_moving_boundary_walk.csv")],
     [§12 Solar O0], [$B_(upright("Sun")) arrow.r B_(upright("Hg/bend/red")) arrow.r B_(upright("gate")) arrow.r B_(upright("O0")) arrow.r B_(upright("ext"))$], [#raw("RC-040")], [#aod-raw-wrap("solar_o0_boundary_dec_audit.csv")],
     [§13 Field dynamics], [$B_(Q_4) arrow.r B_(upright("hinge")) arrow.r B_(upright("ring")) arrow.r B_(upright("pool")) arrow.r B_(upright("ext"))$], [#raw("RC-041"), #raw("SD-008")], [#aod-raw-wrap("run_tumble_q4_dec_walk.csv"), #aod-raw-wrap("sparc_pooled_primary_exact.csv")],
@@ -325,6 +325,6 @@ Zero-float evaluations execute in both the Python reference engine (#raw("python
   caption: [Uniform five-boundary D.E.C. calculation index across Manual sections and appendices.],
 ) <tab:manual-chapter-dec-boundary-index>
 
-Companion pre-existing core and display vectors indexed alongside these primary boundary-SADAR rows in #tabref("tab:manual-engine-dec-master-registry") are #raw("RC-001")--#raw("RC-003") (§4), #raw("RC-004")--#raw("RC-008") (Main algebraic oracles), #raw("RC-011") and #raw("SD-004")--#raw("SD-005") (§9), and #raw("RC-012")--#raw("RC-013") plus #raw("RC-015")--#raw("RC-016") (§13 and App. C octant cross-checks), completing all $53$ locked vectors.
+Companion pre-existing core and display vectors indexed alongside these primary boundary-SADAR rows in #tabref("tab:manual-engine-dec-master-registry") are #raw("RC-001")--#raw("RC-003") (§4), #raw("RC-004")--#raw("RC-008") (Main algebraic oracles), #raw("RC-011") and #raw("SD-004")--#raw("SD-005") (§9), and #raw("RC-012")--#raw("RC-013") plus #raw("RC-015")--#raw("RC-016") (§13 and App. C octant cross-checks), completing all $54$ locked vectors.
 
 

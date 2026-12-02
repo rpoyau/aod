@@ -189,7 +189,7 @@
       "surface": "manual",
       "tex_sha256": "8e5d10ce8eee0afab0be9e32458408d67cd0facd52ef4a3fc209d7cbbb269b09",
       "tex_source": "manual/sections/00_scope.tex",
-      "typst_sha256": "670aea9d0077c706b07eb7631f6f26d30e282a2ac8e52d610dab5e2c61a12cb8",
+      "typst_sha256": "0124cbadd25181d61f20ad7642e72e72cdd7a49918b23eed88a53609cd38364f",
       "typst_target": "typst/manual/sections/00_scope.typ"
     },
     {
@@ -261,7 +261,7 @@
       "surface": "manual",
       "tex_sha256": "e1fd2981fcd3030da2d64aa976339389ec890818092153ef4c3b34f5c2bd586e",
       "tex_source": "manual/sections/02_hydrogen_facing_shell_tests.tex",
-      "typst_sha256": "9386f3159e23b7503de581170062593d5631b548bbbd6ea078f3f8bddc7e2b5f",
+      "typst_sha256": "fac54e1910fba333b2f834d83216a8a47cec989106f298a5e7845717f825f471",
       "typst_target": "typst/manual/sections/02_hydrogen_facing_shell_tests.typ"
     },
     {
@@ -349,7 +349,7 @@
       "surface": "manual",
       "tex_sha256": "60ad7f188f2a6a1c43fda9e589f942c9dcda04543383217fb9225a671baed08e",
       "tex_source": "manual/sections/09_prediction_test_fixture_registry.tex",
-      "typst_sha256": "2c6c3c648c6dc5f64a32321cba7f53bd14f7f44db3392494beddf7a3d80a112b",
+      "typst_sha256": "285aa98f3bfde86bb5696724d2b9ce97c4c23b8c64f77d437a96cdb69ef53817",
       "typst_target": "typst/manual/sections/09_prediction_test_fixture_registry.typ"
     },
     {

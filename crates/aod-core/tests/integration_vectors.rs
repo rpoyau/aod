@@ -97,10 +97,10 @@ fn test_all_40_golden_vectors_pass() {
     let root = repo_root();
     let res = verify_all_vectors(&root).expect("verify_all_vectors");
     assert_eq!(res.status, "PASS", "failures: {:?}", res.failures);
-    assert_eq!(res.rational_core_count, 45);
+    assert_eq!(res.rational_core_count, 46);
     assert_eq!(res.symbolic_and_display_count, 8);
-    assert_eq!(res.total_vectors, 53);
-    assert_eq!(res.passed_vectors, 53);
+    assert_eq!(res.total_vectors, 54);
+    assert_eq!(res.passed_vectors, 54);
     assert_eq!(res.failed_vectors, 0);
     assert!(res.failures.is_empty());
 
@@ -811,7 +811,7 @@ fn test_s2_f2_boolean_int_type_substitutions_rejected() {
 fn test_rc045_ternary_swar_and_trit_ratio_integration() {
     let root = repo_root();
     let (_, rc_rows) = load_vector_file(&root, RATIONAL_CORE_REL).expect("load rc");
-    assert_eq!(rc_rows.len(), 45);
+    assert_eq!(rc_rows.len(), 46);
     let rc045 = &rc_rows[44];
     assert_eq!(rc045["case_id"], JsonValue::Str("RC-045".to_string()));
     assert_eq!(
@@ -860,6 +860,58 @@ fn test_rc045_ternary_swar_and_trit_ratio_integration() {
     );
     assert_eq!(tr["value_eq_cleared"], JsonValue::Bool(true));
     assert_eq!(tr["structural_eq_cleared"], JsonValue::Bool(false));
+}
+
+#[test]
+fn test_rc046_dec_fractal_shell_wavelet_atlas_integration() {
+    let root = repo_root();
+    let (_, rc_rows) = load_vector_file(&root, RATIONAL_CORE_REL).expect("load rc");
+    assert_eq!(rc_rows.len(), 46);
+    let rc046 = &rc_rows[45];
+    assert_eq!(rc046["case_id"], JsonValue::Str("RC-046".to_string()));
+    assert_eq!(
+        rc046["operation"],
+        JsonValue::Str("dec_fractal_shell_wavelet_atlas".to_string())
+    );
+    verify_single_vector_with_root(rc046, &root).expect("RC-046 must verify cleanly");
+
+    let inputs = rc046["inputs"].as_object().expect("RC-046 inputs");
+    let out = eval_operation("dec_fractal_shell_wavelet_atlas", inputs).expect("eval RC-046");
+    let obj = out.as_object().expect("RC-046 output object");
+    assert_eq!(
+        obj["q4_antipode_arrival"],
+        JsonValue::Array(vec![JsonValue::Str("2".to_string()), JsonValue::Str("9".to_string())])
+    );
+    assert_eq!(
+        obj["deuterium_counter_chiral_beat"],
+        JsonValue::Array(vec![JsonValue::Str("137".to_string()), JsonValue::Str("76".to_string())])
+    );
+    assert_eq!(obj["invalid_1_1_1_rejected"], JsonValue::Bool(true));
+    assert_eq!(
+        obj["coord0_hold_gate"],
+        JsonValue::Str("HOLD_UNCALIBRATED_Q4_SPIN_MULTIPLET_MAP".to_string())
+    );
+
+    // Lawful Dimon-bearing Main App. B count-basis form `1:0:1::6` is accepted.
+    let mut dimon_inputs = inputs.clone();
+    dimon_inputs.insert(
+        "invalid_support_spec".to_string(),
+        JsonValue::Str("1:0:1::6".to_string()),
+    );
+    assert!(eval_operation("dec_fractal_shell_wavelet_atlas", &dimon_inputs).is_ok());
+
+    // Malformed / unlawful support strings fail closed.
+    for bad in ["1:1:1", "0:0:0::6", "1:1:0::5", "-1:0:0::6"] {
+        let mut bad_inputs = inputs.clone();
+        bad_inputs.insert(
+            "invalid_support_spec".to_string(),
+            JsonValue::Str(bad.to_string()),
+        );
+        assert!(
+            eval_operation("dec_fractal_shell_wavelet_atlas", &bad_inputs).is_err(),
+            "expected support spec {bad:?} to fail closed"
+        );
+    }
 }
 
 #[test]

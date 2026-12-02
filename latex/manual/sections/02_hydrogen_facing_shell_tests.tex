@@ -321,3 +321,40 @@ Paschen & 5 $\to$ 3 & 25 & 16/225 & 256/175 & 1.462857 & 175/256 \\
 \end{tabular}
 }
 \end{table}
+
+\subsection{Scale-invariant shell ladder and localized duon-wavelet atlas}\label{manual:hydrogen:fractal-shell-wavelet-atlas}
+
+\paragraph{Scale-invariant D.E.C. evaluation (\texttt{RC-046}).}
+Across concentric fractal ranks $r\in\{0,1,2,3\}$, outward propagation is
+represented in zero-float \texttt{TritWord} / \texttt{TritRatio} arithmetic without importing
+external units into $B_{\mathrm{core}}\to B_{\mathrm{sensor}}$. A non-backtracking
+walk over the $64$ incident hypercube states $(v,\mathrm{anc})\in V(Q_4)\times\{0,1,2,3\}$
+transitions cleanly across all five Hamming shells $d_H\in\{0,1,2,3,4\}$
+with exact step-$4$ occupancy $(1/9,0,2/3,0,2/9)$ reaching the antipode
+with probability $2/9$. Localized duon wavelet packets deduplicate overlapping closed
+integer tick windows ($11\to9$ active ticks across $[2,5]\cup[4,7]\cup[8,10]$,
+declared over inclusive discrete ticks as distinct from half-open $(u,v]$ cut windows in
+Main) and preserve structural $0_H$ hinges in both \texttt{open\_duon} $(0_D,0_H)$ and
+\texttt{seated\_duad} $(+1,0_H)$, while opposing-chiral wavelets cancel propagating net
+current ($0$) and retain positive standing pressure ($P^D_p+P^D_p=36$).
+
+\aodnoteblock{Coord-0 chiral-flip gate}{At rank $r=0$ under the Main count basis $a:b:c\text{::}L=\mathrm{Tritrio}^a::\mathrm{Tetratrio}^b::\mathrm{Dimon}^c::\operatorname{out}(L)$, canonical \texttt{1:0:0::6} ($3:3:6$, $RD_p=61$) couples to the outer \texttt{1:2:6} shell ($RD_{12}=9$) with counter-chiral beat ratio $61/(61-9)=61/52$, while inside fused \texttt{1:1:0::6} (\texttt{Fuse(3:3:6, 3:4:6)}, $RD_n=137$, $RD_{\mathrm{fuse}}=99$) the internal $3:4:6$ versus $3:3:6$ contrast yields $137/(137-61)=137/76$, paired with the computed $50$-microslot $Q_4\times\mu$ impedance rotor ($9\to61$ yields $13$ endo / $37$ exo; $61\to137$ yields $19$ visible / $31$ missing; $13+19=32=|E(Q_4)|$). Malformed support strings lacking an even outer enclosure $L\ge6$ (such as \texttt{1:1:1}) or carrying an empty basis (\texttt{0:0:0::6}) fail closed, while lawful Dimon-bearing forms such as \texttt{1:0:1::6} remain admitted; external spin-multiplet calibration stays behind \texttt{HOLD\_\allowbreak{}UNCALIBRATED\_\allowbreak{}Q4\_\allowbreak{}SPIN\_\allowbreak{}MULTIPLET\_\allowbreak{}MAP}.}
+
+\begin{table}[H]
+\centering
+\caption{Scale-invariant concentric shell and localized duon-wavelet atlas across fractal ranks $r=0..3$ (\texttt{RC-046}).}
+\label{tab:manual-fractal-shell-wavelet-atlas}
+{\footnotesize
+\begin{tabular}{>{\centering\arraybackslash}p{0.069\linewidth}>{\raggedright\arraybackslash}p{0.189\linewidth}>{\centering\arraybackslash}p{0.086\linewidth}>{\raggedright\arraybackslash}p{0.258\linewidth}>{\raggedright\arraybackslash}p{0.258\linewidth}}
+\toprule
+Rank $r$ & Concentric domain & Class & Exact \texttt{TritRatio} / integer observable & Producer gate / boundary status \\
+\midrule
+$0$ & Atomic Coord-0 hyperfine & D0 & \texttt{1:0:0::6} vs \texttt{1:2:6} ($61/52$); internal \texttt{3:4:6} vs \texttt{3:3:6} ($137/76$); rotor $13+19=32$ & \texttt{HOLD\_\allowbreak{}UNCALIBRATED\_\allowbreak{}Q4\_\allowbreak{}SPIN\_\allowbreak{}MULTIPLET\_\allowbreak{}MAP} \\
+$0$ & Atomic Balmer optical ladder & D0 & $1/1$, $27/20$, $189/125$, $8/5\to9/5$; $Q_4$ antipode $2/9$ & \texttt{AUTHENTICATED\_D0\_EXACT} (\texttt{RC-046}) \\
+$1$ & Discrete odd-window ring comparator & D0 & \texttt{1:2:9\_yro} gap $X_{\mathrm{shed}}=3$ vs \texttt{1:2:6} \texttt{seated\_duad} $X_{\mathrm{shed}}=0$ (declared shedding model; no derived orbital commensurability) & \texttt{DECLARED\_\allowbreak{}RING\_\allowbreak{}RESONANCE\_\allowbreak{}MODEL} \\
+$2$ & Stellar shell comparator & O0 & Carried Hg / bend / red $O0$ residuals (\texttt{RC-040}) & \texttt{HOLD\_\allowbreak{}MISSING\_\allowbreak{}NATIVE\_\allowbreak{}SOLAR\_\allowbreak{}PRODUCER} \\
+$3$ & Galactic radial ring & G0 & $U_{\mathrm{bar}}=5225$, $U_{\AO}=14425$ on sample bin $r=10$ & \texttt{RETAINED\_\allowbreak{}RADIAL\_\allowbreak{}SHELL\_\allowbreak{}DIAGNOSTIC} \\
+\bottomrule
+\end{tabular}
+}
+\end{table}

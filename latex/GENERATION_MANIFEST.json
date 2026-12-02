@@ -652,7 +652,7 @@
     {
       "path": "typst/manual/sections/00_scope.typ",
       "role": "typst_source",
-      "sha256": "670aea9d0077c706b07eb7631f6f26d30e282a2ac8e52d610dab5e2c61a12cb8"
+      "sha256": "0124cbadd25181d61f20ad7642e72e72cdd7a49918b23eed88a53609cd38364f"
     },
     {
       "path": "typst/manual/sections/01_cell_measures.typ",
@@ -667,7 +667,7 @@
     {
       "path": "typst/manual/sections/02_hydrogen_facing_shell_tests.typ",
       "role": "typst_source",
-      "sha256": "9386f3159e23b7503de581170062593d5631b548bbbd6ea078f3f8bddc7e2b5f"
+      "sha256": "fac54e1910fba333b2f834d83216a8a47cec989106f298a5e7845717f825f471"
     },
     {
       "path": "typst/manual/sections/02_mapping_error.typ",
@@ -707,7 +707,7 @@
     {
       "path": "typst/manual/sections/09_prediction_test_fixture_registry.typ",
       "role": "typst_source",
-      "sha256": "2c6c3c648c6dc5f64a32321cba7f53bd14f7f44db3392494beddf7a3d80a112b"
+      "sha256": "285aa98f3bfde86bb5696724d2b9ce97c4c23b8c64f77d437a96cdb69ef53817"
     },
     {
       "path": "typst/manual/tables/cycle_shedding_summary.typ",
@@ -1470,8 +1470,8 @@
       "path": "manual/sections/00_scope.tex",
       "kind": "rendered_tex",
       "source": "typst/manual/sections/00_scope.typ",
-      "sha256": "2cd177c272dc7cb2d7045a346be2b901b89f393cb336631a05c1e04fee4d6bf0",
-      "bytes": 20897
+      "sha256": "86099e695fe32a61126b3e24fb274c7b5f771020b9b37e3c5b0622746d6dc1df",
+      "bytes": 21011
     },
     {
       "path": "manual/sections/01_cell_measures.tex",
@@ -1491,8 +1491,8 @@
       "path": "manual/sections/02_hydrogen_facing_shell_tests.tex",
       "kind": "rendered_tex",
       "source": "typst/manual/sections/02_hydrogen_facing_shell_tests.typ",
-      "sha256": "8961af09aaade8719b90fe69b270d8d2578e58dc5ccc8521909f6e9caf581eb1",
-      "bytes": 16476
+      "sha256": "66143f6a5e5bfd8e273ee104d96654f169f3143a37a2ee55ec92476283b374be",
+      "bytes": 20531
     },
     {
       "path": "manual/sections/02_mapping_error.tex",
@@ -1547,8 +1547,8 @@
       "path": "manual/sections/09_prediction_test_fixture_registry.tex",
       "kind": "rendered_tex",
       "source": "typst/manual/sections/09_prediction_test_fixture_registry.typ",
-      "sha256": "8270fb8f2b84ec0a7267ad57341ee1a88ab9c94274962f356d9cd2afeac53033",
-      "bytes": 24059
+      "sha256": "c391d2631eb95cd2afed78fa279125e96b21a2b4ce4096eddf4e076d70cec888",
+      "bytes": 24332
     },
     {
       "path": "preamble.tex",

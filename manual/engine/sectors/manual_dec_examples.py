@@ -34,7 +34,14 @@ from manual.engine.numeric import (
     require_type,
 )
 from manual.engine.policy import require_no_floats
-from manual.engine.ternary import TritRatio, TritWord
+from manual.engine.ternary import (
+    TRIT_ALPHA,
+    TRIT_DWELL,
+    TRIT_HINGE,
+    ChiralPair4,
+    TritRatio,
+    TritWord,
+)
 
 MANUAL_DEC_EXTRA_FILES: tuple[str, ...] = (
     "manual/data/boundary_sadar/awareness_operativity_dec_walk.csv",
@@ -2969,6 +2976,284 @@ def build_coordinate_phase_3d_csv_rows() -> list[dict[str, str]]:
     require(msb_check == res_msb["octant_counts"], "CSV octant_msb_x mismatch")
     require(lsb_check == res_lsb["octant_counts"], "CSV octant_lsb_x mismatch")
     return rows
+
+
+# =============================================================================
+# RC-046: Scale-Invariant Shell Ladder, Markov Q4, & Duon-Wavelet Atlas
+# =============================================================================
+
+
+def _validate_coord0_support_spec(spec: str) -> tuple[int, int, int, int]:
+    """Validate Main App. B count-basis form `a:b:c::L` (`Tritrio^a::Tetratrio^b::Dimon^c::out(L)`)."""
+    require(isinstance(spec, str) and "::" in spec, f"invalid support spec {spec!r}")
+    core_part, enc_part = spec.split("::", 1)
+    parts = core_part.split(":")
+    require(len(parts) == 3, f"support core must have a:b:c count-basis format, got {spec!r}")
+    for tok in (*parts, enc_part):
+        require(
+            bool(tok) and tok.strip() == tok,
+            f"malformed count-basis token {tok!r} in {spec!r}",
+        )
+    a_tritrio = int(parts[0])
+    b_tetratrio = int(parts[1])
+    c_dimon = int(parts[2])
+    enclosure = int(enc_part)
+    require(
+        a_tritrio >= 0 and b_tetratrio >= 0 and c_dimon >= 0,
+        f"non-negative count-basis exponents required in {spec!r}",
+    )
+    require(
+        a_tritrio + b_tetratrio + c_dimon >= 1,
+        f"empty count-basis support forbidden in {spec!r}",
+    )
+    require(enclosure >= 6 and enclosure % 2 == 0, f"even enclosure >= 6 required in {spec!r}")
+    return (a_tritrio, b_tetratrio, c_dimon, enclosure)
+
+
+def _parse_printed_trit_ratio(token: str) -> TritRatio:
+    """Parse an exact printed decimal/integer token directly into a canonical TritRatio."""
+    q = parse_printed_rational(token, allow_fraction_slash=False)
+    return TritRatio.from_ints(q.numerator, q.denominator)
+
+
+def eval_dec_fractal_shell_wavelet_atlas(inputs: dict[str, object]) -> dict[str, object]:
+    """Evaluate Markov Q4 walk, Coord-0 chiral hyperfine ledger, optical Balmer & localized duon wavelets, and r=0..3 ranks (RC-046)."""
+    if "invalid_support_spec" in inputs:
+        bad_spec = inputs["invalid_support_spec"]
+        require(isinstance(bad_spec, str), "invalid_support_spec must be a string")
+        _validate_coord0_support_spec(bad_spec)
+
+    q4_steps = require_exact_int(inputs.get("q4_walk_steps"), name="q4_walk_steps")
+    require(1 <= q4_steps <= 16, f"q4_walk_steps must be in 1..=16, got {q4_steps}")
+
+    balmer_raw = inputs.get("balmer_upper_shells")
+    require(isinstance(balmer_raw, list) and len(balmer_raw) >= 1, "balmer_upper_shells must be non-empty list")
+    balmer_shells = [require_exact_int(x, name="balmer_upper_shell") for x in balmer_raw]
+    for sh in balmer_shells:
+        require(3 <= sh <= 64, f"balmer_upper_shell must be in 3..=64, got {sh}")
+
+    enc_l = require_exact_int(inputs.get("coord0_enclosure"), name="coord0_enclosure")
+    require(enc_l >= 6 and enc_l % 2 == 0 and enc_l <= 64, f"coord0_enclosure must be even in 6..=64, got {enc_l}")
+
+    win_raw = inputs.get("wavelet_windows")
+    require(isinstance(win_raw, list) and len(win_raw) >= 1, "wavelet_windows must be non-empty list")
+    windows: list[tuple[int, int]] = []
+    for item in win_raw:
+        require(isinstance(item, list) and len(item) == 2, "each wavelet window must be [start, end]")
+        ws = require_exact_int(item[0], name="window_start")
+        we = require_exact_int(item[1], name="window_end")
+        require(0 <= ws < we <= 1024, f"invalid wavelet window bounds [{ws}, {we}]")
+        windows.append((ws, we))
+
+    gal_raw = inputs.get("galactic_sample")
+    require(isinstance(gal_raw, dict), "galactic_sample must be an object")
+    gal_name = gal_raw.get("Gal")
+    require(isinstance(gal_name, str) and bool(gal_name), "galactic_sample.Gal must be non-empty string")
+    r_gal = _parse_printed_trit_ratio(str(gal_raw.get("r")))
+    v_gas = _parse_printed_trit_ratio(str(gal_raw.get("V_gas")))
+    v_disk = _parse_printed_trit_ratio(str(gal_raw.get("V_disk")))
+    v_bul = _parse_printed_trit_ratio(str(gal_raw.get("V_bul")))
+    require(r_gal.sign() > 0, "galactic_sample.r must be positive")
+
+    # 1. Exact 64-state non-backtracking Q4 Markov kernel (v in 0..16, anc_slot in 0..4)
+    state_probs: list[TritRatio] = [TritRatio.ZERO] * 64
+    q_init = TritRatio.from_ints(1, 4)
+    for slot in range(4):
+        state_probs[((1 << slot) << 2) | slot] = q_init
+    q_step = TritRatio.from_ints(1, 3)
+    for _step in range(1, q4_steps):
+        nxt = [TritRatio.ZERO] * 64
+        for idx in range(64):
+            prob = state_probs[idx]
+            if prob.sign() == 0:
+                continue
+            v = idx >> 2
+            anc = idx & 3
+            contrib = prob.mul(q_step)
+            for j in range(4):
+                if j != anc:
+                    nxt_idx = ((v ^ (1 << j)) << 2) | j
+                    nxt[nxt_idx] = nxt[nxt_idx].add(contrib)
+        state_probs = nxt
+
+    shell_dist: list[TritRatio] = [TritRatio.ZERO] * 5
+    total_mass = TritRatio.ZERO
+    for v in range(16):
+        dh = POPCOUNT_4[v]
+        v_mass = TritRatio.ZERO
+        for anc in range(4):
+            v_mass = v_mass.add(state_probs[(v << 2) | anc])
+        shell_dist[dh] = shell_dist[dh].add(v_mass)
+        total_mass = total_mass.add(v_mass)
+    require(total_mass == TritRatio.ONE, "Q4 Markov state mass must sum to 1")
+
+    # 2. Canonical Main App. B count-basis 1:0:0::L (Tritrio) vs 1:1:0::L (Tritrio::Tetratrio)
+    c100 = _validate_coord0_support_spec(f"1:0:0::{enc_l}")
+    c110 = _validate_coord0_support_spec(f"1:1:0::{enc_l}")
+    c101 = _validate_coord0_support_spec(f"1:0:1::{enc_l}")
+    require(
+        c100 == (1, 0, 0, enc_l)
+        and c110 == (1, 1, 0, enc_l)
+        and c101 == (1, 0, 1, enc_l),
+        "unexpected canonical count-basis support decode",
+    )
+    bad_111_rejected = False
+    try:
+        _validate_coord0_support_spec("1:1:1")
+    except ValueError:
+        bad_111_rejected = True
+    require(bad_111_rejected, "malformed 1:1:1 spec must fail closed")
+
+    pi_12 = (2 ** 1) + 2
+    rd_12 = 2 * pi_12 + 1
+    pi_p = (3 ** 3) + 3
+    rd_p = 2 * pi_p + 1
+    pi_n = (4 ** 3) + 4
+    rd_n = 2 * pi_n + 1
+    rd_fuse = pi_p + 1 + pi_n
+    rho_p = min(rd_p, enc_l)
+    pd_p = 3 * rho_p
+    qd_p = 3 * (rd_p - rho_p)
+    rho_n = min(rd_n, enc_l)
+    pd_fuse_sum = pd_p + 3 * rho_n
+
+    protium_counter_beat = TritRatio.from_ints(rd_p, rd_p - rd_12)
+    deuterium_counter_beat = TritRatio.from_ints(rd_n, rd_n - rd_p)
+    protium_co_beat = TritRatio.from_ints(rd_p, rd_p + rd_12)
+    deuterium_co_beat = TritRatio.from_ints(rd_n, rd_n + rd_p)
+
+    # Computed 50-microslot 9 -> 61 -> 137 Q4 x mu impedance rotor (single source of truth)
+    from manual.engine.sectors.boundary_sadar import _run_q4_mu_impedance_rotor
+
+    rotor_endo, rotor_exo, _ = _run_q4_mu_impedance_rotor(rd_12, rd_p)
+    rotor_visible, rotor_missing, _ = _run_q4_mu_impedance_rotor(rd_p, rd_n)
+    rotor_microslots = rotor_endo + rotor_exo
+    require(
+        rotor_microslots == rotor_visible + rotor_missing,
+        "rotor microslot conservation mismatch across 9->61 and 61->137 legs",
+    )
+    require(rotor_endo + rotor_visible == 32, "rotor endo + visible must match |E(Q4)| = 32")
+
+    # 3. Optical Balmer normalized transitions (m = 2) and limit 9/5
+    tr_quarter = TritRatio.from_ints(1, 4)
+    balmer_base = TritRatio.from_ints(5, 36)
+    balmer_deltas: list[list[str]] = []
+    balmer_ratios: list[list[str]] = []
+    for n_hi in balmer_shells:
+        d_p = tr_quarter.sub(TritRatio.from_ints(1, n_hi * n_hi))
+        r_b = d_p.div(balmer_base)
+        balmer_deltas.append(_trit_pair(d_p))
+        balmer_ratios.append(_trit_pair(r_b))
+    balmer_limit = tr_quarter.div(balmer_base)
+
+    # 4. Localized DuonWaveletPacket overlap deduplication (closed integer tick windows [ws, we])
+    #    & opposing-chiral cancellation driven by clipped pressure pd_p
+    raw_bip_sum = 0
+    dedup_set: set[int] = set()
+    for ws, we in windows:
+        raw_bip_sum += we - ws + 1
+        for tick in range(ws, we + 1):
+            dedup_set.add(tick)
+    dedup_ticks = sorted(dedup_set)
+
+    open_duon = ChiralPair4.from_lanes(TRIT_DWELL, TRIT_HINGE)
+    seated_duad = ChiralPair4.from_lanes(TRIT_ALPHA, TRIT_HINGE)
+    opposing_flipped = seated_duad.chiral_flip()
+    net_propagating = TritWord.from_int(pd_p * seated_duad.net_charge + pd_p * opposing_flipped.net_charge)
+    net_prop_ratio = TritRatio(net_propagating, TritWord.ONE)
+    retained_standing_pressure = pd_p + pd_p
+
+    # 5. Concentric fractal rank r = 3 G0 radial-ring sample evaluation (pure TritRatio)
+    half_tr = TritRatio.from_ints(1, 2)
+    seven_tenths_tr = TritRatio.from_ints(7, 10)
+    eight_tr = TritRatio.from_ints(8, 1)
+    u_bar_tr = (
+        v_gas.mul(v_gas)
+        .add(half_tr.mul(v_disk.mul(v_disk)))
+        .add(seven_tenths_tr.mul(v_bul.mul(v_bul)))
+    )
+    abs_sum_tr = v_gas.abs_ratio().add(v_disk.abs_ratio()).add(v_bul.abs_ratio())
+    u_ao_tr = u_bar_tr.add(eight_tr.mul(r_gal.mul(abs_sum_tr)))
+
+    # Discrete odd-window shedding comparator (r = 1): 1:2:9_yro vs C8 = 24 emits X_shedding = 3;
+    # 1:2:6 vs C6 = 18 closes with X_shedding = 0
+    pd_12_9 = 3 * min(rd_12, 9)
+    ring_gap_x = max(0, pd_12_9 - 24)
+    pd_12_6 = 3 * min(rd_12, 6)
+    ring_seat_x = max(0, pd_12_6 - 18)
+
+    fractal_ranks: list[dict[str, object]] = [
+        {
+            "rank_r": 0,
+            "scale_domain": "atomic_hyperfine_and_balmer",
+            "data_class": "D0",
+            "gate_status": "HOLD_UNCALIBRATED_Q4_SPIN_MULTIPLET_MAP",
+            "primary_exact_ratio": _trit_pair(deuterium_counter_beat),
+        },
+        {
+            "rank_r": 1,
+            "scale_domain": "planetary_ring_commensurability",
+            "data_class": "D0",
+            "gate_status": "DECLARED_RING_RESONANCE_MODEL",
+            "gap_X_shedding": ring_gap_x,
+            "seated_X_shedding": ring_seat_x,
+        },
+        {
+            "rank_r": 2,
+            "scale_domain": "stellar_shell_comparator_gate",
+            "data_class": "O0",
+            "gate_status": "HOLD_MISSING_NATIVE_SOLAR_PRODUCER",
+            "native_sadar_evaluated": 0,
+        },
+        {
+            "rank_r": 3,
+            "scale_domain": "galactic_radial_shell_G0",
+            "data_class": "G0",
+            "gate_status": "RETAINED_RADIAL_SHELL_DIAGNOSTIC",
+            "Gal": gal_name,
+            "U_bar_exact": _trit_pair(u_bar_tr),
+            "U_AO_exact": _trit_pair(u_ao_tr),
+        },
+    ]
+
+    out: dict[str, object] = {
+        "q4_walk_steps": q4_steps,
+        "q4_shell_distribution": [_trit_pair(p) for p in shell_dist],
+        "q4_antipode_arrival": _trit_pair(shell_dist[4]),
+        "q4_square_face_reclosure": _trit_pair(shell_dist[0]),
+        "coord0_enclosure": enc_l,
+        "invalid_1_1_1_rejected": bad_111_rejected,
+        "protium_RD": rd_p,
+        "neutron_RD": rd_n,
+        "deuterium_fused_RD": rd_fuse,
+        "protium_PD_clipped": pd_p,
+        "protium_QD_overhang": qd_p,
+        "deuterium_PD_sum_clipped": pd_fuse_sum,
+        "protium_counter_chiral_beat": _trit_pair(protium_counter_beat),
+        "deuterium_counter_chiral_beat": _trit_pair(deuterium_counter_beat),
+        "protium_co_chiral_beat": _trit_pair(protium_co_beat),
+        "deuterium_co_chiral_beat": _trit_pair(deuterium_co_beat),
+        "rotor_microslots": rotor_microslots,
+        "rotor_endo_slots": rotor_endo,
+        "rotor_exo_slots": rotor_exo,
+        "rotor_visible_slots": rotor_visible,
+        "rotor_missing_slots": rotor_missing,
+        "rotor_endo_plus_visible": rotor_endo + rotor_visible,
+        "coord0_hold_gate": "HOLD_UNCALIBRATED_Q4_SPIN_MULTIPLET_MAP",
+        "balmer_deltas": balmer_deltas,
+        "balmer_ratios": balmer_ratios,
+        "balmer_series_limit": _trit_pair(balmer_limit),
+        "wavelet_raw_bip_sum": raw_bip_sum,
+        "wavelet_dedup_bip_count": len(dedup_ticks),
+        "wavelet_dedup_ticks": dedup_ticks,
+        "wavelet_open_duon_has_hinge": open_duon.has_hinge,
+        "wavelet_seated_duad_has_hinge": seated_duad.has_hinge,
+        "wavelet_opposing_net_current": _trit_pair(net_prop_ratio),
+        "wavelet_retained_standing_pressure": retained_standing_pressure,
+        "fractal_ranks": fractal_ranks,
+    }
+    require_no_floats(out)
+    return out
 
 
 # =============================================================================

@@ -12,7 +12,8 @@ use crate::numeric::{
     format_fixed, parse_canonical_rational_pair, parse_exact_int_str, parse_printed_rational,
 };
 use crate::ops::require_json_int;
-use crate::ternary::{TritRatio, TritWord};
+use crate::sadar_sim::run_q4_mu_impedance_rotor;
+use crate::ternary::{ChiralPair4, TritRatio, TritWord, TRIT_ALPHA, TRIT_DWELL, TRIT_HINGE};
 use crate::CoreError;
 
 const POPCOUNT_4BIT: [i64; 16] = [0, 1, 1, 2, 1, 2, 2, 3, 1, 2, 2, 3, 2, 3, 3, 4];
@@ -3052,6 +3053,458 @@ pub fn op_dec_coordinate_phase_3d_walk(
     out.insert(
         "octant_delta3_M".to_string(),
         JsonValue::Int(m_oct_tw.to_bigint()),
+    );
+    Ok(JsonValue::Object(out))
+}
+
+fn validate_coord0_support_spec(spec: &str) -> Result<(i64, i64, i64, i64), CoreError> {
+    let (core_part, enc_part) = spec.split_once("::").ok_or_else(|| {
+        CoreError::ValueError(format!("invalid support spec {:?}", spec))
+    })?;
+    let parts: Vec<&str> = core_part.split(':').collect();
+    if parts.len() != 3 {
+        return Err(CoreError::ValueError(format!(
+            "support core must have a:b:c count-basis format, got {:?}",
+            spec
+        )));
+    }
+    let parse_part_i64 = |tok: &str| -> Result<i64, CoreError> {
+        parse_exact_int_str(tok, false)?
+            .to_i64()
+            .ok_or_else(|| CoreError::ValueError(format!("support token {:?} exceeds i64", tok)))
+    };
+    let a_tritrio = parse_part_i64(parts[0])?;
+    let b_tetratrio = parse_part_i64(parts[1])?;
+    let c_dimon = parse_part_i64(parts[2])?;
+    let enclosure = parse_part_i64(enc_part)?;
+    if a_tritrio < 0 || b_tetratrio < 0 || c_dimon < 0 {
+        return Err(CoreError::ValueError(format!(
+            "non-negative count-basis exponents required in {:?}",
+            spec
+        )));
+    }
+    let basis_sum = checked_add_i64(
+        checked_add_i64(a_tritrio, b_tetratrio, "a+b")?,
+        c_dimon,
+        "a+b+c",
+    )?;
+    if basis_sum < 1 {
+        return Err(CoreError::ValueError(format!(
+            "empty count-basis support forbidden in {:?}",
+            spec
+        )));
+    }
+    if enclosure < 6 || enclosure % 2 != 0 {
+        return Err(CoreError::ValueError(format!(
+            "even enclosure >= 6 required in {:?}",
+            spec
+        )));
+    }
+    Ok((a_tritrio, b_tetratrio, c_dimon, enclosure))
+}
+
+fn parse_printed_trit_ratio(token: &str) -> Result<TritRatio, CoreError> {
+    let q = parse_printed_rational(token, false, false)?;
+    TritRatio::new(TritWord::from_bigint(q.num()), TritWord::from_bigint(q.den()))
+}
+
+pub fn op_dec_fractal_shell_wavelet_atlas(
+    inputs: &BTreeMap<String, JsonValue>,
+) -> Result<JsonValue, CoreError> {
+    if let Some(bad_val) = inputs.get("invalid_support_spec") {
+        let bad_spec = match bad_val {
+            JsonValue::Str(s) => s.as_str(),
+            other => {
+                return Err(CoreError::TypeError(format!(
+                    "invalid_support_spec must be a string, got {}",
+                    other.type_name()
+                )));
+            }
+        };
+        validate_coord0_support_spec(bad_spec)?;
+    }
+
+    let q4_steps = require_i64(inputs, "q4_walk_steps")?;
+    if !(1..=16).contains(&q4_steps) {
+        return Err(CoreError::ValueError(format!(
+            "q4_walk_steps must be in 1..=16, got {}",
+            q4_steps
+        )));
+    }
+
+    let balmer_arr = require_array(inputs, "balmer_upper_shells")?;
+    if balmer_arr.is_empty() {
+        return Err(CoreError::ValueError(
+            "balmer_upper_shells must be non-empty".to_string(),
+        ));
+    }
+    let mut balmer_shells: Vec<i64> = Vec::with_capacity(balmer_arr.len());
+    for v in balmer_arr {
+        let sh = parse_i64_elem(v, "balmer_upper_shell")?;
+        if !(3..=64).contains(&sh) {
+            return Err(CoreError::ValueError(format!(
+                "balmer_upper_shell must be in 3..=64, got {}",
+                sh
+            )));
+        }
+        balmer_shells.push(sh);
+    }
+
+    let enc_l = require_i64(inputs, "coord0_enclosure")?;
+    if !(6..=64).contains(&enc_l) || enc_l % 2 != 0 {
+        return Err(CoreError::ValueError(format!(
+            "coord0_enclosure must be even in 6..=64, got {}",
+            enc_l
+        )));
+    }
+
+    let win_arr = require_array(inputs, "wavelet_windows")?;
+    if win_arr.is_empty() {
+        return Err(CoreError::ValueError(
+            "wavelet_windows must be non-empty".to_string(),
+        ));
+    }
+    let mut windows: Vec<(i64, i64)> = Vec::with_capacity(win_arr.len());
+    for (idx, item) in win_arr.iter().enumerate() {
+        let pair = match item {
+            JsonValue::Array(a) => a,
+            other => {
+                return Err(CoreError::TypeError(format!(
+                    "wavelet_windows[{}] must be an array, got {}",
+                    idx,
+                    other.type_name()
+                )));
+            }
+        };
+        if pair.len() != 2 {
+            return Err(CoreError::ValueError(format!(
+                "wavelet_windows[{}] must have length 2",
+                idx
+            )));
+        }
+        let ws = parse_i64_elem(&pair[0], "window_start")?;
+        let we = parse_i64_elem(&pair[1], "window_end")?;
+        if ws < 0 || ws >= we || we > 1024 {
+            return Err(CoreError::ValueError(format!(
+                "invalid wavelet window bounds [{}, {}]",
+                ws, we
+            )));
+        }
+        windows.push((ws, we));
+    }
+
+    let gal_obj = require_obj(get_field(inputs, "galactic_sample")?, "galactic_sample")?;
+    let gal_name = require_str(gal_obj, "Gal")?;
+    if gal_name.is_empty() {
+        return Err(CoreError::ValueError(
+            "galactic_sample.Gal must be non-empty".to_string(),
+        ));
+    }
+    let r_gal_s = require_str(gal_obj, "r")?;
+    let v_gas_s = require_str(gal_obj, "V_gas")?;
+    let v_disk_s = require_str(gal_obj, "V_disk")?;
+    let v_bul_s = require_str(gal_obj, "V_bul")?;
+    let r_gal = parse_printed_trit_ratio(r_gal_s)?;
+    let v_gas = parse_printed_trit_ratio(v_gas_s)?;
+    let v_disk = parse_printed_trit_ratio(v_disk_s)?;
+    let v_bul = parse_printed_trit_ratio(v_bul_s)?;
+    if r_gal.sign() <= 0 {
+        return Err(CoreError::ValueError(
+            "galactic_sample.r must be positive".to_string(),
+        ));
+    }
+
+    // 1. Exact 64-state non-backtracking Q4 Markov kernel (v in 0..16, anc_slot in 0..4)
+    let mut state_probs: Vec<TritRatio> = vec![TritRatio::zero(); 64];
+    let q_init = TritRatio::from_i64_pair(1, 4)?;
+    for slot in 0usize..4usize {
+        state_probs[((1usize << slot) << 2) | slot] = q_init.clone();
+    }
+    let q_step = TritRatio::from_i64_pair(1, 3)?;
+    for _step in 1..q4_steps {
+        let mut nxt: Vec<TritRatio> = vec![TritRatio::zero(); 64];
+        for idx in 0usize..64usize {
+            if state_probs[idx].sign() == 0 {
+                continue;
+            }
+            let v = idx >> 2;
+            let anc = idx & 3;
+            let contrib = state_probs[idx].mul(&q_step);
+            for j in 0usize..4usize {
+                if j != anc {
+                    let nxt_idx = ((v ^ (1usize << j)) << 2) | j;
+                    nxt[nxt_idx] = nxt[nxt_idx].add(&contrib);
+                }
+            }
+        }
+        state_probs = nxt;
+    }
+
+    let mut shell_dist: Vec<TritRatio> = vec![TritRatio::zero(); 5];
+    let mut total_mass = TritRatio::zero();
+    for v in 0usize..16usize {
+        let dh = POPCOUNT_4BIT[v] as usize;
+        let mut v_mass = TritRatio::zero();
+        for anc in 0usize..4usize {
+            v_mass = v_mass.add(&state_probs[(v << 2) | anc]);
+        }
+        shell_dist[dh] = shell_dist[dh].add(&v_mass);
+        total_mass = total_mass.add(&v_mass);
+    }
+    if total_mass != TritRatio::one() {
+        return Err(CoreError::ValueError(
+            "Q4 Markov state mass must sum to 1".to_string(),
+        ));
+    }
+
+    // 2. Canonical Main App. B count-basis 1:0:0::L (Tritrio) vs 1:1:0::L (Tritrio::Tetratrio)
+    let c100 = validate_coord0_support_spec(&format!("1:0:0::{}", enc_l))?;
+    let c110 = validate_coord0_support_spec(&format!("1:1:0::{}", enc_l))?;
+    let c101 = validate_coord0_support_spec(&format!("1:0:1::{}", enc_l))?;
+    if c100 != (1, 0, 0, enc_l) || c110 != (1, 1, 0, enc_l) || c101 != (1, 0, 1, enc_l) {
+        return Err(CoreError::ValueError(
+            "unexpected canonical count-basis support decode".to_string(),
+        ));
+    }
+    let bad_111_rejected = validate_coord0_support_spec("1:1:1").is_err();
+    if !bad_111_rejected {
+        return Err(CoreError::ValueError(
+            "malformed 1:1:1 spec must fail closed".to_string(),
+        ));
+    }
+
+    let pi_12 = 4i64;
+    let rd_12 = checked_add_i64(checked_mul_i64(2, pi_12, "2*pi_12")?, 1, "rd_12")?;
+    let pi_p = 30i64;
+    let rd_p = checked_add_i64(checked_mul_i64(2, pi_p, "2*pi_p")?, 1, "rd_p")?;
+    let pi_n = 68i64;
+    let rd_n = checked_add_i64(checked_mul_i64(2, pi_n, "2*pi_n")?, 1, "rd_n")?;
+    let rd_fuse = checked_add_i64(checked_add_i64(pi_p, 1, "pi_p+1")?, pi_n, "rd_fuse")?;
+    let rho_p = rd_p.min(enc_l);
+    let pd_p = checked_mul_i64(3, rho_p, "pd_p")?;
+    let qd_p = checked_mul_i64(3, checked_sub_i64(rd_p, rho_p, "rd_p-rho_p")?, "qd_p")?;
+    let rho_n = rd_n.min(enc_l);
+    let pd_fuse_sum = checked_add_i64(pd_p, checked_mul_i64(3, rho_n, "3*rho_n")?, "pd_fuse_sum")?;
+
+    let protium_counter_beat =
+        TritRatio::from_i64_pair(rd_p, checked_sub_i64(rd_p, rd_12, "rd_p-rd_12")?)?;
+    let deuterium_counter_beat =
+        TritRatio::from_i64_pair(rd_n, checked_sub_i64(rd_n, rd_p, "rd_n-rd_p")?)?;
+    let protium_co_beat =
+        TritRatio::from_i64_pair(rd_p, checked_add_i64(rd_p, rd_12, "rd_p+rd_12")?)?;
+    let deuterium_co_beat =
+        TritRatio::from_i64_pair(rd_n, checked_add_i64(rd_n, rd_p, "rd_n+rd_p")?)?;
+
+    // Computed 50-microslot 9 -> 61 -> 137 Q4 x mu impedance rotor (single source of truth)
+    let (rotor_endo, rotor_exo, _) = run_q4_mu_impedance_rotor(rd_12, rd_p)?;
+    let (rotor_visible, rotor_missing, _) = run_q4_mu_impedance_rotor(rd_p, rd_n)?;
+    let rotor_microslots = checked_add_i64(rotor_endo, rotor_exo, "rotor_microslots")?;
+    let rotor_microslots_2 = checked_add_i64(rotor_visible, rotor_missing, "rotor_microslots_2")?;
+    if rotor_microslots != rotor_microslots_2 {
+        return Err(CoreError::ValueError(
+            "rotor microslot conservation mismatch across 9->61 and 61->137 legs".to_string(),
+        ));
+    }
+    if checked_add_i64(rotor_endo, rotor_visible, "rotor_sum")? != 32 {
+        return Err(CoreError::ValueError(
+            "rotor endo + visible must match |E(Q4)| = 32".to_string(),
+        ));
+    }
+
+    // 3. Optical Balmer normalized transitions (m = 2) and limit 9/5
+    let tr_quarter = TritRatio::from_i64_pair(1, 4)?;
+    let balmer_base = TritRatio::from_i64_pair(5, 36)?;
+    let mut balmer_deltas: Vec<JsonValue> = Vec::with_capacity(balmer_shells.len());
+    let mut balmer_ratios: Vec<JsonValue> = Vec::with_capacity(balmer_shells.len());
+    for &n_hi in &balmer_shells {
+        let n_sq = checked_mul_i64(n_hi, n_hi, "balmer n_hi^2")?;
+        let d_p = tr_quarter.sub(&TritRatio::from_i64_pair(1, n_sq)?);
+        let r_b = d_p.checked_div(&balmer_base)?;
+        balmer_deltas.push(trit_pair_json(&d_p));
+        balmer_ratios.push(trit_pair_json(&r_b));
+    }
+    let balmer_limit = tr_quarter.checked_div(&balmer_base)?;
+
+    // 4. Localized DuonWaveletPacket overlap deduplication (closed integer tick windows [ws, we])
+    //    & opposing-chiral cancellation driven by clipped pressure pd_p
+    let mut raw_bip_sum = 0i64;
+    let mut dedup_set: BTreeSet<i64> = BTreeSet::new();
+    for &(ws, we) in &windows {
+        let span = checked_add_i64(checked_sub_i64(we, ws, "win span")?, 1, "win len")?;
+        raw_bip_sum = checked_add_i64(raw_bip_sum, span, "raw_bip_sum")?;
+        for tick in ws..=we {
+            dedup_set.insert(tick);
+        }
+    }
+    let dedup_ticks_json: Vec<JsonValue> = dedup_set.iter().map(|&t| int_json(t)).collect();
+    let dedup_count = dedup_set.len() as i64;
+
+    let open_duon = ChiralPair4::from_lanes(TRIT_DWELL, TRIT_HINGE)?;
+    let seated_duad = ChiralPair4::from_lanes(TRIT_ALPHA, TRIT_HINGE)?;
+    let opposing_flipped = seated_duad.chiral_flip();
+    let net_propagating = tw_i64(checked_add_i64(
+        checked_mul_i64(pd_p, seated_duad.net_charge() as i64, "pd_p*q1")?,
+        checked_mul_i64(pd_p, opposing_flipped.net_charge() as i64, "pd_p*q2")?,
+        "net_propagating",
+    )?);
+    let net_prop_ratio = TritRatio::new(net_propagating, TritWord::one())?;
+    let retained_standing_pressure = checked_add_i64(pd_p, pd_p, "retained_standing_pressure")?;
+
+    // 5. Concentric fractal rank r = 3 G0 radial-ring sample evaluation (pure TritRatio)
+    let half_tr = TritRatio::from_i64_pair(1, 2)?;
+    let seven_tenths_tr = TritRatio::from_i64_pair(7, 10)?;
+    let eight_tr = TritRatio::from_i64_pair(8, 1)?;
+    let u_bar_tr = v_gas
+        .mul(&v_gas)
+        .add(&half_tr.mul(&v_disk.mul(&v_disk)))
+        .add(&seven_tenths_tr.mul(&v_bul.mul(&v_bul)));
+    let abs_sum_tr = v_gas
+        .abs_ratio()
+        .add(&v_disk.abs_ratio())
+        .add(&v_bul.abs_ratio());
+    let u_ao_tr = u_bar_tr.add(&eight_tr.mul(&r_gal.mul(&abs_sum_tr)));
+
+    let pd_12_9 = 3i64 * rd_12.min(9);
+    let ring_gap_x = (pd_12_9 - 24).max(0);
+    let pd_12_6 = 3i64 * rd_12.min(6);
+    let ring_seat_x = (pd_12_6 - 18).max(0);
+
+    let mut r0 = BTreeMap::new();
+    r0.insert("rank_r".to_string(), int_json(0));
+    r0.insert("scale_domain".to_string(), str_json("atomic_hyperfine_and_balmer"));
+    r0.insert("data_class".to_string(), str_json("D0"));
+    r0.insert(
+        "gate_status".to_string(),
+        str_json("HOLD_UNCALIBRATED_Q4_SPIN_MULTIPLET_MAP"),
+    );
+    r0.insert(
+        "primary_exact_ratio".to_string(),
+        trit_pair_json(&deuterium_counter_beat),
+    );
+
+    let mut r1 = BTreeMap::new();
+    r1.insert("rank_r".to_string(), int_json(1));
+    r1.insert(
+        "scale_domain".to_string(),
+        str_json("planetary_ring_commensurability"),
+    );
+    r1.insert("data_class".to_string(), str_json("D0"));
+    r1.insert(
+        "gate_status".to_string(),
+        str_json("DECLARED_RING_RESONANCE_MODEL"),
+    );
+    r1.insert("gap_X_shedding".to_string(), int_json(ring_gap_x));
+    r1.insert("seated_X_shedding".to_string(), int_json(ring_seat_x));
+
+    let mut r2 = BTreeMap::new();
+    r2.insert("rank_r".to_string(), int_json(2));
+    r2.insert(
+        "scale_domain".to_string(),
+        str_json("stellar_shell_comparator_gate"),
+    );
+    r2.insert("data_class".to_string(), str_json("O0"));
+    r2.insert(
+        "gate_status".to_string(),
+        str_json("HOLD_MISSING_NATIVE_SOLAR_PRODUCER"),
+    );
+    r2.insert("native_sadar_evaluated".to_string(), int_json(0));
+
+    let mut r3 = BTreeMap::new();
+    r3.insert("rank_r".to_string(), int_json(3));
+    r3.insert(
+        "scale_domain".to_string(),
+        str_json("galactic_radial_shell_G0"),
+    );
+    r3.insert("data_class".to_string(), str_json("G0"));
+    r3.insert(
+        "gate_status".to_string(),
+        str_json("RETAINED_RADIAL_SHELL_DIAGNOSTIC"),
+    );
+    r3.insert("Gal".to_string(), str_json(gal_name));
+    r3.insert("U_bar_exact".to_string(), trit_pair_json(&u_bar_tr));
+    r3.insert("U_AO_exact".to_string(), trit_pair_json(&u_ao_tr));
+
+    let mut out = BTreeMap::new();
+    out.insert("q4_walk_steps".to_string(), int_json(q4_steps));
+    out.insert(
+        "q4_shell_distribution".to_string(),
+        JsonValue::Array(shell_dist.iter().map(trit_pair_json).collect()),
+    );
+    out.insert("q4_antipode_arrival".to_string(), trit_pair_json(&shell_dist[4]));
+    out.insert(
+        "q4_square_face_reclosure".to_string(),
+        trit_pair_json(&shell_dist[0]),
+    );
+    out.insert("coord0_enclosure".to_string(), int_json(enc_l));
+    out.insert(
+        "invalid_1_1_1_rejected".to_string(),
+        JsonValue::Bool(bad_111_rejected),
+    );
+    out.insert("protium_RD".to_string(), int_json(rd_p));
+    out.insert("neutron_RD".to_string(), int_json(rd_n));
+    out.insert("deuterium_fused_RD".to_string(), int_json(rd_fuse));
+    out.insert("protium_PD_clipped".to_string(), int_json(pd_p));
+    out.insert("protium_QD_overhang".to_string(), int_json(qd_p));
+    out.insert("deuterium_PD_sum_clipped".to_string(), int_json(pd_fuse_sum));
+    out.insert(
+        "protium_counter_chiral_beat".to_string(),
+        trit_pair_json(&protium_counter_beat),
+    );
+    out.insert(
+        "deuterium_counter_chiral_beat".to_string(),
+        trit_pair_json(&deuterium_counter_beat),
+    );
+    out.insert(
+        "protium_co_chiral_beat".to_string(),
+        trit_pair_json(&protium_co_beat),
+    );
+    out.insert(
+        "deuterium_co_chiral_beat".to_string(),
+        trit_pair_json(&deuterium_co_beat),
+    );
+    out.insert("rotor_microslots".to_string(), int_json(rotor_microslots));
+    out.insert("rotor_endo_slots".to_string(), int_json(rotor_endo));
+    out.insert("rotor_exo_slots".to_string(), int_json(rotor_exo));
+    out.insert("rotor_visible_slots".to_string(), int_json(rotor_visible));
+    out.insert("rotor_missing_slots".to_string(), int_json(rotor_missing));
+    out.insert(
+        "rotor_endo_plus_visible".to_string(),
+        int_json(rotor_endo + rotor_visible),
+    );
+    out.insert(
+        "coord0_hold_gate".to_string(),
+        str_json("HOLD_UNCALIBRATED_Q4_SPIN_MULTIPLET_MAP"),
+    );
+    out.insert("balmer_deltas".to_string(), JsonValue::Array(balmer_deltas));
+    out.insert("balmer_ratios".to_string(), JsonValue::Array(balmer_ratios));
+    out.insert("balmer_series_limit".to_string(), trit_pair_json(&balmer_limit));
+    out.insert("wavelet_raw_bip_sum".to_string(), int_json(raw_bip_sum));
+    out.insert("wavelet_dedup_bip_count".to_string(), int_json(dedup_count));
+    out.insert("wavelet_dedup_ticks".to_string(), JsonValue::Array(dedup_ticks_json));
+    out.insert(
+        "wavelet_open_duon_has_hinge".to_string(),
+        JsonValue::Bool(open_duon.has_hinge()),
+    );
+    out.insert(
+        "wavelet_seated_duad_has_hinge".to_string(),
+        JsonValue::Bool(seated_duad.has_hinge()),
+    );
+    out.insert(
+        "wavelet_opposing_net_current".to_string(),
+        trit_pair_json(&net_prop_ratio),
+    );
+    out.insert(
+        "wavelet_retained_standing_pressure".to_string(),
+        int_json(retained_standing_pressure),
+    );
+    out.insert(
+        "fractal_ranks".to_string(),
+        JsonValue::Array(vec![
+            JsonValue::Object(r0),
+            JsonValue::Object(r1),
+            JsonValue::Object(r2),
+            JsonValue::Object(r3),
+        ]),
     );
     Ok(JsonValue::Object(out))
 }
