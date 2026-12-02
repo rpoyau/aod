@@ -177,6 +177,34 @@ orders, ratios and declared finite powers. Exact finite characters are
 downstream representation coordinates.
 
 
+#figure(
+  kind: table, [
+#{
+  set text(size: 8.5pt)
+  set par(justify: false)
+  table(
+    columns: (20fr, 24fr, 34fr, 22fr),
+    align: (left, left, left, left),
+    inset: (x: 3.5pt, y: 3.2pt),
+    table.header(
+      toprule,
+      [Construct], [Canonical notation], [Typed role / separation invariant], [Anchor],
+      midrule,
+    ),
+    [Null sameness], [$Null equiv infD$], [No finite coordinates, no probability prior, no vertex address], [#eqref("eq:null-axiom")],
+    [First finite anchor], [$a_0 = mono("00")_8$, $bold(upright(a)) in cal(A)^(upright("ret"))_8$], [Octal retained address; distinct from Null, $0_D$, $0_H$, $0000$, $B_0$], [#eqref("eq:first-anchor")],
+    [Hinge & dwell fibre], [$epsilon.alt thin 0_H (0_D)^m (- epsilon.alt)$], [Structural hinge $0_H$ mandatory (preserved under dwell burn); $0_D$ optional], [#eqref("eq:hinge-grammar")],
+    [Awareness motif], [$upright("self") mid(|) mu mid(|) "not-self"$], [One-sided branch / boundary / not-branch dynamical relation], [#eqref("eq:hinge-grammar")],
+    [Atomic $Qfour$ step], [$d_H (u,v) = 1$, $V(Qfour) = brace.l 0,1 brace.r^4$], [Degree 4: $1$ ancestor slot $+$ $3$ continuation slots; $Pr[d_H = 1 mid(|) "adm"] = 1$], [#eqref("eq:atomic-h1")],
+    [Scoped boundary], [$B = (partial_T R, omega)$], [Base edges $E(Qfour)$ separated from ternary fibre $brace.l -1, 0, +1 brace.r$], [#eqref("eq:tesseract-admissible-boundary")],
+    bottomrule,
+  )
+}
+  ],
+  caption: [Core A$Omega$D ontological types and strict separation invariants established in #secref("sec:specific-distinction").],
+) <tab:main-ontology-type-separation>
+
+
 #aod-paragraph[Falsification.]
 An advertised atomic H2 edge, missing retained ancestor, hinge bypass or
 pre-existing finite origin contradicts the stated construction. A lawful

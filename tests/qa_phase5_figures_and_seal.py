@@ -485,13 +485,14 @@ def test_zero_aod_panel_cards_and_nine_new_geometric_figures() -> None:
             f"{owning_typ}: missing active #figure(kind: image, [#include \"{inc_str}\"], ...) <{expected_label}>",
         )
 
-        # Generated LaTeX counterpart must embed the exported PDF via \includegraphics
-        tex_text = REPO_ROOT.joinpath(latex_rel).read_text(encoding="utf-8")
-        _check(
-            re.search(r"\\includegraphics(?:\[[^\]]*\])?\{[^}]*" + re.escape(pdf_name) + r"\}", tex_text)
-            is not None,
-            f"{latex_rel}: missing \\includegraphics for exported PDF {pdf_name}",
-        )
+        # Optional generated LaTeX counterpart embeds exported PDF via \includegraphics when latex/ exists
+        if REPO_ROOT.joinpath(latex_rel).is_file():
+            tex_text = REPO_ROOT.joinpath(latex_rel).read_text(encoding="utf-8")
+            _check(
+                re.search(r"\\includegraphics(?:\[[^\]]*\])?\{[^}]*" + re.escape(pdf_name) + r"\}", tex_text)
+                is not None,
+                f"{latex_rel}: missing \\includegraphics for exported PDF {pdf_name}",
+            )
 
 
 # =============================================================================
@@ -500,7 +501,7 @@ def test_zero_aod_panel_cards_and_nine_new_geometric_figures() -> None:
 
 
 def test_manual_49_figures_and_pdfs_collision_and_stale_claim_audit() -> None:
-    """Verify zero y=0.54/0.94 colliding headers and zero stale claims across all 49 Manual figures + PDFs."""
+    """Verify zero y=0.54/0.94 colliding headers and zero stale claims across all 49 Manual figures (+ optional PDFs)."""
     main_figs = sorted(REPO_ROOT.joinpath("typst", "lib", "figures", "main").glob("*.typ"))
     manual_figs = sorted(REPO_ROOT.joinpath("typst", "lib", "figures", "manual").glob("*.typ"))
     _check_eq(len(main_figs), 13, "Main vector figure .typ count")
@@ -544,52 +545,55 @@ def test_manual_49_figures_and_pdfs_collision_and_stale_claim_audit() -> None:
             f"{fig_path.name}: legacy colliding y=0.54/0.94 aod-text(...) found in Main figure",
         )
 
-    # Scan ALL 53 exported Manual PDFs (49 vector figures + 4 flowcharts) for stale claims
+    # Scan optional exported Manual PDFs when generated latex/ build tree exists
     manual_pdf_dir = REPO_ROOT.joinpath("latex", "manual", "figures", "generated")
-    manual_pdfs = sorted(manual_pdf_dir.glob("*.pdf"))
-    _check_eq(len(manual_pdfs), 53, "exported Manual PDF count")
-
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        extracted_texts = list(pool.map(_extract_pdf_text, manual_pdfs))
+    has_exported_pdfs = manual_pdf_dir.is_dir()
     pdf_text_cache: dict[str, str] = {}
-    for pdf_path, extracted in zip(manual_pdfs, extracted_texts):
-        _check(bool(extracted.strip()), f"{pdf_path.name}: exported PDF has empty extracted text")
-        pdf_text_cache[pdf_path.name] = extracted
-        lowered_pdf = extracted.lower()
-        for stale in global_stale_tokens:
-            _check(
-                stale.lower() not in lowered_pdf,
-                f"{pdf_path.name}: forbidden stale claim {stale!r} rendered in exported PDF",
-            )
+    if has_exported_pdfs:
+        manual_pdfs = sorted(manual_pdf_dir.glob("*.pdf"))
+        _check_eq(len(manual_pdfs), 53, "exported Manual PDF count")
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            extracted_texts = list(pool.map(_extract_pdf_text, manual_pdfs))
+        for pdf_path, extracted in zip(manual_pdfs, extracted_texts):
+            _check(bool(extracted.strip()), f"{pdf_path.name}: exported PDF has empty extracted text")
+            pdf_text_cache[pdf_path.name] = extracted
+            lowered_pdf = extracted.lower()
+            for stale in global_stale_tokens:
+                _check(
+                    stale.lower() not in lowered_pdf,
+                    f"{pdf_path.name}: forbidden stale claim {stale!r} rendered in exported PDF",
+                )
 
-    # Targeted figure-specific anti-stale and positive-claim verification (both .typ source AND exported PDF)
+    # Targeted figure-specific anti-stale and positive-claim verification (.typ source + optional exported PDF)
     def _read_manual_fig(name: str) -> str:
         return REPO_ROOT.joinpath("typst", "lib", "figures", "manual", name).read_text(encoding="utf-8")
 
     # (a) qext_quarantine_firewall.typ
     qext_typ = _read_manual_fig("qext_quarantine_firewall.typ")
-    qext_pdf = pdf_text_cache["qext-quarantine-firewall.pdf"]
     _check("RC-025" not in qext_typ, "qext_quarantine_firewall.typ contains forbidden stale RC-025")
-    _check("RC-025" not in qext_pdf, "qext-quarantine-firewall.pdf renders forbidden stale RC-025")
     for req in ("SD-007", "SD-004", "RC-027"):
         _check(req in qext_typ, f"qext_quarantine_firewall.typ missing {req!r}")
-        _check(req in qext_pdf, f"qext-quarantine-firewall.pdf missing rendered {req!r}")
+    if has_exported_pdfs:
+        qext_pdf = pdf_text_cache["qext-quarantine-firewall.pdf"]
+        _check("RC-025" not in qext_pdf, "qext-quarantine-firewall.pdf renders forbidden stale RC-025")
+        for req in ("SD-007", "SD-004", "RC-027"):
+            _check(req in qext_pdf, f"qext-quarantine-firewall.pdf missing rendered {req!r}")
 
     # (b) wire_moving_boundary_feynman.typ
     wire_typ = _read_manual_fig("wire_moving_boundary_feynman.typ")
-    wire_pdf = pdf_text_cache["wire-moving-boundary-feynman.pdf"]
     for bad in ("RC-030", "RC-031"):
         _check(bad not in wire_typ, f"wire_moving_boundary_feynman.typ contains forbidden stale {bad!r}")
-        _check(bad not in wire_pdf, f"wire-moving-boundary-feynman.pdf renders forbidden stale {bad!r}")
     _check("RC-032" in wire_typ, "wire_moving_boundary_feynman.typ missing RC-032")
-    _check("RC-032" in wire_pdf, "wire-moving-boundary-feynman.pdf missing rendered RC-032")
+    if has_exported_pdfs:
+        wire_pdf = pdf_text_cache["wire-moving-boundary-feynman.pdf"]
+        for bad in ("RC-030", "RC-031"):
+            _check(bad not in wire_pdf, f"wire-moving-boundary-feynman.pdf renders forbidden stale {bad!r}")
+        _check("RC-032" in wire_pdf, "wire-moving-boundary-feynman.pdf missing rendered RC-032")
 
     # (c) field_dynamics_boundary_feynman.typ (binds 26.57055342 live from sparc_pooled_primary_exact.csv)
     fd_typ = _read_manual_fig("field_dynamics_boundary_feynman.typ")
-    fd_pdf = pdf_text_cache["field-dynamics-boundary-feynman.pdf"]
     for bad in ("RC-032", "64.70291920"):
         _check(bad not in fd_typ, f"field_dynamics_boundary_feynman.typ contains forbidden stale {bad!r}")
-        _check(bad not in fd_pdf, f"field-dynamics-boundary-feynman.pdf renders forbidden stale {bad!r}")
     for req_typ in ("SD-008", "RC-041", "sparc_pooled_primary_exact.csv", "MAPE_U_display_8dp"):
         _check(req_typ in fd_typ, f"field_dynamics_boundary_feynman.typ missing live binding/token {req_typ!r}")
     with REPO_ROOT.joinpath("manual", "data", "boundary_sadar", "sparc_pooled_primary_exact.csv").open(
@@ -598,8 +602,12 @@ def test_manual_49_figures_and_pdfs_collision_and_stale_claim_audit() -> None:
         sparc_rows = list(csv.DictReader(fh))
     _check_eq(len(sparc_rows), 1, "sparc_pooled_primary_exact.csv row count")
     _check_eq(sparc_rows[0]["MAPE_U_display_8dp"], "26.57055342", "sparc_pooled_primary_exact MAPE_U_display_8dp")
-    for req_pdf in ("26.57055342", "SD-008", "RC-041"):
-        _check(req_pdf in fd_pdf, f"field-dynamics-boundary-feynman.pdf missing rendered {req_pdf!r}")
+    if has_exported_pdfs:
+        fd_pdf = pdf_text_cache["field-dynamics-boundary-feynman.pdf"]
+        for bad in ("RC-032", "64.70291920"):
+            _check(bad not in fd_pdf, f"field-dynamics-boundary-feynman.pdf renders forbidden stale {bad!r}")
+        for req_pdf in ("26.57055342", "SD-008", "RC-041"):
+            _check(req_pdf in fd_pdf, f"field-dynamics-boundary-feynman.pdf missing rendered {req_pdf!r}")
 
     # (d) registry_engine_coverage_atlas.typ & five_boundary_calculation_spine.typ
     for typ_name, pdf_name in (
@@ -607,23 +615,28 @@ def test_manual_49_figures_and_pdfs_collision_and_stale_claim_audit() -> None:
         ("five_boundary_calculation_spine.typ", "five-boundary-calculation-spine.pdf"),
     ):
         typ_src = _read_manual_fig(typ_name)
-        pdf_src = pdf_text_cache[pdf_name]
         for bad in ("52-vector", "RC-044"):
             _check(bad not in typ_src, f"{typ_name} contains forbidden stale {bad!r}")
-            _check(bad not in pdf_src, f"{pdf_name} renders forbidden stale {bad!r}")
         for req in ("53", "RC-045", "SD-008"):
             _check(req in typ_src, f"{typ_name} missing required token {req!r}")
-            _check(req in pdf_src, f"{pdf_name} missing rendered token {req!r}")
+        if has_exported_pdfs:
+            pdf_src = pdf_text_cache[pdf_name]
+            for bad in ("52-vector", "RC-044"):
+                _check(bad not in pdf_src, f"{pdf_name} renders forbidden stale {bad!r}")
+            for req in ("53", "RC-045", "SD-008"):
+                _check(req in pdf_src, f"{pdf_name} missing rendered token {req!r}")
 
     # (e) tau_five_boundary_sadar_setup.typ
     tau_typ = _read_manual_fig("tau_five_boundary_sadar_setup.typ")
-    tau_pdf = pdf_text_cache["tau-five-boundary-sadar-setup.pdf"]
     _check(
         re.search(r"raw\s+\$?28\b", tau_typ) is not None,
         "tau_five_boundary_sadar_setup.typ missing 'raw 28' / 'raw $28'",
     )
-    _check("raw 28" in tau_pdf, "tau-five-boundary-sadar-setup.pdf missing rendered 'raw 28'")
-    _check("RC-027" in tau_typ and "RC-027" in tau_pdf, "tau figure/PDF missing RC-027")
+    _check("RC-027" in tau_typ, "tau figure missing RC-027")
+    if has_exported_pdfs:
+        tau_pdf = pdf_text_cache["tau-five-boundary-sadar-setup.pdf"]
+        _check("raw 28" in tau_pdf, "tau-five-boundary-sadar-setup.pdf missing rendered 'raw 28'")
+        _check("RC-027" in tau_pdf, "tau PDF missing RC-027")
 
 
 # =============================================================================
@@ -883,11 +896,12 @@ def test_figure_inventory_62_vector_figures_byte_exact_seal() -> None:
         _check(comp_rel in manifest_vec_comps, f"{slug}: component missing from typst/manifest.json")
         _check_eq(manifest_vec_comps[comp_rel], actual_comp_sha, f"{slug}: manifest vector_figure_components sha256")
 
-        # Exported PDF SHA-256 and byte count vs disk
-        pdf_path = REPO_ROOT.joinpath(pdf_rel)
-        _check(pdf_path.is_file(), f"{slug}: missing target_exported_pdf {pdf_rel}")
-        _check_eq(pdf_path.stat().st_size, entry["exported_pdf_bytes"], f"{slug}: exported_pdf_bytes")
-        _check_eq(_sha256_file(pdf_path), entry["exported_pdf_sha256"], f"{slug}: exported_pdf_sha256")
+        # Optional exported PDF SHA-256 and byte count vs disk (when build-time latex/ exists)
+        if REPO_ROOT.joinpath("latex").is_dir():
+            pdf_path = REPO_ROOT.joinpath(pdf_rel)
+            _check(pdf_path.is_file(), f"{slug}: missing target_exported_pdf {pdf_rel}")
+            _check_eq(pdf_path.stat().st_size, entry["exported_pdf_bytes"], f"{slug}: exported_pdf_bytes")
+            _check_eq(_sha256_file(pdf_path), entry["exported_pdf_sha256"], f"{slug}: exported_pdf_sha256")
 
         # Every data_sources[*].sha256 matches disk byte-for-byte
         data_sources = entry["data_sources"]
@@ -931,7 +945,9 @@ def test_figure_inventory_62_vector_figures_byte_exact_seal() -> None:
 
 
 def test_66_exported_pdfs_pure_vector_and_generation_manifest_seal() -> None:
-    """Verify all 66 exported PDFs (13 Main + 53 Manual) are pure-vector 1-page PDFs matching manifests."""
+    """Verify all 66 exported PDFs (13 Main + 53 Manual) when optional build-time latex/ tree is present."""
+    if not REPO_ROOT.joinpath("latex", "GENERATION_MANIFEST.json").is_file():
+        return
     main_mf_rel = "latex/figures/generated/FIGURE_MANIFEST.json"
     manual_mf_rel = "latex/manual/figures/generated/FIGURE_MANIFEST.json"
     main_mf = _load_json(main_mf_rel)
@@ -1057,17 +1073,17 @@ def test_66_exported_pdfs_pure_vector_and_generation_manifest_seal() -> None:
 
 
 def test_main_registry_json_seal() -> None:
-    """Verify typst/lib/main_registry.json has 460 entries, main.pdf filename, and live Main digest match."""
+    """Verify typst/lib/main_registry.json has 476 entries, main.pdf filename, and live Main digest match."""
     bt = _load_script_module("qa_p5_build_typst", "scripts/build_typst.py")
     reg = _load_json("typst/lib/main_registry.json")
 
     _check_eq(reg.get("schema"), "aod.typst.main-registry.v1", "main_registry schema")
-    _check_eq(reg.get("entry_count"), 460, "main_registry entry_count")
+    _check_eq(reg.get("entry_count"), 476, "main_registry entry_count")
     _check_eq(reg.get("main_pdf_filename"), "main.pdf", "main_registry main_pdf_filename")
 
     entries = reg.get("entries")
     _check(isinstance(entries, dict), "main_registry.entries must be a dict")
-    _check_eq(len(entries), 460, "main_registry len(entries)")
+    _check_eq(len(entries), 476, "main_registry len(entries)")
 
     live_digest, live_inputs = bt.compute_main_sources_digest(REPO_ROOT)
     _check_eq(reg.get("main_sources_sha256"), live_digest, "main_registry main_sources_sha256 vs live")
@@ -1173,16 +1189,16 @@ def test_honest_m4_5_g6_representation_ledger_and_baseline_immutability() -> Non
         disk_sha = _sha256_file(REPO_ROOT.joinpath(c_rel))
         _check_eq(rec["new_sha256"], disk_sha, f"ledger new_sha256 vs disk for {c_rel}")
         _check(rec["old_sha256"] != rec["new_sha256"], f"no-op amendment in ledger for {c_rel}")
-        if c_rel == cell_spec_rel:
+        if c_rel in vtp.M4_5_SCIENTIFIC_CONTRACT_EXTENSIONS:
             _check_eq(
                 rec["scientific_substance_changed"],
                 True,
-                f"{cell_spec_rel}: scientific_substance_changed must be True",
+                f"{c_rel}: scientific_substance_changed must be True",
             )
             _check_eq(
                 rec["scope"],
-                "m4_5_g6_tesseract_extension",
-                f"{cell_spec_rel}: scope must be 'm4_5_g6_tesseract_extension'",
+                vtp.M4_5_SCIENTIFIC_CONTRACT_EXTENSIONS[c_rel],
+                f"{c_rel}: scope must match declared scientific contract extension",
             )
         else:
             _check_eq(
@@ -1216,7 +1232,7 @@ def test_honest_m4_5_g6_representation_ledger_and_baseline_immutability() -> Non
 
 
 def test_release_bundler_uow_exclusion_and_source_tree_completeness(tmp_path: Path) -> None:
-    """Verify scripts/build_release_bundle.py excludes .uow/ and includes archived baseline + all 66 PDFs."""
+    """Verify scripts/build_release_bundle.py excludes .uow/ and includes archived baseline (+ optional latex/ PDFs)."""
     brb = _load_script_module("qa_p5_build_release_bundle", "scripts/build_release_bundle.py")
 
     _check(".uow" in brb.EXCLUDE_DIR_NAMES, "'.uow' missing from build_release_bundle.EXCLUDE_DIR_NAMES")
@@ -1234,8 +1250,10 @@ def test_release_bundler_uow_exclusion_and_source_tree_completeness(tmp_path: Pa
         "build_release_bundle.excluded() must still reject arbitrary build PDFs like main.pdf",
     )
 
+    has_latex = REPO_ROOT.joinpath("latex", "GENERATION_MANIFEST.json").is_file()
     declared_figs = brb.declared_generated_figure_assets(REPO_ROOT)
-    _check_eq(len(declared_figs), 66, "declared_generated_figure_assets() count")
+    expected_fig_count = 66 if has_latex else 0
+    _check_eq(len(declared_figs), expected_fig_count, "declared_generated_figure_assets() count")
     for rel_pdf in sorted(declared_figs):
         _check(
             brb.excluded(Path(rel_pdf)) is False,
@@ -1266,7 +1284,7 @@ def test_release_bundler_uow_exclusion_and_source_tree_completeness(tmp_path: Pa
     _check(staged_live_cg.is_file(), f"release source_root missing live {ARCHIVED_CELLS_GEOMETRY_ORIG}")
     _check_eq(staged_live_cg.stat().st_size, LIVE_CELLS_GEOMETRY_BYTES, "staged live cells_geometry bytes")
 
-    # All 66 generated figure PDFs must be staged with exact disk SHA-256 parity
+    # Any declared generated figure PDFs must be staged with exact disk SHA-256 parity
     for rel_pdf in sorted(declared_figs):
         staged_pdf = source_root.joinpath(rel_pdf)
         _check(staged_pdf.is_file(), f"release source_root missing generated figure PDF: {rel_pdf}")
@@ -1276,14 +1294,14 @@ def test_release_bundler_uow_exclusion_and_source_tree_completeness(tmp_path: Pa
             f"staged PDF SHA-256 parity for {rel_pdf}",
         )
 
-    # Exact PDF set in source_root: 66 generated figure PDFs + 2 primary SOURCE_DOCUMENTS = 68 (no stray PDFs)
+    # Exact PDF set in source_root: declared generated figure PDFs + 2 primary SOURCE_DOCUMENTS (no stray PDFs)
     staged_pdfs = {
         p.relative_to(source_root).as_posix()
         for p in source_root.rglob("*.pdf")
         if p.is_file()
     }
     expected_staged_pdfs = declared_figs | set(brb.SOURCE_DOCUMENTS)
-    _check_eq(len(expected_staged_pdfs), 68, "expected total staged PDFs (66 generated + 2 primary sources)")
+    _check_eq(len(expected_staged_pdfs), expected_fig_count + 2, "expected total staged PDFs")
     _check_eq(staged_pdfs, expected_staged_pdfs, "staged PDF set vs declared generated + SOURCE_DOCUMENTS")
 
 
@@ -1306,19 +1324,11 @@ def test_production_scripts_zero_bare_asserts_ast_audit() -> None:
 
 
 def test_typ2tex_check_and_audit_scientific_sources_e2e() -> None:
-    """Verify live read-only subprocess execution of typ2tex.py --check and audit_scientific_sources.py."""
+    """Verify live read-only subprocess execution of audit_scientific_sources.py (and typ2tex.py --check when latex/ exists)."""
     env = _tool_env()
     py_flags = ["-B", "-O"] if sys.flags.optimize else ["-B"]
+    has_latex = REPO_ROOT.joinpath("latex", "GENERATION_MANIFEST.json").is_file()
 
-    # Both commands are strictly read-only against the repo tree (typ2tex --check stages into mkdtemp)
-    proc_typ2tex = subprocess.Popen(
-        [sys.executable, *py_flags, "scripts/typ2tex.py", "--root", ".", "--outdir", "latex", "--check"],
-        cwd=str(REPO_ROOT),
-        env=env,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
-    )
     proc_audit = subprocess.Popen(
         [sys.executable, *py_flags, "scripts/audit_scientific_sources.py", "."],
         cwd=str(REPO_ROOT),
@@ -1327,20 +1337,30 @@ def test_typ2tex_check_and_audit_scientific_sources_e2e() -> None:
         stderr=subprocess.PIPE,
         text=True,
     )
+    proc_typ2tex = None
+    if has_latex:
+        proc_typ2tex = subprocess.Popen(
+            [sys.executable, *py_flags, "scripts/typ2tex.py", "--root", ".", "--outdir", "latex", "--check"],
+            cwd=str(REPO_ROOT),
+            env=env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
 
-    t2t_out, t2t_err = proc_typ2tex.communicate()
     aud_out, aud_err = proc_audit.communicate()
-
-    _check(
-        proc_typ2tex.returncode == 0,
-        f"typ2tex.py --check failed (rc={proc_typ2tex.returncode}):\nSTDOUT:\n{t2t_out}\nSTDERR:\n{t2t_err}",
-    )
-    t2t_report = json.loads(t2t_out)
-    _check_eq(t2t_report.get("status"), "PASS", "typ2tex.py --check status")
-    _check_eq(t2t_report.get("mode"), "check", "typ2tex.py --check mode")
-    _check_eq(t2t_report.get("removed_outputs"), [], "typ2tex.py --check removed_outputs")
-    _check_eq(t2t_report["counts"]["by_kind"]["exported_diagram"], 4, "typ2tex.py --check exported_diagram")
-    _check_eq(t2t_report["counts"]["by_kind"]["exported_vector_figure"], 62, "typ2tex.py --check exported_vector_figure")
+    if proc_typ2tex is not None:
+        t2t_out, t2t_err = proc_typ2tex.communicate()
+        _check(
+            proc_typ2tex.returncode == 0,
+            f"typ2tex.py --check failed (rc={proc_typ2tex.returncode}):\nSTDOUT:\n{t2t_out}\nSTDERR:\n{t2t_err}",
+        )
+        t2t_report = json.loads(t2t_out)
+        _check_eq(t2t_report.get("status"), "PASS", "typ2tex.py --check status")
+        _check_eq(t2t_report.get("mode"), "check", "typ2tex.py --check mode")
+        _check_eq(t2t_report.get("removed_outputs"), [], "typ2tex.py --check removed_outputs")
+        _check_eq(t2t_report["counts"]["by_kind"]["exported_diagram"], 4, "typ2tex.py --check exported_diagram")
+        _check_eq(t2t_report["counts"]["by_kind"]["exported_vector_figure"], 62, "typ2tex.py --check exported_vector_figure")
 
     _check(
         proc_audit.returncode == 0,

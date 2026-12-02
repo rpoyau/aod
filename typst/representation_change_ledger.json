@@ -38,8 +38,8 @@
     {
       "contract": "contracts/scientific/M3_WAVELET_COMPACTION_BINDINGS.json",
       "old_sha256": "e35553d9bf455cc503699b22e8e6da9f314062a0cd572f9824dded06ebbeaa6a",
-      "new_sha256": "a12219ce5d4ef6957ec4e0e291d41b3e1cd5af3bdc5f478f91e55e3bdc21efb5",
-      "scope": "representation_path_and_source_digest_only",
+      "new_sha256": "056ca0452f4b24b4a80e26b64b87dc7a92330195c394de9daea324b913be6cfe",
+      "scope": "phase1_main_compaction_and_scale_invariant_sadar_source_digests",
       "fields_amended": [
         "sources (6 typst/ paths + SHA-256s)",
         "equations[*].path (11 entries; all formulas/status/dependencies unchanged)",
@@ -47,7 +47,7 @@
         "retained_anchors[*].path (6 entries)",
         "new_anchors[*].path (2 entries)"
       ],
-      "scientific_substance_changed": false
+      "scientific_substance_changed": true
     },
     {
       "contract": "contracts/scientific/OWNERSHIP_AND_FIXTURES.json",

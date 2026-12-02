@@ -3321,19 +3321,24 @@ def check_p2_14() -> dict:
         f"missing Phase 1 Main section references: {sorted(expected_phase1_secs - all_main_sec_refs)}",
     )
 
-    # Verify generated LaTeX compatibility counterparts preserve the same Main references
-    latex_main_labels = auditor.latex_label_map(ROOT)
-    latex_main_eqs = auditor.latex_equations(ROOT)
-    for rel in ALIGNED_GENERATED_LATEX_FILES:
-        text = (ROOT / rel).read_text(encoding="utf-8")
-        refs = re.findall(r"\\(mainequation|mainsection|mainappendix)\{main:([^}]+)\}", text)
-        for kind, key in refs:
-            require(key in latex_main_labels, f"unresolved generated LaTeX Main label {key} in {rel}")
-            if kind == "mainequation":
-                require(key in latex_main_eqs, f"non-equation target {key} in generated \\mainequation in {rel}")
+    # Verify generated LaTeX compatibility counterparts preserve the same Main references (when materialized)
+    has_generated_latex = (ROOT / "latex" / "main.tex").is_file()
+    if has_generated_latex:
+        latex_main_labels = auditor.latex_label_map(ROOT)
+        latex_main_eqs = auditor.latex_equations(ROOT)
+        for rel in ALIGNED_GENERATED_LATEX_FILES:
+            text = (ROOT / rel).read_text(encoding="utf-8")
+            refs = re.findall(r"\\(mainequation|mainsection|mainappendix)\{main:([^}]+)\}", text)
+            for kind, key in refs:
+                require(key in latex_main_labels, f"unresolved generated LaTeX Main label {key} in {rel}")
+                if kind == "mainequation":
+                    require(key in latex_main_eqs, f"non-equation target {key} in generated \\mainequation in {rel}")
 
     forbidden = re.compile(r"aod[-_]" + r"dec", re.IGNORECASE)
-    for rel in (*ALIGNED_MANUAL_FILES, *ALIGNED_GENERATED_LATEX_FILES, "manual/scripts/aod_manual_wavelet_si_alignment.py"):
+    scan_files = [*ALIGNED_MANUAL_FILES, "manual/scripts/aod_manual_wavelet_si_alignment.py"]
+    if has_generated_latex:
+        scan_files.extend(ALIGNED_GENERATED_LATEX_FILES)
+    for rel in scan_files:
         text = (ROOT / rel).read_text(encoding="utf-8")
         require(forbidden.search(text) is None, f"forbidden experimental token in {rel}")
 

@@ -6,55 +6,21 @@
 
 
 == Curl-closure names <app:cc-naming-conventions>
+#aod-anchor(<app:cc-hinge-triad>)
+#aod-anchor(<app:cc-curl>)
+#aod-anchor(<app:cc-nested-curl>)
+#aod-anchor(<app:cc-pin-curl>)
+#aod-anchor(<app:cc-curling-curls>)
+#aod-anchor(<app:cc-monon>)
+#aod-anchor(<app:cc-dion>)
+#aod-anchor(<app:cc-duon-duad-cycle>)
+#aod-anchor(<app:cc-duad>)
 
-
-
-=== Hinge triad <app:cc-hinge-triad>
-
-The support relation and its ternary roles are #eqref("eq:hinge-grammar")\;
-committed predecessor/crown/successor-horizon roles are #eqref("eq:hinge-triad").
-
-
-=== Curl <app:cc-curl>
-
-Definition: #secref("subsec:curl").
-
-
-=== Nested curl <app:cc-nested-curl>
-
-Definition: #secref("subsec:nested-curl").
-
-
-=== Pin-curl <app:cc-pin-curl>
-
-Definition: #secref("subsec:pin-curl").
-
-
-=== Curling curls <app:cc-curling-curls>
-
-Definition: #secref("subsec:curling-curls").
-
-
-=== Monon <app:cc-monon>
-
-The primitive monon is #eqref("eq:monon-cycle").
-
-
-=== Dion <app:cc-dion>
-
-Two oriented signatures: #secref("subsec:dion").
-
-
-=== Duon <app:cc-duon-duad-cycle>
-
-Resolved constructor: #eqref("eq:duon-current")\; twelve-variant count:
-#secref("subsec:duon-current-cell").
-
-
-=== Duad <app:cc-duad>
-
-Seating: #secref("subsec:duad")\; open/closed notation:
-#secref("subsec:e2-duon") and #secref("subsec:e2-duad").
+The primitive support relation #eqref("eq:hinge-grammar"), crown triad #eqref("eq:hinge-triad"),
+monon #eqref("eq:monon-cycle"), curl family (#secref("subsec:curl")–#secref("subsec:curling-curls")),
+dion #secref("subsec:dion"), twelve-variant duon (#eqref("eq:duon-current"),
+#secref("subsec:duon-current-cell")), and seated duad (#secref("subsec:duad"),
+#secref("subsec:e2-duon")–#secref("subsec:e2-duad")) are owned in #secref("sec:specific-distinction")–#secref("sec:motif-field-folding") and indexed in #tabref("tab:cc-active-naming-index").
 
 
 === Trion / tetrion / tetron / tetratrion / tetrad <app:cc-tetrion-tetron-tetratrion>
