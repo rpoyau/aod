@@ -56,7 +56,7 @@ def test_typst_complete_active_graph_equations_tables_prose_and_qualifiers():
     assert len(res["immutable_tables_verified_cell_by_cell"]) == 7
     assert res["labeled_equations_verified_structurally"] == {"main": 210, "manual": 20}
     assert res["flowcharts_verified"] == 4
-    assert res["figure_image_bindings_verified"] == 62
+    assert res["figure_image_bindings_verified"] == 66
     assert res["generated_latex_parity"] == {"performed": False}
 
 
@@ -88,9 +88,9 @@ def test_typst_evaluation_policy_pins_templates_and_constrains_content():
     res = vp.verify_typst_evaluation_policy(ROOT, manifest)
     assert res["trusted_template_files_pinned"] == 6
     assert res["diagram_components_pinned"] == 4
-    assert res["vector_figure_components_pinned"] == 62
+    assert res["vector_figure_components_pinned"] == 66
     assert res["manifest_typst_digests_enforced"] == 48
-    assert res["content_files_policy_checked"] == 110
+    assert res["content_files_policy_checked"] == 114
     assert res["content_policy_violations"] == 0
 
     head = '#import "../preamble.typ": *\n'
@@ -367,8 +367,8 @@ def test_typst_evaluated_build_pdfs_and_compiler_negative_controls(tmp_path):
     vp = _load_module("aod_verify_typst_parity", "scripts/verify_typst_parity.py")
     outdir = tmp_path / "typst_eval"
     res = vp.verify_evaluated_and_rendered(ROOT, typst_bin, outdir, check_generated_latex=False)
-    assert res["main_labels_verified"] == 476
-    assert res["manual_labels_verified"] == 296
+    assert res["main_labels_verified"] == 478
+    assert res["manual_labels_verified"] == 298
     assert res["equation_numbering"]["main"]["numbered_block_equations"] == 199
     assert res["equation_numbering"]["main"]["unlabeled_numbered_equations"] == 0
     assert res["equation_numbering"]["manual"]["numbered_block_equations"] == 19
@@ -540,14 +540,14 @@ def test_phase2_export_typst_figures_vector_pdf_determinism_and_png(tmp_path):
     rt2: dict = {}
     m1 = exp.export_figures(ROOT, out1, fmt="pdf", typst_bin=typst_bin, runtime_out=rt1)
     m2 = exp.export_figures(ROOT, out2, fmt="pdf", typst_bin=typst_bin, runtime_out=rt2)
-    assert len(m1["figures"]) == 53
+    assert len(m1["figures"]) == 55
     assert m1 == m2
     assert "typst_version" not in m1
     assert "removed_outputs" not in m1
     assert m1["background"] == "white"
     assert isinstance(m1["font_families"], dict)
     assert rt1["typst_version"] and rt1["pypdf_version"]
-    assert len(rt1["figures"]) == 53
+    assert len(rt1["figures"]) == 55
     for d, rtd in zip(m1["figures"], rt1["figures"]):
         assert d["page_count"] == 1
         assert d["raster_image_xobjects"] == 0
@@ -559,21 +559,21 @@ def test_phase2_export_typst_figures_vector_pdf_determinism_and_png(tmp_path):
         p2 = out2 / d["output_filename"]
         assert p1.read_bytes() == p2.read_bytes()
 
-    # Main vector figure export determinism (13 Main vector figures)
+    # Main vector figure export determinism (15 Main vector figures)
     out_m1 = tmp_path / "main_pdf1"
     out_m2 = tmp_path / "main_pdf2"
     mm1 = exp.export_figures(ROOT, out_m1, surface="main", fmt="pdf", typst_bin=typst_bin)
     mm2 = exp.export_figures(ROOT, out_m2, surface="main", fmt="pdf", typst_bin=typst_bin)
-    assert len(mm1["figures"]) == 13
+    assert len(mm1["figures"]) == 15
     assert mm1 == mm2
     for d in mm1["figures"]:
         assert d["page_count"] == 1 and d["raster_image_xobjects"] == 0
         assert (out_m1 / d["output_filename"]).read_bytes() == (out_m2 / d["output_filename"]).read_bytes()
 
-    # Optional raster PNG export path (300 ppi) on Main (13 figures)
+    # Optional raster PNG export path (300 ppi) on Main (15 figures)
     out_png = tmp_path / "png300"
     m_png = exp.export_figures(ROOT, out_png, surface="main", fmt="png", ppi=300, typst_bin=typst_bin)
-    assert len(m_png["figures"]) == 13
+    assert len(m_png["figures"]) == 15
     for d in m_png["figures"]:
         assert d["output_filename"].endswith(".png")
         assert (out_png / d["output_filename"]).read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
@@ -1079,10 +1079,10 @@ def test_p7_gate_c_baseline_pdf_post_baseline_helpers(tmp_path):
     vp = _load_module("aod_verify_typst_parity", "scripts/verify_typst_parity.py")
     mat = _load_module("aod_materialize_latex_baseline", "scripts/materialize_latex_baseline.py")
 
-    # 1. _verify_baseline_float_number_sets: Main (delta +4 Tables / +0 Figures), Manual Tables (+18 with uncaptioned longtable slots),
-    #    Manual Figures (+19), plus negative rejections.
+    # 1. _verify_baseline_float_number_sets: Main (delta +4 Tables / +2 Figures), Manual Tables (+25 with uncaptioned longtable slots),
+    #    Manual Figures (+21), plus negative rejections.
     vp._verify_baseline_float_number_sets("main", "Table", [1, 2, 3], [1, 2, 3, 4, 5, 6, 7], peer_cand_nums=[1, 2, 3, 4, 5, 6, 7])
-    vp._verify_baseline_float_number_sets("main", "Figure", list(range(1, 14)), list(range(1, 14)), peer_cand_nums=list(range(1, 14)))
+    vp._verify_baseline_float_number_sets("main", "Figure", list(range(1, 14)), list(range(1, 16)), peer_cand_nums=list(range(1, 16)))
     base_man_tables = [i for i in range(1, 44) if i not in (2, 3)]
     cand_man_tables = [i for i in range(1, 69) if i not in (3, 5)]
     vp._verify_baseline_float_number_sets(
@@ -1094,13 +1094,13 @@ def test_p7_gate_c_baseline_pdf_post_baseline_helpers(tmp_path):
         base_uncaptioned_slots=(2, 3),
         cand_uncaptioned_slots=(3, 5),
     )
-    vp._verify_baseline_float_number_sets("manual", "Figure", list(range(1, 35)), list(range(1, 54)), peer_cand_nums=list(range(1, 54)))
+    vp._verify_baseline_float_number_sets("manual", "Figure", list(range(1, 35)), list(range(1, 56)), peer_cand_nums=list(range(1, 56)))
     with pytest.raises(ValueError, match="count delta mismatch"):
-        vp._verify_baseline_float_number_sets("manual", "Figure", list(range(1, 35)), list(range(1, 53)))
+        vp._verify_baseline_float_number_sets("manual", "Figure", list(range(1, 35)), list(range(1, 55)))
     with pytest.raises(ValueError, match="mismatch between Typst and generated LaTeX"):
         vp._verify_baseline_float_number_sets("main", "Table", [1, 2, 3], [1, 2, 3, 4, 5, 6, 7], peer_cand_nums=[1, 2])
     with pytest.raises(ValueError, match="non-contiguous"):
-        vp._verify_baseline_float_number_sets("manual", "Figure", list(range(1, 35)), list(range(1, 53)) + [55])
+        vp._verify_baseline_float_number_sets("manual", "Figure", list(range(1, 35)), list(range(1, 55)) + [57])
 
     # 2. _extract_tex_baseline_anchor_numbers + _verify_resolved_anchor_presence (including Main +3 eq shift).
     b_root = tmp_path / "baseline_98ddfa0"

@@ -118,20 +118,20 @@ def test_s1b_figure_inventory_complete_and_historical_rasters_retained():
     assert summary["total_active_rasters"] == 34
     assert summary["main_rasters"] == 6
     assert summary["manual_rasters"] == 28
-    assert summary["authored_native_vector"] == 28
-    assert summary["total_vector_figures"] == 62
-    assert summary["DATA_BACKED_VERIFIED"] == 39
-    assert summary["CONCEPTUAL_SCHEMATIC"] == 23
+    assert summary["authored_native_vector"] == 32
+    assert summary["total_vector_figures"] == 66
+    assert summary["DATA_BACKED_VERIFIED"] == 41
+    assert summary["CONCEPTUAL_SCHEMATIC"] == 25
     assert summary["UNRESOLVED_RETAINED"] == 0
     assert summary["converted_vector"] == 34
     assert summary["retained_raster"] == 0
 
     figs = inv["figures"]
-    assert len(figs) == 62
-    assert sum(1 for f in figs if f["surface"] == "main") == 13
-    assert sum(1 for f in figs if f["surface"] == "manual") == 49
-    assert sum(1 for f in figs if f["provenance_class"] == "DATA_BACKED_VERIFIED") == 39
-    assert sum(1 for f in figs if f["provenance_class"] == "CONCEPTUAL_SCHEMATIC") == 23
+    assert len(figs) == 66
+    assert sum(1 for f in figs if f["surface"] == "main") == 15
+    assert sum(1 for f in figs if f["surface"] == "manual") == 51
+    assert sum(1 for f in figs if f["provenance_class"] == "DATA_BACKED_VERIFIED") == 41
+    assert sum(1 for f in figs if f["provenance_class"] == "CONCEPTUAL_SCHEMATIC") == 25
 
     seen_slugs = set()
     seen_labels = set()
@@ -166,7 +166,7 @@ def test_s1b_figure_inventory_complete_and_historical_rasters_retained():
         sec_text = (ROOT / f["typst_section"]).read_text(encoding="utf-8")
         assert f"<{f['label']}>" in sec_text
         assert Path(f["target_typst_component"]).name in sec_text
-    assert converted_count == 34 and authored_count == 28
+    assert converted_count == 34 and authored_count == 32
 
     # Zero #image(...) calls remain anywhere in typst/
     for typ_p in sorted((ROOT / "typst").rglob("*.typ")):
@@ -176,7 +176,7 @@ def test_s1b_figure_inventory_complete_and_historical_rasters_retained():
 def test_s1b_conceptual_schematics_invent_zero_datasets():
     inv = json.loads((ROOT / "typst/figure_inventory.json").read_text(encoding="utf-8"))
     schematics = [f for f in inv["figures"] if f["provenance_class"] == "CONCEPTUAL_SCHEMATIC"]
-    assert len(schematics) == 23
+    assert len(schematics) == 25
     for f in schematics:
         assert f["data_sources"] == []
         assert f["data_check_verified"] is False
@@ -201,13 +201,13 @@ def test_s1b_canonical_publications_pure_vector_and_typography(canonical_typst_p
         assert paint["non_black_or_invisible"] == 0
         assert paint["min_font_size"] >= min_pt
 
-    # All 66 native Typst diagram & figure components stay strictly offline (no @preview/@local)
+    # All 70 native Typst diagram & figure components stay strictly offline (no @preview/@local)
     components = (
         sorted((ROOT / "typst/lib/diagrams").glob("*.typ"))
         + sorted((ROOT / "typst/lib/figures/main").glob("*.typ"))
         + sorted((ROOT / "typst/lib/figures/manual").glob("*.typ"))
     )
-    assert len(components) == 66
+    assert len(components) == 70
     for comp in components:
         comp_src = comp.read_text(encoding="utf-8")
         assert "@preview/" not in comp_src and "@local/" not in comp_src
@@ -228,8 +228,8 @@ def test_s1b_all_38_exported_vector_pdfs_invariants():
     assert not [o for o in gen_manifest["outputs"] if o["kind"] == "staged_raster"]
 
     expected = [
-        ("main", ROOT / "latex/figures/generated", "figures/generated", 13),
-        ("manual", ROOT / "latex/manual/figures/generated", "manual/figures/generated", 53),
+        ("main", ROOT / "latex/figures/generated", "figures/generated", 15),
+        ("manual", ROOT / "latex/manual/figures/generated", "manual/figures/generated", 55),
     ]
     total_pdfs = 0
     for surf, fig_dir, rel_dir, exp_count in expected:
@@ -262,7 +262,7 @@ def test_s1b_all_38_exported_vector_pdfs_invariants():
             assert "@preview/" not in comp_src and "@local/" not in comp_src
             total_pdfs += 1
 
-    assert total_pdfs == 66
+    assert total_pdfs == 70
 
 
 def _parse_typ_num_tuple(src: str, var_name: str) -> list[float]:
@@ -291,7 +291,7 @@ def _parse_typ_cell_number(cell: str) -> float:
 def test_s1b_all_23_data_backed_figures_match_frozen_sources(canonical_typst_pdfs):
     inv = json.loads((ROOT / "typst/figure_inventory.json").read_text(encoding="utf-8"))
     data_figs = [f for f in inv["figures"] if f["provenance_class"] == "DATA_BACKED_VERIFIED"]
-    assert len(data_figs) == 39
+    assert len(data_figs) == 41
 
     # 1. Verify every declared data source exists byte-for-byte and every csv(...) call is literal and declared.
     for f in data_figs:
@@ -359,7 +359,7 @@ def test_s1b_all_23_data_backed_figures_match_frozen_sources(canonical_typst_pdf
         m_v, s_v = float(lr["mass_GeV"]), float(lr["sigma_GeV"])
         assert hm_ylo < m_v - s_v and m_v + s_v < hm_yhi
 
-    # (d) Double-slit exact 11-bin integer fixture dynamically cross-checked against <tab:manual-dimonhexon-double-slit-fixture>
+    # (d) Double-slit exact 11-bin integer fixture dynamically bound live to dimonhexon_double_slit_ring_paths.csv
     ds_sec = (ROOT / "typst/manual/sections/03_short_window_rcd_shedding_fixtures.typ").read_text(encoding="utf-8")
     ds_pos = ds_sec.find("<tab:manual-dimonhexon-double-slit-fixture>")
     ds_tbl_start = ds_sec.rfind("#figure(", 0, ds_pos)
@@ -372,15 +372,13 @@ def test_s1b_all_23_data_backed_figures_match_frozen_sources(canonical_typst_pdf
         ]
     assert len(parsed_ds) == 11, f"Expected 11 parsed rows from double-slit live CSV, got {len(parsed_ds)}"
     ds_src = (ROOT / "typst/lib/figures/manual/double_slit_reclosure_fixture.typ").read_text(encoding="utf-8")
-    assert [int(x) for x in _parse_typ_num_tuple(ds_src, "ks")] == [r[0] for r in parsed_ds]
-    assert [int(x) for x in _parse_typ_num_tuple(ds_src, "s-single")] == [r[1] for r in parsed_ds]
-    assert [int(x) for x in _parse_typ_num_tuple(ds_src, "t-no-cross")] == [r[2] for r in parsed_ds]
-    assert [int(x) for x in _parse_typ_num_tuple(ds_src, "t-cross")] == [r[3] for r in parsed_ds]
-    assert [int(x) for x in _parse_typ_num_tuple(ds_src, "o-comp")] == [r[4] for r in parsed_ds]
+    assert 'csv("/manual/data/boundary_sadar/dimonhexon_double_slit_ring_paths.csv"' in ds_src
+    for col in ("r.k_bin", "r.S_k", "r.T0_k", "r.T_cross_k", "r.O_k"):
+        assert col in ds_src
     for tok in ("Dimonhexon double-slit reclosure fixture", "two/cross calc", "fixture comparator"):
         assert tok in manual_text
 
-    # (e) Solar-system exact O0 records dynamically cross-checked against <tab:manual-solar-observable-map-results>
+    # (e) Solar-system exact O0 records dynamically bound live to solar_o0_display_live.csv
     sol_sec = (ROOT / "typst/manual/sections/05_solar_system_field_tests.typ").read_text(encoding="utf-8")
     sol_pos = sol_sec.find("<tab:manual-solar-observable-map-results>")
     sol_tbl = sol_sec[sol_sec.rfind("#figure(", 0, sol_pos):sol_pos]
@@ -393,9 +391,12 @@ def test_s1b_all_23_data_backed_figures_match_frozen_sources(canonical_typst_pdf
     assert len(parsed_sol) == 3, f"Expected 3 parsed rows from solar live CSV, got {len(parsed_sol)}"
     sol1 = (ROOT / "typst/lib/figures/manual/solar_calculated_vs_target.typ").read_text(encoding="utf-8")
     sol2 = (ROOT / "typst/lib/figures/manual/solar_percent_error.typ").read_text(encoding="utf-8")
-    assert _parse_typ_num_tuple(sol1, "ao-vals") == [r[1] for r in parsed_sol]
-    assert _parse_typ_num_tuple(sol1, "tgt-vals") == [r[2] for r in parsed_sol]
-    assert [round(x, 6) for x in _parse_typ_num_tuple(sol2, "errs")] == [r[3] for r in parsed_sol]
+    assert 'csv("/manual/data/boundary_sadar/solar_o0_display_live.csv"' in sol1
+    assert 'csv("/manual/data/boundary_sadar/solar_o0_display_live.csv"' in sol2
+    for col in ("r.ao_display", "r.target_display", "record_label"):
+        assert col in sol1
+    for col in ("r.abs_pct_error_7dp", "record_label"):
+        assert col in sol2
     for tok in ("Mercury perihelion", "Solar redshift"):
         assert tok in manual_text
 
@@ -536,8 +537,10 @@ def test_s1b_all_23_data_backed_figures_match_frozen_sources(canonical_typst_pdf
         ("solar-boundary-scopes-feynman", ("RC-040", "429799/10000", "HOLD")),
         ("field-dynamics-boundary-feynman", ("SD-008", "RC-041", "26.57055342", "209")),
         ("lensing-ray-boundary-feynman", ("RC-042", "33", "SWELLS")),
-        ("registry-engine-coverage-atlas", ("RC-045", "53", "209")),
+        ("registry-engine-coverage-atlas", ("RC-051", "59", "42")),
         ("qext-quarantine-firewall", ("SD-007", "SD-004", "0.51099895069", "1776.86")),
+        ("hdt-cs133-cluster-sadar-atlas", ("RC-049", "RC-050", "61/52", "227/218", "HOLD")),
+        ("rings-and-star-orbits-shell-seating", ("RC-051", "RC-040", "HOLD")),
     ]
     for slug, toks in new_dec_pdf_checks:
         for tok in toks:
@@ -816,7 +819,7 @@ def test_s1b_r2_shared_inline_raster_guard_and_malformed_stream_rejection(tmp_pa
 def test_s1b_r2_latex_exported_pdfs_zero_rasters():
     exp = _load_exporter()
     pdfs = sorted((ROOT / "latex").rglob("*.pdf"))
-    assert len(pdfs) >= 66
+    assert len(pdfs) >= 70
     for fig_pdf in pdfs:
         info = exp.require_zero_pdf_rasters(fig_pdf, fig_pdf.name)
         assert info["raster_image_xobjects"] == 0

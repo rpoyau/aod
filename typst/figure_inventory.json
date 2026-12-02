@@ -7,10 +7,10 @@
     "total_active_rasters": 34,
     "main_rasters": 6,
     "manual_rasters": 28,
-    "authored_native_vector": 28,
-    "total_vector_figures": 62,
-    "DATA_BACKED_VERIFIED": 39,
-    "CONCEPTUAL_SCHEMATIC": 23,
+    "authored_native_vector": 32,
+    "total_vector_figures": 66,
+    "DATA_BACKED_VERIFIED": 41,
+    "CONCEPTUAL_SCHEMATIC": 25,
     "UNRESOLVED_RETAINED": 0,
     "converted_vector": 34,
     "retained_raster": 0
@@ -192,7 +192,7 @@
       "typst_section": "typst/sections/06_field.typ",
       "label": "fig:v39-cycle-disturbance-shedding",
       "caption_sha256": "c9c9551543319d9ad64e56fe21d82631e98e0768f5c712c974779c825c1a4ed2",
-      "caption_excerpt": "Temporal cycle lead\u2013lag disturbance and shedding. On the declared boundary/window $B = ( partial F, omega )$, the schematic $Delta_e^(chi up",
+      "caption_excerpt": "Temporal cycle lead–lag disturbance and shedding. On the declared boundary/window $B = ( partial F, omega )$, the schematic $Delta_e^(chi up",
       "raster_path": "figures_jpg/cycle_disturbance_shedding.png",
       "raster_sha256": "64e5559ad3f2a6ed1d8933e328923634be8871367958d4723e2d293a6ef7c1be",
       "raster_bytes": 199209,
@@ -205,16 +205,16 @@
       "generator_script": null,
       "generator_script_sha256": null,
       "data_sources": [],
-      "provenance_notes": "Visually audited in S1b-0: pure 5-stage conceptual schematic (Temporal cycle group -> Lead-lag span -> Temporal SADAR burden -> Shedding -> Sheddic path) plus declared equations; no empirical dataset.",
+      "provenance_notes": "Phase 4 upgraded conceptual schematic preserving canonical P_W^S (partial F, omega) attachment while annotating all-scale shed duon wavelet packets P_shed (r >= 0).",
       "target_typst_component": "typst/lib/figures/main/cycle_disturbance_shedding.typ",
       "target_exported_pdf": "latex/figures/generated/cycle-disturbance-shedding.pdf",
       "conversion_status": "CONVERTED_VECTOR",
-      "typst_component_sha256": "51080817f2f817db67fe7e514d4500fed33e210ed6d858b16f5138eef93837f0",
-      "exported_pdf_sha256": "7ccc5f0a0c1657db710bfce15a04dfeb437bca227741e4aeed6bb0320c2488aa",
-      "exported_pdf_bytes": 27411,
+      "typst_component_sha256": "cda323a1bf74250aecc494e5612e328557a83e4093951ad57824b847ff9e7474",
+      "exported_pdf_sha256": "bc69cbe3524622d4eefe35f53a7c31776cfd7325deb7630691952ae543a2b7f7",
+      "exported_pdf_bytes": 30740,
       "exported_page_points": [
-        413.858,
-        215.433
+        425.197,
+        238.11
       ],
       "raster_image_xobjects": 0,
       "data_check_verified": false,
@@ -330,7 +330,7 @@
           "sha256": "a87e3e915367fe044ddd703d12f4a94f4ad61c509a3d312f91ebf5015c075a2b"
         }
       ],
-      "provenance_notes": "Four LHC target mass \u00b1 sigma points vs horizontal dashed frozen external map line at 124.928 GeV.",
+      "provenance_notes": "Four LHC target mass ± sigma points vs horizontal dashed frozen external map line at 124.928 GeV.",
       "target_typst_component": "typst/lib/figures/manual/higgs_mass_comparison.typ",
       "target_exported_pdf": "latex/manual/figures/generated/higgs-mass-comparison.pdf",
       "conversion_status": "CONVERTED_VECTOR",
@@ -447,21 +447,20 @@
       "generator_script_sha256": null,
       "data_sources": [
         {
-          "path": "typst/manual/sections/03_short_window_rcd_shedding_fixtures.typ",
-          "anchor": "tab:manual-dimonhexon-double-slit-fixture",
-          "sha256": "b726604d67d98af2ca1fc907790d2dffb4559081d1cf27d0ede9d45f58881a44"
+          "path": "manual/data/boundary_sadar/dimonhexon_double_slit_ring_paths.csv",
+          "sha256": "e210c53dca6989ce0bb7605ebb27aaf97b37fc9c85098cf068d831f93aa44c7e"
         }
       ],
-      "provenance_notes": "S1b-0 verified exact 44/44 integer match across bins k=-5..+5 against adjacent table <tab:manual-dimonhexon-double-slit-fixture> (S_k, T^0_k, T^x_k, O_k).",
+      "provenance_notes": "Phase 4 live CSV-driven vector plot bound directly to manual/data/boundary_sadar/dimonhexon_double_slit_ring_paths.csv (11 bins, RC-030).",
       "target_typst_component": "typst/lib/figures/manual/double_slit_reclosure_fixture.typ",
       "target_exported_pdf": "latex/manual/figures/generated/double-slit-reclosure-fixture.pdf",
       "conversion_status": "CONVERTED_VECTOR",
-      "typst_component_sha256": "fc698f113b5d54a2fd8603866ef6d63ddf24b508be1cf0f590615da2f0c1660a",
-      "exported_pdf_sha256": "dc43b90e42a5c86577f4a46c8b0c8bc60485e321a94f46137aeb973bd876e7a8",
-      "exported_pdf_bytes": 13643,
+      "typst_component_sha256": "805daa6b3f86d2c53d90266e220ac48173bc506a7bbcd40ec4c6c4046603d0c7",
+      "exported_pdf_sha256": "cfe387f45877f8d0205b529cbf1554b8d96c59d88f820e72f8b87ae614da8463",
+      "exported_pdf_bytes": 18677,
       "exported_page_points": [
-        396.85,
-        238.11
+        408.189,
+        243.78
       ],
       "raster_image_xobjects": 0,
       "data_check_verified": true,
@@ -521,21 +520,20 @@
       "generator_script_sha256": null,
       "data_sources": [
         {
-          "path": "typst/manual/sections/05_solar_system_field_tests.typ",
-          "anchor": "tab:manual-solar-observable-map-results",
-          "sha256": "295d262c72015efdc3481c02695b36cdd76deee7d9978d99e8c67b24bbbbc2eb"
+          "path": "manual/data/boundary_sadar/solar_o0_display_live.csv",
+          "sha256": "2b86d0feb5a2f696e73d604a9a1ecd554fa118a08419d33075f52a33a295092b"
         }
       ],
-      "provenance_notes": "S1b-0 verified exact 6/6 value match on log-y scale against adjacent O0 table <tab:manual-solar-observable-map-results> (Mercury perihelion, Light bending, Solar redshift).",
+      "provenance_notes": "Phase 4 live CSV-driven O0 grouped-bar log plot bound directly to manual/data/boundary_sadar/solar_o0_display_live.csv (RC-040).",
       "target_typst_component": "typst/lib/figures/manual/solar_calculated_vs_target.typ",
       "target_exported_pdf": "latex/manual/figures/generated/solar-calculated-vs-target.pdf",
       "conversion_status": "CONVERTED_VECTOR",
-      "typst_component_sha256": "a21c36d34ddfebac1ca6e6ea98f020e5b0b0685f7798269051e04aa9de8f0227",
-      "exported_pdf_sha256": "4d616f9d1155c8b7dfc2b71180f82729508ff15b42c978d683a079ae324a2f3e",
-      "exported_pdf_bytes": 17780,
+      "typst_component_sha256": "772e03863fa980eb88ae5abb583fbbe78b2468f11f7b965b6317f7a1cdc5c52e",
+      "exported_pdf_sha256": "61f33f854a21fd7594536f2896414525891fb12633a25de31374c045e7d1f74d",
+      "exported_pdf_bytes": 18870,
       "exported_page_points": [
-        402.52,
-        226.772
+        408.189,
+        232.441
       ],
       "raster_image_xobjects": 0,
       "data_check_verified": true,
@@ -561,21 +559,20 @@
       "generator_script_sha256": null,
       "data_sources": [
         {
-          "path": "typst/manual/sections/05_solar_system_field_tests.typ",
-          "anchor": "tab:manual-solar-observable-map-results",
-          "sha256": "295d262c72015efdc3481c02695b36cdd76deee7d9978d99e8c67b24bbbbc2eb"
+          "path": "manual/data/boundary_sadar/solar_o0_display_live.csv",
+          "sha256": "2b86d0feb5a2f696e73d604a9a1ecd554fa118a08419d33075f52a33a295092b"
         }
       ],
-      "provenance_notes": "S1b-0 verified exact 3/3 |percent error| match (0.0002327%, 0.0005714%, 0.001887%) on log-y scale against adjacent O0 table <tab:manual-solar-observable-map-results>.",
+      "provenance_notes": "Phase 4 live CSV-driven O0 percent-error log bar plot bound directly to manual/data/boundary_sadar/solar_o0_display_live.csv (RC-040).",
       "target_typst_component": "typst/lib/figures/manual/solar_percent_error.typ",
       "target_exported_pdf": "latex/manual/figures/generated/solar-percent-error.pdf",
       "conversion_status": "CONVERTED_VECTOR",
-      "typst_component_sha256": "a1a6314c3de4929131678b80e8481ea01c6ca79aed319b337af510076ed4137e",
-      "exported_pdf_sha256": "f25e78463f387750b65f93b83e4f961c25bd723fc195384642e4bdfc877befd6",
-      "exported_pdf_bytes": 17052,
+      "typst_component_sha256": "b6e05a86186f0630409d8a0f9e3ae1af8c68b1c1b297f48cc6405d0044e5937f",
+      "exported_pdf_sha256": "531ae23779f1f85f085ffd1a594b03a7e37dcfb2e91f945ddb2bfa2f73119055",
+      "exported_pdf_bytes": 18356,
       "exported_page_points": [
-        402.52,
-        226.772
+        408.189,
+        232.441
       ],
       "raster_image_xobjects": 0,
       "data_check_verified": true,
@@ -1500,16 +1497,16 @@
       "generator_script": null,
       "generator_script_sha256": null,
       "data_sources": [],
-      "provenance_notes": "Uniform five-boundary D.E.C. calculation spine schematic across all 18 Manual units.",
+      "provenance_notes": "Phase 4 updated conceptual 5-boundary Manual calculation spine referencing 59/59 S2/S4 golden vectors (RC-001..RC-051 + SD-001..SD-008) and 51 live CSV-bound tables.",
       "target_typst_component": "typst/lib/figures/manual/five_boundary_calculation_spine.typ",
       "target_exported_pdf": "latex/manual/figures/generated/five-boundary-calculation-spine.pdf",
       "conversion_status": "AUTHORED_NATIVE_VECTOR",
-      "typst_component_sha256": "704258c337c8569c217f38ca46ee7230e5e870705086280b7f1687e435759bd8",
-      "exported_pdf_sha256": "c485fce4f8a665774d94f8f4e19877277fa8f883a9e0c7548d3ee1400b6f50eb",
-      "exported_pdf_bytes": 45296,
+      "typst_component_sha256": "0b1e80367095c9cf403d9bb2d0cf598c6d31e1aef557da4003f5bdf8b95af4ed",
+      "exported_pdf_sha256": "524864ce7b4aabeb2a693b67d0d4ee53f8814a41bf445015905ab01ccb4b857b",
+      "exported_pdf_bytes": 46226,
       "exported_page_points": [
         425.197,
-        249.449
+        252.283
       ],
       "raster_image_xobjects": 0,
       "data_check_verified": false,
@@ -1932,6 +1929,10 @@
       "generator_script_sha256": null,
       "data_sources": [
         {
+          "path": "manual/data/boundary_sadar/engine_golden_registry_live.csv",
+          "sha256": "cdd3a8567fd1b4cc5100a6e7b285dc514906fc9da5f9e6092483b08f4e71992d"
+        },
+        {
           "path": "manual/data/boundary_sadar/rest_energy_sadar_debris_atlas.csv",
           "sha256": "5140da9cc3fc0b75b044c8585d460f64e0f9e9aa8fe49e4a0b01f23f28c8483f"
         },
@@ -1940,16 +1941,16 @@
           "sha256": "2f13d1b0f1b1c171cdfa15abe9ecdef4aeeaac18f61be281bc766e509d1b79cd"
         }
       ],
-      "provenance_notes": "Cross-language S2/S4 engine verification architecture and 53-vector registry coverage (RC-001..RC-045, SD-001..SD-008) across all 18 Manual units.",
+      "provenance_notes": "Phase 4 live CSV-driven master registry atlas reading engine_golden_registry_live.csv (59 vectors, 18 sectors, 42 CSVs), rest_energy_sadar_debris_atlas.csv, and solar_o0_boundary_dec_audit.csv.",
       "target_typst_component": "typst/lib/figures/manual/registry_engine_coverage_atlas.typ",
       "target_exported_pdf": "latex/manual/figures/generated/registry-engine-coverage-atlas.pdf",
       "conversion_status": "AUTHORED_NATIVE_VECTOR",
-      "typst_component_sha256": "bf0db34431ba6bff2bc088c449aabda13ba246d57743c6541faf255a41c4d3a1",
-      "exported_pdf_sha256": "a1d30f984588305a092ce7eda8541d11d6a3e95f9e0142243e6c0a8496360cb7",
-      "exported_pdf_bytes": 31991,
+      "typst_component_sha256": "7251ade0872461895f967704a1912341d4c6519bbbdb85d7a088b402e0cc6099",
+      "exported_pdf_sha256": "404fc7b046ec110217da68b7ff30fd1a11340983f209635250cbc45652400a8a",
+      "exported_pdf_bytes": 32382,
       "exported_page_points": [
         425.197,
-        260.787
+        266.457
       ],
       "raster_image_xobjects": 0,
       "data_check_verified": true,
@@ -2131,16 +2132,16 @@
       "generator_script": null,
       "generator_script_sha256": null,
       "data_sources": [],
-      "provenance_notes": "Native conceptual schematic of coexisting scopes (B_1, B_2, B_12), committed causal update (k -> k+1), and declared sheddic excess.",
+      "provenance_notes": "Phase 4 upgraded conceptual schematic adding scale-invariant a:b:c::L and folded-cluster K_r (r >= 0) notation.",
       "target_typst_component": "typst/lib/figures/main/sadar_boundary_relative_balance.typ",
       "target_exported_pdf": "latex/figures/generated/sadar-boundary-relative-balance.pdf",
       "conversion_status": "AUTHORED_NATIVE_VECTOR",
-      "typst_component_sha256": "afbe5a574a4595076f6b0720fe2007a06b31f804b9b245de002ca229feea965b",
-      "exported_pdf_sha256": "4d595884baba695ea38556f905233671a73271eabe9b01801d03a0b9b9308179",
-      "exported_pdf_bytes": 39130,
+      "typst_component_sha256": "6318826d0fdaefa2322a5614e49414cc923f3b5c3f9e91351938893f382de348",
+      "exported_pdf_sha256": "d02d7c8f3e57769533a81fb3de4ad2139b5e40188c66e0a6520e57a30750d96b",
+      "exported_pdf_bytes": 43598,
       "exported_page_points": [
         425.197,
-        274.961
+        280.63
       ],
       "raster_image_xobjects": 0,
       "data_check_verified": false,
@@ -2268,6 +2269,144 @@
       ],
       "raster_image_xobjects": 0,
       "data_check_verified": false,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "all-scale-packet-kick-reflection",
+      "surface": "main",
+      "typst_section": "typst/sections/06_field.typ",
+      "label": "fig:all-scale-packet-kick-reflection",
+      "caption_sha256": "2992b02ec5595d9a6df4f27b26d07ffdeff3c8fd0417ec6055b66df1ec32592f",
+      "caption_excerpt": "All-scale shed duon wavelet packet recipient outcomes ($r gt.eq 0$): exact burden conservation across reflection (`unaccepted_pass`), upward",
+      "raster_path": null,
+      "raster_sha256": null,
+      "raster_bytes": null,
+      "raster_dimensions_px": null,
+      "provenance_class": "CONCEPTUAL_SCHEMATIC",
+      "figure_subtype": "four_outcome_packet_boundary_schematic",
+      "generator_script": null,
+      "generator_script_sha256": null,
+      "data_sources": [],
+      "provenance_notes": "Phase 4 authored pure-vector conceptual schematic of all-scale shed duon wavelet packet recipient outcomes (reflect, up-kick, down-kick, 0_H chiral-flip kick); zero external dataset.",
+      "target_typst_component": "typst/lib/figures/main/all_scale_packet_kick_reflection.typ",
+      "target_exported_pdf": "latex/figures/generated/all-scale-packet-kick-reflection.pdf",
+      "conversion_status": "AUTHORED_NATIVE_VECTOR",
+      "typst_component_sha256": "d24be31da07ee21d16f2d5091825fdd3257f749dda526e7bdd598bc1377e01e9",
+      "exported_pdf_sha256": "de6562d2f66192903e601200c243f3587d16884030246ef7d2848e91b0177a73",
+      "exported_pdf_bytes": 40624,
+      "exported_page_points": [
+        425.197,
+        277.795
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": false,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "scale-invariant-concentric-shells-r0-to-r3",
+      "surface": "main",
+      "typst_section": "typst/sections/06_field.typ",
+      "label": "fig:scale-invariant-concentric-shells-r0-to-r3",
+      "caption_sha256": "307d69ac4bffb3e4f2ba9ffcc8341cbc81cc9edb0127e75a3d3eee7aea893b7a",
+      "caption_excerpt": "Scale-invariant concentric shell seating ($sans(\"C\")_(2 m)$, $X_(upright(\"shed\")) = 0$) versus unstable odd-cycle `Yro` gap-clearing ($X_(up",
+      "raster_path": null,
+      "raster_sha256": null,
+      "raster_bytes": null,
+      "raster_dimensions_px": null,
+      "provenance_class": "CONCEPTUAL_SCHEMATIC",
+      "figure_subtype": "four_rank_concentric_shell_ladder_schematic",
+      "generator_script": null,
+      "generator_script_sha256": null,
+      "data_sources": [],
+      "provenance_notes": "Phase 4 authored pure-vector conceptual schematic of scale-invariant concentric enclosure seating versus Yro gap-clearing across ranks r=0..3 with radical-free cadence-shell law; zero external dataset.",
+      "target_typst_component": "typst/lib/figures/main/scale_invariant_concentric_shells_r0_to_r3.typ",
+      "target_exported_pdf": "latex/figures/generated/scale-invariant-concentric-shells-r0-to-r3.pdf",
+      "conversion_status": "AUTHORED_NATIVE_VECTOR",
+      "typst_component_sha256": "f2148c3f6d4d422e5a64409da8c403182fda2630fcfd240b73e08072b9bee168",
+      "exported_pdf_sha256": "6c5da0953f1a15ef25c683a50e6abd8801bb385538fa8fc0d308ff09ae95c525",
+      "exported_pdf_bytes": 40670,
+      "exported_page_points": [
+        425.197,
+        266.457
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": false,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "hdt-cs133-cluster-sadar-atlas",
+      "surface": "manual",
+      "typst_section": "typst/manual/sections/02_hydrogen_facing_shell_tests.typ",
+      "label": "fig:manual-hdt-cs133-cluster-sadar",
+      "caption_sha256": "d7030c12f2890197a5af86ddbacdd03f99d50034c41521af4e0d1aa0c7cb798e",
+      "caption_excerpt": "Live CSV-driven Coord-0 H/D/T and Cs-133 cluster-SADAR atlas comparing exact counter-chiral versus co-chiral beats, unpaired chiral parities",
+      "raster_path": null,
+      "raster_sha256": null,
+      "raster_bytes": null,
+      "raster_dimensions_px": null,
+      "provenance_class": "DATA_BACKED_VERIFIED",
+      "figure_subtype": "two_panel_grouped_bar_and_parity_ledger",
+      "generator_script": null,
+      "generator_script_sha256": null,
+      "data_sources": [
+        {
+          "path": "manual/data/boundary_sadar/coord0_hdt_maser_cluster_sadar.csv",
+          "sha256": "2cac1f00a38167e4dfc3ba8af6f68c1d8fe1770c274f065badf1f1f101877e60"
+        },
+        {
+          "path": "manual/data/boundary_sadar/heavy_enclosure_cs133_cluster_sadar.csv",
+          "sha256": "a1303da0428494761a79070d668bd62d7dcf9fe5ec29f889189d24890b5ec727"
+        }
+      ],
+      "provenance_notes": "Phase 4 authored live CSV-driven vector atlas reading coord0_hdt_maser_cluster_sadar.csv (RC-049) and heavy_enclosure_cs133_cluster_sadar.csv (RC-050), preserving Q_ext quarantine holds.",
+      "target_typst_component": "typst/lib/figures/manual/hdt_cs133_cluster_sadar_atlas.typ",
+      "target_exported_pdf": "latex/manual/figures/generated/hdt-cs133-cluster-sadar-atlas.pdf",
+      "conversion_status": "AUTHORED_NATIVE_VECTOR",
+      "typst_component_sha256": "65c0d1b773d33829dbb2be510f1c2a7a198b256676ef5de79f57ba878525a94f",
+      "exported_pdf_sha256": "b03711d01b66b9cda3c0243a72d7e124a9e20403376016f55441c47d56131cfa",
+      "exported_pdf_bytes": 41503,
+      "exported_page_points": [
+        425.197,
+        283.465
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": true,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "rings-and-star-orbits-shell-seating",
+      "surface": "manual",
+      "typst_section": "typst/manual/sections/05_solar_system_field_tests.typ",
+      "label": "fig:manual-rings-and-star-orbits-shells",
+      "caption_sha256": "48233b1ba53dea283f1b1b06774ca2d22cddf782b305635de4cd2580e0b6055a",
+      "caption_excerpt": "Live CSV-driven Rank $r = 1$ planetary-ring and Rank $r = 2$ star-system orbital shell atlas contrasting even enclosure seating ($X_(upright",
+      "raster_path": null,
+      "raster_sha256": null,
+      "raster_bytes": null,
+      "raster_dimensions_px": null,
+      "provenance_class": "DATA_BACKED_VERIFIED",
+      "figure_subtype": "two_panel_enclosure_sweep_and_cadence_log_bar_plot",
+      "generator_script": null,
+      "generator_script_sha256": null,
+      "data_sources": [
+        {
+          "path": "manual/data/boundary_sadar/scale_invariant_rings_and_star_orbits.csv",
+          "sha256": "c76b8a6a261fb33730103ab663a0292a1d4166141fcd7151aeb72af243dda66f"
+        }
+      ],
+      "provenance_notes": "Phase 4 authored live CSV-driven vector atlas reading scale_invariant_rings_and_star_orbits.csv (RC-051, D0), explicitly separated from O0 solar records (RC-040).",
+      "target_typst_component": "typst/lib/figures/manual/rings_and_star_orbits_shell_seating.typ",
+      "target_exported_pdf": "latex/manual/figures/generated/rings-and-star-orbits-shell-seating.pdf",
+      "conversion_status": "AUTHORED_NATIVE_VECTOR",
+      "typst_component_sha256": "b5662c0c8f63e797baeb857104d6bb83731492429832d71873abb3e0a242f0d6",
+      "exported_pdf_sha256": "41557d11feaf9f0ef583195911298d9550765aea353b52b06c99024796b592e9",
+      "exported_pdf_bytes": 37055,
+      "exported_page_points": [
+        425.197,
+        283.465
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": true,
       "visual_comparison_recorded": true
     }
   ]

@@ -514,13 +514,13 @@ def test_main_section4_clock_free_tick_click_and_continuity() -> None:
 
 
 def test_main_registry_exact_455_labels_and_section4_bindings() -> None:
-    """Verify Main registry preserves exact 476 labels, 210 numbered equations, and §4 entries."""
+    """Verify Main registry preserves exact 478 labels, 210 numbered equations, and §4 entries."""
     reg_path = REPO_ROOT / "typst" / "lib" / "main_registry.json"
     reg = json.loads(reg_path.read_text(encoding="utf-8"))
     entries = reg.get("entries")
     _check(isinstance(entries, dict), "main_registry.json entries must be a dict")
-    _check_eq(reg.get("entry_count"), 476, "main_registry entry_count")
-    _check_eq(len(entries), 476, "len(main_registry.entries)")
+    _check_eq(reg.get("entry_count"), 478, "main_registry entry_count")
+    _check_eq(len(entries), 478, "len(main_registry.entries)")
 
     eq_count = sum(1 for v in entries.values() if v.get("kind") in {"equation", "rg-equation"})
     _check_eq(eq_count, 210, "Main numbered equation count (equation + rg-equation)")

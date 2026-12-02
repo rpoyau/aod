@@ -3284,6 +3284,8 @@ POST_BASELINE_MAIN_LABELS = frozenset({
     "eq:packet-shedding-conservation",
     "eq:packet-standing-propagating-split",
     "eq:scale-invariant-cadence-shell-law",
+    "fig:all-scale-packet-kick-reflection",
+    "fig:scale-invariant-concentric-shells-r0-to-r3",
     "subsec:all-scale-duon-wavelet-packets",
     "subsec:awareness-density-reos",
     "subsec:awareness-octaves",
@@ -3349,6 +3351,7 @@ POST_BASELINE_COMPACTED_MAIN_INLINE_MATH: dict[str, frozenset] = {
         ('MATH', ('seq', (('sub', ('sym', 'S'), ('sym', 'n')), ('op', '<->'), ('sub', ('sym', 'S'), ('sym', 'm'))))),
         ('MATH', ('seq', (('sub', ('sym', 'S'), ('text', 'int')), ('group', '(', ('seq', (('sym', 'R'), ('op', ';'), ('sym', 'B')))), ('op', '='), ('num', '0')))),
         ('MATH', ('seq', (('sub', ('sym', 'X'), ('text', 'shed')), ('op', '='), ('num', '0')))),
+        ('MATH', ('seq', (('sub', ('sym', 'X'), ('text', 'shed')), ('op', '='), ('num', '3')))),
         ('MATH', ('seq', (('sub', ('sym', 'X'), ('text', 'shed')), ('op', '>'), ('num', '0')))),
         ('MATH', ('seq', (('sub', ('sym', 'X'), ('text', 'shedding')), ('op', '='), ('num', '0')))),
         ('MATH', ('seq', (('sub', ('sym', 'X'), ('text', 'shedding')), ('op', '>'), ('num', '0')))),
@@ -3476,7 +3479,7 @@ POST_BASELINE_COMPACTED_MAIN_MATH_SEQ_SHA256: dict[str, str] = {
     'typst/appendices/D_cycle_shedding_demonstration.typ': '8ca00a7e12f6e30aff2df1a3fbb46530f2244859f4a817bc449aafa8dff5207b',
     'typst/appendices/F_wave.typ': '5916ba22a6760c608d10e5a05a6f15579e01045b153054bb68eadeeea55c7367',
     'typst/sections/05_curl_closure_duon_current.typ': 'a1d8c38d04752ae41c1e80be5931ba00cfeb88175e9ffa48f8251a74ebbae435',
-    'typst/sections/06_field.typ': 'fa87ac62338d85fb2f8e021afe170735431218763cc46543f83773cf89a04ddf',
+    'typst/sections/06_field.typ': '37c4506dff6974850db3ddee49b0b0a3c29d1ddec915e8a7ddda60f2cb9bbcc9',
     'typst/sections/06_wave_state_relational_time.typ': '209788e102fcb451c0f2f2dc708436fdf88b11f57aa07b1abffd9f0976a9862c',
 }
 
@@ -4005,12 +4008,12 @@ POST_BASELINE_COMPACTED_MANUAL_MATH_SEQ_SHA256: dict[str, str] = {
     'typst/manual/sections/00_native_closure_wave_temporal_fixtures.typ': '56b2575fcf6f342a8ba9821625a5ae63deda6cad8fc778f6537862ac8781a951',
     'typst/manual/sections/01_cell_measures.typ': '9027c16a379b96ccabd571362ec9b878d2f70894c96f572beec14619e59758d4',
     'typst/manual/sections/01_rest_energy_prediction.typ': '216b9a3f6130d7cb7d20c8bd53dd06e7374335b2f113f36b4af4c6c806bcd4b1',
-    'typst/manual/sections/02_hydrogen_facing_shell_tests.typ': '7b188c050965f2801c0749487643290e45fea2838944a34bc34fac1167f49ca8',
+    'typst/manual/sections/02_hydrogen_facing_shell_tests.typ': '75ad35f09268ef7a49ac77cb86238dd8229821ced12219a0b1d3a4fbb7be7cae',
     'typst/manual/sections/02_mapping_error.typ': '641322fda4c51410c95e5e6346195c4c5cdc62f81e87420a38dad6d2b266b244',
     'typst/manual/sections/03_short_window_rcd_shedding_fixtures.typ': 'e190327b0dd21400ee9f97b0e3ab3d41304bdf6d7b0e23dd2446d9d9d00e75d8',
     'typst/manual/sections/03_temporal_observation.typ': '28ca6b9f8a508bd610cd58bd207a2a6b1297e5220734ff91c5dd13120cd71533',
     'typst/manual/sections/04_boundary_current_applications.typ': '868f2fedc44091ec6a024e61d3b21953df28c613271e4ad992ecfc75d7ae0519',
-    'typst/manual/sections/05_solar_system_field_tests.typ': '098b0be32513c0016628d9eeebdea724cf7dca31d3b0a694a0d0cba1d1f22093',
+    'typst/manual/sections/05_solar_system_field_tests.typ': '24738b3079b8254bf46a49d59dbbe6c1ab7683fdc170186d39022cb51875c50f',
     'typst/manual/sections/07_galactic_lensing_plan.typ': '624e513eb8aa4845e0081d5cb790c7658baa6411124a0532a3aeefdded2281d4',
     'typst/manual/tables/run_tumble_trace_table.typ': '3ea368ae53852c1a92357252e2de13eb040cfad5dde6ef01b50b82c46d6b971a',
     'typst/manual/tables/swells_k0_target_tallies_table.typ': '5b74e8cce2c525eca8f23103b1b7ca7ddb549119af1653f993c238ddb0cacbcc',
@@ -4063,12 +4066,14 @@ POST_BASELINE_MANUAL_LABELS = frozenset({
     "fig:manual-dec-chiral-flip-walk",
     "fig:manual-field-dynamics-boundary-feynman",
     "fig:manual-five-boundary-calculation-spine",
+    "fig:manual-hdt-cs133-cluster-sadar",
     "fig:manual-hydrogen-shell-wavelet-atlas",
     "fig:manual-lensing-ray-boundary-feynman",
     "fig:manual-native-closure-q4-walk",
     "fig:manual-qext-quarantine-firewall",
     "fig:manual-registry-engine-coverage",
     "fig:manual-rest-energy-debris-atlas",
+    "fig:manual-rings-and-star-orbits-shells",
     "fig:manual-short-window-boundary-feynman",
     "fig:manual-solar-boundary-scopes-feynman",
     "fig:manual-tau-five-boundary-sadar",
@@ -5702,9 +5707,9 @@ def _verify_source_and_content_parity_impl(
                 exported_by_comp[d["diagram_component"]] = d
                 total_exported_figures += 1
 
-        # Verify typst/figure_inventory.json binds all 62 vector figures (34 converted historical rasters + 28 authored native vectors).
+        # Verify typst/figure_inventory.json binds all 66 vector figures (34 converted historical rasters + 32 authored native vectors).
         inv_map = _load_figure_inventory_map(root)
-        require(len(inv_map) == 62, f"Expected 62 audited figures in typst/figure_inventory.json, got {len(inv_map)}")
+        require(len(inv_map) == 66, f"Expected 66 audited figures in typst/figure_inventory.json, got {len(inv_map)}")
         converted_cnt = authored_cnt = 0
         for comp_rel, item in sorted(inv_map.items()):
             cstatus = item.get("conversion_status")
