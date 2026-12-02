@@ -875,7 +875,7 @@ def test_rc045_python_vs_rust_parity(tmp_path: Path) -> None:
 
     repo_root = Path(__file__).resolve().parent.parent
     _, rc_rows = load_vector_file(repo_root / RATIONAL_CORE_REL)
-    _check(len(rc_rows) == 51, f"expected 51 rational_core vectors, got {len(rc_rows)}")
+    _check(len(rc_rows) == 52, f"expected 52 rational_core vectors, got {len(rc_rows)}")
     rc045 = rc_rows[44]
     _check(rc045["case_id"] == "RC-045", f"expected RC-045, got {rc045['case_id']}")
     _check(
@@ -989,8 +989,8 @@ def test_rc045_python_vs_rust_parity(tmp_path: Path) -> None:
     _check(rep["overall_status"] == "PASS", f"Rust report failed: {rep}")
     vv = rep["vectors_verification"]
     _check(isinstance(vv, dict), "vectors_verification must be dict")
-    _check(vv["rational_core_count"] == 51, f"expected 51 RC vectors, got {vv['rational_core_count']}")
-    _check(vv["total_vectors"] == 59 and vv["passed_vectors"] == 59, f"unexpected counts: {vv}")
+    _check(vv["rational_core_count"] == 52, f"expected 52 RC vectors, got {vv['rational_core_count']}")
+    _check(vv["total_vectors"] == 60 and vv["passed_vectors"] == 60, f"unexpected counts: {vv}")
     _check(rep["policy_audit"]["status"] == "PASS", f"Rust policy_audit failed: {rep['policy_audit']}")
 
 

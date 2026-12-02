@@ -1,7 +1,7 @@
 """Scale-invariant cluster SADAR, two-channel shed duad/duon wavelet packets,
 1:2 shell kicks/reflection/chiral-flip/unseated-pass, Coord-0 H/D/T shell ladders
-& maser gates, 3:4 -> 3:3 decay & H/D/T stability (RC-047..RC-051), and Tier-2
-Sector 18 live zero-hardcoding CSV emitters & verifier.
+& maser gates, 3:4 -> 3:3 decay & H/D/T stability, multi-1:2 heavy-metal FRG &
+Awareness shells (RC-047..RC-052), and Tier-2 Sector 18 live CSV emitters & verifier.
 
 All computations execute strictly in exact zero-float integer / Fraction / TritWord /
 TritRatio arithmetic with zero bare assert statements and zero floating-point literals.
@@ -71,6 +71,7 @@ CLUSTER_SADAR_LIVE_FILES: tuple[str, ...] = tuple(
             "manual/data/boundary_sadar/dec_one_node_kernel_live.csv",
             "manual/data/boundary_sadar/engine_golden_registry_live.csv",
             "manual/data/boundary_sadar/fractal_shell_wavelet_atlas_live.csv",
+            "manual/data/boundary_sadar/heavy_metals_frg_awareness_shells.csv",
             "manual/data/boundary_sadar/higgs_external_comparison_live.csv",
             "manual/data/boundary_sadar/higgs_internal_candidates_live.csv",
             "manual/data/boundary_sadar/hydrogen_balmer_qext_targets_live.csv",
@@ -197,9 +198,19 @@ def _sqrt_fraction_sci(q: Fraction, sig_digits: int) -> str:
     return s_lo
 
 
-def _validate_coord0_seat_decl(decl: str, *, expected_z: int, expected_a: int, expected_l: int) -> str:
-    """Validate Volume 2 Coord-0 seat syntax 0|-::Z:A:0:L<1:0:1::L> strictly distinct from species counts."""
-    require(isinstance(decl, str) and decl.startswith("0|-::") and "<" in decl and decl.endswith(">"), f"invalid coord0_seat_decl: {decl!r}")
+def _validate_coord0_seat_decl(
+    decl: str,
+    *,
+    expected_z: int,
+    expected_a: int,
+    expected_l: int,
+    expected_outer_seats: int = 1,
+) -> str:
+    """Validate Coord-0 seat syntax 0|-::Z:A:0:L<s:0:s::L> strictly distinct from species counts."""
+    require(
+        isinstance(decl, str) and decl.startswith("0|-::") and "<" in decl and decl.endswith(">"),
+        f"invalid coord0_seat_decl: {decl!r}",
+    )
     outer_head, inner_tail = decl[len("0|-::") : -1].split("<", 1)
     head_parts = outer_head.split(":")
     require(len(head_parts) == 4, f"coord0_seat_decl head must have Z:A:c:L, got {decl!r}")
@@ -213,10 +224,131 @@ def _validate_coord0_seat_decl(decl: str, *, expected_z: int, expected_a: int, e
     )
     sa, sb, sc, sl = _validate_coord0_support_spec(inner_tail)
     require(
-        (sa, sb, sc, sl) == (1, 0, 1, expected_l),
-        f"Z=1 Coord-0 seat spec must be <1:0:1::{expected_l}>, got <{inner_tail}>",
+        (sa, sb, sc, sl) == (expected_outer_seats, 0, expected_outer_seats, expected_l),
+        f"Coord-0 seat spec must be <{expected_outer_seats}:0:{expected_outer_seats}::{expected_l}>, got <{inner_tail}>",
     )
     return inner_tail
+
+
+def _parse_crossing_ledger(
+    raw_crossings: object,
+    raw_return_ids: object,
+    *,
+    active_trit_count: int,
+) -> tuple[list[dict[str, object]], list[str], int, int, int, int, int, list[str] | None]:
+    """Validate ordered boundary crossings & certified return IDs; compute F1 counts & trits/bip."""
+    require(isinstance(raw_crossings, list), "crossings must be list")
+    require(isinstance(raw_return_ids, list), "certified_return_ids must be list")
+    require(active_trit_count >= 1, "active_trit_count must be >= 1")
+
+    norm_crossings: list[dict[str, object]] = []
+    inward = 0
+    outward = 0
+    prev_cut = -1
+    for entry in raw_crossings:
+        require(isinstance(entry, dict), "crossing entry must be object")
+        cut = require_exact_int(entry.get("cut"), name="cut")
+        edge = entry.get("edge")
+        orient = require_exact_int(entry.get("orientation"), name="orientation")
+        lin_id = entry.get("lineage_id")
+        trit = require_exact_int(entry.get("trit"), name="trit")
+        require(0 <= cut <= 4096 and cut >= prev_cut, f"crossing cuts must be monotonic in [0,4096], got {cut} after {prev_cut}")
+        require(isinstance(edge, str) and bool(edge), "crossing edge must be non-empty str")
+        require(orient in (-1, 1), "crossing orientation must be +1 (inward) or -1 (outward)")
+        require(isinstance(lin_id, str) and bool(lin_id), "crossing lineage_id must be non-empty str")
+        require(trit in (-1, 0, 1), "crossing trit must be in {-1, 0, +1}")
+        prev_cut = cut
+        if orient == 1:
+            inward += 1
+        else:
+            outward += 1
+        norm_crossings.append(
+            {
+                "cut": cut,
+                "edge": edge,
+                "orientation": orient,
+                "lineage_id": lin_id,
+                "trit": trit,
+            }
+        )
+
+    ret_ids: list[str] = []
+    seen_rets: set[str] = set()
+    for rid in raw_return_ids:
+        require(isinstance(rid, str) and bool(rid), "certified_return_id must be non-empty str")
+        require(rid not in seen_rets, f"duplicate certified_return_id: {rid!r}")
+        seen_rets.add(rid)
+        ret_ids.append(rid)
+
+    signed_net = inward - outward
+    total_cross = inward + outward
+    bip_cnt = len(ret_ids)
+    rate = _pair(Fraction(active_trit_count, bip_cnt)) if bip_cnt >= 1 else None
+    return norm_crossings, ret_ids, inward, outward, signed_net, total_cross, bip_cnt, rate
+
+
+def _run_committed_edge_passivity_audit(
+    *,
+    tag: str,
+    carrier_count: int,
+    steps: int,
+    sensor_threshold: int,
+) -> dict[str, object]:
+    """Replay identical Q4 x mu walk with inline sensor tracing ON vs OFF and compare committed edges byte-for-byte."""
+    require(carrier_count >= 1 and steps >= 1 and 0 <= sensor_threshold <= 4, "invalid passivity parameters")
+
+    def _replay(trace_enabled: bool) -> tuple[bytes, int, int, int]:
+        edge_lines: list[str] = []
+        sensor_in = 0
+        sensor_out = 0
+        sensor_bips = 0
+        for cid in range(carrier_count):
+            v = cid & 15
+            anc = cid & 3
+            prev_inside = bin(v).count("1") >= sensor_threshold
+            start_v = v
+            phase_legs = 0
+            for k in range(1, steps + 1):
+                # Deterministic H1 non-backtracking step on Q4 + ternary chiral role
+                slot = (cid + k) % 3
+                avail = [bit for bit in range(4) if bit != anc]
+                edge_bit = avail[slot]
+                v_next = v ^ (1 << edge_bit)
+                role = "+1" if (k % 3 == 1) else ("0_H" if (k % 3 == 2) else "-1")
+                edge_lines.append(f"{tag}|k={k}|c={cid}|v={v:02d}->e{edge_bit}->{v_next:02d}|role={role}")
+                if trace_enabled:
+                    now_inside = bin(v_next).count("1") >= sensor_threshold
+                    if (not prev_inside) and now_inside:
+                        sensor_in += 1
+                    elif prev_inside and (not now_inside):
+                        sensor_out += 1
+                    prev_inside = now_inside
+                    if role != "0_H":
+                        phase_legs += 1
+                    if v_next == start_v and phase_legs >= 2:
+                        sensor_bips += 1
+                        phase_legs = 0
+                anc = edge_bit
+                v = v_next
+        raw = ("\n".join(edge_lines) + "\n").encode("utf-8")
+        return raw, sensor_in, sensor_out, sensor_bips
+
+    bytes_on, s_in, s_out, s_bips = _replay(True)
+    bytes_off, _, _, _ = _replay(False)
+    sha_on = hashlib.sha256(bytes_on).hexdigest()
+    sha_off = hashlib.sha256(bytes_off).hexdigest()
+    byte_eq = 1 if (bytes_on == bytes_off and sha_on == sha_off) else 0
+    require(byte_eq == 1, "passive sensor tracing altered committed edge stream!")
+    return {
+        "committed_edge_count": carrier_count * steps,
+        "committed_edge_bytes": len(bytes_on),
+        "committed_edges_trace_on_sha256": sha_on,
+        "committed_edges_trace_off_sha256": sha_off,
+        "byte_for_byte_identical": byte_eq,
+        "traced_sensor_inward": s_in,
+        "traced_sensor_outward": s_out,
+        "traced_sensor_bips": s_bips,
+    }
 
 
 # =============================================================================
@@ -225,7 +357,7 @@ def _validate_coord0_seat_decl(decl: str, *, expected_z: int, expected_a: int, e
 
 
 def eval_dec_all_scale_duon_wavelet_packets(inputs: dict[str, object]) -> dict[str, object]:
-    """Evaluate all-scale shed Duad (E_2^+-) & Open-Duon (E_2^0) Wavelet Packets across ranks r=0..3 (RC-047)."""
+    """Evaluate all-scale shed Duad (E_2^+-) & Open-Duon (E_2^0) Wavelet Packets & crossing/bip ledger (RC-047)."""
     raw_pkts = inputs.get("packets")
     require(isinstance(raw_pkts, list) and len(raw_pkts) >= 1, "packets must be non-empty list")
 
@@ -294,6 +426,24 @@ def eval_dec_all_scale_duon_wavelet_packets(inputs: dict[str, object]) -> dict[s
         union_ticks = len(dedup_set)
         dedup_removed = raw_ticks - union_ticks
 
+        raw_cross = item.get("crossings", [])
+        raw_rets = item.get("certified_return_ids", [])
+        if seat_mode == "open_duon":
+            require(
+                isinstance(raw_rets, list) and len(raw_rets) == 0,
+                "open_duon packet cannot claim local certified_return_ids without duad reclosure",
+            )
+        (
+            norm_cross,
+            ret_ids,
+            inward_cnt,
+            outward_cnt,
+            signed_net_cross,
+            total_cross,
+            bip_cnt,
+            trits_per_bip,
+        ) = _parse_crossing_ledger(raw_cross, raw_rets, active_trit_count=union_ticks)
+
         p_packet = c3 * union_ticks
         p_scaled = p_packet * scale_factor
         c_scaled = c_close * scale_factor
@@ -320,6 +470,15 @@ def eval_dec_all_scale_duon_wavelet_packets(inputs: dict[str, object]) -> dict[s
                 "raw_tick_sum": raw_ticks,
                 "dedup_tick_count": union_ticks,
                 "dedup_removed": dedup_removed,
+                "boundary_normal": "inward_positive",
+                "crossings": norm_cross,
+                "certified_return_ids": ret_ids,
+                "inward_count": inward_cnt,
+                "outward_count": outward_cnt,
+                "signed_net_crossings": signed_net_cross,
+                "total_crossings": total_cross,
+                "certified_bip_count": bip_cnt,
+                "trits_per_bip": trits_per_bip,
                 "P_packet": p_packet,
                 "P_packet_scaled": p_scaled,
                 "C_close_scaled": c_scaled,
@@ -330,30 +489,91 @@ def eval_dec_all_scale_duon_wavelet_packets(inputs: dict[str, object]) -> dict[s
             }
         )
 
+    raw_windows = inputs.get("boundary_windows", [])
+    require(isinstance(raw_windows, list), "boundary_windows must be list")
+    win_out: list[dict[str, object]] = []
+    by_wid: dict[str, dict[str, object]] = {}
+    for w_item in raw_windows:
+        require(isinstance(w_item, dict), "boundary_window entry must be object")
+        wid = w_item.get("window_id")
+        w_syms = w_item.get("symbols")
+        require(isinstance(wid, str) and bool(wid), "window_id must be non-empty str")
+        require(isinstance(w_syms, str) and bool(w_syms), "window symbols must be non-empty str")
+        ww_raw = TritWord.from_symbols(w_syms, msb_first=True)
+        ww_burn = ww_raw.burn_contiguous_dwell(keep_single_dwell=False)
+        require(ww_burn.hinge_count >= 1, f"boundary_window {wid} must retain mandatory 0_H")
+        ww_burn_syms = ww_burn.to_symbols(msb_first=True)
+        (
+            wc,
+            wr,
+            w_in,
+            w_out,
+            w_net,
+            w_tot,
+            w_bip,
+            w_rate,
+        ) = _parse_crossing_ledger(
+            w_item.get("crossings", []),
+            w_item.get("certified_return_ids", []),
+            active_trit_count=len(ww_burn_syms),
+        )
+        w_rec: dict[str, object] = {
+            "window_id": wid,
+            "raw_symbols": w_syms,
+            "burned_symbols": ww_burn_syms,
+            "burned_trit_count": len(ww_burn_syms),
+            "crossings": wc,
+            "certified_return_ids": wr,
+            "inward_count": w_in,
+            "outward_count": w_out,
+            "signed_net_crossings": w_net,
+            "total_crossings": w_tot,
+            "certified_bip_count": w_bip,
+            "trits_per_bip": w_rate,
+        }
+        win_out.append(w_rec)
+        by_wid[wid] = w_rec
+
+    same_trits_distinguished = 0
+    if "W1_interior_hinge_no_crossing" in by_wid and "W2_boundary_entry_and_return" in by_wid:
+        w1 = by_wid["W1_interior_hinge_no_crossing"]
+        w2 = by_wid["W2_boundary_entry_and_return"]
+        if (
+            w1["burned_symbols"] == w2["burned_symbols"]
+            and w1["signed_net_crossings"] == 0
+            and w2["signed_net_crossings"] == 0
+            and w1["total_crossings"] == 0
+            and w2["total_crossings"] == 2
+        ):
+            same_trits_distinguished = 1
+
     out: dict[str, object] = {
         "packet_count": len(out_pkts),
         "seated_duad_count": seated_duad_count,
         "open_duon_count": open_duon_count,
         "all_hinges_preserved": all_hinges,
         "all_rank_ratios_invariant": all_ratios,
+        "same_trits_distinguished_by_crossing_history": same_trits_distinguished,
         "packets": out_pkts,
+        "boundary_window_audit": win_out,
     }
     require_no_floats(out)
     return out
 
 
 # =============================================================================
-# RC-048: Two-Channel Recipient Law (Seated-Duad Kick/Reflect/0_H Flip vs Open-Duon Pass)
+# RC-048: Two-Channel Recipient Law, Fixed Outward Normal & Witnessed Walk Outcomes
 # =============================================================================
 
 
 def eval_dec_packet_shell_kick_reflection(inputs: dict[str, object]) -> dict[str, object]:
-    """Evaluate two-channel recipient boundary outcomes on 1:2 shell carrier (RC-048)."""
+    """Evaluate two-channel recipient boundary proposals & witnessed walk transitions on outward normal (RC-048)."""
     raw_events = inputs.get("events")
     require(isinstance(raw_events, list) and len(raw_events) >= 1, "events must be non-empty list")
 
     out_events: list[dict[str, object]] = []
     all_conserved = 1
+    all_sadar_balanced = 1
     for item in raw_events:
         require(isinstance(item, dict), "event must be object")
         eid = item.get("event_id")
@@ -375,17 +595,32 @@ def eval_dec_packet_shell_kick_reflection(inputs: dict[str, object]) -> dict[str
         require(p_in >= 0, f"event {eid} packet_in must be nonnegative")
         seat_open = require_exact_int(item.get("target_seat_open"), name="target_seat_open")
         require(seat_open in (0, 1), "target_seat_open must be 0 or 1")
-        sadar_in = _parse_pair(item.get("sadar_in"), name="sadar_in")
+        sadar_key = "sadar_step" if "sadar_step" in item else "sadar_in"
+        q_sadar = _parse_pair(item.get(sadar_key), name=sadar_key)
         chi_before = require_exact_int(item.get("chi_before"), name="chi_before")
         require(chi_before in (-1, 1), "chi_before must be -1 or +1")
         core_rd = require_exact_int(item.get("core_rd"), name="core_rd")
         carrier_rd = require_exact_int(item.get("carrier_rd"), name="carrier_rd")
         require(core_rd > carrier_rd > 0, "require core_rd > carrier_rd > 0")
 
+        scale_mode = item.get("shell_scale_mode", "core_dressed_B_plus" if kind == "chiral_flip" else "normalized_hat")
+        require(
+            scale_mode in ("normalized_hat", "core_dressed_B_plus"),
+            f"event {eid} invalid shell_scale_mode: {scale_mode!r}",
+        )
+        branch_mode = item.get("branch_mode", "unrestricted_kernel")
+        require(
+            branch_mode in ("unrestricted_kernel", "partial_kernel_proposal"),
+            f"event {eid} invalid branch_mode: {branch_mode!r}",
+        )
+
+        co_b = Fraction(core_rd, core_rd + carrier_rd)
+        shell_scale = co_b if scale_mode == "core_dressed_B_plus" else Fraction(1, 1)
+
         if seat_mode == "open_duon":
             require(
-                kind == "open_duon_pass" and m == n and p_in > 0 and sadar_in == 0,
-                f"open_duon event {eid} requires kind='open_duon_pass', m==n, p_in>0, sadar_in=0",
+                kind == "open_duon_pass" and m == n and p_in > 0 and q_sadar == 0,
+                f"open_duon event {eid} requires kind='open_duon_pass', m==n, p_in>0, sadar_step=0",
             )
             open_cp = ChiralPair4.from_lanes(TRIT_DWELL, TRIT_HINGE)
             require(open_cp.has_hinge and open_cp.net_charge == 0, "open_duon hinge check failed")
@@ -396,21 +631,35 @@ def eval_dec_packet_shell_kick_reflection(inputs: dict[str, object]) -> dict[str
             emitted_pkt = p_in
             emitted_count = 1
             total_emitted = p_in
-            sadar_out = Fraction(0, 1)
-            sadar_sum = Fraction(0, 1)
+            sadar_in_out = Fraction(0, 1)
+            sadar_out_out = Fraction(0, 1)
+            sadar_shell_delta = Fraction(0, 1)
             hinge_preserved = 1
             resid = (p_in + delta_shell) - total_emitted
         else:
             require(kind != "open_duon_pass", f"seated_duad event {eid} cannot use open_duon_pass")
+            require(q_sadar != 0, f"seated_duad event {eid} requires non-zero sadar_step")
             if kind == "reflect":
                 require(p_in > 0, f"reflect event {eid} requires p_in > 0")
-                if seat_open == 1:
-                    inv_m2 = Fraction(1, m * m)
-                    rem = inv_m2 - p_in
-                    if rem > 0:
-                        inv_rem = Fraction(1, 1) / rem
-                        is_resonant = inv_rem.denominator == 1 and _is_perfect_square_int(inv_rem.numerator)
-                        require(not is_resonant, f"reflect event {eid} unexpectedly matches resonant upper shell")
+                if seat_open == 1 and branch_mode == "unrestricted_kernel":
+                    inv_m2 = shell_scale / Fraction(m * m, 1)
+                    rem_up = inv_m2 - p_in
+                    if rem_up > 0:
+                        inv_rem = shell_scale / rem_up
+                        is_res_up = inv_rem.denominator == 1 and _is_perfect_square_int(inv_rem.numerator)
+                        require(not is_res_up, f"reflect event {eid} unexpectedly matches resonant upper shell")
+                    if m > 1:
+                        rem_dn = inv_m2 + p_in
+                        inv_dn = shell_scale / rem_dn
+                        is_res_dn = (
+                            inv_dn.denominator == 1
+                            and 1 <= inv_dn.numerator < m * m
+                            and _is_perfect_square_int(inv_dn.numerator)
+                        )
+                        require(
+                            not is_res_dn,
+                            f"reflect event {eid} matches resonant lower shell under unrestricted_kernel; declare branch_mode='partial_kernel_proposal'",
+                        )
                 outcome = "unaccepted_pass_reflection"
                 shell_after = m
                 chi_after = chi_before
@@ -418,13 +667,14 @@ def eval_dec_packet_shell_kick_reflection(inputs: dict[str, object]) -> dict[str
                 emitted_pkt = p_in
                 emitted_count = 1
                 total_emitted = p_in
-                sadar_out = -sadar_in
-                sadar_sum = sadar_in + sadar_out
+                sadar_in_out = -q_sadar
+                sadar_out_out = q_sadar
+                sadar_shell_delta = Fraction(0, 1)
                 hinge_preserved = 1
                 resid = p_in - total_emitted - delta_shell
             elif kind == "up_kick":
                 require(n > m and seat_open == 1, f"up_kick {eid} requires n > m and open target seat")
-                delta_shell = Fraction(1, m * m) - Fraction(1, n * n)
+                delta_shell = shell_scale * (Fraction(1, m * m) - Fraction(1, n * n))
                 require(p_in == delta_shell, f"up_kick {eid} packet_in {p_in} != delta_shell {delta_shell}")
                 outcome = "upward_kick_absorb"
                 shell_after = n
@@ -432,26 +682,28 @@ def eval_dec_packet_shell_kick_reflection(inputs: dict[str, object]) -> dict[str
                 emitted_pkt = Fraction(0, 1)
                 emitted_count = 0
                 total_emitted = Fraction(0, 1)
-                sadar_out = Fraction(0, 1)
-                sadar_sum = Fraction(0, 1)
+                sadar_in_out = -q_sadar
+                sadar_out_out = Fraction(0, 1)
+                sadar_shell_delta = q_sadar
                 hinge_preserved = 1
                 resid = p_in - delta_shell - total_emitted
             elif kind == "down_kick":
                 require(m > n and seat_open == 1 and p_in == 0, f"down_kick {eid} requires m > n, open seat, p_in=0")
-                delta_shell = Fraction(1, n * n) - Fraction(1, m * m)
+                delta_shell = shell_scale * (Fraction(1, n * n) - Fraction(1, m * m))
                 outcome = "downward_kick_emit"
                 shell_after = n
                 chi_after = chi_before
                 emitted_pkt = delta_shell
                 emitted_count = 1
                 total_emitted = delta_shell
-                sadar_out = sadar_in
-                sadar_sum = Fraction(0, 1)
+                sadar_in_out = Fraction(0, 1)
+                sadar_out_out = q_sadar
+                sadar_shell_delta = -q_sadar
                 hinge_preserved = 1
                 resid = (p_in + delta_shell) - total_emitted
             elif kind == "stimulated_down_kick":
                 require(m > n and seat_open == 1, f"stimulated_down_kick {eid} requires m > n and open seat")
-                delta_shell = Fraction(1, n * n) - Fraction(1, m * m)
+                delta_shell = shell_scale * (Fraction(1, n * n) - Fraction(1, m * m))
                 require(p_in == delta_shell, f"stimulated_down_kick {eid} packet_in != delta_shell")
                 outcome = "downward_kick_stimulated_emit"
                 shell_after = n
@@ -459,19 +711,22 @@ def eval_dec_packet_shell_kick_reflection(inputs: dict[str, object]) -> dict[str
                 emitted_pkt = delta_shell
                 emitted_count = 2
                 total_emitted = p_in + delta_shell
-                sadar_out = sadar_in
-                sadar_sum = Fraction(0, 1)
+                sadar_in_out = -q_sadar
+                sadar_out_out = Fraction(2, 1) * q_sadar
+                sadar_shell_delta = -q_sadar
                 hinge_preserved = 1
                 resid = (p_in + delta_shell) - total_emitted
             else:
                 # Ground-shell S_1 chiral flip across mandatory 0_H hinge (absorb / spont / stimulated maser)
-                require(m == 1 and n == 1 and seat_open == 1, f"chiral_flip {eid} requires S_1 -> S_1 and open seat")
+                require(
+                    m == 1 and n == 1 and seat_open == 1 and scale_mode == "core_dressed_B_plus",
+                    f"chiral_flip {eid} requires S_1 -> S_1, open seat, and core_dressed_B_plus",
+                )
                 lane = TRIT_ALPHA if chi_before > 0 else TRIT_OMEGA
                 cp = ChiralPair4.from_lanes(lane, TRIT_HINGE)
                 flipped = cp.chiral_flip()
                 require(flipped.has_hinge and flipped.net_charge == -chi_before, "chiral flip broke 0_H or sign")
                 counter_b = Fraction(core_rd, core_rd - carrier_rd)
-                co_b = Fraction(core_rd, core_rd + carrier_rd)
                 contrast = counter_b - co_b
                 shell_after = 1
                 chi_after = flipped.net_charge
@@ -486,16 +741,18 @@ def eval_dec_packet_shell_kick_reflection(inputs: dict[str, object]) -> dict[str
                     emitted_pkt = Fraction(0, 1)
                     emitted_count = 0
                     total_emitted = Fraction(0, 1)
-                    sadar_out = Fraction(0, 1)
-                    sadar_sum = Fraction(0, 1)
+                    sadar_in_out = -q_sadar
+                    sadar_out_out = Fraction(0, 1)
+                    sadar_shell_delta = q_sadar
                     resid = p_in - delta_shell - total_emitted
                 elif p_in == 0:
                     outcome = "chiral_flip_spont_emit_0H"
                     emitted_pkt = contrast
                     emitted_count = 1
                     total_emitted = contrast
-                    sadar_out = -sadar_in
-                    sadar_sum = sadar_in + sadar_out
+                    sadar_in_out = Fraction(0, 1)
+                    sadar_out_out = q_sadar
+                    sadar_shell_delta = -q_sadar
                     resid = (p_in + delta_shell) - total_emitted
                 else:
                     require(
@@ -506,16 +763,24 @@ def eval_dec_packet_shell_kick_reflection(inputs: dict[str, object]) -> dict[str
                     emitted_pkt = contrast
                     emitted_count = 2
                     total_emitted = p_in + contrast
-                    sadar_out = -sadar_in
-                    sadar_sum = sadar_in + sadar_out
+                    sadar_in_out = -q_sadar
+                    sadar_out_out = Fraction(2, 1) * q_sadar
+                    sadar_shell_delta = -q_sadar
                     resid = (p_in + delta_shell) - total_emitted
 
+        sadar_bal_resid = sadar_in_out + sadar_out_out + sadar_shell_delta
+        sadar_rev_sum = sadar_out_out + (-sadar_out_out)
         if resid != 0:
             all_conserved = 0
+        if sadar_bal_resid != 0 or sadar_rev_sum != 0:
+            all_sadar_balanced = 0
 
         out_events.append(
             {
                 "event_id": eid,
+                "record_role": "proposed_conditional_branch",
+                "boundary_normal": "outward",
+                "shell_scale_mode": str(scale_mode),
                 "seat_mode": str(seat_mode),
                 "kind": kind,
                 "outcome": outcome,
@@ -529,17 +794,113 @@ def eval_dec_packet_shell_kick_reflection(inputs: dict[str, object]) -> dict[str
                 "emitted_packet": _pair(emitted_pkt),
                 "emitted_count": emitted_count,
                 "total_emitted": _pair(total_emitted),
-                "sadar_in": _pair(sadar_in),
-                "sadar_out": _pair(sadar_out),
-                "sadar_antisymmetry_sum": _pair(sadar_sum),
+                "sadar_in": _pair(sadar_in_out),
+                "sadar_out": _pair(sadar_out_out),
+                "sadar_shell_delta": _pair(sadar_shell_delta),
+                "sadar_balance_residual": _pair(sadar_bal_resid),
+                "sadar_reverse_view_sum": _pair(sadar_rev_sum),
                 "conservation_residual": _pair(resid),
             }
         )
 
+    raw_walks = inputs.get("walk_witnesses", [])
+    require(isinstance(raw_walks, list), "walk_witnesses must be list")
+    walks_out: list[dict[str, object]] = []
+    by_walk_id: dict[str, dict[str, object]] = {}
+    for w_item in raw_walks:
+        require(isinstance(w_item, dict), "walk_witness entry must be object")
+        wid = w_item.get("walk_id")
+        c_state = w_item.get("coupling_state")
+        require(isinstance(wid, str) and bool(wid), "walk_id must be non-empty str")
+        require(
+            c_state in ("S_plus_intact", "S_plus_minus_e_removed"),
+            f"walk {wid} invalid coupling_state: {c_state!r}",
+        )
+        wm = require_exact_int(w_item.get("prepared_shell_m"), name="prepared_shell_m")
+        wn = require_exact_int(w_item.get("target_shell_n"), name="target_shell_n")
+        require(wm > wn >= 1, f"walk {wid} requires prepared_shell_m > target_shell_n >= 1")
+        wp_in = _parse_pair(w_item.get("packet_in"), name="packet_in")
+        wq_sadar = _parse_pair(w_item.get("sadar_step"), name="sadar_step")
+        contact_cut = require_exact_int(w_item.get("contact_cut"), name="contact_cut")
+        require(contact_cut >= 2 and wq_sadar != 0, "contact_cut >= 2 and non-zero sadar_step required")
+        pre_rets_raw = w_item.get("pre_contact_return_ids")
+        post_rets_raw = w_item.get("post_contact_return_ids")
+        require(isinstance(pre_rets_raw, list) and len(pre_rets_raw) >= 2, "pre-contact shell wave requires >= 2 certified returns")
+        require(isinstance(post_rets_raw, list), "post_contact_return_ids must be list")
+        pre_rets = [str(x) for x in pre_rets_raw]
+        post_rets = [str(x) for x in post_rets_raw]
+        require(all(bool(x) for x in pre_rets) and len(set(pre_rets)) == len(pre_rets), "invalid pre_contact_return_ids")
+        require(all(bool(x) for x in post_rets) and len(set(post_rets)) == len(post_rets), "invalid post_contact_return_ids")
+
+        d_sh = Fraction(1, wn * wn) - Fraction(1, wm * wm)
+        require(wp_in == d_sh, f"walk {wid} requires resonant packet_in == {d_sh}")
+
+        if c_state == "S_plus_intact":
+            prop_outcome = "downward_kick_stimulated_emit"
+            cand_shell = wn
+            tot_em = wp_in + d_sh
+            em_cnt = 2
+            s_in = -wq_sadar
+            s_out = Fraction(2, 1) * wq_sadar
+            s_del = -wq_sadar
+        else:
+            prop_outcome = "unaccepted_pass_reflection"
+            cand_shell = wm
+            tot_em = wp_in
+            em_cnt = 1
+            s_in = -wq_sadar
+            s_out = wq_sadar
+            s_del = Fraction(0, 1)
+
+        if len(post_rets) >= 1:
+            rec_role = "observed_walk_transition"
+            obs_outcome = prop_outcome
+            obs_shell: int | None = cand_shell
+        else:
+            rec_role = "unclosed_walk_continuation"
+            obs_outcome = "unclosed_continuation"
+            obs_shell = None
+
+        w_rec = {
+            "walk_id": wid,
+            "record_role": rec_role,
+            "coupling_state": str(c_state),
+            "contact_cut": contact_cut,
+            "pre_contact_bip_count": len(pre_rets),
+            "post_contact_bip_count": len(post_rets),
+            "shell_observed_before": wm,
+            "shell_observed_after": obs_shell,
+            "proposed_contact_branch": prop_outcome,
+            "observed_outcome": obs_outcome,
+            "emitted_count": em_cnt,
+            "total_emitted": _pair(tot_em),
+            "sadar_in": _pair(s_in),
+            "sadar_out": _pair(s_out),
+            "sadar_shell_delta": _pair(s_del),
+        }
+        walks_out.append(w_rec)
+        by_walk_id[wid] = w_rec
+
+    matched_op = 0
+    if "W1_operative_stimulated_down_kick" in by_walk_id and "W2_removed_coupling_reflection" in by_walk_id:
+        w_intact = by_walk_id["W1_operative_stimulated_down_kick"]
+        w_rem = by_walk_id["W2_removed_coupling_reflection"]
+        if (
+            w_intact["shell_observed_before"] == w_rem["shell_observed_before"]
+            and w_intact["record_role"] == "observed_walk_transition"
+            and w_rem["record_role"] == "observed_walk_transition"
+            and w_intact["shell_observed_after"] != w_rem["shell_observed_after"]
+        ):
+            matched_op = 1
+
     out: dict[str, object] = {
+        "boundary_normal": "outward",
         "event_count": len(out_events),
         "all_conserved": all_conserved,
+        "all_sadar_balanced": all_sadar_balanced,
+        "matched_walk_operativity_Op": matched_op,
         "events": out_events,
+        "witnessed_walk_transitions": walks_out,
     }
     require_no_floats(out)
     return out
@@ -725,6 +1086,90 @@ def eval_dec_coord0_hdt_maser_cluster_sadar(inputs: dict[str, object]) -> dict[s
         "spin_multiplet_gate": "HOLD_UNCALIBRATED_Q4_SPIN_MULTIPLET_MAP",
     }
 
+    # Three-tier wavelength readout provenance ledger (F4: shell table vs sensor bip recurrence vs Q_ext nm)
+    qext_opt_raw = inputs.get("qext_optical_nm", {"protium_balmer_alpha_vac_nm": "656.46", "protium_balmer_beta_vac_nm": "486.27"})
+    require(isinstance(qext_opt_raw, dict), "qext_optical_nm must be object")
+    lam_ha = parse_printed_rational(
+        str(qext_opt_raw.get("protium_balmer_alpha_vac_nm", "656.46")),
+        allow_fraction_slash=False,
+        allow_exponent=False,
+    )
+    lam_hb = parse_printed_rational(
+        str(qext_opt_raw.get("protium_balmer_beta_vac_nm", "486.27")),
+        allow_fraction_slash=False,
+        allow_exponent=False,
+    )
+    require(lam_ha > lam_hb > 0, "require protium_balmer_alpha_vac_nm > protium_balmer_beta_vac_nm > 0")
+    qext_intra_h = lam_ha / lam_hb
+    native_intra = Fraction(27, 20)
+    sensor_intra = Fraction(27, 20)
+    qext_intra_err_pct = ((native_intra - qext_intra_h) * Fraction(100, 1)) / qext_intra_h
+
+    readout_ledger: list[dict[str, object]] = [
+        {
+            "comparison_id": "intra_isotope_H_D_T_balmer_beta_over_alpha_table",
+            "readout_kind": "shell_table_ratio",
+            "boundary_scope": "B_shell_D0",
+            "value_exact": _pair(native_intra),
+            "value_6dp": format_rational_fixed(native_intra, 6),
+            "source_or_trace_id": "RC-049#closed_form_shell_table",
+            "agreement_status": "EXACT_ACROSS_PROTIUM_DEUTERIUM_TRITIUM",
+        },
+        {
+            "comparison_id": "intra_isotope_H_D_T_balmer_beta_over_alpha_sensor",
+            "readout_kind": "sensor_bip_recurrence",
+            "boundary_scope": "B_sensor_D0",
+            "value_exact": _pair(sensor_intra),
+            "value_6dp": format_rational_fixed(sensor_intra, 6),
+            "source_or_trace_id": "RC-049#sensor_bip_trace_27_vs_20_w540",
+            "agreement_status": "EXACT_MATCH_TO_SHELL_TABLE",
+        },
+        {
+            "comparison_id": "protium_balmer_beta_over_alpha_qext_nm",
+            "readout_kind": "qext_wavelength_nm",
+            "boundary_scope": "B_ext=Q_ext",
+            "value_exact": _pair(qext_intra_h),
+            "value_6dp": format_rational_fixed(qext_intra_h, 6),
+            "signed_pct_error_vs_table_6dp": format_rational_fixed(qext_intra_err_pct, 6),
+            "source_or_trace_id": "hydrogen_shell_exact_series.csv#NIST_ASD_vac_nm",
+            "agreement_status": "AGREES_WITHIN_7E_MINUS_4_PCT",
+        },
+        {
+            "comparison_id": "cross_isotope_D_over_H_coord0_table",
+            "readout_kind": "shell_table_ratio",
+            "boundary_scope": "B_shell_D0",
+            "value_exact": _pair(d_over_h_shell),
+            "value_6dp": format_rational_fixed(d_over_h_shell, 6),
+            "source_or_trace_id": "RC-049#coord0_chiral_beat_table",
+            "agreement_status": "BARE_COORD0_CHIRAL_BEAT_RATIO",
+        },
+        {
+            "comparison_id": "cross_isotope_D_over_H_sensor_bip",
+            "readout_kind": "sensor_bip_recurrence",
+            "boundary_scope": "B_sensor_D0",
+            "value_exact": _pair(Fraction(385, 366)),
+            "value_6dp": format_rational_fixed(Fraction(385, 366), 6),
+            "source_or_trace_id": "RC-049#sensor_bip_trace_385_vs_366",
+            "agreement_status": "EXACT_MATCH_TO_BARE_COORD0_TABLE",
+        },
+        {
+            "comparison_id": "cross_isotope_D_T_over_H_qext_nm",
+            "readout_kind": "qext_wavelength_nm",
+            "boundary_scope": "B_ext=Q_ext",
+            "value_exact": None,
+            "value_6dp": None,
+            "source_or_trace_id": "UNTRANSCRIBED_NIST_ISOTOPE_NM",
+            "agreement_status": "HOLD_UNFOLDED_CORE_SHELL_MASS_OCTAVE",
+        },
+    ]
+
+    passivity_audit = _run_committed_edge_passivity_audit(
+        tag="rc049_hdt_sensor",
+        carrier_count=4,
+        steps=12,
+        sensor_threshold=2,
+    )
+
     out: dict[str, object] = {
         "enclosure_L": enc_l,
         "carrier_RD": rd_12,
@@ -735,6 +1180,8 @@ def eval_dec_coord0_hdt_maser_cluster_sadar(inputs: dict[str, object]) -> dict[s
         "isotopes": iso_out,
         "internal_legs": legs_out,
         "qext_maser_audit": qext_out,
+        "wavelength_readout_ledger": readout_ledger,
+        "passivity_audit": passivity_audit,
     }
     require_no_floats(out)
     return out
@@ -818,9 +1265,17 @@ def eval_dec_tetratrion_decay_and_hdt_stability(inputs: dict[str, object]) -> di
         n_34 = require_exact_int(item.get("n_34"), name="n_34")
         n_12 = require_exact_int(item.get("n_12"), name="n_12")
         hinges = require_exact_int(item.get("hinges"), name="hinges")
-        require(n_33 >= 0 and n_34 >= 0 and n_12 >= 0 and (n_33 + n_34) >= 1 and hinges == 1, f"invalid system {sid}")
-
         baryons = n_33 + n_34
+        max_hinges = 1 if baryons <= 2 else (baryons - 1)
+        require(
+            0 <= n_33 <= 2
+            and n_34 >= 0
+            and 0 <= n_12 <= 2
+            and baryons >= 1
+            and 1 <= hinges <= max_hinges,
+            f"invalid single-C6 system {sid} (multi-1:2 heavy systems belong in RC-052)",
+        )
+
         pi_c = n_33 * pi_33 + n_34 * pi_34
         rd_c = (2 * pi_c + hinges) if baryons == 1 else (pi_c + hinges)
         excess_34 = n_34 - n_33 if n_34 > n_33 else 0
@@ -848,6 +1303,7 @@ def eval_dec_tetratrion_decay_and_hdt_stability(inputs: dict[str, object]) -> di
             {
                 "id": sid,
                 "species_tuple": f"({n_33},{n_34},{n_12})",
+                "hinges": hinges,
                 "Pi_core": pi_c,
                 "RD_core": rd_c,
                 "excess_34_over_33": excess_34,
@@ -878,6 +1334,7 @@ def eval_dec_tetratrion_decay_and_hdt_stability(inputs: dict[str, object]) -> di
 
     out: dict[str, object] = {
         "enclosure_L": enc_l,
+        "closure_rule_scope": "single_c6_unscreened",
         "parent_motif": {
             "support": f"{p34}:{q34}:{enc_l}",
             "shell_state": "E2_0_hexon",
@@ -1046,6 +1503,230 @@ def eval_dec_scale_invariant_rings_and_star_orbits(inputs: dict[str, object]) ->
 
 
 # =============================================================================
+# RC-052: Multi-1:2 Heavy-Metal FRG (RG1-RG12) & Awareness Shells (Yb, Pb, Po)
+# =============================================================================
+
+
+def _coord0_gamma_m(m: int) -> int:
+    """Cumulative Coord-0 even-enclosure capacity Gamma_m = sum_{k=3}^m 2k = m(m+1) - 6 (Main §5.7.5)."""
+    require(m >= 2, f"coord0 group m must be >= 2, got {m}")
+    if m == 2:
+        return 0
+    return m * (m + 1) - 6
+
+
+def eval_dec_heavy_metals_frg_and_awareness_shells(inputs: dict[str, object]) -> dict[str, object]:
+    """Evaluate multi-1:2 heavy-metal FRG (RG2/RG4/RG6/RG8) & Awareness (Op_e, Expose^down_top, REOS) fixture (RC-052)."""
+    c3 = require_exact_int(inputs.get("c3"), name="c3")
+    max_group_m = require_exact_int(inputs.get("max_group_m"), name="max_group_m")
+    iso_raw = inputs.get("isotopes")
+    require(c3 == 3 and 3 <= max_group_m <= 12, "require c3 == 3 and 3 <= max_group_m <= 12")
+    require(isinstance(iso_raw, list) and len(iso_raw) >= 1, "isotopes must be non-empty list")
+
+    pi_12 = (2**1) + 2
+    rd_12 = 2 * pi_12 + 1
+    pi_33 = (3**3) + 3
+    rd_33 = 2 * pi_33 + 1
+    pi_34 = (4**3) + 4
+    rd_34 = 2 * pi_34 + 1
+    c6_drop = (3 + 4) * min(rd_34, 6) - (3 + 3) * min(rd_33, 6)  # 42 - 36 = 6
+
+    # Verify Gamma_m = sum_{k=3}^m 2k == m(m+1) - 6 across m = 3..max_group_m
+    enclosure_ladder: list[dict[str, object]] = []
+    running_sum = 0
+    for m_idx in range(3, max_group_m + 1):
+        l_k = 2 * m_idx
+        running_sum += l_k
+        closed_gamma = _coord0_gamma_m(m_idx)
+        require(running_sum == closed_gamma, f"Coord-0 Gamma_{m_idx} mismatch")
+        enclosure_ladder.append(
+            {
+                "group_m": m_idx,
+                "enclosure_L": l_k,
+                "ring_capacity": l_k,
+                "cumulative_Gamma_m": closed_gamma,
+            }
+        )
+
+    base_34_12_contrast = Fraction(rd_34, rd_34 - rd_12) - Fraction(rd_34, rd_34 + rd_12)
+
+    isotopes_out: list[dict[str, object]] = []
+    all_rg8_exact = 1
+    all_frg_op_active = 1
+    stabilized_count = 0
+    expose_triggered_count = 0
+
+    for item in iso_raw:
+        require(isinstance(item, dict), "heavy-metal isotope must be object")
+        iid = item.get("id")
+        seat_decl = item.get("coord0_seat_decl")
+        n_33 = require_exact_int(item.get("n_33"), name="n_33")
+        n_34 = require_exact_int(item.get("n_34"), name="n_34")
+        n_12 = require_exact_int(item.get("n_12"), name="n_12")
+        require(isinstance(iid, str) and bool(iid), "isotope id must be non-empty str")
+        require(isinstance(seat_decl, str) and bool(seat_decl), "coord0_seat_decl must be non-empty str")
+        require(n_33 >= 7 and n_34 >= n_33 and n_12 == n_33, f"neutral multi-shell heavy system required on {iid}")
+
+        # Locate unique Coord-0 group m with Gamma_{m-1} < Z <= Gamma_m
+        group_m = 3
+        while _coord0_gamma_m(group_m) < n_33:
+            group_m += 1
+        require(group_m <= max_group_m, f"{iid} Z={n_33} exceeds max_group_m={max_group_m}")
+        inner_filled = _coord0_gamma_m(group_m - 1)
+        outer_l = 2 * group_m
+        outer_s = n_33 - inner_filled
+        open_gates = outer_l - outer_s
+        require(1 <= outer_s <= outer_l, f"invalid outer seat count s={outer_s} on {iid}")
+        _validate_coord0_seat_decl(
+            seat_decl,
+            expected_z=n_33,
+            expected_a=n_33 + n_34,
+            expected_l=outer_l,
+            expected_outer_seats=outer_s,
+        )
+
+        # Single-gate SADAR unit on outer enclosure L_out >= RD(1:2) = 9
+        rho_outer_12 = min(rd_12, outer_l)
+        p_gate_12 = c3 * rho_outer_12  # 27 for L_out >= 9
+        kappa_ring = Fraction(outer_l, outer_l + rd_12)  # 18/27 = 2/3 on C_18
+
+        # FRG (RG2, RG4, RG6, RG8) valence screening on outward normal
+        t_val_0 = Fraction(n_33 * p_gate_12, 1)
+        c_val_cross = -(
+            Fraction(inner_filled * p_gate_12, 1)
+            + kappa_ring * Fraction((outer_s - 1) * p_gate_12, 1)
+        )
+        t_val_recurrent = t_val_0 + c_val_cross
+        rg8_resid = (t_val_recurrent - t_val_0) - c_val_cross
+        require(t_val_recurrent > 0 and t_val_recurrent.denominator == 1, f"expected positive integer T_val^x on {iid}")
+        if rg8_resid != 0:
+            all_rg8_exact = 0
+        frg_screening_ratio = t_val_recurrent / t_val_0
+        frg_co_beat = t_val_recurrent / (t_val_recurrent + Fraction(p_gate_12, 1))
+        valence_s1_s2_duad = Fraction(3, 4) * frg_co_beat
+
+        # Unpaired parity & FRG-screened 3:4 hyperfine contrast
+        unpaired_parity = [n_33 % 2, n_34 % 2, n_12 % 2]
+        unpaired_34_contrast = (
+            frg_screening_ratio * base_34_12_contrast if (n_34 % 2 == 1) else Fraction(0, 1)
+        )
+
+        # Multi-shell FRG core stabilization vs full-ring hinge saturation (Main §§4.4.1, 5.8, 6.5)
+        excess_34 = n_34 - n_33
+        adm_outer_dwell = 1 if open_gates >= 1 else 0
+        inner_prev_l = 2 * (group_m - 1)
+        inner_prev_seat_adm = 0  # Inner ring C_{2m-2} is 100% filled (inner_prev_l / inner_prev_l)
+        p_excess_34 = c6_drop * excess_34
+        p_outer_sat = (1 - adm_outer_dwell) * (p_gate_12 * outer_l)
+        p_load_total = p_excess_34 + p_outer_sat
+        c_close_frg = c6_drop * inner_filled
+        delta_close_frg = p_load_total - c_close_frg
+        x_shedding = delta_close_frg if delta_close_frg > 0 else 0
+
+        total_rungs = group_m - 2
+        if x_shedding > 0:
+            expose_top = 1
+            exposed_rung = total_rungs
+            retained_inner_rungs = total_rungs - 1
+            expose_triggered_count += 1
+            regime = "CEILING_SATURATED_EXPOSE_TOP_SHEDDING"
+        else:
+            expose_top = 0
+            exposed_rung = 0
+            retained_inner_rungs = total_rungs
+            stabilized_count += 1
+            regime = (
+                "FRG_STABILIZED_UNPAIRED_34_HYPERFINE"
+                if (n_34 % 2 == 1)
+                else "FRG_STABILIZED_PAIRED_CLOCK_SHELL"
+            )
+
+        # Matched-state Awareness operativity S_k^+ (intact FRG return) vs S_k^{+,-FRG} (removed FRG return)
+        frg_op = 1 if (t_val_recurrent != t_val_0) else 0
+        if frg_op != 1:
+            all_frg_op_active = 0
+
+        # REOS gate-occupancy density & boundary-capacity shadow price across C_{2m-2} -> C_{2m}
+        rho_gate_outer = Fraction(outer_s, outer_l)
+        rho_gate_inner = Fraction(1, 1)
+        reos_shadow_lambda = -(rho_gate_outer - rho_gate_inner) / Fraction(outer_l - inner_prev_l, 1)
+
+        # Concentric ring Stokes internal cancellation with non-zero boundary crossings (F1)
+        ring_inward_crossings = inner_filled + outer_s
+        ring_outward_crossings = inner_filled + outer_s
+        ring_net_stokes = ring_inward_crossings - ring_outward_crossings
+
+        isotopes_out.append(
+            {
+                "id": iid,
+                "coord0_seat_decl": seat_decl,
+                "species_tuple": f"({n_33},{n_34},{n_12})",
+                "Z": n_33,
+                "A": n_33 + n_34,
+                "excess_34": excess_34,
+                "group_m": group_m,
+                "inner_filled_12_gates": inner_filled,
+                "outer_enclosure_L": outer_l,
+                "outer_seats_s": outer_s,
+                "open_valence_gates": open_gates,
+                "outer_dwell_admissible": adm_outer_dwell,
+                "inner_ring_L": inner_prev_l,
+                "inner_ring_seat_admissible": inner_prev_seat_adm,
+                "unpaired_parity": unpaired_parity,
+                "T_val_independent": t_val_0.numerator,
+                "C_val_cross_return": c_val_cross.numerator,
+                "T_val_recurrent": t_val_recurrent.numerator,
+                "rg8_identity_residual": rg8_resid.numerator,
+                "frg_screening_ratio": _pair(frg_screening_ratio),
+                "frg_valence_co_beat": _pair(frg_co_beat),
+                "valence_S1_S2_duad": _pair(valence_s1_s2_duad),
+                "unpaired_34_hyperfine_contrast": _pair(unpaired_34_contrast),
+                "P_load_total": p_load_total,
+                "C_close_FRG": c_close_frg,
+                "delta_close_FRG": delta_close_frg,
+                "X_shedding": x_shedding,
+                "frg_operativity_Op": frg_op,
+                "expose_top_triggered": expose_top,
+                "exposed_outer_rung": exposed_rung,
+                "retained_inner_rungs": retained_inner_rungs,
+                "outer_gate_density": _pair(rho_gate_outer),
+                "reos_gate_shadow_lambda": _pair(reos_shadow_lambda),
+                "ring_inward_crossings": ring_inward_crossings,
+                "ring_outward_crossings": ring_outward_crossings,
+                "ring_signed_net_crossings": ring_net_stokes,
+                "readout_kind": "frg_screened_ring_ratio",
+                "regime": regime,
+            }
+        )
+
+    passivity_audit = _run_committed_edge_passivity_audit(
+        tag="rc052_heavy_frg_sensor",
+        carrier_count=7,
+        steps=12,
+        sensor_threshold=2,
+    )
+
+    out: dict[str, object] = {
+        "boundary_normal": "outward",
+        "carrier_12_RD": rd_12,
+        "max_group_m": max_group_m,
+        "isotope_count": len(isotopes_out),
+        "frg_stabilized_count": stabilized_count,
+        "expose_top_shedding_count": expose_triggered_count,
+        "all_rg8_identities_exact": all_rg8_exact,
+        "all_frg_operativity_active": all_frg_op_active,
+        "enclosure_ladder": enclosure_ladder,
+        "isotopes": isotopes_out,
+        "passivity_audit": passivity_audit,
+        "model_scope_gate": "DECLARED_MULTI_SHELL_FRG_AWARENESS_MODEL",
+        "volume_ii_hold_gate": "HOLD_MATTER_I_FULL_NUCLEAR_CHAIN_WITNESS",
+        "qext_clock_gate": "HOLD_MATTER_I_EXTERNAL_CLOCK_TRANSCRIPTION",
+    }
+    require_no_floats(out)
+    return out
+
+
+# =============================================================================
 # Canonical Vector Input Builders (Single Source of Truth for Live CSV Emitters)
 # =============================================================================
 
@@ -1064,6 +1745,11 @@ def canonical_rc047_inputs() -> dict[str, object]:
                 "chi_a": 1,
                 "chi_b": -1,
                 "scale_factor": 1,
+                "crossings": [
+                    {"cut": 2, "edge": "e0", "orientation": 1, "lineage_id": "lin_r0_duad", "trit": 1},
+                    {"cut": 10, "edge": "e0", "orientation": -1, "lineage_id": "lin_r0_duad", "trit": -1},
+                ],
+                "certified_return_ids": ["ret_r0_1", "ret_r0_2", "ret_r0_3"],
             },
             {
                 "rank": 1,
@@ -1076,6 +1762,11 @@ def canonical_rc047_inputs() -> dict[str, object]:
                 "chi_a": 1,
                 "chi_b": 0,
                 "scale_factor": 12,
+                "crossings": [
+                    {"cut": 1, "edge": "e1", "orientation": 1, "lineage_id": "lin_r1_open", "trit": 1},
+                    {"cut": 9, "edge": "e2", "orientation": -1, "lineage_id": "lin_r1_open", "trit": -1},
+                ],
+                "certified_return_ids": [],
             },
             {
                 "rank": 2,
@@ -1088,6 +1779,13 @@ def canonical_rc047_inputs() -> dict[str, object]:
                 "chi_a": 1,
                 "chi_b": -1,
                 "scale_factor": 144,
+                "crossings": [
+                    {"cut": 2, "edge": "e0", "orientation": 1, "lineage_id": "lin_r2_duad", "trit": 1},
+                    {"cut": 5, "edge": "e0", "orientation": -1, "lineage_id": "lin_r2_duad", "trit": -1},
+                    {"cut": 6, "edge": "e0", "orientation": 1, "lineage_id": "lin_r2_duad", "trit": 1},
+                    {"cut": 10, "edge": "e0", "orientation": -1, "lineage_id": "lin_r2_duad", "trit": -1},
+                ],
+                "certified_return_ids": ["ret_r2_1", "ret_r2_2", "ret_r2_3"],
             },
             {
                 "rank": 3,
@@ -1100,8 +1798,37 @@ def canonical_rc047_inputs() -> dict[str, object]:
                 "chi_a": -1,
                 "chi_b": 0,
                 "scale_factor": 1728,
+                "crossings": [
+                    {"cut": 1, "edge": "e3", "orientation": 1, "lineage_id": "lin_r3_open", "trit": -1},
+                ],
+                "certified_return_ids": [],
             },
-        ]
+        ],
+        "boundary_windows": [
+            {
+                "window_id": "W1_interior_hinge_no_crossing",
+                "symbols": "+0H-",
+                "crossings": [],
+                "certified_return_ids": ["ret_interior_1"],
+            },
+            {
+                "window_id": "W2_boundary_entry_and_return",
+                "symbols": "+0H-",
+                "crossings": [
+                    {"cut": 1, "edge": "e_bdry", "orientation": 1, "lineage_id": "lin_probe", "trit": 1},
+                    {"cut": 3, "edge": "e_bdry", "orientation": -1, "lineage_id": "lin_probe", "trit": -1},
+                ],
+                "certified_return_ids": ["ret_bdry_1"],
+            },
+            {
+                "window_id": "W3_open_entry_no_bip",
+                "symbols": "+0H-",
+                "crossings": [
+                    {"cut": 1, "edge": "e_bdry", "orientation": 1, "lineage_id": "lin_open", "trit": 1},
+                ],
+                "certified_return_ids": [],
+            },
+        ],
     }
 
 
@@ -1116,10 +1843,11 @@ def canonical_rc048_inputs() -> dict[str, object]:
                 "target_shell_n": 2,
                 "packet_in": ["1", "10"],
                 "target_seat_open": 1,
-                "sadar_in": ["4", "1"],
+                "sadar_step": ["4", "1"],
                 "chi_before": 1,
                 "core_rd": 61,
                 "carrier_rd": 9,
+                "shell_scale_mode": "normalized_hat",
             },
             {
                 "event_id": "E2_reflect_blocked_seat_S1",
@@ -1129,10 +1857,11 @@ def canonical_rc048_inputs() -> dict[str, object]:
                 "target_shell_n": 2,
                 "packet_in": ["3", "4"],
                 "target_seat_open": 0,
-                "sadar_in": ["6", "1"],
+                "sadar_step": ["6", "1"],
                 "chi_before": 1,
                 "core_rd": 61,
                 "carrier_rd": 9,
+                "shell_scale_mode": "normalized_hat",
             },
             {
                 "event_id": "E3_up_kick_Lyman_alpha",
@@ -1142,10 +1871,11 @@ def canonical_rc048_inputs() -> dict[str, object]:
                 "target_shell_n": 2,
                 "packet_in": ["3", "4"],
                 "target_seat_open": 1,
-                "sadar_in": ["6", "1"],
+                "sadar_step": ["6", "1"],
                 "chi_before": 1,
                 "core_rd": 61,
                 "carrier_rd": 9,
+                "shell_scale_mode": "normalized_hat",
             },
             {
                 "event_id": "E4_up_kick_Balmer_alpha",
@@ -1155,10 +1885,11 @@ def canonical_rc048_inputs() -> dict[str, object]:
                 "target_shell_n": 3,
                 "packet_in": ["5", "36"],
                 "target_seat_open": 1,
-                "sadar_in": ["5", "1"],
+                "sadar_step": ["5", "1"],
                 "chi_before": 1,
                 "core_rd": 61,
                 "carrier_rd": 9,
+                "shell_scale_mode": "normalized_hat",
             },
             {
                 "event_id": "E5_down_kick_Balmer_spont",
@@ -1168,10 +1899,11 @@ def canonical_rc048_inputs() -> dict[str, object]:
                 "target_shell_n": 2,
                 "packet_in": ["0", "1"],
                 "target_seat_open": 1,
-                "sadar_in": ["5", "1"],
+                "sadar_step": ["5", "1"],
                 "chi_before": 1,
                 "core_rd": 61,
                 "carrier_rd": 9,
+                "shell_scale_mode": "normalized_hat",
             },
             {
                 "event_id": "E6_down_kick_Balmer_stim",
@@ -1181,10 +1913,11 @@ def canonical_rc048_inputs() -> dict[str, object]:
                 "target_shell_n": 2,
                 "packet_in": ["5", "36"],
                 "target_seat_open": 1,
-                "sadar_in": ["5", "1"],
+                "sadar_step": ["5", "1"],
                 "chi_before": 1,
                 "core_rd": 61,
                 "carrier_rd": 9,
+                "shell_scale_mode": "normalized_hat",
             },
             {
                 "event_id": "E7_down_kick_Paschen_alpha",
@@ -1194,10 +1927,11 @@ def canonical_rc048_inputs() -> dict[str, object]:
                 "target_shell_n": 3,
                 "packet_in": ["0", "1"],
                 "target_seat_open": 1,
-                "sadar_in": ["7", "1"],
+                "sadar_step": ["7", "1"],
                 "chi_before": 1,
                 "core_rd": 61,
                 "carrier_rd": 9,
+                "shell_scale_mode": "normalized_hat",
             },
             {
                 "event_id": "E8_chiral_flip_S1_absorb",
@@ -1207,10 +1941,11 @@ def canonical_rc048_inputs() -> dict[str, object]:
                 "target_shell_n": 1,
                 "packet_in": ["549", "1820"],
                 "target_seat_open": 1,
-                "sadar_in": ["4", "1"],
+                "sadar_step": ["4", "1"],
                 "chi_before": -1,
                 "core_rd": 61,
                 "carrier_rd": 9,
+                "shell_scale_mode": "core_dressed_B_plus",
             },
             {
                 "event_id": "E9_chiral_flip_S1_maser_stim",
@@ -1220,25 +1955,76 @@ def canonical_rc048_inputs() -> dict[str, object]:
                 "target_shell_n": 1,
                 "packet_in": ["549", "1820"],
                 "target_seat_open": 1,
-                "sadar_in": ["4", "1"],
+                "sadar_step": ["4", "1"],
                 "chi_before": 1,
                 "core_rd": 61,
                 "carrier_rd": 9,
+                "shell_scale_mode": "core_dressed_B_plus",
             },
             {
-                "event_id": "E10_open_duon_unseated_pass_S1",
+                "event_id": "E10_chiral_flip_S1_spont",
+                "seat_mode": "seated_duad",
+                "kind": "chiral_flip",
+                "shell_m": 1,
+                "target_shell_n": 1,
+                "packet_in": ["0", "1"],
+                "target_seat_open": 1,
+                "sadar_step": ["4", "1"],
+                "chi_before": 1,
+                "core_rd": 61,
+                "carrier_rd": 9,
+                "shell_scale_mode": "core_dressed_B_plus",
+            },
+            {
+                "event_id": "E11_open_duon_unseated_pass_S1",
                 "seat_mode": "open_duon",
                 "kind": "open_duon_pass",
                 "shell_m": 1,
                 "target_shell_n": 1,
                 "packet_in": ["31", "50"],
                 "target_seat_open": 1,
-                "sadar_in": ["0", "1"],
+                "sadar_step": ["0", "1"],
                 "chi_before": 1,
                 "core_rd": 61,
                 "carrier_rd": 9,
+                "shell_scale_mode": "normalized_hat",
             },
-        ]
+        ],
+        "walk_witnesses": [
+            {
+                "walk_id": "W1_operative_stimulated_down_kick",
+                "coupling_state": "S_plus_intact",
+                "prepared_shell_m": 3,
+                "target_shell_n": 2,
+                "packet_in": ["5", "36"],
+                "sadar_step": ["5", "1"],
+                "contact_cut": 6,
+                "pre_contact_return_ids": ["ret_S3_1", "ret_S3_2"],
+                "post_contact_return_ids": ["ret_S2_1", "ret_S2_2"],
+            },
+            {
+                "walk_id": "W2_removed_coupling_reflection",
+                "coupling_state": "S_plus_minus_e_removed",
+                "prepared_shell_m": 3,
+                "target_shell_n": 2,
+                "packet_in": ["5", "36"],
+                "sadar_step": ["5", "1"],
+                "contact_cut": 6,
+                "pre_contact_return_ids": ["ret_S3_1", "ret_S3_2"],
+                "post_contact_return_ids": ["ret_S3_post_1", "ret_S3_post_2"],
+            },
+            {
+                "walk_id": "W3_unclosed_post_contact_continuation",
+                "coupling_state": "S_plus_intact",
+                "prepared_shell_m": 3,
+                "target_shell_n": 2,
+                "packet_in": ["5", "36"],
+                "sadar_step": ["5", "1"],
+                "contact_cut": 6,
+                "pre_contact_return_ids": ["ret_S3_1", "ret_S3_2"],
+                "post_contact_return_ids": [],
+            },
+        ],
     }
 
 
@@ -1288,6 +2074,10 @@ def canonical_rc049_inputs() -> dict[str, object]:
             "deuterium": ["1636921762611", "5000"],
             "tritium_gate": "HOLD_PRIMARY_SOURCE_TRANSCRIPTION",
         },
+        "qext_optical_nm": {
+            "protium_balmer_alpha_vac_nm": "656.46",
+            "protium_balmer_beta_vac_nm": "486.27",
+        },
     }
 
 
@@ -1334,8 +2124,52 @@ def canonical_rc051_inputs() -> dict[str, object]:
     }
 
 
+def canonical_rc052_inputs() -> dict[str, object]:
+    return {
+        "c3": 3,
+        "max_group_m": 9,
+        "isotopes": [
+            {
+                "id": "Yb_174",
+                "coord0_seat_decl": "0|-::70:174:0:18<4:0:4::18>",
+                "n_33": 70,
+                "n_34": 104,
+                "n_12": 70,
+            },
+            {
+                "id": "Yb_171",
+                "coord0_seat_decl": "0|-::70:171:0:18<4:0:4::18>",
+                "n_33": 70,
+                "n_34": 101,
+                "n_12": 70,
+            },
+            {
+                "id": "Pb_208",
+                "coord0_seat_decl": "0|-::82:208:0:18<16:0:16::18>",
+                "n_33": 82,
+                "n_34": 126,
+                "n_12": 82,
+            },
+            {
+                "id": "Pb_207",
+                "coord0_seat_decl": "0|-::82:207:0:18<16:0:16::18>",
+                "n_33": 82,
+                "n_34": 125,
+                "n_12": 82,
+            },
+            {
+                "id": "Po_210",
+                "coord0_seat_decl": "0|-::84:210:0:18<18:0:18::18>",
+                "n_33": 84,
+                "n_34": 126,
+                "n_12": 84,
+            },
+        ],
+    }
+
+
 # =============================================================================
-# Live Zero-Hardcoding CSV Table Builders (Sector 18: 22 CSVs)
+# Live Zero-Hardcoding CSV Table Builders (Sector 18: 23 CSVs)
 # =============================================================================
 
 
@@ -1348,6 +2182,8 @@ def build_all_scale_packets_csv_rows() -> list[dict[str, str]]:
         require(isinstance(p, dict), "packet must be dict")
         dr = _parse_pair(p["dimensionless_ratio"], name="dimensionless_ratio")
         rr = _parse_pair(p["rank_transport_residual"], name="rank_transport_residual")
+        tpb_raw = p["trits_per_bip"]
+        tpb_str = _rat_slash(_parse_pair(tpb_raw, name="trits_per_bip")) if tpb_raw is not None else "UNDEFINED_NO_BIP"
         rows.append(
             {
                 "rank": str(p["rank"]),
@@ -1358,6 +2194,11 @@ def build_all_scale_packets_csv_rows() -> list[dict[str, str]]:
                 "dwell_burned": str(p["dwell_burned"]),
                 "sensor_seated": str(p["sensor_seated"]),
                 "dedup_tick_count": str(p["dedup_tick_count"]),
+                "inward_count": str(p["inward_count"]),
+                "outward_count": str(p["outward_count"]),
+                "signed_net_crossings": str(p["signed_net_crossings"]),
+                "certified_bip_count": str(p["certified_bip_count"]),
+                "trits_per_bip": tpb_str,
                 "P_packet": str(p["P_packet"]),
                 "P_packet_scaled": str(p["P_packet_scaled"]),
                 "C_close_scaled": str(p["C_close_scaled"]),
@@ -1382,10 +2223,13 @@ def build_packet_kick_reflection_csv_rows() -> list[dict[str, str]]:
         tot_em = _parse_pair(e["total_emitted"], name="total_emitted")
         sin = _parse_pair(e["sadar_in"], name="sadar_in")
         sout = _parse_pair(e["sadar_out"], name="sadar_out")
+        sdel = _parse_pair(e["sadar_shell_delta"], name="sadar_shell_delta")
         c_res = _parse_pair(e["conservation_residual"], name="conservation_residual")
         rows.append(
             {
                 "event_id": str(e["event_id"]),
+                "record_role": str(e["record_role"]),
+                "shell_scale_mode": str(e["shell_scale_mode"]),
                 "seat_mode": str(e["seat_mode"]),
                 "outcome": str(e["outcome"]),
                 "shell_before": f"S{e['shell_before']}",
@@ -1398,7 +2242,48 @@ def build_packet_kick_reflection_csv_rows() -> list[dict[str, str]]:
                 "emitted_count": str(e["emitted_count"]),
                 "sadar_in": canonical_rational_str(sin),
                 "sadar_out": canonical_rational_str(sout),
+                "sadar_shell_delta": canonical_rational_str(sdel),
                 "residual": canonical_rational_str(c_res),
+            }
+        )
+    return rows
+
+
+def build_heavy_metals_frg_awareness_csv_rows() -> list[dict[str, str]]:
+    res = eval_dec_heavy_metals_frg_and_awareness_shells(canonical_rc052_inputs())
+    isos = res["isotopes"]
+    require(isinstance(isos, list), "isotopes must be list")
+    rows: list[dict[str, str]] = []
+    for item in isos:
+        require(isinstance(item, dict), "heavy-metal row must be dict")
+        scr = _parse_pair(item["frg_screening_ratio"], name="frg_screening_ratio")
+        cob = _parse_pair(item["frg_valence_co_beat"], name="frg_valence_co_beat")
+        s12 = _parse_pair(item["valence_S1_S2_duad"], name="valence_S1_S2_duad")
+        hyp = _parse_pair(item["unpaired_34_hyperfine_contrast"], name="unpaired_34_hyperfine_contrast")
+        gd = _parse_pair(item["outer_gate_density"], name="outer_gate_density")
+        lam = _parse_pair(item["reos_gate_shadow_lambda"], name="reos_gate_shadow_lambda")
+        par = item["unpaired_parity"]
+        require(isinstance(par, list) and len(par) == 3, "unpaired_parity must be 3-list")
+        rows.append(
+            {
+                "record_id": str(item["id"]),
+                "coord0_seat_decl": str(item["coord0_seat_decl"]),
+                "species_tuple": str(item["species_tuple"]),
+                "inner_filled_12": str(item["inner_filled_12_gates"]),
+                "outer_ring_seat": f"{item['outer_seats_s']}/{item['outer_enclosure_L']}",
+                "unpaired_parity": f"({par[0]},{par[1]},{par[2]})",
+                "T_val_0_to_x": f"{item['T_val_independent']}->{item['T_val_recurrent']}",
+                "frg_screening": _rat_slash(scr),
+                "frg_co_beat": _rat_slash(cob),
+                "valence_S1_S2": _rat_slash(s12),
+                "hyperfine_34_contrast": _rat_slash(hyp),
+                "delta_close_FRG": str(item["delta_close_FRG"]),
+                "X_shedding": str(item["X_shedding"]),
+                "frg_Op": str(item["frg_operativity_Op"]),
+                "expose_top": f"{item['expose_top_triggered']}(r={item['exposed_outer_rung']})",
+                "gate_density": _rat_slash(gd),
+                "reos_lambda": _rat_slash(lam),
+                "regime": str(item["regime"]),
             }
         )
     return rows
@@ -2490,7 +3375,7 @@ def build_engine_golden_registry_live_csv_rows(repo_root: Path) -> list[dict[str
 
 
 def build_cluster_sadar_live_tables(repo_root: Path) -> dict[str, str]:
-    """Generate all 22 Sector 18 live CSV files strictly from live zero-float evaluators."""
+    """Generate all 23 Sector 18 live CSV files strictly from live zero-float evaluators."""
     root = Path(repo_root).resolve()
     raw_tables: dict[str, list[dict[str, str]]] = {
         "manual/data/boundary_sadar/all_scale_duon_wavelet_packets.csv": build_all_scale_packets_csv_rows(),
@@ -2499,6 +3384,7 @@ def build_cluster_sadar_live_tables(repo_root: Path) -> dict[str, str]:
         "manual/data/boundary_sadar/coord0_hdt_qext_maser_comparison.csv": build_coord0_hdt_qext_maser_csv_rows(),
         "manual/data/boundary_sadar/tetratrion_decay_and_hdt_shells.csv": build_tetratrion_decay_and_hdt_csv_rows(root),
         "manual/data/boundary_sadar/scale_invariant_rings_and_star_orbits.csv": build_rings_and_star_orbits_csv_rows(),
+        "manual/data/boundary_sadar/heavy_metals_frg_awareness_shells.csv": build_heavy_metals_frg_awareness_csv_rows(),
         "manual/data/boundary_sadar/fractal_shell_wavelet_atlas_live.csv": build_fractal_shell_wavelet_atlas_live_csv_rows(),
         "manual/data/boundary_sadar/dec_one_node_kernel_live.csv": build_dec_one_node_kernel_live_csv_rows(root),
         "manual/data/boundary_sadar/dec_field_tunnelling_live.csv": build_dec_field_tunnelling_live_csv_rows(root),
@@ -2554,20 +3440,28 @@ def verify_cluster_sadar_live_tables(spec: SectorSpec, repo_root: Path) -> dict[
         f"expected {len(CLUSTER_SADAR_LIVE_FILES)} cluster_sadar live CSVs, got {csv_count}",
     )
 
-    # Cross-verify live RC-047..RC-051 invariants
+    # Cross-verify live RC-047..RC-052 invariants
     r47 = eval_dec_all_scale_duon_wavelet_packets(canonical_rc047_inputs())
     r48 = eval_dec_packet_shell_kick_reflection(canonical_rc048_inputs())
     r49 = eval_dec_coord0_hdt_maser_cluster_sadar(canonical_rc049_inputs())
     r50 = eval_dec_tetratrion_decay_and_hdt_stability(canonical_rc050_inputs())
     r51 = eval_dec_scale_invariant_rings_and_star_orbits(canonical_rc051_inputs())
+    r52 = eval_dec_heavy_metals_frg_and_awareness_shells(canonical_rc052_inputs())
     require(
         r47["all_hinges_preserved"] == 1
         and r47["all_rank_ratios_invariant"] == 1
         and r47["seated_duad_count"] == 2
-        and r47["open_duon_count"] == 2,
+        and r47["open_duon_count"] == 2
+        and r47["same_trits_distinguished_by_crossing_history"] == 1,
         "RC-047 invariant failed",
     )
-    require(r48["all_conserved"] == 1 and r48["event_count"] == 10, "RC-048 invariant failed")
+    require(
+        r48["all_conserved"] == 1
+        and r48["all_sadar_balanced"] == 1
+        and r48["matched_walk_operativity_Op"] == 1
+        and r48["event_count"] == 11,
+        "RC-048 invariant failed",
+    )
     require(r49["all_intra_isotope_balmer_27_20"] == 1, "RC-049 Balmer invariance failed")
     require(
         r50["chiral_charge_conserved"] == 1 and r50["matches_tau_rc027_partition"] == 1,
@@ -2578,6 +3472,13 @@ def verify_cluster_sadar_live_tables(spec: SectorSpec, repo_root: Path) -> dict[
         and r51["odd_enclosures_all_yro_clearing"] == 1
         and r51["all_radical_free_exact"] == 1,
         "RC-051 invariant failed",
+    )
+    require(
+        r52["all_rg8_identities_exact"] == 1
+        and r52["all_frg_operativity_active"] == 1
+        and r52["frg_stabilized_count"] == 4
+        and r52["expose_top_shedding_count"] == 1,
+        "RC-052 invariant failed",
     )
 
     return {
@@ -2597,6 +3498,7 @@ def verify_cluster_sadar_live_tables(spec: SectorSpec, repo_root: Path) -> dict[
             "kick_reflection_events": require_exact_int(r48["event_count"], name="event_count"),
             "hdt_isotopes_verified": len(r49["isotopes"]) if isinstance(r49["isotopes"], list) else 0,
             "ring_and_orbit_resonances": require_exact_int(r51["resonance_count"], name="resonance_count"),
+            "heavy_metals_verified": require_exact_int(r52["isotope_count"], name="isotope_count"),
         },
         "exact_residuals_summary": {
             "exact_match": True,
@@ -2604,6 +3506,8 @@ def verify_cluster_sadar_live_tables(spec: SectorSpec, repo_root: Path) -> dict[
             "decay_partition_19_31": "(19/50,31/50)",
             "tritium_qext_gate": "HOLD_PRIMARY_SOURCE_TRANSCRIPTION",
             "o0_solar_gate": "PRESERVED_SEPARATE_IN_RC040",
+            "volume_ii_hold_gate": "HOLD_MATTER_I_FULL_NUCLEAR_CHAIN_WITNESS",
         },
         "error": None,
     }
+

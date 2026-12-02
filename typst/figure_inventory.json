@@ -7,9 +7,9 @@
     "total_active_rasters": 34,
     "main_rasters": 6,
     "manual_rasters": 28,
-    "authored_native_vector": 32,
-    "total_vector_figures": 66,
-    "DATA_BACKED_VERIFIED": 41,
+    "authored_native_vector": 33,
+    "total_vector_figures": 67,
+    "DATA_BACKED_VERIFIED": 42,
     "CONCEPTUAL_SCHEMATIC": 25,
     "UNRESOLVED_RETAINED": 0,
     "converted_vector": 34,
@@ -1501,9 +1501,9 @@
       "target_typst_component": "typst/lib/figures/manual/five_boundary_calculation_spine.typ",
       "target_exported_pdf": "latex/manual/figures/generated/five-boundary-calculation-spine.pdf",
       "conversion_status": "AUTHORED_NATIVE_VECTOR",
-      "typst_component_sha256": "0b1e80367095c9cf403d9bb2d0cf598c6d31e1aef557da4003f5bdf8b95af4ed",
-      "exported_pdf_sha256": "524864ce7b4aabeb2a693b67d0d4ee53f8814a41bf445015905ab01ccb4b857b",
-      "exported_pdf_bytes": 46226,
+      "typst_component_sha256": "1386b64cb7f90fbd6bc335bbc9041dd0f7fe5babfebe0637ac5ec85e0708a9e9",
+      "exported_pdf_sha256": "e595fcffe953f4ecb6a64a7104ed4a884c46f4b508a98929150db2573914b81c",
+      "exported_pdf_bytes": 46452,
       "exported_page_points": [
         425.197,
         252.283
@@ -1930,7 +1930,7 @@
       "data_sources": [
         {
           "path": "manual/data/boundary_sadar/engine_golden_registry_live.csv",
-          "sha256": "088ef9e6fb162efd90fe4eebf6226f78df6adb99cd703cc91ea979010ce2bf04"
+          "sha256": "6e56401cb2d59379151bb97ff394c3c43f6765a7ce328d18e1afafe9eadd1745"
         },
         {
           "path": "manual/data/boundary_sadar/rest_energy_sadar_debris_atlas.csv",
@@ -1945,8 +1945,8 @@
       "target_typst_component": "typst/lib/figures/manual/registry_engine_coverage_atlas.typ",
       "target_exported_pdf": "latex/manual/figures/generated/registry-engine-coverage-atlas.pdf",
       "conversion_status": "AUTHORED_NATIVE_VECTOR",
-      "typst_component_sha256": "7251ade0872461895f967704a1912341d4c6519bbbdb85d7a088b402e0cc6099",
-      "exported_pdf_sha256": "404fc7b046ec110217da68b7ff30fd1a11340983f209635250cbc45652400a8a",
+      "typst_component_sha256": "3a99491f1a9ccfd5fa07a4e7284a92f4bb5bd5afc5c96155a3dfb6d4d2753f31",
+      "exported_pdf_sha256": "db55b9d01f973222fb62577d1b43087c0f6e1dba58cb27f523e9242ba721b8ee",
       "exported_pdf_bytes": 32382,
       "exported_page_points": [
         425.197,
@@ -2404,6 +2404,42 @@
       "exported_page_points": [
         425.197,
         283.465
+      ],
+      "raster_image_xobjects": 0,
+      "data_check_verified": true,
+      "visual_comparison_recorded": true
+    },
+    {
+      "slug": "heavy-metals-frg-awareness-atlas",
+      "surface": "manual",
+      "typst_section": "typst/manual/sections/02_hydrogen_facing_shell_tests.typ",
+      "label": "fig:manual-heavy-metals-frg-awareness",
+      "caption_sha256": "bcc1f05a08ba395aa6167e227ba25ce92acea66a8922d70acbd0357a5271e4f8",
+      "caption_excerpt": "Live CSV-driven multi-$1\":\"2$ heavy-metal FRG screening, outer $sans(\"C\")_(18)$ gate density, REOS compressibility $lambda_(kappa)$, and top",
+      "raster_path": null,
+      "raster_sha256": null,
+      "raster_bytes": null,
+      "raster_dimensions_px": null,
+      "provenance_class": "DATA_BACKED_VERIFIED",
+      "figure_subtype": "two_panel_grouped_bar_and_frg_awareness_ledger",
+      "generator_script": null,
+      "generator_script_sha256": null,
+      "data_sources": [
+        {
+          "path": "manual/data/boundary_sadar/heavy_metals_frg_awareness_shells.csv",
+          "sha256": "3e84b851f4c743c844ddd221165aa1661f73759a0cae33a477a84fba36aa29dc"
+        }
+      ],
+      "provenance_notes": "Phase 7 authored live CSV-driven vector atlas reading heavy_metals_frg_awareness_shells.csv (RC-052, D0), evaluating Yb-174/171 (Z=70), Pb-208/207 (Z=82), and Po-210 (Z=84=Gamma_9) multi-1:2 FRG screening, REOS shadow price, and Awareness operativity while holding Matter I full nuclear chain witnesses.",
+      "target_typst_component": "typst/lib/figures/manual/heavy_metals_frg_awareness_atlas.typ",
+      "target_exported_pdf": "latex/manual/figures/generated/heavy-metals-frg-awareness-atlas.pdf",
+      "conversion_status": "AUTHORED_NATIVE_VECTOR",
+      "typst_component_sha256": "8e79b54ef9bd965dfa9704507dcf247c38d781075bf21ac5fa5651783afd46c1",
+      "exported_pdf_sha256": "9a5e3ec1fa65268555947be0cb9c83b24ab7758a2b8664a3b5bc2c9e18032dc0",
+      "exported_pdf_bytes": 50416,
+      "exported_page_points": [
+        425.197,
+        306.142
       ],
       "raster_image_xobjects": 0,
       "data_check_verified": true,

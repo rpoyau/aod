@@ -47,7 +47,7 @@ def test_qa_p8_rc046_python_and_rust_parity_and_invariants(tmp_path: Path) -> No
     """Verify RC-046 exact Python/Rust parity, Markov Q4 t=4 distribution, Coord-0 beats, Balmer series, and r=0..3 ranks."""
     _, rc_rows = load_vector_file(REPO_ROOT.joinpath(RATIONAL_CORE_REL))
     _, sd_rows = load_vector_file(REPO_ROOT.joinpath(SYMBOLIC_DISPLAY_REL))
-    _check_eq(len(rc_rows), 51, "rational_core count")
+    _check_eq(len(rc_rows), 52, "rational_core count")
     _check_eq(len(sd_rows), 8, "symbolic_and_display count")
 
     rc046 = rc_rows[45]
@@ -57,8 +57,8 @@ def test_qa_p8_rc046_python_and_rust_parity_and_invariants(tmp_path: Path) -> No
 
     vv = verify_all_vectors(REPO_ROOT)
     _check_eq(vv["status"], "PASS", "verify_all_vectors status")
-    _check_eq(vv["total_vectors"], 59, "total_vectors")
-    _check_eq(vv["passed_vectors"], 59, "passed_vectors")
+    _check_eq(vv["total_vectors"], 60, "total_vectors")
+    _check_eq(vv["passed_vectors"], 60, "passed_vectors")
     _check_eq(vv["failed_vectors"], 0, "failed_vectors")
 
     inputs = rc046["inputs"]
@@ -180,7 +180,7 @@ def test_qa_p8_typst_and_generated_tex_bindings_present() -> None:
         "HOLD_MISSING_NATIVE_SOLAR_PRODUCER" in atlas_csv,
         "fractal_shell_wavelet_atlas_live.csv missing 'HOLD_MISSING_NATIVE_SOLAR_PRODUCER'",
     )
-    _check("RC-046" in s15 and "fifty-nine" in s15, "09_prediction_test_fixture_registry.typ missing RC-046/59")
+    _check("RC-046" in s15 and "sixty" in s15, "09_prediction_test_fixture_registry.typ missing RC-046/60")
     if s10_tex_path.is_file():
         s10_tex = s10_tex_path.read_text(encoding="utf-8")
         _check("RC-046" in s10_tex, "02_hydrogen_facing_shell_tests.tex missing RC-046")

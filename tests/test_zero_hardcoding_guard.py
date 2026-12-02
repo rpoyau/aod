@@ -41,6 +41,7 @@ from manual.engine.sectors.cluster_sadar import (
     build_cluster_sadar_live_tables,
     eval_dec_all_scale_duon_wavelet_packets,
     eval_dec_coord0_hdt_maser_cluster_sadar,
+    eval_dec_heavy_metals_frg_and_awareness_shells,
     eval_dec_packet_shell_kick_reflection,
     eval_dec_scale_invariant_rings_and_star_orbits,
     eval_dec_tetratrion_decay_and_hdt_stability,
@@ -186,16 +187,16 @@ def test_ast_zero_hardcoding_guard_on_all_sector_csv_builders() -> None:
 
 
 def test_all_42_boundary_sadar_csvs_live_regenerated_and_192_frozen_intact() -> None:
-    """All 20 frozen Sector 17 CSVs + 22 live Sector 18 CSVs match live generation byte-for-byte."""
+    """All 20 frozen Sector 17 CSVs + 23 live Sector 18 CSVs match live generation byte-for-byte."""
     frozen_map = build_boundary_sadar_tables(ROOT)
     live_map = build_cluster_sadar_live_tables(ROOT)
     _check_eq(len(frozen_map), 20, "Sector 17 frozen boundary_sadar CSV count")
-    _check_eq(len(live_map), 22, "Sector 18 live cluster_sadar CSV count")
+    _check_eq(len(live_map), 23, "Sector 18 live cluster_sadar CSV count")
     _check_eq(set(frozen_map) & set(live_map), set(), "Sector 17 and Sector 18 CSV sets must be disjoint")
 
     combined = {**frozen_map, **live_map}
     disk_csvs = sorted((ROOT / "manual" / "data" / "boundary_sadar").glob("*.csv"))
-    _check_eq(len(disk_csvs), 42, "disk CSV count under manual/data/boundary_sadar/")
+    _check_eq(len(disk_csvs), 43, "disk CSV count under manual/data/boundary_sadar/")
 
     for csv_path in disk_csvs:
         rel = csv_path.relative_to(ROOT).as_posix()
@@ -203,15 +204,15 @@ def test_all_42_boundary_sadar_csvs_live_regenerated_and_192_frozen_intact() -> 
         actual = csv_path.read_text(encoding="utf-8")
         _check_eq(actual, combined[rel], f"byte-for-byte live regeneration for {rel}")
 
-    # Verify Sector 18 executes cleanly via tier2_exact and coverage accounts for all 159 files
+    # Verify Sector 18 executes cleanly via tier2_exact and coverage accounts for all 160 files
     sec18 = tier2_exact.run_tier2_sector(SECTOR_MAP["cluster_sadar_live_tables"], ROOT)
     _check_eq(sec18["check_outcome"], "PASS", "Sector 18 check_outcome")
     _check_eq(sec18["scientific_status"], "AUTHENTICATED_EXACT", "Sector 18 scientific_status")
-    _check_eq(sec18["verified_counts"]["live_csvs_verified"], 22, "Sector 18 CSV count")
+    _check_eq(sec18["verified_counts"]["live_csvs_verified"], 23, "Sector 18 CSV count")
 
     cov = verify_data_coverage(ROOT)
     _check_eq(cov["status"], "PASS", "verify_data_coverage status")
-    _check_eq(cov["manual_data_files"], 159, "verify_data_coverage manual_data_files")
+    _check_eq(cov["manual_data_files"], 160, "verify_data_coverage manual_data_files")
     _check_eq(cov["uncovered_files"], 0, "verify_data_coverage uncovered_files")
 
     # Confirm all 192 CANONICAL_BINDINGS.json frozen_sha256 entries remain untouched byte-for-byte
@@ -223,10 +224,10 @@ def test_all_42_boundary_sadar_csvs_live_regenerated_and_192_frozen_intact() -> 
         _check_eq(live_sha, expected_sha, f"frozen_sha256 intact for {rel}")
 
 
-def test_rc047_to_rc051_invariants_and_s2_s4_parity(tmp_path: Path) -> None:
-    """Verify RC-047..RC-051 scientific/quarantine invariants in S2 and exact S2/S4 parity."""
+def test_rc047_to_rc052_invariants_and_s2_s4_parity(tmp_path: Path) -> None:
+    """Verify RC-047..RC-052 scientific/quarantine invariants in S2 and exact S2/S4 parity."""
     _, rc_rows = load_vector_file(ROOT / RATIONAL_CORE_REL)
-    _check_eq(len(rc_rows), 51, "rational_core.jsonl vector count")
+    _check_eq(len(rc_rows), 52, "rational_core.jsonl vector count")
     by_id = {str(row["case_id"]): row for row in rc_rows}
 
     eval_map = {
@@ -235,6 +236,7 @@ def test_rc047_to_rc051_invariants_and_s2_s4_parity(tmp_path: Path) -> None:
         "RC-049": eval_dec_coord0_hdt_maser_cluster_sadar,
         "RC-050": eval_dec_tetratrion_decay_and_hdt_stability,
         "RC-051": eval_dec_scale_invariant_rings_and_star_orbits,
+        "RC-052": eval_dec_heavy_metals_frg_and_awareness_shells,
     }
     outputs: dict[str, dict[str, Any]] = {}
     for cid, fn in eval_map.items():
@@ -245,16 +247,21 @@ def test_rc047_to_rc051_invariants_and_s2_s4_parity(tmp_path: Path) -> None:
         _check_eq(out, row["expected_outcome"]["exact_value"], f"{cid} direct S2 output")
         outputs[cid] = out
 
-    # RC-047: Two-channel (seated_duad vs open_duon) r=0..3 shed wavelet packets
+    # RC-047 (F1): Two-channel r=0..3 shed wavelet packets + crossing/bip history audit
     _check_eq(outputs["RC-047"]["packet_count"], 4, "RC-047 packet_count")
     _check_eq(outputs["RC-047"]["all_hinges_preserved"], 1, "RC-047 all_hinges_preserved")
     _check_eq(outputs["RC-047"]["all_rank_ratios_invariant"], 1, "RC-047 all_rank_ratios_invariant")
+    _check_eq(outputs["RC-047"]["same_trits_distinguished_by_crossing_history"], 1, "RC-047 F1 window distinction")
     seat_modes = {pkt["seat_mode"] for pkt in outputs["RC-047"]["packets"]}
     _check_eq(seat_modes, {"seated_duad", "open_duon"}, "RC-047 two-channel seat_modes")
+    _check_eq(outputs["RC-047"]["packets"][0]["trits_per_bip"], ["3", "1"], "RC-047 r=0 trits_per_bip")
+    _check(outputs["RC-047"]["packets"][1]["trits_per_bip"] is None, "RC-047 r=1 open_duon trits_per_bip null")
 
-    # RC-048: 10-event seated_duad reflect / up-kick / down-kick / 0_H chiral-flip + open_duon pass
-    _check_eq(outputs["RC-048"]["event_count"], 10, "RC-048 event_count")
+    # RC-048 (F2 + F3): 11-event outward-normal conditional branch menu + witnessed walk transitions
+    _check_eq(outputs["RC-048"]["boundary_normal"], "outward", "RC-048 boundary_normal")
+    _check_eq(outputs["RC-048"]["event_count"], 11, "RC-048 event_count")
     _check_eq(outputs["RC-048"]["all_conserved"], 1, "RC-048 all_conserved")
+    _check_eq(outputs["RC-048"]["matched_walk_operativity_Op"], 1, "RC-048 matched_walk_operativity_Op")
     outcomes = {ev["outcome"] for ev in outputs["RC-048"]["events"]}
     _check(
         {
@@ -264,16 +271,23 @@ def test_rc047_to_rc051_invariants_and_s2_s4_parity(tmp_path: Path) -> None:
             "downward_kick_stimulated_emit",
             "chiral_flip_absorb_0H",
             "chiral_flip_maser_stim_0H",
+            "chiral_flip_spont_emit_0H",
             "open_duon_unseated_pass",
         }.issubset(outcomes),
         f"RC-048 missing expected outcomes: {outcomes!r}",
     )
+    e10 = next(ev for ev in outputs["RC-048"]["events"] if ev["event_id"] == "E10_chiral_flip_S1_spont")
+    _check_eq(e10["sadar_in"], ["0", "1"], "RC-048 E10 sadar_in")
+    _check_eq(e10["sadar_out"], ["4", "1"], "RC-048 E10 sadar_out")
+    _check_eq(e10["sadar_shell_delta"], ["-4", "1"], "RC-048 E10 sadar_shell_delta")
 
-    # RC-049: Protium / Deuterium / Tritium shell ladder + Tritium Q_ext quarantine
+    # RC-049 (F4): Protium / Deuterium / Tritium shell ladder + 3-tier readout + byte passivity
     _check_eq(outputs["RC-049"]["all_intra_isotope_balmer_27_20"], 1, "RC-049 intra-isotope 27/20")
     _check_eq(outputs["RC-049"]["D_over_H_shell_ratio"], ["385", "366"], "RC-049 D/H shell ratio")
     _check_eq(outputs["RC-049"]["T1_over_H_shell_ratio"], ["5845", "5368"], "RC-049 T1/H shell ratio")
     _check_eq(outputs["RC-049"]["T2_over_H_shell_ratio"], ["3920", "3599"], "RC-049 T2/H shell ratio")
+    _check_eq(len(outputs["RC-049"]["wavelength_readout_ledger"]), 6, "RC-049 6-row readout ledger")
+    _check_eq(outputs["RC-049"]["passivity_audit"]["byte_for_byte_identical"], 1, "RC-049 passivity byte equality")
     qext_audit = outputs["RC-049"]["qext_maser_audit"]
     _check_eq(qext_audit["tritium_gate"], "HOLD_PRIMARY_SOURCE_TRANSCRIPTION", "RC-049 tritium_gate")
     _check(qext_audit["tritium_hz"] is None, "RC-049 tritium_hz must remain null/unfabricated")
@@ -285,6 +299,7 @@ def test_rc047_to_rc051_invariants_and_s2_s4_parity(tmp_path: Path) -> None:
     _check_eq(qext_audit["deuterium_provenance"], "H_REFERENCED_NOT_INDEPENDENT", "RC-049 D provenance")
 
     # RC-050: 3:4 -> 3:3 decay, (19/50, 31/50) open_duon partition, and n/H/D/T stability
+    _check_eq(outputs["RC-050"]["closure_rule_scope"], "single_c6_unscreened", "RC-050 closure_rule_scope")
     _check_eq(outputs["RC-050"]["chiral_charge_conserved"], 1, "RC-050 chiral_charge_conserved")
     _check_eq(outputs["RC-050"]["open_duon_Pi_budget"], 34, "RC-050 open_duon_Pi_budget")
     _check_eq(outputs["RC-050"]["open_duon_RD_budget"], 67, "RC-050 open_duon_RD_budget")
@@ -306,11 +321,22 @@ def test_rc047_to_rc051_invariants_and_s2_s4_parity(tmp_path: Path) -> None:
     _check_eq(outputs["RC-051"]["all_radical_free_exact"], 1, "RC-051 radical-free exact")
     _check_eq(outputs["RC-051"]["o0_solar_gate"], "PRESERVED_SEPARATE_IN_RC040", "RC-051 O0 gate")
 
+    # RC-052: Multi-1:2 heavy-metal FRG & Awareness shells (Yb Z=70, Pb Z=82, Po Z=84=Gamma_9)
+    _check_eq(outputs["RC-052"]["isotope_count"], 5, "RC-052 5-isotope count")
+    _check_eq(outputs["RC-052"]["frg_stabilized_count"], 4, "RC-052 frg_stabilized_count")
+    _check_eq(outputs["RC-052"]["expose_top_shedding_count"], 1, "RC-052 expose_top_shedding_count")
+    _check_eq(outputs["RC-052"]["all_rg8_identities_exact"], 1, "RC-052 all_rg8_identities_exact")
+    _check_eq(outputs["RC-052"]["all_frg_operativity_active"], 1, "RC-052 all_frg_operativity_active")
+    _check_eq(outputs["RC-052"]["passivity_audit"]["byte_for_byte_identical"], 1, "RC-052 passivity")
+    _check_eq(outputs["RC-052"]["model_scope_gate"], "DECLARED_MULTI_SHELL_FRG_AWARENESS_MODEL", "RC-052 scope gate")
+    _check_eq(outputs["RC-052"]["volume_ii_hold_gate"], "HOLD_MATTER_I_FULL_NUCLEAR_CHAIN_WITNESS", "RC-052 nuclear gate")
+    _check_eq(outputs["RC-052"]["qext_clock_gate"], "HOLD_MATTER_I_EXTERNAL_CLOCK_TRANSCRIPTION", "RC-052 clock gate")
+
     # Full S2 vs S4 Rust parity check (normal & -O Python vs Rust binary)
     vv_py = verify_all_vectors(ROOT)
     _check_eq(vv_py["status"], "PASS", "S2 verify_all_vectors status")
-    _check_eq(vv_py["total_vectors"], 59, "S2 total_vectors")
-    _check_eq(vv_py["passed_vectors"], 59, "S2 passed_vectors")
+    _check_eq(vv_py["total_vectors"], 60, "S2 total_vectors")
+    _check_eq(vv_py["passed_vectors"], 60, "S2 passed_vectors")
 
     env = dict(os.environ)
     target_dir = Path("/tmp/aod-core-target")
@@ -353,8 +379,8 @@ def test_rc047_to_rc051_invariants_and_s2_s4_parity(tmp_path: Path) -> None:
     s4_data = loads_zero_float(s4_report.read_text(encoding="utf-8"))
     require_no_floats(s4_data, path="s4_report")
     _check_eq(s4_data["overall_status"], "PASS", "S4 overall_status")
-    _check_eq(s4_data["vectors_verification"]["total_vectors"], 59, "S4 total_vectors")
-    _check_eq(s4_data["vectors_verification"]["passed_vectors"], 59, "S4 passed_vectors")
+    _check_eq(s4_data["vectors_verification"]["total_vectors"], 60, "S4 total_vectors")
+    _check_eq(s4_data["vectors_verification"]["passed_vectors"], 60, "S4 passed_vectors")
     _check_eq(
         s4_data["vectors_verification"]["file_digests"],
         vv_py["file_digests"],
@@ -363,13 +389,15 @@ def test_rc047_to_rc051_invariants_and_s2_s4_parity(tmp_path: Path) -> None:
 
 
 def test_cluster_sadar_fail_closed_negative_controls_under_opt_mode() -> None:
-    """Negative controls reject malformed specs, odd enclosures, off-resonant flips, and invalid kinds under `-O`."""
+    """Negative controls reject malformed specs, odd enclosures, off-resonant flips, resonant unrestricted reflect, and invalid FRG seats under `-O`."""
     probe = (
         "from manual.engine.sectors.cluster_sadar import (\n"
         "    canonical_rc048_inputs,\n"
         "    canonical_rc049_inputs,\n"
         "    canonical_rc051_inputs,\n"
+        "    canonical_rc052_inputs,\n"
         "    eval_dec_coord0_hdt_maser_cluster_sadar,\n"
+        "    eval_dec_heavy_metals_frg_and_awareness_shells,\n"
         "    eval_dec_packet_shell_kick_reflection,\n"
         "    eval_dec_scale_invariant_rings_and_star_orbits,\n"
         ")\n"
@@ -394,14 +422,36 @@ def test_cluster_sadar_fail_closed_negative_controls_under_opt_mode() -> None:
         "    eval_dec_packet_shell_kick_reflection(bad48_flip)\n"
         "except ValueError:\n"
         "    caught += 1\n"
+        "bad48_res_ref = canonical_rc048_inputs()\n"
+        "bad48_res_ref['events'][0] = {\n"
+        "    'event_id': 'bad_resonant_reflect_S3',\n"
+        "    'packet_channel': 'seated_duad',\n"
+        "    'action': 'reflect',\n"
+        "    'shell_in': 3,\n"
+        "    'shell_target': 3,\n"
+        "    'seat_open': 1,\n"
+        "    'chi_before': 1,\n"
+        "    'packet_in': ['5', '36'],\n"
+        "}\n"
+        "try:\n"
+        "    eval_dec_packet_shell_kick_reflection(bad48_res_ref)\n"
+        "except ValueError:\n"
+        "    caught += 1\n"
         "bad51_kind = canonical_rc051_inputs()\n"
         "bad51_kind['resonances'][0]['comparison_kind'] = 'astrology'\n"
         "try:\n"
         "    eval_dec_scale_invariant_rings_and_star_orbits(bad51_kind)\n"
         "except ValueError:\n"
         "    caught += 1\n"
-        "if caught != 4:\n"
-        "    raise SystemExit(f'expected 4 fail-closed ValueErrors under -O, caught {caught}')\n"
+        "bad52_over = canonical_rc052_inputs()\n"
+        "bad52_over['isotopes'][0]['Z'] = 85\n"
+        "bad52_over['isotopes'][0]['n_12'] = 85\n"
+        "try:\n"
+        "    eval_dec_heavy_metals_frg_and_awareness_shells(bad52_over)\n"
+        "except ValueError:\n"
+        "    caught += 1\n"
+        "if caught != 6:\n"
+        "    raise SystemExit(f'expected 6 fail-closed ValueErrors under -O, caught {caught}')\n"
         "clipped = canonical_rc051_inputs()\n"
         "clipped['carrier_rd'] = 9\n"
         "out_clip = eval_dec_scale_invariant_rings_and_star_orbits(clipped)\n"
@@ -467,7 +517,7 @@ def test_typst_manual_zero_hardcoded_numeric_tables_guard() -> None:
         allowed_prose_schema_literal_tables,
         "literal table() counts in typst/manual/ must match pure-prose/schema allowlist exactly",
     )
-    _check_eq(total_csv_tables, 51, "total live #aod-csv-table() bindings across typst/manual/")
+    _check_eq(total_csv_tables, 52, "total live #aod-csv-table() bindings across typst/manual/")
 
     # Negative-control probe: injecting an unlisted hardcoded numeric table must be caught
     poison_typ = '#figure(kind: table, [table(columns: (auto, auto), [x], [42.9799])])'

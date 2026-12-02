@@ -2872,6 +2872,6 @@
   "entry_count": 478,
   "main_input_count": 46,
   "main_pdf_filename": "main.pdf",
-  "main_sources_sha256": "c713e52b8c0113f1f041d1b4760db48b05fb06c480761fc60d3241137370cd0f",
+  "main_sources_sha256": "ab857457e37d0ebee482714b8a6f81e8e821b8b65a3d0f0864ca3ef204263dde",
   "schema": "aod.typst.main-registry.v1"
 }

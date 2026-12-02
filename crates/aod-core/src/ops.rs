@@ -10,8 +10,8 @@ use crate::bigint::BigInt;
 use crate::bigrat::BigRat;
 use crate::cluster_sadar::{
     op_dec_all_scale_duon_wavelet_packets, op_dec_coord0_hdt_maser_cluster_sadar,
-    op_dec_packet_shell_kick_reflection, op_dec_scale_invariant_rings_and_star_orbits,
-    op_dec_tetratrion_decay_and_hdt_stability,
+    op_dec_heavy_metals_frg_and_awareness_shells, op_dec_packet_shell_kick_reflection,
+    op_dec_scale_invariant_rings_and_star_orbits, op_dec_tetratrion_decay_and_hdt_stability,
 };
 use crate::json::{parse_json, JsonValue};
 use crate::manual_dec_ops::{
@@ -347,6 +347,9 @@ pub fn eval_operation(
         }
         "dec_scale_invariant_rings_and_star_orbits" => {
             op_dec_scale_invariant_rings_and_star_orbits(inputs)
+        }
+        "dec_heavy_metals_frg_and_awareness_shells" => {
+            op_dec_heavy_metals_frg_and_awareness_shells(inputs)
         }
         _ => Err(CoreError::ValueError(format!(
             "unsupported vector operation: {:?}",

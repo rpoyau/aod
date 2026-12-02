@@ -497,73 +497,82 @@ updates remain continuation traces until actual closure and distinct-reclosure
 witnesses establish wave admission.
 
 
-== All-scale shed duon wavelet packets and 1:2 recipient shell-kick ledger <manual:dec-ledger:packet-kick-reflection>
+== All-scale shed duon wavelet packets, boundary-crossing history, and 1:2 recipient shell-kick ledger <manual:dec-ledger:packet-kick-reflection>
 
-#aod-noteblock("Data-support class")[All-scale two-channel shed duad/duon wavelet packets (#raw("RC-047")) and the ten-event $1":"2$ recipient boundary ledger (#raw("RC-048")) are D0 exact zero-float fixtures computed live by Tier-2 Sector 18 (#raw("cluster_sadar_live_tables")) and audited identically in Python (#raw("python3 -B -m manual.engine --sector cluster_sadar_live_tables --check-zero-float --verify-vectors")) and Rust (#raw("aod-core --verify-vectors --check-zero-float")).]
+#aod-noteblock("Data-support class")[All-scale two-channel shed duad/duon wavelet packets with ordered boundary-crossing & certified-return history (#raw("RC-047")) and the eleven-event outward-normal $1":"2$ recipient boundary ledger plus witnessed walk transitions (#raw("RC-048")) are D0 exact zero-float fixtures computed live by Tier-2 Sector 18 (#raw("cluster_sadar_live_tables")) and audited identically in Python (#raw("python3 -B -m manual.engine --sector cluster_sadar_live_tables --check-zero-float --verify-vectors")) and Rust (#raw("aod-core --verify-vectors --check-zero-float")).]
 
-#aod-paragraph[Setup, two-channel seat typing, and rank-transport invariance (#raw("RC-047")).]
+#aod-paragraph[Setup, two-channel seat typing, and evidence behind "trits per bip" (#raw("RC-047")).]
 Instantiating #mainsection("main:subsec:all-scale-duon-wavelet-packets"),
 #mainequation("main:eq:duon-wavelet-packet"),
 #mainequation("main:eq:packet-standing-propagating-split"), and
 #mainequation("main:eq:packet-rank-transport"), shed wavelet packets at fractal ranks
 $r in brace.l 0, 1, 2, 3 brace.r$ partition into two boundary-seat channels while strictly
-preserving the mandatory structural hinge $0_H$ (#raw("11")) and overlap-deduplicated
-support ($11 arrow.r 9$ active ticks):
-- *Seated duad channel (#raw("seated_duad"), $E_2^(plus.minus)$, ranks $r = 0, 2$):* paired opposite-handed branches close across $0_H$, burning all contiguous optional dwell (#raw("keep_single_dwell = False"), #raw("sensor_seated = 1")) so net propagating current vanishes ($0$) while standing pressure adds ($36, 72$).
-- *Open-seat duon channel (#raw("open_duon"), $E_2^0$, ranks $r = 1, 3$):* an unpaired chiral branch retains one irreducible open dwell lane $0_D$ alongside $0_H$ (#raw("keep_single_dwell = True"), #raw("sensor_seated = 0")), carrying non-zero net chiral current ($+ 27, - 54$) and single-branch standing pressure ($27, 54$).
-Across all four ranks, $12^r$ scales $P_(upright("pkt")) = 27$ and $C_(upright("close")) = 24$ identically, leaving $P_(upright("pkt"), r) slash C_(upright("close"), r) = 9 slash 8$ invariant with exact transport residual $0 slash 1$.
+preserving the mandatory structural hinge $0_H$ (#raw("11")), overlap-deduplicated
+support ($11 arrow.r 9$ active ticks), and the ordered boundary-crossing trace
+$cal(L)_(partial R) (omega) = ((k_j , e_j , epsilon_j in brace.l + 1_(upright("in")) , - 1_(upright("out")) brace.r , upright("id")_(upright("lin")) , sigma_j ))$
+together with certified return identifiers $brace.l upright("id")_(upright("return")) (C_r ) brace.r$:
+- *Seated duad channel (#raw("seated_duad"), $E_2^(plus.minus)$, ranks $r = 0, 2$):* paired opposite-handed branches close across $0_H$, burning all contiguous optional dwell (#raw("keep_single_dwell = False"), #raw("sensor_seated = 1")), certifying $3$ completed returns ($9 slash 3 = 3 slash 1$ trits per bip) with net propagating current $0$ and standing pressure $36, 72$.
+- *Open-seat duon channel (#raw("open_duon"), $E_2^0$, ranks $r = 1, 3$):* an unpaired chiral branch retains one irreducible open dwell lane $0_D$ alongside $0_H$ (#raw("keep_single_dwell = True"), #raw("sensor_seated = 0")), recording inward/outward boundary crossings while closing *zero* local bips (#raw("certified_bip_count = 0"), rate #raw("UNDEFINED_NO_BIP") / #raw("null")).
+- *Paired $+ 1, 0_H , - 1$ window contrast (#raw("boundary_window_audit")):* Two $3$-trit windows both reduce to #raw("+H-") with zero net current ($N_(upright("net")) = 0$), yet interior hinge reversal (#raw("W1_interior_hinge_no_crossing")) records $(N_(upright("in")) , N_(upright("out")) , N_(upright("cross"))) = (0, 0, 0)$ whereas boundary entry and return (#raw("W2_boundary_entry_and_return")) records $(1, 1, 2)$ ($3 slash 1$ trits per bip)\; an unclosed inward crossing (#raw("W3_open_entry_no_bip")) retains $(1, 0, 1)$ with #raw("certified_bip_count = 0") and #raw("trits_per_bip = null"). Across all four packet ranks, $12^r$ leaves $P_(upright("pkt"), r) slash C_(upright("close"), r) = 9 slash 8$ invariant (residual $0 slash 1$).
 
 #figure(
   kind: table, [
 #aod-csv-table(
   "/manual/data/boundary_sadar/all_scale_duon_wavelet_packets.csv",
-  columns: (0.38fr, 0.96fr, 0.72fr, 0.62fr, 0.45fr, 0.85fr, 0.85fr, 0.62fr, 0.65fr, 0.68fr),
-  align: (right, left, center, center, right, right, right, right, right, right),
+  columns: (0.34fr, 0.88fr, 0.56fr, 0.42fr, 0.48fr, 0.48fr, 0.44fr, 0.92fr, 0.72fr, 0.56fr, 0.58fr, 0.60fr),
+  align: (right, left, center, right, right, right, right, center, right, right, right, right),
   size: 7.0pt,
-  inset: (x: 2.0pt, y: 2.6pt),
+  inset: (x: 1.7pt, y: 2.5pt),
   headers: (
-    [$r$], [Channel], [Raw], [Burned], [Seat], [$P_(upright("pkt"), r)$], [$C_(upright("cl"), r)$], [$P slash C$], [$J_(upright("net"))$], [$P_(upright("stand"))$],
+    [$r$], [Channel], [Burned], [Seat], [In], [Out], [Bips], [Trits/bip], [$P_(upright("pkt"), r)$], [$P slash C$], [$J_(upright("net"))$], [$P_(upright("stand"))$],
   ),
   cells: (
     "rank",
     (kind: "raw-wrap", col: "seat_mode"),
-    (kind: "raw-wrap", col: "raw_symbols"),
     (kind: "raw-wrap", col: "burned_symbols"),
     "sensor_seated",
+    "inward_count",
+    "outward_count",
+    "certified_bip_count",
+    (kind: "raw-wrap", col: "trits_per_bip"),
     "P_packet_scaled",
-    "C_close_scaled",
     (kind: "rat", col: "dimensionless_ratio"),
     "net_prop_current",
     "standing_pressure",
   ),
 )
   ],
-  caption: [Scale-invariant two-channel shed duad (#raw("seated_duad"), $E_2^(plus.minus)$) and open-duon (#raw("open_duon"), $E_2^0$) wavelet packet transport across fractal ranks $r = 0..3$ (#raw("RC-047"), live from #raw("all_scale_duon_wavelet_packets.csv")).],
+  caption: [Scale-invariant two-channel shed duad (#raw("seated_duad"), $E_2^(plus.minus)$) and open-duon (#raw("open_duon"), $E_2^0$) packet ledger retaining inward/outward crossing counts, certified bips, and defined versus undefined trits-per-bip rates across ranks $r = 0..3$ (#raw("RC-047"), live from #raw("all_scale_duon_wavelet_packets.csv")).],
 ) <tab:manual-all-scale-duon-packets>
 
-#aod-paragraph[Derivation: ten-event $1":"2$ seated-duad shell-kick, $0_H$ chiral-flip, and open-duon traversal ledger (#raw("RC-048")).]
+#aod-paragraph[Derivation: fixed outward normal, eleven-event conditional branch menu, and witnessed walk transitions (#raw("RC-048")).]
 Instantiating #mainsection("main:subsec:packet-shell-kick-reflection"),
 #mainequation("main:eq:packet-shedding-conservation"), and
-#mainequation("main:eq:packet-recipient-three-outcomes"), when a shed wavelet packet
-encounters a recipient shell $S_m$ on boundary $B_(upright("rec"))$, exact D.E.C.
-admissibility partitions the interaction across five typed outcomes:
+#mainequation("main:eq:packet-recipient-three-outcomes"), declare a single fixed outward
+boundary normal $hat(n)_(upright("out"))$ on $partial_T R_(upright("shell"))$ together with
+explicit #raw("shell_scale_mode") (#raw("normalized_hat") on #raw("E1")--#raw("E7"), #raw("E11")
+versus #raw("core_dressed_B_plus") on #raw("E8")--#raw("E10")). Incident packets enter against
+$hat(n)_(upright("out"))$ ($SADARop_(upright("in")) lt.eq 0$, and $SADARop_(upright("in")) = 0$
+whenever #raw("packet_in = 0")), outgoing reflected or emitted packets exit along
+$hat(n)_(upright("out"))$ ($SADARop_(upright("out")) gt.eq 0$), internal shell recoil
+$Delta SADARop_(upright("shell"))$ satisfies computed balance
+$SADARop_(upright("in")) + SADARop_(upright("out")) + Delta SADARop_(upright("shell")) = 0$
+without ad-hoc zero masking, and reversed-edge viewpoint antisymmetry
+$SADARop_B (C_e ) + SADARop_B (C_(overline(e)) ) = 0$ holds separately:
 
-1. *Seated-duad unaccepted-pass reflection (`E1`, `E2`):* When an incoming #raw("seated_duad") packet is off-resonant ($1 slash 10$ at $S_2$, #raw("E1")) or resonant ($3 slash 4$ at $S_1$) while upper seat $S_2$ is closed (#raw("seat_open = 0"), #raw("E2")), the recipient stays seated ($Delta S = 0$), reflects the packet intact (#raw("emitted_count") $= 1$), and satisfies exact SADAR antisymmetry $SADARop_(upright("in")) + SADARop_(upright("out")) = 0$ ($+ 4 - 4 = 0$, $+ 6 - 6 = 0$).
-2. *Seated-duad upward shell-kick absorption (`E3`, `E4`):* When an incoming #raw("seated_duad") matches an open upward shell step ($3 slash 4$ for $S_1 arrow.r S_2$ or $5 slash 36$ for $S_2 arrow.r S_3$), the packet seats into $S_(m')$ (#raw("total_emitted") $= 0$, #raw("emitted_count") $= 0$) with conservation residual $0$.
-3. *Seated-duad downward shell-kick emission (`E5`, `E6`, `E7`):* Downward relaxation ($S_3 arrow.r S_2$ releasing $5 slash 36$, or $S_4 arrow.r S_3$ releasing $7 slash 144$) emits one #raw("seated_duad") spontaneously (#raw("emitted_count") $= 1$) or two coherent packets under resonant stimulation (#raw("E6"), #raw("total_emitted") $= 5 slash 18$, #raw("emitted_count") $= 2$).
-4. *Ground-shell $0_H$ chiral-flip absorption and stimulated maser emission (`E8`, `E9`):* At $S_1$ ($S_1 arrow.r S_1$) with Protium chiral-beat contrast $549 slash 1820$ (#raw("RC-049")), lower-state absorption ($- 1 arrow.r + 1$, #raw("E8")) stores $Delta S = 549 slash 1820$ across $0_H$ (#raw("emitted_count") $= 0$), whereas upper-state stimulated maser emission ($+ 1 arrow.r - 1$, #raw("E9")) releases $2 times 549 slash 1820 = 549 slash 910$ (#raw("emitted_count") $= 2$, SADAR $+ 4 - 4 = 0$).
-5. *Open-duon unseated sensor traversal (`E10`):* An #raw("open_duon") packet ($E_2^0$, burden $31 slash 50$ matching #raw("RC-050")) lacks opposite-branch duad closure at a closed shell wall and executes #raw("delivered -> unaccepted_pass") (#raw("emitted_count") $= 1$, $SADARop_(upright("in")) = SADARop_(upright("out")) = 0$, residual $0$).
+1. *Conditional branch proposals (#raw("record_role = \"proposed_conditional_branch\""), `E1`--`E11`):* #raw("E1")--#raw("E2") evaluate off-resonant ($1 slash 10$ at $S_2$) and seat-blocked ($3 slash 4$ at $S_1$, #raw("seat_open = 0")) reflection ($SADARop_(upright("in")) = - 4, - 6$, $SADARop_(upright("out")) = + 4, + 6$, $Delta SADARop_(upright("shell")) = 0$)\; #raw("E3")--#raw("E4") evaluate upward absorption ($S_1 arrow.r S_2$, $S_2 arrow.r S_3$, $SADARop_(upright("out")) = 0$, $Delta SADARop_(upright("shell")) = + 6, + 5$)\; #raw("E5")--#raw("E7") evaluate spontaneous ($SADARop_(upright("in")) = 0$, $SADARop_(upright("out")) = + 5, + 7$) and stimulated ($SADARop_(upright("in")) = - 5$, $SADARop_(upright("out")) = + 10$) downward emission\; #raw("E8")--#raw("E10") evaluate $S_1$ $0_H$ chiral-flip absorption ($- 4, 0, + 4$), stimulated maser emission ($- 4, + 8, - 4$), and spontaneous $0_H$ emission (#raw("E10"), $SADARop_(upright("in")) = 0$, $SADARop_(upright("out")) = + 4$, $Delta SADARop_(upright("shell")) = - 4$)\; and #raw("E11") evaluates #raw("open_duon") ($31 slash 50$) unseated pass ($0, 0, 0$). Calling unrestricted #raw("reflect") on resonant $(S_3 , 5 slash 36)$ fails closed unless #raw("branch_mode = \"partial_kernel_proposal\"") is declared.
+2. *Observed walk transitions versus unclosed continuation (#raw("witnessed_walk_transitions")):* To report an actual shell kick from a walk rather than a conditional conservation branch, the ledger requires certified pre-contact returns establishing $S_3$ ($2$ bips prior to contact cut $k_c = 6$), contact execution, and post-contact reclosure ($k > 6$). From identical prepared state $X_k$ on $(S_3 , 5 slash 36)$, intact operative coupling $S_k^(+)$ (#raw("W1")) recloses on $S_2$ (#raw("downward_kick_stimulated_emit"), $2$ post-contact bips), whereas matched structural removal $S_k^(+ , - e)$ (#raw("W2")) reflects and recloses on $S_3$ ($op("Op")_e = 1$)\; omitting post-contact reclosure (#raw("W3"), $0$ post-contact bips) records #raw("unclosed_walk_continuation") (#raw("shell_observed_after = null")).
 
 #figure(
   kind: table, [
 #aod-csv-table(
   "/manual/data/boundary_sadar/packet_shell_kick_reflection.csv",
-  columns: (1.50fr, 0.80fr, 1.44fr, 0.68fr, 0.68fr, 0.72fr, 0.72fr, 0.72fr, 0.44fr, 0.44fr),
-  align: (left, left, left, center, center, right, right, right, right, right),
+  columns: (1.38fr, 0.72fr, 1.30fr, 0.62fr, 0.62fr, 0.66fr, 0.66fr, 0.66fr, 0.48fr, 0.48fr, 0.48fr),
+  align: (left, left, left, center, center, right, right, right, right, right, right),
   size: 7.0pt,
-  inset: (x: 1.8pt, y: 2.5pt),
+  inset: (x: 1.6pt, y: 2.4pt),
   headers: (
-    [Event], [Channel], [Outcome], [$S_(upright("in")) arrow.r S_(upright("out"))$], [$chi_(upright("in")) arrow.r chi_(upright("out"))$], [Pkt in], [$Delta S$], [Total out], [$N_(upright("em"))$], [Res.],
+    [Event], [Channel], [Outcome], [$S_(upright("in")) arrow.r S_(upright("out"))$], [$chi_(upright("in")) arrow.r chi_(upright("out"))$], [Pkt in], [$Delta S$], [Out], [$SADARop_(upright("in"))$], [$SADARop_(upright("out"))$], [$Delta SADARop$],
   ),
   cells: (
     (kind: "raw-wrap", col: "event_id"),
@@ -574,12 +583,13 @@ admissibility partitions the interaction across five typed outcomes:
     (kind: "rat", col: "packet_in"),
     (kind: "rat", col: "delta_shell"),
     (kind: "rat", col: "total_emitted"),
-    "emitted_count",
-    "residual",
+    "sadar_in",
+    "sadar_out",
+    "sadar_shell_delta",
   ),
 )
   ],
-  caption: [Exact ten-event two-channel #raw("seated_duad") ($E_2^(plus.minus)$) and #raw("open_duon") ($E_2^0$) reflection, shell-kick, $0_H$ chiral-flip, and unseated sensor traversal D.E.C. ledger (#raw("RC-048"), live from #raw("packet_shell_kick_reflection.csv")).],
+  caption: [Outward-normal eleven-event #raw("seated_duad") ($E_2^(plus.minus)$) and #raw("open_duon") ($E_2^0$) conditional branch D.E.C. ledger including spontaneous $0_H$ flip (#raw("E10")) and signed push--pull balance $SADARop_(upright("in")) + SADARop_(upright("out")) + Delta SADARop = 0$ (#raw("RC-048"), live from #raw("packet_shell_kick_reflection.csv")).],
 ) <tab:manual-packet-shell-kick-reflection>
 
 #aod-provenance[#mainsection("main:subsec:all-scale-duon-wavelet-packets")\;
@@ -587,7 +597,9 @@ admissibility partitions the interaction across five typed outcomes:
 #mainequation("main:eq:packet-rank-transport")\;
 #mainsection("main:subsec:packet-shell-kick-reflection")\;
 #mainequation("main:eq:packet-shedding-conservation")\;
-#mainequation("main:eq:packet-recipient-three-outcomes").]
+#mainequation("main:eq:packet-recipient-three-outcomes")\;
+#mainequation("main:eq:awareness-active").]
+
 
 
 

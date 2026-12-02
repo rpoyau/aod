@@ -190,14 +190,14 @@ For each galaxy, the completed record carries
 == Reference-engine golden-vector and D.E.C. CSV master registry <manual:registry:engine-dec-master>
 
 All worked examples, rest-energy closures, collision-shedding debris chains, scale-invariant
-cluster-SADAR fixtures, and boundary-audit tables across this manual bind to the fifty-nine
-locked golden vectors—#raw("RC-001") through #raw("RC-051") ($51$ #raw("rational_core"))
+cluster-SADAR fixtures, and boundary-audit tables across this manual bind to the sixty
+locked golden vectors—#raw("RC-001") through #raw("RC-052") ($52$ #raw("rational_core"))
 and #raw("SD-001") through #raw("SD-008") ($8$ #raw("symbolic_and_display"))—verified
 identically across all $18$ sectors in Python
 (#raw("python3 -B -m manual.engine --verify-all --check-zero-float --verify-vectors"))
 and in the #raw("std")-only Rust exact core (#raw("aod-core --verify-vectors --check-zero-float")),
-backed by all $42$ deterministic CSVs under #raw("manual/data/boundary_sadar/") ($20$
-frozen Sector 17 tables plus $22$ live zero-hardcoding Sector 18 tables) and the ternary
+backed by all $43$ deterministic CSVs under #raw("manual/data/boundary_sadar/") ($20$
+frozen Sector 17 tables plus $23$ live zero-hardcoding Sector 18 tables) and the ternary
 SWAR module #raw("manual/engine/ternary.py").
 
 
@@ -205,7 +205,7 @@ SWAR module #raw("manual/engine/ternary.py").
   kind: image, [
 #include "../../lib/figures/manual/registry_engine_coverage_atlas.typ"
   ],
-  caption: [Dual S2 Python and S4 Rust zero-float reference-engine parity and fifty-nine-vector registry coverage across all eighteen Manual units and eighteen engine sectors.],
+  caption: [Dual S2 Python and S4 Rust zero-float reference-engine parity and sixty-vector registry coverage across all eighteen Manual units and eighteen engine sectors.],
 ) <fig:manual-registry-engine-coverage>
 
 
@@ -229,7 +229,7 @@ SWAR module #raw("manual/engine/ternary.py").
   ),
 )
   ],
-  caption: [Live master cross-language $59$-vector golden registry (#raw("RC-001")--#raw("RC-051"), #raw("SD-001")--#raw("SD-008"), live from #raw("engine_golden_registry_live.csv")) across all $18$ sectors and $42$ CSV artifacts under #raw("manual/data/boundary_sadar/").],
+  caption: [Live master cross-language $60$-vector golden registry (#raw("RC-001")--#raw("RC-052"), #raw("SD-001")--#raw("SD-008"), live from #raw("engine_golden_registry_live.csv")) across all $18$ sectors and $43$ CSV artifacts under #raw("manual/data/boundary_sadar/").],
 ) <tab:manual-engine-dec-master-registry>
 
 

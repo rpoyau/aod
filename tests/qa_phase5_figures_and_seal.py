@@ -501,11 +501,11 @@ def test_zero_aod_panel_cards_and_nine_new_geometric_figures() -> None:
 
 
 def test_manual_49_figures_and_pdfs_collision_and_stale_claim_audit() -> None:
-    """Verify zero y=0.54/0.94 colliding headers and zero stale claims across all 51 Manual figures (+ optional PDFs)."""
+    """Verify zero y=0.54/0.94 colliding headers and zero stale claims across all 52 Manual figures (+ optional PDFs)."""
     main_figs = sorted(REPO_ROOT.joinpath("typst", "lib", "figures", "main").glob("*.typ"))
     manual_figs = sorted(REPO_ROOT.joinpath("typst", "lib", "figures", "manual").glob("*.typ"))
     _check_eq(len(main_figs), 15, "Main vector figure .typ count")
-    _check_eq(len(manual_figs), 51, "Manual vector figure .typ count")
+    _check_eq(len(manual_figs), 52, "Manual vector figure .typ count")
 
     # Anchor on the 2nd argument (y-coordinate) of aod-text(x, y, ...) to avoid false hits on x-coordinates
     y054_pat = re.compile(r"aod-text\(\s*[^,\n]+,\s*0\.54\b")
@@ -551,7 +551,7 @@ def test_manual_49_figures_and_pdfs_collision_and_stale_claim_audit() -> None:
     pdf_text_cache: dict[str, str] = {}
     if has_exported_pdfs:
         manual_pdfs = sorted(manual_pdf_dir.glob("*.pdf"))
-        _check_eq(len(manual_pdfs), 55, "exported Manual PDF count")
+        _check_eq(len(manual_pdfs), 56, "exported Manual PDF count")
         with ThreadPoolExecutor(max_workers=4) as pool:
             extracted_texts = list(pool.map(_extract_pdf_text, manual_pdfs))
         for pdf_path, extracted in zip(manual_pdfs, extracted_texts):
@@ -618,14 +618,14 @@ def test_manual_49_figures_and_pdfs_collision_and_stale_claim_audit() -> None:
     spine_typ = _read_manual_fig("five_boundary_calculation_spine.typ")
     for bad in ("52-vector", "RC-044", "RC-045"):
         _check(bad not in spine_typ, f"five_boundary_calculation_spine.typ contains forbidden stale {bad!r}")
-    for req in ("59", "RC-051", "SD-008"):
+    for req in ("60", "RC-052", "SD-008"):
         _check(req in spine_typ, f"five_boundary_calculation_spine.typ missing required token {req!r}")
     if has_exported_pdfs:
         for pdf_name in ("registry-engine-coverage-atlas.pdf", "five-boundary-calculation-spine.pdf"):
             pdf_src = pdf_text_cache[pdf_name]
             for bad in ("52-vector", "RC-044", "RC-045"):
                 _check(bad not in pdf_src, f"{pdf_name} renders forbidden stale {bad!r}")
-            for req in ("59", "RC-051", "SD-008"):
+            for req in ("60", "RC-052", "SD-008"):
                 _check(req in pdf_src, f"{pdf_name} missing rendered token {req!r}")
 
     # (e) tau_five_boundary_sadar_setup.typ
@@ -642,12 +642,12 @@ def test_manual_49_figures_and_pdfs_collision_and_stale_claim_audit() -> None:
 
 
 # =============================================================================
-# 3. 100% Gate A2 Evaluation Policy (114 Files) & All 51 Live `#aod-csv-table`s
+# 3. 100% Gate A2 Evaluation Policy (115 Files) & All 52 Live `#aod-csv-table`s
 # =============================================================================
 
 
 def test_gate_a2_evaluation_policy_110_files_and_negative_controls() -> None:
-    """Run verify_typst_evaluation_policy directly across all 114 files and test adversarial negative controls."""
+    """Run verify_typst_evaluation_policy directly across all 115 files and test adversarial negative controls."""
     vtp = _load_script_module("qa_p5_verify_typst_parity", "scripts/verify_typst_parity.py")
     manifest = _load_json("typst/manifest.json")
 
@@ -655,9 +655,9 @@ def test_gate_a2_evaluation_policy_110_files_and_negative_controls() -> None:
     _check_eq(res["content_policy_violations"], 0, "Gate A2 content_policy_violations")
     _check_eq(res["trusted_template_files_pinned"], 6, "Gate A2 trusted_template_files_pinned")
     _check_eq(res["diagram_components_pinned"], 4, "Gate A2 diagram_components_pinned")
-    _check_eq(res["vector_figure_components_pinned"], 66, "Gate A2 vector_figure_components_pinned")
+    _check_eq(res["vector_figure_components_pinned"], 67, "Gate A2 vector_figure_components_pinned")
     _check_eq(res["manifest_typst_digests_enforced"], 48, "Gate A2 manifest_typst_digests_enforced")
-    _check_eq(res["content_files_policy_checked"], 114, "Gate A2 content_files_policy_checked")
+    _check_eq(res["content_files_policy_checked"], 115, "Gate A2 content_files_policy_checked")
     _check(
         isinstance(res["content_events_checked"], int) and res["content_events_checked"] > 0,
         f"Gate A2 content_events_checked must be positive int, got {res['content_events_checked']!r}",
@@ -722,7 +722,7 @@ def test_gate_a2_evaluation_policy_110_files_and_negative_controls() -> None:
 
 
 def test_all_12_manual_live_csv_tables_bound_via_aod_csv_table() -> None:
-    """Verify all 51 live CSV tables in Manual use #aod-csv-table and point to valid committed boundary_sadar CSVs."""
+    """Verify all 52 live CSV tables in Manual use #aod-csv-table and point to valid committed boundary_sadar CSVs."""
     # Confirm trusted macros exist in typst/lib/aod_schema.typ
     schema_text = REPO_ROOT.joinpath("typst", "lib", "aod_schema.typ").read_text(encoding="utf-8")
     _check("#let aod-csv-table(" in schema_text, "aod_schema.typ missing #let aod-csv-table(")
@@ -754,7 +754,7 @@ def test_all_12_manual_live_csv_tables_bound_via_aod_csv_table() -> None:
             for uri in uris:
                 all_uris.append((typ_path.name, uri))
 
-    _check_eq(len(all_uris), 51, "total #aod-csv-table bindings across Manual (45 sections/appendices + 6 tables)")
+    _check_eq(len(all_uris), 52, "total #aod-csv-table bindings across Manual (46 sections/appendices + 6 tables)")
 
     # Every one of the original 12 canonical CSV table bindings must remain present
     for typ_name, expected_uri in sorted(EXPECTED_12_MANUAL_CSV_TABLES.items()):
@@ -764,7 +764,7 @@ def test_all_12_manual_live_csv_tables_bound_via_aod_csv_table() -> None:
             f"{typ_name} missing expected #aod-csv-table URI {expected_uri!r}: got {discovered[typ_name]!r}",
         )
 
-    # Validate every single bound CSV asset across all 51 #aod-csv-table calls
+    # Validate every single bound CSV asset across all 52 #aod-csv-table calls
     for typ_name, uri in all_uris:
         _check(
             uri.startswith("/manual/data/boundary_sadar/") and uri.endswith(".csv"),
@@ -799,7 +799,7 @@ def test_all_12_manual_live_csv_tables_bound_via_aod_csv_table() -> None:
 
 
 # =============================================================================
-# 4. 66-Figure Exported PDF, figure_inventory, manifest, & main_registry Seal
+# 4. 67-Figure Exported PDF, figure_inventory, manifest, & main_registry Seal
 # =============================================================================
 
 
@@ -822,19 +822,19 @@ def test_figure_inventory_62_vector_figures_byte_exact_seal() -> None:
 
     summary = inv["summary"]
     _check_eq(summary["converted_vector"], 34, "figure_inventory summary.converted_vector")
-    _check_eq(summary["authored_native_vector"], 32, "figure_inventory summary.authored_native_vector")
-    _check_eq(summary["total_vector_figures"], 66, "figure_inventory summary.total_vector_figures")
+    _check_eq(summary["authored_native_vector"], 33, "figure_inventory summary.authored_native_vector")
+    _check_eq(summary["total_vector_figures"], 67, "figure_inventory summary.total_vector_figures")
     _check_eq(summary["total_active_rasters"], 34, "figure_inventory summary.total_active_rasters")
     _check_eq(summary["main_rasters"], 6, "figure_inventory summary.main_rasters")
     _check_eq(summary["manual_rasters"], 28, "figure_inventory summary.manual_rasters")
-    _check_eq(summary["DATA_BACKED_VERIFIED"], 41, "figure_inventory summary.DATA_BACKED_VERIFIED")
+    _check_eq(summary["DATA_BACKED_VERIFIED"], 42, "figure_inventory summary.DATA_BACKED_VERIFIED")
     _check_eq(summary["CONCEPTUAL_SCHEMATIC"], 25, "figure_inventory summary.CONCEPTUAL_SCHEMATIC")
     _check_eq(summary["UNRESOLVED_RETAINED"], 0, "figure_inventory summary.UNRESOLVED_RETAINED")
     _check_eq(summary["retained_raster"], 0, "figure_inventory summary.retained_raster")
 
     figures = inv["figures"]
     _check(isinstance(figures, list), "figure_inventory.figures must be a list")
-    _check_eq(len(figures), 66, "figure_inventory.figures length")
+    _check_eq(len(figures), 67, "figure_inventory.figures length")
 
     main_count = 0
     manual_count = 0
@@ -921,7 +921,7 @@ def test_figure_inventory_62_vector_figures_byte_exact_seal() -> None:
             _check(ds_path.is_file(), f"{slug}: missing data_source {ds['path']}")
             _check_eq(_sha256_file(ds_path), ds["sha256"], f"{slug}: data_source sha256 ({ds['path']})")
 
-        # All 34 historical rasters preserved byte-for-byte; 28 authored have null raster fields
+        # All 34 historical rasters preserved byte-for-byte; 33 authored have null raster fields
         if conv_status == "CONVERTED_VECTOR":
             raster_rel = entry["raster_path"]
             _check(isinstance(raster_rel, str) and len(raster_rel) > 0, f"{slug}: missing raster_path")
@@ -944,16 +944,16 @@ def test_figure_inventory_62_vector_figures_byte_exact_seal() -> None:
             )
 
     _check_eq(main_count, 15, "figure_inventory Main surface count")
-    _check_eq(manual_count, 51, "figure_inventory Manual surface count")
+    _check_eq(manual_count, 52, "figure_inventory Manual surface count")
     _check_eq(converted_count, 34, "figure_inventory CONVERTED_VECTOR count")
-    _check_eq(authored_count, 32, "figure_inventory AUTHORED_NATIVE_VECTOR count")
-    _check_eq(data_backed_count, 41, "figure_inventory DATA_BACKED_VERIFIED count")
+    _check_eq(authored_count, 33, "figure_inventory AUTHORED_NATIVE_VECTOR count")
+    _check_eq(data_backed_count, 42, "figure_inventory DATA_BACKED_VERIFIED count")
     _check_eq(conceptual_count, 25, "figure_inventory CONCEPTUAL_SCHEMATIC count")
     _check_eq(seen_components, set(manifest_vec_comps.keys()), "figure_inventory vs manifest component set")
 
 
 def test_66_exported_pdfs_pure_vector_and_generation_manifest_seal() -> None:
-    """Verify all 70 exported PDFs (15 Main + 55 Manual) when optional build-time latex/ tree is present."""
+    """Verify all 71 exported PDFs (15 Main + 56 Manual) when optional build-time latex/ tree is present."""
     if not REPO_ROOT.joinpath("latex", "GENERATION_MANIFEST.json").is_file():
         return
     main_mf_rel = "latex/figures/generated/FIGURE_MANIFEST.json"
@@ -967,9 +967,9 @@ def test_66_exported_pdfs_pure_vector_and_generation_manifest_seal() -> None:
 
     _check_eq(main_mf["figure_count"], 15, "Main FIGURE_MANIFEST figure_count")
     _check_eq(len(main_mf["figures"]), 15, "Main FIGURE_MANIFEST figures len")
-    _check_eq(manual_mf["figure_count"], 55, "Manual FIGURE_MANIFEST figure_count")
-    _check_eq(len(manual_mf["figures"]), 55, "Manual FIGURE_MANIFEST figures len")
-    _check_eq(main_mf["figure_count"] + manual_mf["figure_count"], 70, "total exported PDF count")
+    _check_eq(manual_mf["figure_count"], 56, "Manual FIGURE_MANIFEST figure_count")
+    _check_eq(len(manual_mf["figures"]), 56, "Manual FIGURE_MANIFEST figures len")
+    _check_eq(main_mf["figure_count"] + manual_mf["figure_count"], 71, "total exported PDF count")
 
     # Map relative path (under latex/) -> (sha256, bytes, component_kind)
     manifest_pdfs: dict[str, tuple[str, int, str]] = {}
@@ -1038,10 +1038,10 @@ def test_66_exported_pdfs_pure_vector_and_generation_manifest_seal() -> None:
         _check_eq(disk_pdfs, declared_names, f"{gen_dir_rel} disk PDF set vs FIGURE_MANIFEST.json")
 
     _check_eq(flowchart_count, 4, "total exported flowchart_diagram count")
-    _check_eq(vector_fig_count, 66, "total exported vector_figure count")
-    _check_eq(len(manifest_pdfs), 70, "total verified exported PDFs")
+    _check_eq(vector_fig_count, 67, "total exported vector_figure count")
+    _check_eq(len(manifest_pdfs), 71, "total verified exported PDFs")
 
-    # Cross-check latex/GENERATION_MANIFEST.json against all 70 exported PDFs and manifest files
+    # Cross-check latex/GENERATION_MANIFEST.json against all 71 exported PDFs and manifest files
     _check_eq(gen_mf["schema"], "aod.typ2tex.manifest.v1", "GENERATION_MANIFEST schema")
     _check_eq(
         gen_mf["generator_sha256"],
@@ -1055,7 +1055,7 @@ def test_66_exported_pdfs_pure_vector_and_generation_manifest_seal() -> None:
     )
     by_kind = gen_mf["counts"]["by_kind"]
     _check_eq(by_kind["exported_diagram"], 4, "GENERATION_MANIFEST exported_diagram count")
-    _check_eq(by_kind["exported_vector_figure"], 66, "GENERATION_MANIFEST exported_vector_figure count")
+    _check_eq(by_kind["exported_vector_figure"], 67, "GENERATION_MANIFEST exported_vector_figure count")
     _check_eq(by_kind["figure_manifest"], 2, "GENERATION_MANIFEST figure_manifest count")
 
     gen_pdf_map: dict[str, tuple[str, int, str]] = {}
@@ -1368,7 +1368,7 @@ def test_typ2tex_check_and_audit_scientific_sources_e2e() -> None:
         _check_eq(t2t_report.get("mode"), "check", "typ2tex.py --check mode")
         _check_eq(t2t_report.get("removed_outputs"), [], "typ2tex.py --check removed_outputs")
         _check_eq(t2t_report["counts"]["by_kind"]["exported_diagram"], 4, "typ2tex.py --check exported_diagram")
-        _check_eq(t2t_report["counts"]["by_kind"]["exported_vector_figure"], 66, "typ2tex.py --check exported_vector_figure")
+        _check_eq(t2t_report["counts"]["by_kind"]["exported_vector_figure"], 67, "typ2tex.py --check exported_vector_figure")
 
     _check(
         proc_audit.returncode == 0,

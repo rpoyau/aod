@@ -56,7 +56,7 @@ def test_typst_complete_active_graph_equations_tables_prose_and_qualifiers():
     assert len(res["immutable_tables_verified_cell_by_cell"]) == 7
     assert res["labeled_equations_verified_structurally"] == {"main": 210, "manual": 20}
     assert res["flowcharts_verified"] == 4
-    assert res["figure_image_bindings_verified"] == 66
+    assert res["figure_image_bindings_verified"] == 67
     assert res["generated_latex_parity"] == {"performed": False}
 
 
@@ -88,9 +88,9 @@ def test_typst_evaluation_policy_pins_templates_and_constrains_content():
     res = vp.verify_typst_evaluation_policy(ROOT, manifest)
     assert res["trusted_template_files_pinned"] == 6
     assert res["diagram_components_pinned"] == 4
-    assert res["vector_figure_components_pinned"] == 66
+    assert res["vector_figure_components_pinned"] == 67
     assert res["manifest_typst_digests_enforced"] == 48
-    assert res["content_files_policy_checked"] == 114
+    assert res["content_files_policy_checked"] == 115
     assert res["content_policy_violations"] == 0
 
     head = '#import "../preamble.typ": *\n'
@@ -368,23 +368,23 @@ def test_typst_evaluated_build_pdfs_and_compiler_negative_controls(tmp_path):
     outdir = tmp_path / "typst_eval"
     res = vp.verify_evaluated_and_rendered(ROOT, typst_bin, outdir, check_generated_latex=False)
     assert res["main_labels_verified"] == 478
-    assert res["manual_labels_verified"] == 298
+    assert res["manual_labels_verified"] == 301
     assert res["equation_numbering"]["main"]["numbered_block_equations"] == 199
     assert res["equation_numbering"]["main"]["unlabeled_numbered_equations"] == 0
     assert res["equation_numbering"]["manual"]["numbered_block_equations"] == 19
     assert res["equation_numbering"]["manual"]["unlabeled_numbered_equations"] == 0
-    assert res["manual_mainrefs_verified"] == 226
+    assert res["manual_mainrefs_verified"] == 242
     assert res["main_bib_entries"] == 10
     assert res["manual_bib_entries"] == 43
     assert res["cli_commands_verified_verbatim"] >= 9
     assert res["pdf_stats"]["main"]["internal_links"] >= 500
-    assert res["pdf_stats"]["manual"]["peer_pdf_links"] >= 226
+    assert res["pdf_stats"]["manual"]["peer_pdf_links"] >= 242
 
     delivery = res["delivered_peer_pdf_verification"]
     assert delivery["delivered_peer_pdf"] == "main.pdf"
     assert delivery["peer_pdf_sha256_verified"] is True
     assert delivery["stale_peer_pdf_links"] == 0
-    assert delivery["all_target_page_anchors_verified"] == 226
+    assert delivery["all_target_page_anchors_verified"] == 242
     assert delivery["witness_main_eq33"]["pdf_destination"].startswith("main.pdf#page=")
 
     paint = res["rendered_text_paint"]
@@ -1084,7 +1084,7 @@ def test_p7_gate_c_baseline_pdf_post_baseline_helpers(tmp_path):
     vp._verify_baseline_float_number_sets("main", "Table", [1, 2, 3], [1, 2, 3, 4, 5, 6, 7], peer_cand_nums=[1, 2, 3, 4, 5, 6, 7])
     vp._verify_baseline_float_number_sets("main", "Figure", list(range(1, 14)), list(range(1, 16)), peer_cand_nums=list(range(1, 16)))
     base_man_tables = [i for i in range(1, 44) if i not in (2, 3)]
-    cand_man_tables = [i for i in range(1, 69) if i not in (3, 5)]
+    cand_man_tables = [i for i in range(1, 70) if i not in (3, 5)]
     vp._verify_baseline_float_number_sets(
         "manual",
         "Table",
@@ -1094,13 +1094,13 @@ def test_p7_gate_c_baseline_pdf_post_baseline_helpers(tmp_path):
         base_uncaptioned_slots=(2, 3),
         cand_uncaptioned_slots=(3, 5),
     )
-    vp._verify_baseline_float_number_sets("manual", "Figure", list(range(1, 35)), list(range(1, 56)), peer_cand_nums=list(range(1, 56)))
+    vp._verify_baseline_float_number_sets("manual", "Figure", list(range(1, 35)), list(range(1, 57)), peer_cand_nums=list(range(1, 57)))
     with pytest.raises(ValueError, match="count delta mismatch"):
-        vp._verify_baseline_float_number_sets("manual", "Figure", list(range(1, 35)), list(range(1, 55)))
+        vp._verify_baseline_float_number_sets("manual", "Figure", list(range(1, 35)), list(range(1, 56)))
     with pytest.raises(ValueError, match="mismatch between Typst and generated LaTeX"):
         vp._verify_baseline_float_number_sets("main", "Table", [1, 2, 3], [1, 2, 3, 4, 5, 6, 7], peer_cand_nums=[1, 2])
     with pytest.raises(ValueError, match="non-contiguous"):
-        vp._verify_baseline_float_number_sets("manual", "Figure", list(range(1, 35)), list(range(1, 55)) + [57])
+        vp._verify_baseline_float_number_sets("manual", "Figure", list(range(1, 35)), list(range(1, 56)) + [58])
 
     # 2. _extract_tex_baseline_anchor_numbers + _verify_resolved_anchor_presence (including Main +3 eq shift).
     b_root = tmp_path / "baseline_98ddfa0"
