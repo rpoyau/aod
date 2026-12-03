@@ -327,7 +327,9 @@ def _parse_crossing_ledger(
         prev_v = start_v
         cycle_start_v = start_v
         prev_chi = init_chi
+        win_chi: int | None = None
         prev_step_cut = -1
+        prev_in_win = False
         phase_legs = 0
         hinge_seen = 0
         visited_region = prev_inside == 1
@@ -368,6 +370,16 @@ def _parse_crossing_ledger(
                 prev_chi = s_chi
             step_trit = 1 if role == "+1" else (-1 if role == "-1" else 0)
             if in_win:
+                if (
+                    prev_in_win
+                    and active_cuts is not None
+                    and any(k not in active_cuts for k in range(prev_step_cut + 1, s_cut))
+                ):
+                    cycle_start_v = vf
+                    phase_legs = 0
+                    hinge_seen = 0
+                    visited_region = prev_inside == 1
+                win_chi = s_chi
                 if prev_inside == 0 and in_after == 1:
                     walk_in += 1
                     step_crossings.append((s_cut, "inward", s_chi, step_trit))
@@ -395,6 +407,7 @@ def _parse_crossing_ledger(
             prev_inside = in_after
             prev_v = vt
             prev_step_cut = s_cut
+            prev_in_win = in_win
 
         require(
             walk_in == inward and walk_out == outward and declared_crossings == step_crossings,
@@ -404,7 +417,7 @@ def _parse_crossing_ledger(
             ret_ids == derived_certs,
             f"certified_return_ids {ret_ids} mismatch in-window walk-derived certificates {derived_certs}",
         )
-        final_pres = "AO" if prev_chi == 1 else "OA"
+        final_pres = "AO" if (win_chi is None or win_chi == 1) else "OA"
 
     signed_net = (outward - inward) if normal_orientation == "outward" else (inward - outward)
     total_cross = inward + outward
@@ -2052,6 +2065,9 @@ _HEAVY_ELEMENT_Z: dict[str, int] = {
     "Ho": 67, "Er": 68, "Tm": 69, "Yb": 70, "Lu": 71, "Hf": 72, "Ta": 73, "W": 74, "Re": 75, "Os": 76,
     "Ir": 77, "Pt": 78, "Au": 79, "Hg": 80, "Tl": 81, "Pb": 82, "Bi": 83, "Po": 84, "At": 85, "Rn": 86,
     "Fr": 87, "Ra": 88, "Ac": 89, "Th": 90, "Pa": 91, "U": 92, "Np": 93, "Pu": 94, "Am": 95, "Cm": 96,
+    "Bk": 97, "Cf": 98, "Es": 99, "Fm": 100, "Md": 101, "No": 102, "Lr": 103, "Rf": 104, "Db": 105, "Sg": 106,
+    "Bh": 107, "Hs": 108, "Mt": 109, "Ds": 110, "Rg": 111, "Cn": 112, "Nh": 113, "Fl": 114, "Mc": 115, "Lv": 116,
+    "Ts": 117, "Og": 118,
 }
 
 
