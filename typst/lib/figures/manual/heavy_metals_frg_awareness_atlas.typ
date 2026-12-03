@@ -114,16 +114,16 @@
     ),
   )
 
-  // Panel B (Right): Rational RG8 Screening, Single-Edge Op_e, Matched REOS, & Po-210 Stoichiometry
+  // Panel B (Right): Rational RG8 Screening, Single-Edge Op_e, Single-Control REOS, & Po-210 Stoichiometry
   #aod-box-tl(7.76, 1.44, 6.86, 7.84, [], stroke: 0.85pt + aod-pal.purple, fill: aod-pal.tint-blue, radius: 4pt)
-  #aod-text(11.19, 1.72, [*(b) Rational RG8, single-edge $op("Op")_e$ & Po-210 closure*], size: 7.1pt, box-w: 6.60, box-h: 0.34)
+  #aod-text(11.19, 1.72, [*(b) Rational RG8, single-control REOS & Po-210 balance*], size: 7.0pt, box-w: 6.60, box-h: 0.34)
 
   #aod-box-tl(
     7.94, 2.00, 6.50, 2.62,
     [#text(size: 6.2pt)[
       *Rational $T^(times)_(upright("val")) in bb(Q)_(> 0)$ & $3":"4$ parity:* \
       • *Xe-132* ($sans("C")_(16)$): $T^0 arrow.r T^(times) = #r-xe132.T_val_0_to_x$ ($#r-xe132.frg_screening$), $S_1 arrow.r S_2 = #r-xe132.valence_S1_S2$ \
-      • *Yb-174/176 vs 171*: $#r-yb174.T_val_0_to_x$ ($#r-yb174.frg_screening$); 174 & 176 contrast $#r-yb174.hyperfine_34_contrast$ ($R D = #r-yb174.RD_core_coord0, #r-yb176.RD_core_coord0$) vs 171 $#r-yb171.hyperfine_34_contrast$ \
+      • *Yb-174/176 vs 171*: $#r-yb174.T_val_0_to_x$ ($#r-yb174.frg_screening$); 174 & 176 contrast $#r-yb174.hyperfine_34_contrast$ ($Delta cal(B)^(+) = 102 slash 7129823$) vs 171 $#r-yb171.hyperfine_34_contrast$ \
       • *Pb-208/206 vs 207*: $#r-pb208.T_val_0_to_x$ ($#r-pb208.frg_screening$); contrast $#r-pb208.hyperfine_34_contrast$ vs $#r-pb207.hyperfine_34_contrast$
     ]],
     stroke: 0.8pt + aod-pal.blue,
@@ -135,11 +135,11 @@
 
   #aod-box-tl(
     7.94, 4.74, 6.50, 2.74,
-    [#text(size: 6.2pt)[
-      *Single-edge $op("Op")_e = 1$, matched REOS & ceiling gate:* \
-      • *Single peer edge $e^(*)$:* $S_k^(+)$ vs $S_k^(+ , - e)$ vs $S_k^(+ , upright("rest"))$ gives $op("Op")_e = #r-yb174.single_edge_Op$; matched REOS $lambda_a = + 1 slash 72$ (Xe$arrow.r$Yb), $- 1 slash 18$ (Yb$arrow.r$Pb$arrow.r$Po) \
+    [#text(size: 6.1pt)[
+      *Occupancy single-edge $op("Op")_e = 1$, REOS & ceiling gate:* \
+      • *Fixed-species REOS ($L arrow.r L + 2$):* $lambda_a = + 1 slash 72$ (Xe), $+ 1 slash 90$ (Yb), $+ 2 slash 45$ (Pb), $+ 1 slash 20$ & $+ 171$ (Po); single peer weight $op("Op")_e = #r-yb174.single_edge_Op$ \
       • *Ceiling-only exposure:* Po-210 ($g_(upright("open")) = 0$, $X_(upright("sh")) = #r-po210.X_shedding$) sets rung $7$; open-ring overload $(82, 149, 82)$ holds exposure $= 0$ \
-      • *Atom Po-210:* $(84, 126, 84) = (82, 124, 82) + (2, 2, 0) + (0, 0, 2)$
+      • *Stoichiometry:* $(84, 126, 84) = (82, 124, 82) + (2, 2, 0) + (0, 0, 2)$
     ]],
     stroke: 0.8pt + aod-pal.teal,
     fill: aod-pal.tint-green,
@@ -150,8 +150,8 @@
 
   #aod-box-tl(
     7.94, 7.60, 6.50, 1.52,
-    [#text(size: 6.2pt)[
-      *$sans("Q")_(upright("ext"))$ firewall & passivity:* Banerjee (2003) Yb, Moscatelli (1982) Pb, and ENSDF Po-210 recorded with residual UNCOMPUTED until $lambda_(cal(Y))$ is bound; trace-on $==$ trace-off edges byte-identical.
+    [#text(size: 6.1pt)[
+      *$sans("Q")_(upright("ext"))$ firewall & passivity:* Banerjee *EPL* 63 (2003) Yb, Moscatelli (1982) Pb, and Kondev *NDS* 201 (2025) Po-210 held at residual UNCOMPUTED until $lambda_(cal(Y))$ (RG12) is bound; trace-on $==$ trace-off edges byte-identical.
     ]],
     stroke: 0.8pt + aod-pal.purple,
     fill: aod-pal.tint-purple,
@@ -163,7 +163,7 @@
   // Bottom invariant bar
   #aod-box-tl(
     0.38, 9.48, 14.24, 0.94,
-    [#text(size: 6.5pt, weight: "bold")[Multi-$1":"2$ closure (RC-052): rational $T^(times)_(upright("val")) in bb(Q)_(> 0)$ ($1404 slash 25$ on Xe-132), single-edge $op("Op")_e = 1$, matched REOS $lambda_a$, and Po-210 $(82, 124, 82) + (2, 2, 0) + (0, 0, 2)$ boundary balance.]],
+    [#text(size: 6.4pt, weight: "bold")[Multi-$1":"2$ closure (RC-052): rational $T^(times)_(upright("val")) in bb(Q)_(> 0)$ ($1404 slash 25$ on Xe-132), occupancy single-edge $op("Op")_e = 1$, fixed-species REOS $lambda_a$, and Po-210 $(82, 124, 82) + (2, 2, 0) + (0, 0, 2)$ stoichiometry.]],
     stroke: 0.85pt + aod-pal.navy,
     fill: aod-pal.tint-gray,
     radius: 3pt,
