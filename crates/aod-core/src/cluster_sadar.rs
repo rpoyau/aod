@@ -257,6 +257,8 @@ fn parse_crossing_ledger(
     raw_walk_steps: Option<&JsonValue>,
     normal_orientation: &str,
     active_trit_count: i64,
+    active_cuts: Option<&BTreeSet<i64>>,
+    expected_lineage_id: Option<&str>,
 ) -> Result<CrossingLedgerTuple, CoreError> {
     if normal_orientation != "outward" && normal_orientation != "inward" {
         return Err(CoreError::ValueError(format!(
@@ -269,6 +271,15 @@ fn parse_crossing_ledger(
             "active_trit_count must be >= 1".to_string(),
         ));
     }
+    let mut expected_lin: Option<String> = match expected_lineage_id {
+        None => None,
+        Some(s) if !s.is_empty() => Some(s.to_string()),
+        Some(_) => {
+            return Err(CoreError::ValueError(
+                "lineage_id must be non-empty".to_string(),
+            ))
+        }
+    };
     let empty_arr: [JsonValue; 0] = [];
     let cross_slice: &[JsonValue] = match raw_crossings {
         None => &empty_arr,
@@ -321,10 +332,28 @@ fn parse_crossing_ledger(
                 cut, prev_cut
             )));
         }
+        if let Some(cuts) = active_cuts {
+            if !cuts.contains(&cut) {
+                return Err(CoreError::ValueError(format!(
+                    "crossing cut {} lies outside packet tick_intervals",
+                    cut
+                )));
+            }
+        }
         if edge.is_empty() || lin_id.is_empty() {
             return Err(CoreError::ValueError(
                 "crossing edge and lineage_id must be non-empty".to_string(),
             ));
+        }
+        match &expected_lin {
+            None => expected_lin = Some(lin_id.to_string()),
+            Some(exp) if exp != lin_id => {
+                return Err(CoreError::ValueError(format!(
+                    "crossing lineage_id {:?} mismatches {:?} within window",
+                    lin_id, exp
+                )))
+            }
+            _ => {}
         }
         if c_dir != "inward" && c_dir != "outward" {
             return Err(CoreError::ValueError(format!(
@@ -413,6 +442,7 @@ fn parse_crossing_ledger(
             ));
         }
         let mut prev_v = start_v;
+        let mut cycle_start_v = start_v;
         let mut prev_step_cut = -1i64;
         let mut phase_legs = 0i64;
         let mut hinge_seen = 0i64;
@@ -425,6 +455,24 @@ fn parse_crossing_ledger(
 
         for sv in steps_slice {
             let step = require_obj(sv, "walk_step")?;
+            match step.get("lineage_id") {
+                None | Some(JsonValue::Null) => {}
+                Some(JsonValue::Str(s_lin)) if !s_lin.is_empty() => match &expected_lin {
+                    None => expected_lin = Some(s_lin.clone()),
+                    Some(exp) if exp != s_lin => {
+                        return Err(CoreError::ValueError(format!(
+                            "walk_step lineage_id {:?} mismatches {:?} within window",
+                            s_lin, exp
+                        )))
+                    }
+                    _ => {}
+                },
+                Some(_) => {
+                    return Err(CoreError::ValueError(
+                        "walk_step lineage_id must be non-empty string".to_string(),
+                    ))
+                }
+            }
             let s_cut = require_i64(step, "cut")?;
             let vf = require_i64(step, "v_from")?;
             let vt = require_i64(step, "v_to")?;
@@ -466,13 +514,16 @@ fn parse_crossing_ledger(
                     vf, vt
                 )));
             }
+            let in_win = active_cuts.map_or(true, |cuts| cuts.contains(&s_cut));
             if s_chi != prev_chi {
                 if role != "0_H" {
                     return Err(CoreError::ValueError(
                         "branch-order chi_mu flip requires 0_H hinge traversal".to_string(),
                     ));
                 }
-                hflips += 1;
+                if in_win {
+                    hflips += 1;
+                }
                 prev_chi = s_chi;
             }
             let step_trit = if role == "+1" {
@@ -482,48 +533,53 @@ fn parse_crossing_ledger(
             } else {
                 0i64
             };
-            if prev_inside == 0 && in_after == 1 {
-                walk_in += 1;
-                step_crossings.push((s_cut, "inward".to_string(), s_chi, step_trit));
-            } else if prev_inside == 1 && in_after == 0 {
-                walk_out += 1;
-                step_crossings.push((s_cut, "outward".to_string(), s_chi, step_trit));
-            }
-            if in_after == 1 {
-                visited_region = true;
-            }
-            prev_inside = in_after;
-            prev_v = vt;
-            prev_step_cut = s_cut;
-
-            if role == "+1" || role == "-1" {
-                phase_legs += 1;
-            } else if role == "0_H" {
-                hinge_seen += 1;
-            }
-
-            if vt == start_v && phase_legs >= 2 && hinge_seen >= 1 {
-                if visited_region {
-                    let pres = if s_chi == 1 { "AO" } else { "OA" };
-                    derived_certs.push(format!(
-                        "cert@k{}:v{:02}:legs{}:{}",
-                        s_cut, start_v, phase_legs, pres
-                    ));
+            if in_win {
+                if prev_inside == 0 && in_after == 1 {
+                    walk_in += 1;
+                    step_crossings.push((s_cut, "inward".to_string(), s_chi, step_trit));
+                } else if prev_inside == 1 && in_after == 0 {
+                    walk_out += 1;
+                    step_crossings.push((s_cut, "outward".to_string(), s_chi, step_trit));
                 }
+                if prev_inside == 1 || in_after == 1 {
+                    visited_region = true;
+                }
+                if role == "+1" || role == "-1" {
+                    phase_legs += 1;
+                } else if role == "0_H" {
+                    hinge_seen += 1;
+                }
+                if vt == cycle_start_v && phase_legs >= 2 && hinge_seen >= 1 {
+                    if visited_region {
+                        let pres = if s_chi == 1 { "AO" } else { "OA" };
+                        derived_certs.push(format!(
+                            "cert@k{}:v{:02}:legs{}:{}",
+                            s_cut, cycle_start_v, phase_legs, pres
+                        ));
+                    }
+                    phase_legs = 0;
+                    hinge_seen = 0;
+                    visited_region = in_after == 1;
+                }
+            } else {
+                cycle_start_v = vt;
                 phase_legs = 0;
                 hinge_seen = 0;
                 visited_region = in_after == 1;
             }
+            prev_inside = in_after;
+            prev_v = vt;
+            prev_step_cut = s_cut;
         }
         if walk_in != inward || walk_out != outward || declared_crossings != step_crossings {
             return Err(CoreError::ValueError(format!(
-                "declared crossings {:?} mismatch walk_steps crossings {:?}",
+                "declared crossings {:?} mismatch in-window walk_steps crossings {:?}",
                 declared_crossings, step_crossings
             )));
         }
         if ret_strings != derived_certs {
             return Err(CoreError::ValueError(format!(
-                "certified_return_ids {:?} mismatch walk-derived certificates {:?}",
+                "certified_return_ids {:?} mismatch in-window walk-derived certificates {:?}",
                 ret_strings, derived_certs
             )));
         }
@@ -858,6 +914,16 @@ pub fn op_dec_all_scale_duon_wavelet_packets(
                 }
             }
         }
+        let pkt_lin: Option<&str> = match item.get("lineage_id") {
+            None | Some(JsonValue::Null) => None,
+            Some(JsonValue::Str(s)) => Some(s.as_str()),
+            Some(other) => {
+                return Err(CoreError::TypeError(format!(
+                    "lineage_id must be string, got {}",
+                    other.type_name()
+                )))
+            }
+        };
         let (
             norm_cross,
             ret_ids,
@@ -875,6 +941,8 @@ pub fn op_dec_all_scale_duon_wavelet_packets(
             item.get("walk_steps"),
             pkt_norm,
             union_ticks,
+            Some(&dedup_set),
+            pkt_lin,
         )?;
 
         let p_packet = c3 * union_ticks;
@@ -947,6 +1015,7 @@ pub fn op_dec_all_scale_duon_wavelet_packets(
     let mut win_out = Vec::with_capacity(win_slice.len());
     let mut win_meta: Vec<(String, String, i64, i64, i64, i64, i64, String)> =
         Vec::with_capacity(win_slice.len());
+    let mut seen_wids = BTreeSet::new();
     for wv in win_slice {
         let w_item = require_obj(wv, "boundary_window")?;
         let wid = require_str(w_item, "window_id")?;
@@ -966,6 +1035,12 @@ pub fn op_dec_all_scale_duon_wavelet_packets(
                 "window_id and symbols must be non-empty".to_string(),
             ));
         }
+        if !seen_wids.insert(wid.to_string()) {
+            return Err(CoreError::ValueError(format!(
+                "duplicate window_id {:?}",
+                wid
+            )));
+        }
         let ww_raw = TritWord::from_symbols(w_syms, true)?;
         let ww_burn = ww_raw.burn_contiguous_dwell(false);
         if ww_burn.hinge_count() < 1 {
@@ -976,6 +1051,65 @@ pub fn op_dec_all_scale_duon_wavelet_packets(
         }
         let ww_burn_syms = ww_burn.to_symbols(true);
         let burn_len = ww_burn_syms.len() as i64;
+        let w_cuts_opt: Option<BTreeSet<i64>> = match w_item.get("tick_intervals") {
+            None | Some(JsonValue::Null) => None,
+            Some(JsonValue::Array(w_ivs)) => {
+                if w_ivs.is_empty() {
+                    return Err(CoreError::ValueError(
+                        "window tick_intervals must be non-empty".to_string(),
+                    ));
+                }
+                let mut wc_set = BTreeSet::new();
+                for wiv_v in w_ivs {
+                    let wiv = match wiv_v {
+                        JsonValue::Array(a) if a.len() == 2 => a,
+                        _ => {
+                            return Err(CoreError::ValueError(
+                                "window interval must be [start, end]".to_string(),
+                            ))
+                        }
+                    };
+                    let wws = match &wiv[0] {
+                        JsonValue::Int(i) => i
+                            .to_i64()
+                            .ok_or_else(|| CoreError::ValueError("wws overflow".to_string()))?,
+                        _ => return Err(CoreError::TypeError("wws must be int".to_string())),
+                    };
+                    let wwe = match &wiv[1] {
+                        JsonValue::Int(i) => i
+                            .to_i64()
+                            .ok_or_else(|| CoreError::ValueError("wwe overflow".to_string()))?,
+                        _ => return Err(CoreError::TypeError("wwe must be int".to_string())),
+                    };
+                    if wws < 0 || wws > wwe || wwe > 4096 {
+                        return Err(CoreError::ValueError(format!(
+                            "invalid window tick interval [{}, {}]",
+                            wws, wwe
+                        )));
+                    }
+                    for wt in wws..=wwe {
+                        wc_set.insert(wt);
+                    }
+                }
+                Some(wc_set)
+            }
+            Some(other) => {
+                return Err(CoreError::TypeError(format!(
+                    "window tick_intervals must be array, got {}",
+                    other.type_name()
+                )))
+            }
+        };
+        let w_lin: Option<&str> = match w_item.get("lineage_id") {
+            None | Some(JsonValue::Null) => None,
+            Some(JsonValue::Str(s)) => Some(s.as_str()),
+            Some(other) => {
+                return Err(CoreError::TypeError(format!(
+                    "lineage_id must be string, got {}",
+                    other.type_name()
+                )))
+            }
+        };
         let (wc, wr, w_in, w_out, w_net, w_tot, w_bip, w_hflips, w_pres, w_rate) =
             parse_crossing_ledger(
                 w_item.get("crossings"),
@@ -983,6 +1117,8 @@ pub fn op_dec_all_scale_duon_wavelet_packets(
                 w_item.get("walk_steps"),
                 w_norm,
                 burn_len,
+                w_cuts_opt.as_ref(),
+                w_lin,
             )?;
         win_meta.push((
             ww_burn_syms.clone(),
@@ -1841,6 +1977,12 @@ pub fn op_dec_coord0_hdt_maser_cluster_sadar(
     for v in iso_raw {
         let item = require_obj(v, "isotope")?;
         let iid = require_str(item, "id")?;
+        if iid.is_empty() || rd_by_id.contains_key(iid) {
+            return Err(CoreError::ValueError(format!(
+                "invalid or duplicate isotope id {:?} in RC-049",
+                iid
+            )));
+        }
         let seat_decl = require_str(item, "coord0_seat_decl")?;
         let n_33 = require_i64(item, "n_33")?;
         let n_34 = require_i64(item, "n_34")?;
@@ -1851,6 +1993,23 @@ pub fn op_dec_coord0_hdt_maser_cluster_sadar(
             return Err(CoreError::ValueError(
                 "invalid Z=1 species/hinges counts".to_string(),
             ));
+        }
+        let exp_rc049 = match iid {
+            "protium" => Some((1i64, 0i64, 1i64, 1i64)),
+            "deuterium" => Some((1, 1, 1, 1)),
+            "tritium_single_hinge" => Some((1, 2, 1, 1)),
+            "tritium_two_hinge_witness" => Some((1, 2, 1, 2)),
+            _ => None,
+        };
+        if let Some(exp_t) = exp_rc049 {
+            if (n_33, n_34, n_12, hinges) != exp_t {
+                return Err(CoreError::ValueError(format!(
+                    "RC-049 isotope id {:?} requires inventory {:?}, got {:?}",
+                    iid,
+                    exp_t,
+                    (n_33, n_34, n_12, hinges)
+                )));
+            }
         }
         validate_coord0_seat_decl(seat_decl, n_33, n_33 + n_34, enc_l, 1)?;
 
@@ -2496,13 +2655,37 @@ pub fn op_dec_tetratrion_decay_and_hdt_stability(
 
     let three_quarters = BigRat::from_i64_pair(3, 4)?;
     let mut systems_out = Vec::with_capacity(sys_raw.len());
+    let mut seen_sids = BTreeSet::new();
     for v in sys_raw {
         let item = require_obj(v, "system")?;
         let sid = require_str(item, "id")?;
+        if sid.is_empty() || !seen_sids.insert(sid.to_string()) {
+            return Err(CoreError::ValueError(format!(
+                "invalid or duplicate system id {:?} in RC-050",
+                sid
+            )));
+        }
         let n_33 = require_i64(item, "n_33")?;
         let n_34 = require_i64(item, "n_34")?;
         let n_12 = require_i64(item, "n_12")?;
         let hinges = require_i64(item, "hinges")?;
+        let exp_rc050 = match sid {
+            "free_neutron" => Some((0i64, 1i64, 0i64, 1i64)),
+            "protium" => Some((1, 0, 1, 1)),
+            "deuterium" => Some((1, 1, 1, 1)),
+            "tritium" => Some((1, 2, 1, 1)),
+            _ => None,
+        };
+        if let Some(exp_s) = exp_rc050 {
+            if (n_33, n_34, n_12, hinges) != exp_s {
+                return Err(CoreError::ValueError(format!(
+                    "RC-050 system id {:?} requires inventory {:?}, got {:?}",
+                    sid,
+                    exp_s,
+                    (n_33, n_34, n_12, hinges)
+                )));
+            }
+        }
         let baryons = n_33 + n_34;
         let max_hinges = if baryons <= 2 { 1 } else { baryons - 1 };
         if !(0..=2).contains(&n_33)
@@ -2976,29 +3159,193 @@ struct HeavyIsoMeta {
     cond_core_co_beat: BigRat,
 }
 
+fn heavy_element_z(sym: &str) -> Option<i64> {
+    match sym {
+        "N" => Some(7),
+        "O" => Some(8),
+        "F" => Some(9),
+        "Ne" => Some(10),
+        "Na" => Some(11),
+        "Mg" => Some(12),
+        "Al" => Some(13),
+        "Si" => Some(14),
+        "P" => Some(15),
+        "S" => Some(16),
+        "Cl" => Some(17),
+        "Ar" => Some(18),
+        "K" => Some(19),
+        "Ca" => Some(20),
+        "Sc" => Some(21),
+        "Ti" => Some(22),
+        "V" => Some(23),
+        "Cr" => Some(24),
+        "Mn" => Some(25),
+        "Fe" => Some(26),
+        "Co" => Some(27),
+        "Ni" => Some(28),
+        "Cu" => Some(29),
+        "Zn" => Some(30),
+        "Ga" => Some(31),
+        "Ge" => Some(32),
+        "As" => Some(33),
+        "Se" => Some(34),
+        "Br" => Some(35),
+        "Kr" => Some(36),
+        "Rb" => Some(37),
+        "Sr" => Some(38),
+        "Y" => Some(39),
+        "Zr" => Some(40),
+        "Nb" => Some(41),
+        "Mo" => Some(42),
+        "Tc" => Some(43),
+        "Ru" => Some(44),
+        "Rh" => Some(45),
+        "Pd" => Some(46),
+        "Ag" => Some(47),
+        "Cd" => Some(48),
+        "In" => Some(49),
+        "Sn" => Some(50),
+        "Sb" => Some(51),
+        "Te" => Some(52),
+        "I" => Some(53),
+        "Xe" => Some(54),
+        "Cs" => Some(55),
+        "Ba" => Some(56),
+        "La" => Some(57),
+        "Ce" => Some(58),
+        "Pr" => Some(59),
+        "Nd" => Some(60),
+        "Pm" => Some(61),
+        "Sm" => Some(62),
+        "Eu" => Some(63),
+        "Gd" => Some(64),
+        "Tb" => Some(65),
+        "Dy" => Some(66),
+        "Ho" => Some(67),
+        "Er" => Some(68),
+        "Tm" => Some(69),
+        "Yb" => Some(70),
+        "Lu" => Some(71),
+        "Hf" => Some(72),
+        "Ta" => Some(73),
+        "W" => Some(74),
+        "Re" => Some(75),
+        "Os" => Some(76),
+        "Ir" => Some(77),
+        "Pt" => Some(78),
+        "Au" => Some(79),
+        "Hg" => Some(80),
+        "Tl" => Some(81),
+        "Pb" => Some(82),
+        "Bi" => Some(83),
+        "Po" => Some(84),
+        "At" => Some(85),
+        "Rn" => Some(86),
+        "Fr" => Some(87),
+        "Ra" => Some(88),
+        "Ac" => Some(89),
+        "Th" => Some(90),
+        "Pa" => Some(91),
+        "U" => Some(92),
+        "Np" => Some(93),
+        "Pu" => Some(94),
+        "Am" => Some(95),
+        "Cm" => Some(96),
+        _ => None,
+    }
+}
+
+fn validate_heavy_isotope_id(iid: &str, z_val: i64, a_val: i64) -> Result<(), CoreError> {
+    let parts: Vec<&str> = iid.split('_').collect();
+    let head = parts[0];
+    let is_alpha_sym = (1..=2).contains(&head.len()) && head.chars().all(|c| c.is_ascii_alphabetic());
+    let norm_sym = if is_alpha_sym {
+        let mut chs = head.chars();
+        let first = chs.next().unwrap_or(' ').to_ascii_uppercase();
+        let rest: String = chs.map(|c| c.to_ascii_lowercase()).collect();
+        format!("{}{}", first, rest)
+    } else {
+        head.to_string()
+    };
+    let has_mass_tok =
+        parts.len() >= 2 && !parts[1].is_empty() && parts[1].chars().all(|c| c.is_ascii_digit());
+    if let Some(exp_z) = heavy_element_z(&norm_sym) {
+        if head != norm_sym || z_val != exp_z {
+            return Err(CoreError::ValueError(format!(
+                "isotope id {:?} requires canonical symbol {:?} with Z={}, got Z={}",
+                iid, norm_sym, exp_z, z_val
+            )));
+        }
+        if has_mass_tok {
+            let exp_a = parts[1].parse::<i64>().map_err(|_| {
+                CoreError::ValueError(format!("invalid mass token in isotope id {:?}", iid))
+            })?;
+            if a_val != exp_a {
+                return Err(CoreError::ValueError(format!(
+                    "isotope id {:?} requires mass A={}, got A={}",
+                    iid, exp_a, a_val
+                )));
+            }
+        }
+    } else if has_mass_tok && !head.is_empty() && head.chars().all(|c| c.is_ascii_alphabetic()) {
+        return Err(CoreError::ValueError(format!(
+            "unrecognized element symbol {:?} in isotope id {:?}",
+            head, iid
+        )));
+    }
+    Ok(())
+}
+
+fn resolve_verified_iso<'a>(
+    by_iso: &'a BTreeMap<String, HeavyIsoMeta>,
+    canonical_id: &str,
+    exp_z: i64,
+    exp_a: i64,
+) -> Result<Option<&'a HeavyIsoMeta>, CoreError> {
+    match by_iso.get(canonical_id) {
+        None => Ok(None),
+        Some(rec) => {
+            if rec.z != exp_z || rec.a != exp_a {
+                return Err(CoreError::ValueError(format!(
+                    "catalog join {} requires (Z={}, A={}), got (Z={}, A={})",
+                    canonical_id, exp_z, exp_a, rec.z, rec.a
+                )));
+            }
+            Ok(Some(rec))
+        }
+    }
+}
+
 fn build_qext_heavy_isotope_observations(
     by_iso: &BTreeMap<String, HeavyIsoMeta>,
 ) -> Result<Vec<JsonValue>, CoreError> {
-    let (yb_c_nat, yb_c_map, yb_u_nat, yb_u_map) =
-        match (by_iso.get("Yb_171"), by_iso.get("Yb_174")) {
-            (Some(yb171), Some(_yb174)) => {
-                let hyp = rat_slash(&yb171.unpaired_34_contrast);
-                (
-                    format!("unpaired_34_contrast={}", hyp),
-                    "UNBOUND_M1_OPTICAL_ISOTOPE_CENTROID_MAP",
-                    format!("unpaired_34_contrast={} (unsplit)", hyp),
-                    "UNBOUND_M1_HYPERFINE_DOUBLET_SPLITTING_MAP",
-                )
-            }
-            _ => (
-                "UNCOMPUTED_MISSING_PREPARATION".to_string(),
-                "MISSING_NATIVE_PREPARATION_IN_RUN",
-                "UNCOMPUTED_MISSING_PREPARATION".to_string(),
-                "MISSING_NATIVE_PREPARATION_IN_RUN",
-            ),
-        };
+    let yb_171 = resolve_verified_iso(by_iso, "Yb_171", 70, 171)?;
+    let yb_174 = resolve_verified_iso(by_iso, "Yb_174", 70, 174)?;
+    let yb_176 = resolve_verified_iso(by_iso, "Yb_176", 70, 176)?;
+    let pb_206 = resolve_verified_iso(by_iso, "Pb_206", 82, 206)?;
+    let pb_207 = resolve_verified_iso(by_iso, "Pb_207", 82, 207)?;
+    let pb_208 = resolve_verified_iso(by_iso, "Pb_208", 82, 208)?;
+    let po_210 = resolve_verified_iso(by_iso, "Po_210", 84, 210)?;
 
-    let (yb_ee_native, yb_ee_map) = match (by_iso.get("Yb_174"), by_iso.get("Yb_176")) {
+    let (yb_c_nat, yb_c_map, yb_u_nat, yb_u_map) = match (yb_171, yb_174) {
+        (Some(yb171), Some(_yb174)) => {
+            let hyp = rat_slash(&yb171.unpaired_34_contrast);
+            (
+                format!("unpaired_34_contrast={}", hyp),
+                "UNBOUND_M1_OPTICAL_ISOTOPE_CENTROID_MAP",
+                format!("unpaired_34_contrast={} (unsplit)", hyp),
+                "UNBOUND_M1_HYPERFINE_DOUBLET_SPLITTING_MAP",
+            )
+        }
+        _ => (
+            "UNCOMPUTED_MISSING_PREPARATION".to_string(),
+            "MISSING_NATIVE_PREPARATION_IN_RUN",
+            "UNCOMPUTED_MISSING_PREPARATION".to_string(),
+            "MISSING_NATIVE_PREPARATION_IN_RUN",
+        ),
+    };
+
+    let (yb_ee_native, yb_ee_map) = match (yb_174, yb_176) {
         (Some(y174), Some(y176)) => {
             let db = &y176.cond_core_co_beat - &y174.cond_core_co_beat;
             (
@@ -3012,26 +3359,25 @@ fn build_qext_heavy_isotope_observations(
         ),
     };
 
-    let (pb_c_nat, pb_c_map, pb_u_nat, pb_u_map) =
-        match (by_iso.get("Pb_207"), by_iso.get("Pb_208")) {
-            (Some(pb207), Some(_pb208)) => {
-                let hyp = rat_slash(&pb207.unpaired_34_contrast);
-                (
-                    format!("unpaired_34_contrast={}", hyp),
-                    "UNBOUND_M1_OPTICAL_ISOTOPE_CENTROID_MAP",
-                    format!("unpaired_34_contrast={} (unsplit)", hyp),
-                    "UNBOUND_M1_HYPERFINE_SHARED_SCALE_MAP",
-                )
-            }
-            _ => (
-                "UNCOMPUTED_MISSING_PREPARATION".to_string(),
-                "MISSING_NATIVE_PREPARATION_IN_RUN",
-                "UNCOMPUTED_MISSING_PREPARATION".to_string(),
-                "MISSING_NATIVE_PREPARATION_IN_RUN",
-            ),
-        };
+    let (pb_c_nat, pb_c_map, pb_u_nat, pb_u_map) = match (pb_207, pb_208) {
+        (Some(pb207), Some(_pb208)) => {
+            let hyp = rat_slash(&pb207.unpaired_34_contrast);
+            (
+                format!("unpaired_34_contrast={}", hyp),
+                "UNBOUND_M1_OPTICAL_ISOTOPE_CENTROID_MAP",
+                format!("unpaired_34_contrast={} (unsplit)", hyp),
+                "UNBOUND_M1_HYPERFINE_SHARED_SCALE_MAP",
+            )
+        }
+        _ => (
+            "UNCOMPUTED_MISSING_PREPARATION".to_string(),
+            "MISSING_NATIVE_PREPARATION_IN_RUN",
+            "UNCOMPUTED_MISSING_PREPARATION".to_string(),
+            "MISSING_NATIVE_PREPARATION_IN_RUN",
+        ),
+    };
 
-    let (po_nat, po_map) = match (by_iso.get("Po_210"), by_iso.get("Pb_206")) {
+    let (po_nat, po_map) = match (po_210, pb_206) {
         (Some(po), Some(_pb)) => (
             format!(
                 "X_shedding={};atom_stoich=(82,124,82)+(2,2,0)+(0,0,2)",
@@ -3231,6 +3577,7 @@ pub fn op_dec_heavy_metals_frg_and_awareness_shells(
     let mut isotopes_out = Vec::with_capacity(iso_raw.len());
     let mut passivity_specs = Vec::with_capacity(iso_raw.len());
     let mut by_iso: BTreeMap<String, HeavyIsoMeta> = BTreeMap::new();
+    let mut seen_za: BTreeSet<(i64, i64)> = BTreeSet::new();
     let mut all_rg8_exact = 1i64;
     let mut all_frg_op_active = 1i64;
     let mut stabilized_count = 0i64;
@@ -3244,9 +3591,24 @@ pub fn op_dec_heavy_metals_frg_and_awareness_shells(
         let n_33 = require_i64(item, "n_33")?;
         let n_34 = require_i64(item, "n_34")?;
         let n_12 = require_i64(item, "n_12")?;
-        if iid.is_empty() || n_33 < 7 || n_34 < n_33 || n_12 != n_33 {
+        if iid.is_empty() || by_iso.contains_key(iid) {
+            return Err(CoreError::ValueError(format!(
+                "invalid or duplicate isotope id {:?} in RC-052",
+                iid
+            )));
+        }
+        if n_33 < 7 || n_34 < n_33 || n_12 != n_33 {
             return Err(CoreError::ValueError(format!(
                 "neutral multi-shell heavy system required on {:?}",
+                iid
+            )));
+        }
+        validate_heavy_isotope_id(iid, n_33, n_33 + n_34)?;
+        if !seen_za.insert((n_33, n_33 + n_34)) {
+            return Err(CoreError::ValueError(format!(
+                "duplicate (Z={}, A={}) inventory on {:?}",
+                n_33,
+                n_33 + n_34,
                 iid
             )));
         }
@@ -3555,8 +3917,13 @@ pub fn op_dec_heavy_metals_frg_and_awareness_shells(
     }
 
     let mut single_control_reos_audits = Vec::new();
-    for ref_id in ["Xe_132", "Yb_174", "Pb_208", "Po_210"] {
-        if let Some(mref) = by_iso.get(ref_id) {
+    for (ref_id, ref_z, ref_a) in [
+        ("Xe_132", 54i64, 132i64),
+        ("Yb_174", 70, 174),
+        ("Pb_208", 82, 208),
+        ("Po_210", 84, 210),
+    ] {
+        if let Some(mref) = resolve_verified_iso(&by_iso, ref_id, ref_z, ref_a)? {
             let s_fix = mref.outer_s;
             let l_1 = mref.outer_l;
             let l_2 = l_1 + 2;
@@ -3598,8 +3965,15 @@ pub fn op_dec_heavy_metals_frg_and_awareness_shells(
         }
     }
 
+    let xe_132 = resolve_verified_iso(&by_iso, "Xe_132", 54, 132)?;
+    let yb_174 = resolve_verified_iso(&by_iso, "Yb_174", 70, 174)?;
+    let yb_176 = resolve_verified_iso(&by_iso, "Yb_176", 70, 176)?;
+    let pb_206 = resolve_verified_iso(&by_iso, "Pb_206", 82, 206)?;
+    let pb_208 = resolve_verified_iso(&by_iso, "Pb_208", 82, 208)?;
+    let po_210 = resolve_verified_iso(&by_iso, "Po_210", 84, 210)?;
+
     let mut cross_species_finite_differences = Vec::new();
-    if let (Some(xe), Some(yb)) = (by_iso.get("Xe_132"), by_iso.get("Yb_174")) {
+    if let (Some(xe), Some(yb)) = (xe_132, yb_174) {
         let k1 = BigRat::from_i64(xe.outer_l);
         let k2 = BigRat::from_i64(yb.outer_l);
         let slope_l = (-(&yb.outer_gate_density - &xe.outer_gate_density))
@@ -3621,11 +3995,11 @@ pub fn op_dec_heavy_metals_frg_and_awareness_shells(
         rm.insert("density_slope".to_string(), pair_json(&slope_l));
         cross_species_finite_differences.push(JsonValue::Object(rm));
     }
-    for (id_a, id_b, pid) in [
-        ("Yb_174", "Pb_208", "Yb_174_to_Pb_208_C18_cross_species"),
-        ("Pb_208", "Po_210", "Pb_208_to_Po_210_C18_cross_species"),
+    for (opt_a, opt_b, pid) in [
+        (yb_174, pb_208, "Yb_174_to_Pb_208_C18_cross_species"),
+        (pb_208, po_210, "Pb_208_to_Po_210_C18_cross_species"),
     ] {
-        if let (Some(ma), Some(mb)) = (by_iso.get(id_a), by_iso.get(id_b)) {
+        if let (Some(ma), Some(mb)) = (opt_a, opt_b) {
             let s1 = BigRat::from_i64(ma.outer_s);
             let s2 = BigRat::from_i64(mb.outer_s);
             let x1 = BigRat::from_i64(ma.x_shedding);
@@ -3651,7 +4025,7 @@ pub fn op_dec_heavy_metals_frg_and_awareness_shells(
         }
     }
 
-    let even_even_yb_audit = match (by_iso.get("Yb_174"), by_iso.get("Yb_176")) {
+    let even_even_yb_audit = match (yb_174, yb_176) {
         (Some(y174), Some(y176)) => {
             let db = &y176.cond_core_co_beat - &y174.cond_core_co_beat;
             let mut ym = BTreeMap::new();
@@ -3687,7 +4061,7 @@ pub fn op_dec_heavy_metals_frg_and_awareness_shells(
         _ => JsonValue::Null,
     };
 
-    let po210_decay_audit = match (by_iso.get("Po_210"), by_iso.get("Pb_206")) {
+    let po210_decay_audit = match (po_210, pb_206) {
         (Some(po), Some(pb)) => {
             let parent_vec = [po.z, po.a - po.z, po.z];
             let daughter_vec = [pb.z, pb.a - pb.z, pb.z];

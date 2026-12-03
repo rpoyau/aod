@@ -2434,9 +2434,9 @@
       "target_typst_component": "typst/lib/figures/manual/heavy_metals_frg_awareness_atlas.typ",
       "target_exported_pdf": "latex/manual/figures/generated/heavy-metals-frg-awareness-atlas.pdf",
       "conversion_status": "AUTHORED_NATIVE_VECTOR",
-      "typst_component_sha256": "c72b944b615183272210eb21547716d2b8e73d22db8bdb2f0a31139dd34e2bba",
-      "exported_pdf_sha256": "64cde46dddee3bb683d0837daa3c318f626466195680d088f7e61e4d7ca20cd9",
-      "exported_pdf_bytes": 48873,
+      "typst_component_sha256": "6270d4eb0d377cb9e211cac74c41ce1d8d40be0db448e5634eee0c533112a5f1",
+      "exported_pdf_sha256": "0302d3783fc4595ad294731a68be9efb70dc74c00e27756526b20a9f19f54e41",
+      "exported_pdf_bytes": 49558,
       "exported_page_points": [
         425.197,
         306.142
