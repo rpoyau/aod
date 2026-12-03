@@ -213,7 +213,7 @@
       "surface": "manual",
       "tex_sha256": "934828daf766319e71eda3c4b89411b9a53dfc59d9d6774debbc7aa0657d3277",
       "tex_source": "manual/sections/00_dec_ledger.tex",
-      "typst_sha256": "8f9087133b174c796372cc4a50ac061bf85f07c0770b14b09c944faace750a77",
+      "typst_sha256": "9691006562d49fc8d6ef2b76a0b20f2f8d3506ed41bbef8e263640b4da4d7062",
       "typst_target": "typst/manual/sections/00_dec_ledger.typ"
     },
     {
@@ -261,7 +261,7 @@
       "surface": "manual",
       "tex_sha256": "e1fd2981fcd3030da2d64aa976339389ec890818092153ef4c3b34f5c2bd586e",
       "tex_source": "manual/sections/02_hydrogen_facing_shell_tests.tex",
-      "typst_sha256": "6905af023297b9dcc89ea11001d52157fa824b875973a1567f3b9e3ae3cc5cf5",
+      "typst_sha256": "5a7a80d1bef3c31c38b5866e95e3ed0dfcf6e095fcbce3db4ede4286a7b414b2",
       "typst_target": "typst/manual/sections/02_hydrogen_facing_shell_tests.typ"
     },
     {
@@ -612,7 +612,7 @@
     "typst/lib/diagrams/short_window_setup.typ": "3cdb64d913ab775862d82a893550572d4bdfb09e95b6c52e9e18e964a01642c0",
     "typst/lib/diagrams/solar_system_spine.typ": "fb6418553d4ca17aa3ec4fa3cb23b04a13964c1fb8a422351dc069f0c2e6d04d"
   },
-  "figure_inventory_sha256": "c35ba7ed4e3da6e3a056359c0c4e86e27723bec628d45853b07b4e822408e750",
+  "figure_inventory_sha256": "0eeff19c8df2953c1cd812109ee5403d75d6d156882bbffefa31a4490fdacdb1",
   "historical_tex_snapshots_excluded": [
     "manual/data/historical_metrology/historical_target/sections/06_wave_state_relational_time.tex",
     "manual/data/temporal_anchor/source/baseline/input/upstream/appendices/H_combinatorics_rd_tests.tex",
@@ -759,7 +759,7 @@
     "typst/lib/figures/manual/five_boundary_calculation_spine.typ": "1386b64cb7f90fbd6bc335bbc9041dd0f7fe5babfebe0637ac5ec85e0708a9e9",
     "typst/lib/figures/manual/fractal_tesseract_beat_family.typ": "e3b655c317de44d75ba7410ac14fb84e1bb8f8b3bea8602b316d578350390e94",
     "typst/lib/figures/manual/hdt_decay_and_shell_atlas.typ": "229aadf7b26e721155de9335172deb3f8c169d9f541e8e7500595c8aad029f7e",
-    "typst/lib/figures/manual/heavy_metals_frg_awareness_atlas.typ": "07cee220a72c448b2a586305dc2c135c8d43f872088731d6004a1afee334ad9d",
+    "typst/lib/figures/manual/heavy_metals_frg_awareness_atlas.typ": "c72b944b615183272210eb21547716d2b8e73d22db8bdb2f0a31139dd34e2bba",
     "typst/lib/figures/manual/higgs_mass_comparison.typ": "61bcda7671dfbb6de4f38cf4f946674689dd6f904ef4423e138925fddb90c9da",
     "typst/lib/figures/manual/higgs_tritrioseptyro_trace_flow.typ": "12e9b2bb50b083c3eeff57f910366fb504645abd9f00bb35cb3b0f823fca80ec",
     "typst/lib/figures/manual/higgs_yro_saddle_signature.typ": "b67ea65688bd4882784b91a806095f12ac513bc11e1f0598cfca6f45160ece8c",

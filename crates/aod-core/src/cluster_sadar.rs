@@ -302,6 +302,8 @@ fn parse_crossing_ledger(
     };
 
     let mut norm_crossings = Vec::with_capacity(cross_slice.len());
+    let mut declared_crossings: Vec<(i64, String, i64, i64)> =
+        Vec::with_capacity(cross_slice.len());
     let mut inward = 0i64;
     let mut outward = 0i64;
     let mut prev_cut = -1i64;
@@ -353,6 +355,7 @@ fn parse_crossing_ledger(
         } else {
             -outward_sign
         };
+        declared_crossings.push((cut, c_dir.to_string(), chi_mu, trit));
         let pres = if chi_mu == 1 { "AO" } else { "OA" };
         let mut cm = BTreeMap::new();
         cm.insert("cut".to_string(), int_json(cut));
@@ -417,6 +420,7 @@ fn parse_crossing_ledger(
         let mut hflips = 0i64;
         let mut walk_in = 0i64;
         let mut walk_out = 0i64;
+        let mut step_crossings: Vec<(i64, String, i64, i64)> = Vec::new();
         let mut derived_certs = Vec::new();
 
         for sv in steps_slice {
@@ -471,10 +475,19 @@ fn parse_crossing_ledger(
                 hflips += 1;
                 prev_chi = s_chi;
             }
+            let step_trit = if role == "+1" {
+                1i64
+            } else if role == "-1" {
+                -1i64
+            } else {
+                0i64
+            };
             if prev_inside == 0 && in_after == 1 {
                 walk_in += 1;
+                step_crossings.push((s_cut, "inward".to_string(), s_chi, step_trit));
             } else if prev_inside == 1 && in_after == 0 {
                 walk_out += 1;
+                step_crossings.push((s_cut, "outward".to_string(), s_chi, step_trit));
             }
             if in_after == 1 {
                 visited_region = true;
@@ -502,10 +515,10 @@ fn parse_crossing_ledger(
                 visited_region = in_after == 1;
             }
         }
-        if walk_in != inward || walk_out != outward {
+        if walk_in != inward || walk_out != outward || declared_crossings != step_crossings {
             return Err(CoreError::ValueError(format!(
-                "declared crossings (in={}, out={}) mismatch walk_steps (in={}, out={})",
-                inward, outward, walk_in, walk_out
+                "declared crossings {:?} mismatch walk_steps crossings {:?}",
+                declared_crossings, step_crossings
             )));
         }
         if ret_strings != derived_certs {
@@ -1204,9 +1217,9 @@ pub fn op_dec_packet_shell_kick_reflection(
                 res,
             )
         } else {
-            if kind == "open_duon_pass" || q_sadar.is_zero() {
+            if kind == "open_duon_pass" || !q_sadar.is_positive() {
                 return Err(CoreError::ValueError(format!(
-                    "seated_duad event {} requires non-open_duon_pass and non-zero sadar_step",
+                    "seated_duad event {} requires non-open_duon_pass and positive sadar_step",
                     eid
                 )));
             }
@@ -1529,16 +1542,17 @@ pub fn op_dec_packet_shell_kick_reflection(
                     wid, field, rid
                 )));
             }
-            if !(prev_c < c_cut && c_cut <= max_incl) {
-                return Err(CoreError::ValueError(format!(
-                    "walk {} {} close_cut {} out of ({}, {}]",
-                    wid, field, c_cut, prev_c, max_incl
-                )));
-            }
             if p_legs < 2 || s_per != exp_period {
                 return Err(CoreError::ValueError(format!(
                     "walk {} {} invalid phase_legs={} or shell_period={} (expected {})",
                     wid, field, p_legs, s_per, exp_period
+                )));
+            }
+            let min_step_span = s_per.max(p_legs + 1);
+            if !(prev_c + min_step_span <= c_cut && c_cut <= max_incl) {
+                return Err(CoreError::ValueError(format!(
+                    "walk {} {} close_cut {} violates minimum period/leg spacing {} after {} (max {})",
+                    wid, field, c_cut, min_step_span, prev_c, max_incl
                 )));
             }
             prev_c = c_cut;
@@ -1598,10 +1612,10 @@ pub fn op_dec_packet_shell_kick_reflection(
         let contact_cut = require_i64(w_item, "contact_cut")?;
         let horizon_cut = require_i64(w_item, "horizon_cut")?;
         if !(2 <= contact_cut && contact_cut < horizon_cut && horizon_cut <= 4096)
-            || wq_sadar.is_zero()
+            || !wq_sadar.is_positive()
         {
             return Err(CoreError::ValueError(
-                "walk requires 2 <= contact_cut < horizon_cut <= 4096 and non-zero sadar_step"
+                "walk requires 2 <= contact_cut < horizon_cut <= 4096 and positive sadar_step"
                     .to_string(),
             ));
         }
@@ -2123,12 +2137,80 @@ pub fn op_dec_coord0_hdt_maser_cluster_sadar(
         ));
     }
     let qext_intra_h = lam_ha.checked_div(&lam_hb)?;
-    let native_intra = BigRat::from_i64_pair(27, 20)?;
-    let (b_beta_bips, b_alpha_bips, sha_balmer) =
-        reduce_coupled_sensor_recurrence("balmer_beta_vs_alpha", 3, 32, 5, 72, 288)?;
+    let gcd_pos = |x: i64, y: i64| -> i64 {
+        let mut a_v = x.abs();
+        let mut b_v = y.abs();
+        while b_v != 0 {
+            let r = a_v % b_v;
+            a_v = b_v;
+            b_v = r;
+        }
+        a_v
+    };
+    let lcm_pos = |x: i64, y: i64| -> i64 { (x / gcd_pos(x, y)) * y };
+
+    let bal_b_hat = &BigRat::from_i64_pair(1, 4)? - &BigRat::from_i64_pair(1, 16)?;
+    let bal_a_hat = &BigRat::from_i64_pair(1, 4)? - &BigRat::from_i64_pair(1, 9)?;
+    let native_intra = bal_b_hat.checked_div(&bal_a_hat)?;
+    let b_step_a = bal_b_hat
+        .num()
+        .to_i64()
+        .ok_or_else(|| CoreError::ValueError("bal_b_hat num overflow".to_string()))?;
+    let b_mod_a = 2 * bal_b_hat
+        .den()
+        .to_i64()
+        .ok_or_else(|| CoreError::ValueError("bal_b_hat den overflow".to_string()))?;
+    let b_step_b = bal_a_hat
+        .num()
+        .to_i64()
+        .ok_or_else(|| CoreError::ValueError("bal_a_hat num overflow".to_string()))?;
+    let b_mod_b = 2 * bal_a_hat
+        .den()
+        .to_i64()
+        .ok_or_else(|| CoreError::ValueError("bal_a_hat den overflow".to_string()))?;
+    let mut ticks_balmer = lcm_pos(b_mod_a, b_mod_b);
+    if ticks_balmer * b_step_a < 2 * b_mod_a || ticks_balmer * b_step_b < 2 * b_mod_b {
+        ticks_balmer *= 2;
+    }
+    let (b_beta_bips, b_alpha_bips, sha_balmer) = reduce_coupled_sensor_recurrence(
+        "balmer_beta_vs_alpha",
+        b_step_a,
+        b_mod_a,
+        b_step_b,
+        b_mod_b,
+        ticks_balmer,
+    )?;
     let sensor_intra = BigRat::from_i64_pair(b_beta_bips, b_alpha_bips)?;
-    let (d_bips, h_bips, sha_dh) =
-        reduce_coupled_sensor_recurrence("coord0_D_vs_H", 11, 36, 61, 210, 1260)?;
+
+    let co_d = &co_by_id["deuterium"];
+    let dh_step_a = co_d
+        .num()
+        .to_i64()
+        .ok_or_else(|| CoreError::ValueError("co_d num overflow".to_string()))?;
+    let dh_mod_a = 3 * co_d
+        .den()
+        .to_i64()
+        .ok_or_else(|| CoreError::ValueError("co_d den overflow".to_string()))?;
+    let dh_step_b = co_h
+        .num()
+        .to_i64()
+        .ok_or_else(|| CoreError::ValueError("co_h num overflow".to_string()))?;
+    let dh_mod_b = 3 * co_h
+        .den()
+        .to_i64()
+        .ok_or_else(|| CoreError::ValueError("co_h den overflow".to_string()))?;
+    let mut ticks_dh = lcm_pos(dh_mod_a, dh_mod_b);
+    if ticks_dh * dh_step_a < 2 * dh_mod_a || ticks_dh * dh_step_b < 2 * dh_mod_b {
+        ticks_dh *= 2;
+    }
+    let (d_bips, h_bips, sha_dh) = reduce_coupled_sensor_recurrence(
+        "coord0_D_vs_H",
+        dh_step_a,
+        dh_mod_a,
+        dh_step_b,
+        dh_mod_b,
+        ticks_dh,
+    )?;
     let sensor_dh = BigRat::from_i64_pair(d_bips, h_bips)?;
 
     let qext_intra_err_pct = (&(&native_intra - &qext_intra_h) * &BigRat::from_i64(100))
@@ -2187,13 +2269,15 @@ pub fn op_dec_coord0_hdt_maser_cluster_sadar(
     };
 
     let balmer_src = format!(
-        "RC-049#sensor_trace_w288_{}v{}_sha256:{}",
+        "RC-049#coupled_rotor_w{}_{}v{}_sha256:{}",
+        ticks_balmer,
         b_beta_bips,
         b_alpha_bips,
         &sha_balmer[..16]
     );
     let dh_src = format!(
-        "RC-049#sensor_trace_w1260_{}v{}_sha256:{}",
+        "RC-049#coupled_rotor_w{}_{}v{}_sha256:{}",
+        ticks_dh,
         d_bips,
         h_bips,
         &sha_dh[..16]
@@ -2211,11 +2295,11 @@ pub fn op_dec_coord0_hdt_maser_cluster_sadar(
         )?,
         make_ro(
             "intra_isotope_H_D_T_balmer_beta_over_alpha_sensor",
-            "sensor_bip_recurrence",
+            "declared_coupled_rotor_demo",
             "B_sensor_D0",
             Some(&sensor_intra),
             None,
-            Some((b_beta_bips, b_alpha_bips, 288)),
+            Some((b_beta_bips, b_alpha_bips, ticks_balmer)),
             &balmer_src,
             if sensor_intra == native_intra {
                 "EXACT_MATCH_TO_SHELL_TABLE"
@@ -2245,11 +2329,11 @@ pub fn op_dec_coord0_hdt_maser_cluster_sadar(
         )?,
         make_ro(
             "cross_isotope_D_over_H_sensor_bip",
-            "sensor_bip_recurrence",
+            "declared_coupled_rotor_demo",
             "B_sensor_D0",
             Some(&sensor_dh),
             None,
-            Some((d_bips, h_bips, 1260)),
+            Some((d_bips, h_bips, ticks_dh)),
             &dh_src,
             if sensor_dh == d_over_h_shell {
                 "EXACT_MATCH_TO_BARE_COORD0_TABLE"
@@ -2878,6 +2962,11 @@ fn run_heavy_isotope_passivity_audit(
 
 struct HeavyIsoMeta {
     seat_decl: String,
+    species_tuple: String,
+    z: i64,
+    a: i64,
+    excess_34: i64,
+    c_close_frg: i64,
     outer_l: i64,
     outer_s: i64,
     x_shedding: i64,
@@ -2890,26 +2979,71 @@ struct HeavyIsoMeta {
 fn build_qext_heavy_isotope_observations(
     by_iso: &BTreeMap<String, HeavyIsoMeta>,
 ) -> Result<Vec<JsonValue>, CoreError> {
-    let yb171_hyp = match by_iso.get("Yb_171") {
-        Some(m) => rat_slash(&m.unpaired_34_contrast),
-        None => "1233/327040".to_string(),
-    };
-    let pb207_hyp = match by_iso.get("Pb_207") {
-        Some(m) => rat_slash(&m.unpaired_34_contrast),
-        None => "3699/383104".to_string(),
-    };
-    let yb_ee_native = match (by_iso.get("Yb_174"), by_iso.get("Yb_176")) {
+    let (yb_c_nat, yb_c_map, yb_u_nat, yb_u_map) =
+        match (by_iso.get("Yb_171"), by_iso.get("Yb_174")) {
+            (Some(yb171), Some(_yb174)) => {
+                let hyp = rat_slash(&yb171.unpaired_34_contrast);
+                (
+                    format!("unpaired_34_contrast={}", hyp),
+                    "UNBOUND_M1_OPTICAL_ISOTOPE_CENTROID_MAP",
+                    format!("unpaired_34_contrast={} (unsplit)", hyp),
+                    "UNBOUND_M1_HYPERFINE_DOUBLET_SPLITTING_MAP",
+                )
+            }
+            _ => (
+                "UNCOMPUTED_MISSING_PREPARATION".to_string(),
+                "MISSING_NATIVE_PREPARATION_IN_RUN",
+                "UNCOMPUTED_MISSING_PREPARATION".to_string(),
+                "MISSING_NATIVE_PREPARATION_IN_RUN",
+            ),
+        };
+
+    let (yb_ee_native, yb_ee_map) = match (by_iso.get("Yb_174"), by_iso.get("Yb_176")) {
         (Some(y174), Some(y176)) => {
             let db = &y176.cond_core_co_beat - &y174.cond_core_co_beat;
-            format!("parity_contrast=0/1;delta_B_plus_core={}", rat_slash(&db))
+            (
+                format!("parity_contrast=0/1;delta_B_plus_core={}", rat_slash(&db)),
+                "UNBOUND_M1_CORE_DRESSED_EVEN_EVEN_SHIFT_MAP",
+            )
         }
-        _ => "parity_contrast=0/1;delta_B_plus_core=UNCOMPUTED_MISSING_PAIR".to_string(),
+        _ => (
+            "UNCOMPUTED_MISSING_PREPARATION".to_string(),
+            "MISSING_NATIVE_PREPARATION_IN_RUN",
+        ),
     };
 
-    let yb_c_nat = format!("unpaired_34_contrast={}", yb171_hyp);
-    let yb_u_nat = format!("unpaired_34_contrast={} (unsplit)", yb171_hyp);
-    let pb_c_nat = format!("unpaired_34_contrast={}", pb207_hyp);
-    let pb_u_nat = format!("unpaired_34_contrast={} (unsplit)", pb207_hyp);
+    let (pb_c_nat, pb_c_map, pb_u_nat, pb_u_map) =
+        match (by_iso.get("Pb_207"), by_iso.get("Pb_208")) {
+            (Some(pb207), Some(_pb208)) => {
+                let hyp = rat_slash(&pb207.unpaired_34_contrast);
+                (
+                    format!("unpaired_34_contrast={}", hyp),
+                    "UNBOUND_M1_OPTICAL_ISOTOPE_CENTROID_MAP",
+                    format!("unpaired_34_contrast={} (unsplit)", hyp),
+                    "UNBOUND_M1_HYPERFINE_SHARED_SCALE_MAP",
+                )
+            }
+            _ => (
+                "UNCOMPUTED_MISSING_PREPARATION".to_string(),
+                "MISSING_NATIVE_PREPARATION_IN_RUN",
+                "UNCOMPUTED_MISSING_PREPARATION".to_string(),
+                "MISSING_NATIVE_PREPARATION_IN_RUN",
+            ),
+        };
+
+    let (po_nat, po_map) = match (by_iso.get("Po_210"), by_iso.get("Pb_206")) {
+        (Some(po), Some(_pb)) => (
+            format!(
+                "X_shedding={};atom_stoich=(82,124,82)+(2,2,0)+(0,0,2)",
+                po.x_shedding
+            ),
+            "STOICHIOMETRY_BALANCED_DECAY_TRACE_AND_SURVIVAL_MAP_UNBOUND",
+        ),
+        _ => (
+            "UNCOMPUTED_MISSING_PREPARATION".to_string(),
+            "MISSING_NATIVE_PREPARATION_IN_RUN",
+        ),
+    };
 
     let specs: [(&str, &str, &str, &str, &str, &str, &str, &str, &str); 8] = [
         (
@@ -2919,31 +3053,31 @@ fn build_qext_heavy_isotope_observations(
             "+939.78",
             "0.54",
             "MHz",
-            "Banerjee_et_al_2003_PRA68_042504",
+            "Banerjee_et_al_2003_EPL63_340",
             &yb_c_nat,
-            "UNBOUND_M1_OPTICAL_ISOTOPE_CENTROID_MAP",
-        ),
-        (
-            "yb_398nm_171_F1_2_vs_174",
-            "Yb-171(F'=1/2) vs Yb-174",
-            "398.8 nm hyperfine lower component",
-            "+833.24",
-            "0.75",
-            "MHz",
-            "Banerjee_et_al_2003_PRA68_042504",
-            &yb_u_nat,
-            "UNBOUND_M1_HYPERFINE_DOUBLET_SPLITTING_MAP",
+            yb_c_map,
         ),
         (
             "yb_398nm_171_F3_2_vs_174",
             "Yb-171(F'=3/2) vs Yb-174",
-            "398.8 nm hyperfine upper component",
+            "398.8 nm inverted HFS lower component",
+            "+833.24",
+            "0.75",
+            "MHz",
+            "Banerjee_et_al_2003_EPL63_340",
+            &yb_u_nat,
+            yb_u_map,
+        ),
+        (
+            "yb_398nm_171_F1_2_vs_174",
+            "Yb-171(F'=1/2) vs Yb-174",
+            "398.8 nm inverted HFS upper component",
             "+1152.86",
             "0.60",
             "MHz",
-            "Banerjee_et_al_2003_PRA68_042504",
+            "Banerjee_et_al_2003_EPL63_340",
             &yb_u_nat,
-            "UNBOUND_M1_HYPERFINE_DOUBLET_SPLITTING_MAP",
+            yb_u_map,
         ),
         (
             "yb_398nm_176_even_even_vs_174",
@@ -2952,9 +3086,9 @@ fn build_qext_heavy_isotope_observations(
             "-509.98",
             "0.75",
             "MHz",
-            "Banerjee_et_al_2003_PRA68_042504",
+            "Banerjee_et_al_2003_EPL63_340",
             &yb_ee_native,
-            "UNBOUND_M1_CORE_DRESSED_EVEN_EVEN_SHIFT_MAP",
+            yb_ee_map,
         ),
         (
             "pb_283nm_207_centroid_vs_208",
@@ -2965,7 +3099,7 @@ fn build_qext_heavy_isotope_observations(
             "10^-3 cm^-1",
             "Moscatelli_et_al_1982_JOSA72_918",
             &pb_c_nat,
-            "UNBOUND_M1_OPTICAL_ISOTOPE_CENTROID_MAP",
+            pb_c_map,
         ),
         (
             "pb_283nm_207_low_comp_vs_208",
@@ -2976,7 +3110,7 @@ fn build_qext_heavy_isotope_observations(
             "10^-3 cm^-1",
             "Moscatelli_et_al_1982_JOSA72_918",
             &pb_u_nat,
-            "UNBOUND_M1_HYPERFINE_SHARED_SCALE_MAP",
+            pb_u_map,
         ),
         (
             "pb_283nm_207_high_comp_vs_208",
@@ -2987,22 +3121,23 @@ fn build_qext_heavy_isotope_observations(
             "10^-3 cm^-1",
             "Moscatelli_et_al_1982_JOSA72_918",
             &pb_u_nat,
-            "UNBOUND_M1_HYPERFINE_SHARED_SCALE_MAP",
+            pb_u_map,
         ),
         (
             "po210_alpha_decay_daughter_and_t12",
-            "Po-210 -> Pb-206 + alpha + 2x(1:2)",
+            "Po-210 -> Pb-206 + alpha",
             "alpha-decay daughter & parent half-life",
             "138.3763",
             "0.0025",
             "d",
-            "ENSDF_Browne_Tuli_2014_NDS121_1",
-            "X_shedding=342;stoich=(82,124,82)+(2,2,0)+(0,0,2)",
-            "STOICHIOMETRY_WITNESSED_ENSEMBLE_SURVIVAL_MAP_UNBOUND",
+            "Kondev_2025_NDS201_346_ENSDF",
+            &po_nat,
+            po_map,
         ),
     ];
 
     let mut out = Vec::with_capacity(8);
+    let mut val_by_id: BTreeMap<String, BigRat> = BTreeMap::new();
     for (obs_id, pair_lbl, line_desc, val_str, unc_str, unit_str, src_id, nat_cand, map_stat) in
         specs
     {
@@ -3015,6 +3150,7 @@ fn build_qext_heavy_isotope_observations(
                 obs_id
             )));
         }
+        val_by_id.insert(obs_id.to_string(), val_q.clone());
         let mut m = BTreeMap::new();
         m.insert("observation_id".to_string(), str_json(obs_id));
         m.insert("boundary_scope".to_string(), str_json("B_ext=Q_ext"));
@@ -3034,6 +3170,14 @@ fn build_qext_heavy_isotope_observations(
             str_json("MEASUREMENT_AVAILABLE_RESIDUAL_UNCOMPUTED"),
         );
         out.push(JsonValue::Object(m));
+    }
+    let yb_w = (&(&BigRat::from_i64(2) * &val_by_id["yb_398nm_171_F3_2_vs_174"])
+        + &val_by_id["yb_398nm_171_F1_2_vs_174"])
+        .checked_div(&BigRat::from_i64(3))?;
+    if yb_w != val_by_id["yb_398nm_171_centroid_vs_174"] {
+        return Err(CoreError::ValueError(
+            "171Yb (2F'+1)-weighted hyperfine components mismatch published centroid".to_string(),
+        ));
     }
     Ok(out)
 }
@@ -3260,11 +3404,17 @@ pub fn op_dec_heavy_metals_frg_and_awareness_shells(
         let ring_outward_crossings = inner_filled + outer_s;
         let ring_net_stokes = ring_outward_crossings - ring_inward_crossings;
 
+        let species_str = format!("({},{},{})", n_33, n_34, n_12);
         passivity_specs.push((iid.to_string(), n_33, n_33 + n_34, outer_s));
         by_iso.insert(
             iid.to_string(),
             HeavyIsoMeta {
                 seat_decl: seat_decl.to_string(),
+                species_tuple: species_str.clone(),
+                z: n_33,
+                a: n_33 + n_34,
+                excess_34,
+                c_close_frg,
                 outer_l,
                 outer_s,
                 x_shedding,
@@ -3278,10 +3428,7 @@ pub fn op_dec_heavy_metals_frg_and_awareness_shells(
         let mut im = BTreeMap::new();
         im.insert("id".to_string(), str_json(iid));
         im.insert("coord0_seat_decl".to_string(), str_json(seat_decl));
-        im.insert(
-            "species_tuple".to_string(),
-            str_json(&format!("({},{},{})", n_33, n_34, n_12)),
-        );
+        im.insert("species_tuple".to_string(), str_json(&species_str));
         im.insert("Z".to_string(), int_json(n_33));
         im.insert("A".to_string(), int_json(n_33 + n_34));
         im.insert("excess_34".to_string(), int_json(excess_34));
@@ -3360,6 +3507,10 @@ pub fn op_dec_heavy_metals_frg_and_awareness_shells(
             int_json(single_edge_op),
         );
         im.insert(
+            "single_edge_operativity_mode".to_string(),
+            str_json("occupancy_assigned_algebraic_sensitivity"),
+        );
+        im.insert(
             "grouped_all_returns_active".to_string(),
             int_json(grouped_all_returns_active),
         );
@@ -3403,28 +3554,76 @@ pub fn op_dec_heavy_metals_frg_and_awareness_shells(
         isotopes_out.push(JsonValue::Object(im));
     }
 
-    let mut matched_reos_pairs = Vec::new();
+    let mut single_control_reos_audits = Vec::new();
+    for ref_id in ["Xe_132", "Yb_174", "Pb_208", "Po_210"] {
+        if let Some(mref) = by_iso.get(ref_id) {
+            let s_fix = mref.outer_s;
+            let l_1 = mref.outer_l;
+            let l_2 = l_1 + 2;
+            let adm_2 = if l_2 - s_fix >= 1 { 1i64 } else { 0i64 };
+            let min_12_l2 = if rd_12 < l_2 { rd_12 } else { l_2 };
+            let p_2 = c6_drop * mref.excess_34 + (1 - adm_2) * (c3 * min_12_l2 * l_2);
+            let x_2_int = if p_2 > mref.c_close_frg {
+                p_2 - mref.c_close_frg
+            } else {
+                0
+            };
+            let rho_1 = BigRat::from_i64_pair(s_fix, l_1)?;
+            let rho_2 = BigRat::from_i64_pair(s_fix, l_2)?;
+            let k_1 = BigRat::from_i64(l_1);
+            let k_2 = BigRat::from_i64(l_2);
+            let dk = BigRat::from_i64(l_2 - l_1);
+            let x_1 = BigRat::from_i64(mref.x_shedding);
+            let x_2 = BigRat::from_i64(x_2_int);
+            let lam_rho = (-(&rho_2 - &rho_1)).checked_div(&dk)?;
+            let lam_x = (-(&x_2 - &x_1)).checked_div(&dk)?;
+            let mut sm = BTreeMap::new();
+            sm.insert(
+                "audit_id".to_string(),
+                str_json(&format!("{}_fixed_inventory_enclosure_step", ref_id)),
+            );
+            sm.insert("comparison_kind".to_string(), str_json("single_control_reos"));
+            sm.insert("fixed_species_tuple".to_string(), str_json(&mref.species_tuple));
+            sm.insert("fixed_outer_seats_s".to_string(), int_json(s_fix));
+            sm.insert("control_name".to_string(), str_json("outer_enclosure_L"));
+            sm.insert("control_1".to_string(), pair_json(&k_1));
+            sm.insert("control_2".to_string(), pair_json(&k_2));
+            sm.insert("density_1".to_string(), pair_json(&rho_1));
+            sm.insert("density_2".to_string(), pair_json(&rho_2));
+            sm.insert("reos_lambda_a".to_string(), pair_json(&lam_rho));
+            sm.insert("shedding_1".to_string(), pair_json(&x_1));
+            sm.insert("shedding_2".to_string(), pair_json(&x_2));
+            sm.insert("shedding_reos_lambda_a".to_string(), pair_json(&lam_x));
+            single_control_reos_audits.push(JsonValue::Object(sm));
+        }
+    }
+
+    let mut cross_species_finite_differences = Vec::new();
     if let (Some(xe), Some(yb)) = (by_iso.get("Xe_132"), by_iso.get("Yb_174")) {
         let k1 = BigRat::from_i64(xe.outer_l);
         let k2 = BigRat::from_i64(yb.outer_l);
-        let lam_l = (-(&yb.outer_gate_density - &xe.outer_gate_density))
+        let slope_l = (-(&yb.outer_gate_density - &xe.outer_gate_density))
             .checked_div(&(&k2 - &k1))?;
         let mut rm = BTreeMap::new();
         rm.insert(
             "pair_id".to_string(),
-            str_json("Xe_132_to_Yb_174_fixed_s4_ring_capacity"),
+            str_json("Xe_132_to_Yb_174_fixed_s4_cross_species"),
         );
-        rm.insert("control_name".to_string(), str_json("outer_enclosure_L"));
-        rm.insert("control_1".to_string(), pair_json(&k1));
-        rm.insert("control_2".to_string(), pair_json(&k2));
+        rm.insert(
+            "comparison_kind".to_string(),
+            str_json("descriptive_cross_species_finite_difference"),
+        );
+        rm.insert("index_name".to_string(), str_json("outer_enclosure_L"));
+        rm.insert("index_1".to_string(), pair_json(&k1));
+        rm.insert("index_2".to_string(), pair_json(&k2));
         rm.insert("density_1".to_string(), pair_json(&xe.outer_gate_density));
         rm.insert("density_2".to_string(), pair_json(&yb.outer_gate_density));
-        rm.insert("reos_lambda_a".to_string(), pair_json(&lam_l));
-        matched_reos_pairs.push(JsonValue::Object(rm));
+        rm.insert("density_slope".to_string(), pair_json(&slope_l));
+        cross_species_finite_differences.push(JsonValue::Object(rm));
     }
     for (id_a, id_b, pid) in [
-        ("Yb_174", "Pb_208", "Yb_174_to_Pb_208_C18_seat_step"),
-        ("Pb_208", "Po_210", "Pb_208_to_Po_210_C18_ceiling_step"),
+        ("Yb_174", "Pb_208", "Yb_174_to_Pb_208_C18_cross_species"),
+        ("Pb_208", "Po_210", "Pb_208_to_Po_210_C18_cross_species"),
     ] {
         if let (Some(ma), Some(mb)) = (by_iso.get(id_a), by_iso.get(id_b)) {
             let s1 = BigRat::from_i64(ma.outer_s);
@@ -3432,18 +3631,23 @@ pub fn op_dec_heavy_metals_frg_and_awareness_shells(
             let x1 = BigRat::from_i64(ma.x_shedding);
             let x2 = BigRat::from_i64(mb.x_shedding);
             let ds = &s2 - &s1;
-            let lam_occ = (-(&mb.outer_gate_density - &ma.outer_gate_density)).checked_div(&ds)?;
-            let lam_shed = (-(&x2 - &x1)).checked_div(&ds)?;
+            let slope_occ =
+                (-(&mb.outer_gate_density - &ma.outer_gate_density)).checked_div(&ds)?;
+            let slope_shed = (-(&x2 - &x1)).checked_div(&ds)?;
             let mut rm = BTreeMap::new();
             rm.insert("pair_id".to_string(), str_json(pid));
-            rm.insert("control_name".to_string(), str_json("outer_seats_s_on_C18"));
-            rm.insert("control_1".to_string(), pair_json(&s1));
-            rm.insert("control_2".to_string(), pair_json(&s2));
+            rm.insert(
+                "comparison_kind".to_string(),
+                str_json("descriptive_cross_species_finite_difference"),
+            );
+            rm.insert("index_name".to_string(), str_json("outer_seats_s_on_C18"));
+            rm.insert("index_1".to_string(), pair_json(&s1));
+            rm.insert("index_2".to_string(), pair_json(&s2));
             rm.insert("density_1".to_string(), pair_json(&ma.outer_gate_density));
             rm.insert("density_2".to_string(), pair_json(&mb.outer_gate_density));
-            rm.insert("reos_lambda_a".to_string(), pair_json(&lam_occ));
-            rm.insert("shedding_reos_lambda_a".to_string(), pair_json(&lam_shed));
-            matched_reos_pairs.push(JsonValue::Object(rm));
+            rm.insert("density_slope".to_string(), pair_json(&slope_occ));
+            rm.insert("shedding_slope".to_string(), pair_json(&slope_shed));
+            cross_species_finite_differences.push(JsonValue::Object(rm));
         }
     }
 
@@ -3485,8 +3689,8 @@ pub fn op_dec_heavy_metals_frg_and_awareness_shells(
 
     let po210_decay_audit = match (by_iso.get("Po_210"), by_iso.get("Pb_206")) {
         (Some(po), Some(pb)) => {
-            let parent_vec = [84i64, 126i64, 84i64];
-            let daughter_vec = [82i64, 124i64, 82i64];
+            let parent_vec = [po.z, po.a - po.z, po.z];
+            let daughter_vec = [pb.z, pb.a - pb.z, pb.z];
             let alpha_vec = [2i64, 2i64, 0i64];
             let dimon_vec = [0i64, 0i64, 2i64];
             let nuc_res = [
@@ -3516,16 +3720,16 @@ pub fn op_dec_heavy_metals_frg_and_awareness_shells(
             d_obj.insert("species_tuple".to_string(), vec3_json(daughter_vec));
             d_obj.insert("coord0_seat_decl".to_string(), str_json(&pb.seat_decl));
             d_obj.insert(
-                "witness_id".to_string(),
-                str_json("wit_daughter_Pb206_C18_16of18"),
+                "channel_role".to_string(),
+                str_json("measured_alpha_daughter_and_neutral_atom"),
             );
 
             let mut a_obj = BTreeMap::new();
             a_obj.insert("id".to_string(), str_json("He4_bare_core"));
             a_obj.insert("species_tuple".to_string(), vec3_json(alpha_vec));
             a_obj.insert(
-                "witness_id".to_string(),
-                str_json("wit_emitted_He4_core_2_2_0"),
+                "channel_role".to_string(),
+                str_json("measured_alpha_core_stoichiometry"),
             );
 
             let mut b_obj = BTreeMap::new();
@@ -3540,14 +3744,15 @@ pub fn op_dec_heavy_metals_frg_and_awareness_shells(
             );
             b_obj.insert("paired_net_chiral_current".to_string(), int_json(0));
             b_obj.insert(
-                "witness_ids".to_string(),
-                JsonValue::Array(vec![
-                    str_json("wit_bdry_12_g16_AO"),
-                    str_json("wit_bdry_12_g17_OA"),
-                ]),
+                "channel_role".to_string(),
+                str_json("native_atom_boundary_accounting"),
             );
 
             let mut pm = BTreeMap::new();
+            pm.insert(
+                "channel_assignment_mode".to_string(),
+                str_json("declared_stoichiometric_decomposition"),
+            );
             pm.insert("parent_atom".to_string(), JsonValue::Object(p_obj));
             pm.insert(
                 "daughter_neutral_atom".to_string(),
@@ -3569,7 +3774,15 @@ pub fn op_dec_heavy_metals_frg_and_awareness_shells(
                 "atomic_species_balance_residual".to_string(),
                 vec3_json(atom_res),
             );
-            pm.insert("all_three_outgoing_channels_witnessed".to_string(), int_json(1));
+            pm.insert(
+                "all_three_channel_inventories_balanced".to_string(),
+                int_json(1),
+            );
+            pm.insert("dynamical_decay_trace_witnessed".to_string(), int_json(0));
+            pm.insert(
+                "external_record_scope".to_string(),
+                str_json("ALPHA_DAUGHTER_AND_HALF_LIFE_ONLY_DIMONS_NATIVE_ACCOUNTING"),
+            );
             pm.insert(
                 "half_life_ensemble_map_status".to_string(),
                 str_json("UNBOUND_SINGLE_ATOM_SURPLUS_DOES_NOT_FIX_DECAY_RATE"),
@@ -3610,8 +3823,12 @@ pub fn op_dec_heavy_metals_frg_and_awareness_shells(
     );
     out.insert("isotopes".to_string(), JsonValue::Array(isotopes_out));
     out.insert(
-        "matched_reos_pairs".to_string(),
-        JsonValue::Array(matched_reos_pairs),
+        "single_control_reos_audits".to_string(),
+        JsonValue::Array(single_control_reos_audits),
+    );
+    out.insert(
+        "cross_species_finite_differences".to_string(),
+        JsonValue::Array(cross_species_finite_differences),
     );
     out.insert("even_even_yb_audit".to_string(), even_even_yb_audit);
     out.insert("po210_boundary_decay_audit".to_string(), po210_decay_audit);

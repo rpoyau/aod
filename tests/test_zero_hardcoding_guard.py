@@ -331,11 +331,35 @@ def test_rc047_to_rc052_invariants_and_s2_s4_parity(tmp_path: Path) -> None:
     _check_eq(outputs["RC-052"]["all_rg8_identities_exact"], 1, "RC-052 all_rg8_identities_exact")
     _check_eq(outputs["RC-052"]["all_frg_operativity_active"], 1, "RC-052 all_frg_operativity_active")
     _check_eq(
-        outputs["RC-052"]["po210_boundary_decay_audit"]["all_three_outgoing_channels_witnessed"],
+        outputs["RC-052"]["po210_boundary_decay_audit"]["all_three_channel_inventories_balanced"],
         1,
-        "RC-052 Po-210 3-channel boundary stoichiometry",
+        "RC-052 Po-210 3-channel stoichiometric balance",
     )
+    _check_eq(
+        outputs["RC-052"]["po210_boundary_decay_audit"]["dynamical_decay_trace_witnessed"],
+        0,
+        "RC-052 Po-210 dynamical_decay_trace_witnessed must be 0",
+    )
+    _check_eq(
+        len(outputs["RC-052"]["single_control_reos_audits"]),
+        4,
+        "RC-052 4 fixed-inventory single-control REOS audits",
+    )
+    _check_eq(
+        outputs["RC-052"]["even_even_yb_audit"]["conditional_core_co_beat_shift_176_minus_174"],
+        ["102", "7129823"],
+        "RC-052 Yb-176 minus Yb-174 core beat shift",
+    )
+    sec02_prose = (ROOT / "typst/manual/sections/02_hydrogen_facing_shell_tests.typ").read_text(encoding="utf-8")
+    _check("102 slash 7129823" in sec02_prose, "Manual §2 prose must state exact 102 slash 7129823")
+    _check("4 slash 14258183" not in sec02_prose, "Manual §2 prose must not contain stale 4 slash 14258183")
+    _check('mainequation("main:eq:frg-value-map")' in sec02_prose, "Manual §2 must bind lambda_Y to RG12")
     _check_eq(len(outputs["RC-052"]["qext_heavy_isotope_observations"]), 8, "RC-052 8 Q_ext observation rows")
+    qobs_by_id = {qobs["observation_id"]: qobs for qobs in outputs["RC-052"]["qext_heavy_isotope_observations"]}
+    _check_eq(qobs_by_id["yb_398nm_171_F3_2_vs_174"]["measured_value_str"], "+833.24", "171Yb F'=3/2 shift")
+    _check_eq(qobs_by_id["yb_398nm_171_F1_2_vs_174"]["measured_value_str"], "+1152.86", "171Yb F'=1/2 shift")
+    _check_eq(qobs_by_id["yb_398nm_171_centroid_vs_174"]["source_citation"], "Banerjee_et_al_2003_EPL63_340", "Yb EPL citation")
+    _check_eq(qobs_by_id["po210_alpha_decay_daughter_and_t12"]["source_citation"], "Kondev_2025_NDS201_346_ENSDF", "Po Kondev citation")
     for qobs in outputs["RC-052"]["qext_heavy_isotope_observations"]:
         _check(qobs["signed_residual"] is None, f"Q_ext signed_residual must remain None: {qobs!r}")
     _check_eq(outputs["RC-052"]["passivity_audit"]["byte_for_byte_identical"], 1, "RC-052 passivity")
@@ -404,7 +428,7 @@ def test_rc047_to_rc052_invariants_and_s2_s4_parity(tmp_path: Path) -> None:
 
 
 def test_cluster_sadar_fail_closed_negative_controls_under_opt_mode() -> None:
-    """Verify all Phase 8 + C1..C12 fail-closed negative controls execute identically under `-O`."""
+    """Verify all Phase 8 + Phase 9 fail-closed negative controls execute identically under `-O`."""
     probe = (
         "import copy\n"
         "from manual.engine.sectors.cluster_sadar import (\n"
@@ -430,6 +454,15 @@ def test_cluster_sadar_fail_closed_negative_controls_under_opt_mode() -> None:
         "    eval_dec_all_scale_duon_wavelet_packets(c2)\n"
         "except ValueError:\n"
         "    caught += 1\n"
+        "# P9-3a: Swapping inward/outward crossing directions at unchanged cuts in W2 rejected\n"
+        "p9_swap = canonical_rc047_inputs()\n"
+        "w2 = next(w for w in p9_swap['boundary_windows'] if w['window_id'] == 'W2_boundary_entry_and_return')\n"
+        "for ev in w2['crossings']:\n"
+        "    ev['crossing_dir'] = {'inward': 'outward', 'outward': 'inward'}[ev['crossing_dir']]\n"
+        "try:\n"
+        "    eval_dec_all_scale_duon_wavelet_packets(p9_swap)\n"
+        "except ValueError:\n"
+        "    caught += 1\n"
         "# C4a: Resonant reflect without partial_kernel_proposal rejected\n"
         "c4a = canonical_rc048_inputs()\n"
         "c4a['events'][0] = {\n"
@@ -450,11 +483,23 @@ def test_cluster_sadar_fail_closed_negative_controls_under_opt_mode() -> None:
         "    eval_dec_packet_shell_kick_reflection(c4a)\n"
         "except ValueError:\n"
         "    caught += 1\n"
-        "# C4b + C5: Reused return_ids across contact_cut rejected, walk_id rename invariant\n"
+        "# C4b + C5 + P9-3b: Reused return_ids, mismatched horizon, and period-4 cuts 24,25 rejected\n"
         "c4b = canonical_rc048_inputs()\n"
         "c4b['walk_witnesses'][0]['post_contact_bips'][0]['return_id'] = 'ret_S3_pre_1'\n"
         "try:\n"
         "    eval_dec_packet_shell_kick_reflection(c4b)\n"
+        "except ValueError:\n"
+        "    caught += 1\n"
+        "p9_cut25 = canonical_rc048_inputs()\n"
+        "p9_cut25['walk_witnesses'][0]['post_contact_bips'][1]['close_cut'] = 25\n"
+        "try:\n"
+        "    eval_dec_packet_shell_kick_reflection(p9_cut25)\n"
+        "except ValueError:\n"
+        "    caught += 1\n"
+        "p9_step7 = canonical_rc048_inputs()\n"
+        "p9_step7['walk_witnesses'][1]['sadar_step'] = ['7', '1']\n"
+        "try:\n"
+        "    eval_dec_packet_shell_kick_reflection(p9_step7)\n"
         "except ValueError:\n"
         "    caught += 1\n"
         "c5_ren = canonical_rc048_inputs()\n"
@@ -482,13 +527,21 @@ def test_cluster_sadar_fail_closed_negative_controls_under_opt_mode() -> None:
         "nm_row = next(r for r in out_c8['wavelength_readout_ledger'] if r['comparison_id'] == 'protium_balmer_beta_over_alpha_qext_nm')\n"
         "if nm_row['agreement_status'] == 'AGREES_WITHIN_7E_MINUS_4_PCT':\n"
         "    raise SystemExit('C8: perturbed NIST nm did not fail tolerance check')\n"
-        "# C9 + C10b: Open-ring core-3:4 overload sets CORE_34_EXCESS_OVERLOAD_OPEN_VALENCE & expose_top_triggered=0\n"
+        "# C9 + C10b + P9-5: Open-ring overload & Xe-only missing-preparation provenance\n"
         "c10b = canonical_rc052_inputs()\n"
         "c10b['isotopes'].append({'id': 'Pb_231_overload', 'coord0_seat_decl': '0|-::82:231:0:18<16:0:16::18>', 'n_33': 82, 'n_34': 149, 'n_12': 82})\n"
         "out_c10b = eval_dec_heavy_metals_frg_and_awareness_shells(c10b)\n"
         "pb_ov = next(r for r in out_c10b['isotopes'] if r['id'] == 'Pb_231_overload')\n"
         "if pb_ov['expose_top_triggered'] != 0 or pb_ov['regime'] != 'CORE_34_EXCESS_OVERLOAD_OPEN_VALENCE':\n"
         "    raise SystemExit(f'C10b failed: {pb_ov!r}')\n"
+        "xe_only_in = canonical_rc052_inputs()\n"
+        "xe_only_in['isotopes'] = [r for r in xe_only_in['isotopes'] if r['id'] == 'Xe_132']\n"
+        "xe_only_out = eval_dec_heavy_metals_frg_and_awareness_shells(xe_only_in)\n"
+        "if xe_only_out['po210_boundary_decay_audit'] is not None:\n"
+        "    raise SystemExit('Xe-only Po audit must be None')\n"
+        "for qrow in xe_only_out['qext_heavy_isotope_observations']:\n"
+        "    if qrow['native_d0_candidate'] != 'UNCOMPUTED_MISSING_PREPARATION' or qrow['observation_map_status'] != 'MISSING_NATIVE_PREPARATION_IN_RUN':\n"
+        "        raise SystemExit(f'Xe-only leaked fallback native candidate: {qrow!r}')\n"
         "# C12: Unvisited sensor (carrier closes a bip at k=4 outside weight-4 sensor) reports 0 bips\n"
         "unvis = _run_committed_edge_passivity_audit(tag='unvis', carrier_count=1, steps=4, sensor_threshold=4)\n"
         "if unvis['traced_sensor_bips'] != 0 or unvis['traced_sensor_inward'] != 0:\n"
@@ -507,8 +560,8 @@ def test_cluster_sadar_fail_closed_negative_controls_under_opt_mode() -> None:
         "    eval_dec_heavy_metals_frg_and_awareness_shells(bad52_over)\n"
         "except ValueError:\n"
         "    caught += 1\n"
-        "if caught != 7:\n"
-        "    raise SystemExit(f'expected 7 fail-closed ValueErrors under -O, caught {caught}')\n"
+        "if caught != 10:\n"
+        "    raise SystemExit(f'expected 10 fail-closed ValueErrors under -O, caught {caught}')\n"
     )
     proc = subprocess.run(
         [sys.executable, "-B", "-O", "-c", probe],

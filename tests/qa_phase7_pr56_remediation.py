@@ -1403,18 +1403,18 @@ def test_qa_p7_moderate_4b_rust_s4_rc031_readmes_and_counts() -> None:
         for lbl in lit_pat.findall(part_text):
             _check(lbl in main_labs, f"unresolved Manual->Main reference main:{lbl} in {rel_path}")
             lit_refs.append((rel_path, lbl))
-    _check_eq(len(lit_refs), 253, "active Manual literal_provenance (MainRef count)")
+    _check_eq(len(lit_refs), 254, "active Manual literal_provenance (MainRef count)")
 
     main_reg = _load_json("typst/lib/main_registry.json")
     _check_eq(main_reg["entry_count"], 478, "main_registry.json entry_count")
     _check_eq(len(main_reg["entries"]), 478, "main_registry.json len(entries)")
 
-    # Cross-check exact 253 Manual->Main #main*(...) references directly across typst/manual/
+    # Cross-check exact 254 Manual->Main #main*(...) references directly across typst/manual/
     mainref_pat = re.compile(r'#main(?:equation|section|table|figure|appendix|ref)\("main:[^"]+"\)')
     mainref_total = 0
     for typ_file in sorted(REPO_ROOT.joinpath("typst", "manual").rglob("*.typ")):
         mainref_total += len(mainref_pat.findall(typ_file.read_text(encoding="utf-8")))
-    _check_eq(mainref_total, 253, "direct regex count of Manual->Main references in typst/manual/")
+    _check_eq(mainref_total, 254, "direct regex count of Manual->Main references in typst/manual/")
 
     # Gate A2 evaluation policy check (0 content policy violations)
     vtp = _load_script_module("qa_p7_verify_typst_parity", "scripts/verify_typst_parity.py")

@@ -250,6 +250,7 @@ def _parse_crossing_ledger(
     require(active_trit_count >= 1, "active_trit_count must be >= 1")
 
     norm_crossings: list[dict[str, object]] = []
+    declared_crossings: list[tuple[int, str, int, int]] = []
     inward = 0
     outward = 0
     prev_cut = -1
@@ -275,6 +276,7 @@ def _parse_crossing_ledger(
             outward += 1
             outward_sign = 1
         reported_sign = outward_sign if normal_orientation == "outward" else -outward_sign
+        declared_crossings.append((cut, str(c_dir), chi_mu, trit))
         norm_crossings.append(
             {
                 "cut": cut,
@@ -296,7 +298,7 @@ def _parse_crossing_ledger(
         seen_rets.add(rid)
         ret_ids.append(rid)
 
-    # Walk-step verification: derive crossings, hinge flips, & certified returns directly from trajectory
+    # Walk-step verification: derive per-event crossings, hinge flips, & certified returns directly from trajectory
     if len(raw_walk_steps) == 0:
         require(
             inward == 0 and outward == 0 and len(ret_ids) == 0,
@@ -320,6 +322,7 @@ def _parse_crossing_ledger(
         hinge_flips = 0
         walk_in = 0
         walk_out = 0
+        step_crossings: list[tuple[int, str, int, int]] = []
         derived_certs: list[str] = []
 
         for step in raw_walk_steps:
@@ -342,10 +345,13 @@ def _parse_crossing_ledger(
                 require(role == "0_H", "branch-order chi_mu flip requires 0_H hinge traversal")
                 hinge_flips += 1
                 prev_chi = s_chi
+            step_trit = 1 if role == "+1" else (-1 if role == "-1" else 0)
             if prev_inside == 0 and in_after == 1:
                 walk_in += 1
+                step_crossings.append((s_cut, "inward", s_chi, step_trit))
             elif prev_inside == 1 and in_after == 0:
                 walk_out += 1
+                step_crossings.append((s_cut, "outward", s_chi, step_trit))
             if in_after == 1:
                 visited_region = True
             prev_inside = in_after
@@ -366,8 +372,8 @@ def _parse_crossing_ledger(
                 visited_region = in_after == 1
 
         require(
-            walk_in == inward and walk_out == outward,
-            f"declared crossings (in={inward}, out={outward}) mismatch walk_steps (in={walk_in}, out={walk_out})",
+            walk_in == inward and walk_out == outward and declared_crossings == step_crossings,
+            f"declared crossings {declared_crossings} mismatch walk_steps crossings {step_crossings}",
         )
         require(
             ret_ids == derived_certs,
@@ -802,7 +808,7 @@ def eval_dec_packet_shell_kick_reflection(inputs: dict[str, object]) -> dict[str
             resid = (p_in + delta_shell) - total_emitted
         else:
             require(kind != "open_duon_pass", f"seated_duad event {eid} cannot use open_duon_pass")
-            require(q_sadar != 0, f"seated_duad event {eid} requires non-zero sadar_step")
+            require(q_sadar > 0, f"seated_duad event {eid} requires positive sadar_step")
             if kind == "reflect":
                 require(p_in > 0, f"reflect event {eid} requires p_in > 0")
                 if seat_open == 1 and branch_mode == "unrestricted_kernel":
@@ -994,14 +1000,15 @@ def eval_dec_packet_shell_kick_reflection(inputs: dict[str, object]) -> dict[str
             s_per = require_exact_int(b_entry.get("shell_period"), name="shell_period")
             require(isinstance(rid, str) and bool(rid), f"walk {walk_id} {field_name} return_id must be non-empty str")
             require(rid not in ids, f"walk {walk_id} duplicate {field_name} return_id: {rid!r}")
-            require(
-                prev_c < c_cut <= max_cut_inclusive,
-                f"walk {walk_id} {field_name} close_cut {c_cut} out of strictly increasing ({prev_c}, {max_cut_inclusive}]",
-            )
             require(p_legs >= 2, f"walk {walk_id} {field_name} phase_legs must be >= 2")
             require(
                 s_per == expected_period,
                 f"walk {walk_id} {field_name} shell_period {s_per} != expected {expected_period}",
+            )
+            min_step_span = max(s_per, p_legs + 1)
+            require(
+                prev_c + min_step_span <= c_cut <= max_cut_inclusive,
+                f"walk {walk_id} {field_name} close_cut {c_cut} violates minimum period/leg spacing {min_step_span} after {prev_c} (max {max_cut_inclusive})",
             )
             ids.add(rid)
             prev_c = c_cut
@@ -1039,8 +1046,8 @@ def eval_dec_packet_shell_kick_reflection(inputs: dict[str, object]) -> dict[str
         contact_cut = require_exact_int(w_item.get("contact_cut"), name="contact_cut")
         horizon_cut = require_exact_int(w_item.get("horizon_cut"), name="horizon_cut")
         require(
-            2 <= contact_cut < horizon_cut <= 4096 and wq_sadar != 0,
-            f"walk {wid} requires 2 <= contact_cut < horizon_cut <= 4096 and non-zero sadar_step",
+            2 <= contact_cut < horizon_cut <= 4096 and wq_sadar > 0,
+            f"walk {wid} requires 2 <= contact_cut < horizon_cut <= 4096 and positive sadar_step",
         )
 
         d_sh = Fraction(1, wn * wn) - Fraction(1, wm * wm)
@@ -1402,23 +1409,48 @@ def eval_dec_coord0_hdt_maser_cluster_sadar(inputs: dict[str, object]) -> dict[s
     require(lam_ha > lam_hb > 0, "require protium_balmer_alpha_vac_nm > protium_balmer_beta_vac_nm > 0")
     qext_intra_h = lam_ha / lam_hb
 
-    native_intra = Fraction(27, 20)
+    def _gcd_pos(x: int, y: int) -> int:
+        a_v = abs(x)
+        b_v = abs(y)
+        while b_v != 0:
+            a_v, b_v = b_v, a_v % b_v
+        return a_v
+
+    def _lcm_pos(x: int, y: int) -> int:
+        return (x // _gcd_pos(x, y)) * y
+
+    bal_b_hat = Fraction(1, 4) - Fraction(1, 16)
+    bal_a_hat = Fraction(1, 4) - Fraction(1, 9)
+    native_intra = bal_b_hat / bal_a_hat
+    b_mod_a = 2 * bal_b_hat.denominator
+    b_mod_b = 2 * bal_a_hat.denominator
+    ticks_balmer = _lcm_pos(b_mod_a, b_mod_b)
+    if ticks_balmer * bal_b_hat.numerator < 2 * b_mod_a or ticks_balmer * bal_a_hat.numerator < 2 * b_mod_b:
+        ticks_balmer *= 2
     b_beta_bips, b_alpha_bips, sha_balmer = _reduce_coupled_sensor_recurrence(
         tag="balmer_beta_vs_alpha",
-        step_a=3,
-        mod_a=32,
-        step_b=5,
-        mod_b=72,
-        total_ticks=288,
+        step_a=bal_b_hat.numerator,
+        mod_a=b_mod_a,
+        step_b=bal_a_hat.numerator,
+        mod_b=b_mod_b,
+        total_ticks=ticks_balmer,
     )
     sensor_intra = Fraction(b_beta_bips, b_alpha_bips)
+
+    co_d = co_by_id["deuterium"]
+    co_h = co_by_id["protium"]
+    dh_mod_a = 3 * co_d.denominator
+    dh_mod_b = 3 * co_h.denominator
+    ticks_dh = _lcm_pos(dh_mod_a, dh_mod_b)
+    if ticks_dh * co_d.numerator < 2 * dh_mod_a or ticks_dh * co_h.numerator < 2 * dh_mod_b:
+        ticks_dh *= 2
     d_bips, h_bips, sha_dh = _reduce_coupled_sensor_recurrence(
         tag="coord0_D_vs_H",
-        step_a=11,
-        mod_a=36,
-        step_b=61,
-        mod_b=210,
-        total_ticks=1260,
+        step_a=co_d.numerator,
+        mod_a=dh_mod_a,
+        step_b=co_h.numerator,
+        mod_b=dh_mod_b,
+        total_ticks=ticks_dh,
     )
     sensor_dh = Fraction(d_bips, h_bips)
 
@@ -1447,14 +1479,14 @@ def eval_dec_coord0_hdt_maser_cluster_sadar(inputs: dict[str, object]) -> dict[s
         },
         {
             "comparison_id": "intra_isotope_H_D_T_balmer_beta_over_alpha_sensor",
-            "readout_kind": "sensor_bip_recurrence",
+            "readout_kind": "declared_coupled_rotor_demo",
             "boundary_scope": "B_sensor_D0",
             "value_exact": _pair(sensor_intra),
             "value_6dp": format_rational_fixed(sensor_intra, 6),
             "bips_numerator": b_beta_bips,
             "bips_denominator": b_alpha_bips,
-            "window_ticks": 288,
-            "source_or_trace_id": f"RC-049#sensor_trace_w288_{b_beta_bips}v{b_alpha_bips}_sha256:{sha_balmer[:16]}",
+            "window_ticks": ticks_balmer,
+            "source_or_trace_id": f"RC-049#coupled_rotor_w{ticks_balmer}_{b_beta_bips}v{b_alpha_bips}_sha256:{sha_balmer[:16]}",
             "agreement_status": (
                 "EXACT_MATCH_TO_SHELL_TABLE" if sensor_intra == native_intra else "SENSOR_TABLE_MISMATCH"
             ),
@@ -1480,14 +1512,14 @@ def eval_dec_coord0_hdt_maser_cluster_sadar(inputs: dict[str, object]) -> dict[s
         },
         {
             "comparison_id": "cross_isotope_D_over_H_sensor_bip",
-            "readout_kind": "sensor_bip_recurrence",
+            "readout_kind": "declared_coupled_rotor_demo",
             "boundary_scope": "B_sensor_D0",
             "value_exact": _pair(sensor_dh),
             "value_6dp": format_rational_fixed(sensor_dh, 6),
             "bips_numerator": d_bips,
             "bips_denominator": h_bips,
-            "window_ticks": 1260,
-            "source_or_trace_id": f"RC-049#sensor_trace_w1260_{d_bips}v{h_bips}_sha256:{sha_dh[:16]}",
+            "window_ticks": ticks_dh,
+            "source_or_trace_id": f"RC-049#coupled_rotor_w{ticks_dh}_{d_bips}v{h_bips}_sha256:{sha_dh[:16]}",
             "agreement_status": (
                 "EXACT_MATCH_TO_BARE_COORD0_TABLE" if sensor_dh == d_over_h_shell else "SENSOR_TABLE_MISMATCH"
             ),
@@ -1941,23 +1973,51 @@ def _run_heavy_isotope_passivity_audit(isotopes_out: list[dict[str, object]]) ->
 def _build_qext_heavy_isotope_observations(
     by_iso: dict[str, dict[str, object]],
 ) -> list[dict[str, object]]:
-    """Build permanently quarantined Q_ext external observation records (signed_residual = None until observation map bound)."""
-    yb171_hyp = (
-        _rat_slash(_parse_pair(by_iso["Yb_171"]["unpaired_34_hyperfine_contrast"], name="yb171_hyp"))
-        if "Yb_171" in by_iso
-        else "1233/327040"
-    )
-    pb207_hyp = (
-        _rat_slash(_parse_pair(by_iso["Pb_207"]["unpaired_34_hyperfine_contrast"], name="pb207_hyp"))
-        if "Pb_207" in by_iso
-        else "3699/383104"
-    )
+    """Build permanently quarantined Q_ext external observation records with strict per-run native provenance."""
+    if "Yb_171" in by_iso and "Yb_174" in by_iso:
+        yb171_hyp = _rat_slash(
+            _parse_pair(by_iso["Yb_171"]["unpaired_34_hyperfine_contrast"], name="yb171_hyp")
+        )
+        yb_c_nat = f"unpaired_34_contrast={yb171_hyp}"
+        yb_c_map = "UNBOUND_M1_OPTICAL_ISOTOPE_CENTROID_MAP"
+        yb_u_nat = f"unpaired_34_contrast={yb171_hyp} (unsplit)"
+        yb_u_map = "UNBOUND_M1_HYPERFINE_DOUBLET_SPLITTING_MAP"
+    else:
+        yb_c_nat = "UNCOMPUTED_MISSING_PREPARATION"
+        yb_c_map = "MISSING_NATIVE_PREPARATION_IN_RUN"
+        yb_u_nat = "UNCOMPUTED_MISSING_PREPARATION"
+        yb_u_map = "MISSING_NATIVE_PREPARATION_IN_RUN"
+
     if "Yb_174" in by_iso and "Yb_176" in by_iso:
         b_174 = _parse_pair(by_iso["Yb_174"]["conditional_core_co_beat"], name="b_174")
         b_176 = _parse_pair(by_iso["Yb_176"]["conditional_core_co_beat"], name="b_176")
         yb_ee_native = f"parity_contrast=0/1;delta_B_plus_core={_rat_slash(b_176 - b_174)}"
+        yb_ee_map = "UNBOUND_M1_CORE_DRESSED_EVEN_EVEN_SHIFT_MAP"
     else:
-        yb_ee_native = "parity_contrast=0/1;delta_B_plus_core=UNCOMPUTED_MISSING_PAIR"
+        yb_ee_native = "UNCOMPUTED_MISSING_PREPARATION"
+        yb_ee_map = "MISSING_NATIVE_PREPARATION_IN_RUN"
+
+    if "Pb_207" in by_iso and "Pb_208" in by_iso:
+        pb207_hyp = _rat_slash(
+            _parse_pair(by_iso["Pb_207"]["unpaired_34_hyperfine_contrast"], name="pb207_hyp")
+        )
+        pb_c_nat = f"unpaired_34_contrast={pb207_hyp}"
+        pb_c_map = "UNBOUND_M1_OPTICAL_ISOTOPE_CENTROID_MAP"
+        pb_u_nat = f"unpaired_34_contrast={pb207_hyp} (unsplit)"
+        pb_u_map = "UNBOUND_M1_HYPERFINE_SHARED_SCALE_MAP"
+    else:
+        pb_c_nat = "UNCOMPUTED_MISSING_PREPARATION"
+        pb_c_map = "MISSING_NATIVE_PREPARATION_IN_RUN"
+        pb_u_nat = "UNCOMPUTED_MISSING_PREPARATION"
+        pb_u_map = "MISSING_NATIVE_PREPARATION_IN_RUN"
+
+    if "Po_210" in by_iso and "Pb_206" in by_iso:
+        po_x = require_exact_int(by_iso["Po_210"]["X_shedding"], name="po_x")
+        po_nat = f"X_shedding={po_x};atom_stoich=(82,124,82)+(2,2,0)+(0,0,2)"
+        po_map = "STOICHIOMETRY_BALANCED_DECAY_TRACE_AND_SURVIVAL_MAP_UNBOUND"
+    else:
+        po_nat = "UNCOMPUTED_MISSING_PREPARATION"
+        po_map = "MISSING_NATIVE_PREPARATION_IN_RUN"
 
     specs = (
         (
@@ -1967,31 +2027,31 @@ def _build_qext_heavy_isotope_observations(
             "+939.78",
             "0.54",
             "MHz",
-            "Banerjee_et_al_2003_PRA68_042504",
-            f"unpaired_34_contrast={yb171_hyp}",
-            "UNBOUND_M1_OPTICAL_ISOTOPE_CENTROID_MAP",
-        ),
-        (
-            "yb_398nm_171_F1_2_vs_174",
-            "Yb-171(F'=1/2) vs Yb-174",
-            "398.8 nm hyperfine lower component",
-            "+833.24",
-            "0.75",
-            "MHz",
-            "Banerjee_et_al_2003_PRA68_042504",
-            f"unpaired_34_contrast={yb171_hyp} (unsplit)",
-            "UNBOUND_M1_HYPERFINE_DOUBLET_SPLITTING_MAP",
+            "Banerjee_et_al_2003_EPL63_340",
+            yb_c_nat,
+            yb_c_map,
         ),
         (
             "yb_398nm_171_F3_2_vs_174",
             "Yb-171(F'=3/2) vs Yb-174",
-            "398.8 nm hyperfine upper component",
+            "398.8 nm inverted HFS lower component",
+            "+833.24",
+            "0.75",
+            "MHz",
+            "Banerjee_et_al_2003_EPL63_340",
+            yb_u_nat,
+            yb_u_map,
+        ),
+        (
+            "yb_398nm_171_F1_2_vs_174",
+            "Yb-171(F'=1/2) vs Yb-174",
+            "398.8 nm inverted HFS upper component",
             "+1152.86",
             "0.60",
             "MHz",
-            "Banerjee_et_al_2003_PRA68_042504",
-            f"unpaired_34_contrast={yb171_hyp} (unsplit)",
-            "UNBOUND_M1_HYPERFINE_DOUBLET_SPLITTING_MAP",
+            "Banerjee_et_al_2003_EPL63_340",
+            yb_u_nat,
+            yb_u_map,
         ),
         (
             "yb_398nm_176_even_even_vs_174",
@@ -2000,9 +2060,9 @@ def _build_qext_heavy_isotope_observations(
             "-509.98",
             "0.75",
             "MHz",
-            "Banerjee_et_al_2003_PRA68_042504",
+            "Banerjee_et_al_2003_EPL63_340",
             yb_ee_native,
-            "UNBOUND_M1_CORE_DRESSED_EVEN_EVEN_SHIFT_MAP",
+            yb_ee_map,
         ),
         (
             "pb_283nm_207_centroid_vs_208",
@@ -2012,8 +2072,8 @@ def _build_qext_heavy_isotope_observations(
             "0.6",
             "10^-3 cm^-1",
             "Moscatelli_et_al_1982_JOSA72_918",
-            f"unpaired_34_contrast={pb207_hyp}",
-            "UNBOUND_M1_OPTICAL_ISOTOPE_CENTROID_MAP",
+            pb_c_nat,
+            pb_c_map,
         ),
         (
             "pb_283nm_207_low_comp_vs_208",
@@ -2023,8 +2083,8 @@ def _build_qext_heavy_isotope_observations(
             "0.7",
             "10^-3 cm^-1",
             "Moscatelli_et_al_1982_JOSA72_918",
-            f"unpaired_34_contrast={pb207_hyp} (unsplit)",
-            "UNBOUND_M1_HYPERFINE_SHARED_SCALE_MAP",
+            pb_u_nat,
+            pb_u_map,
         ),
         (
             "pb_283nm_207_high_comp_vs_208",
@@ -2034,29 +2094,31 @@ def _build_qext_heavy_isotope_observations(
             "0.7",
             "10^-3 cm^-1",
             "Moscatelli_et_al_1982_JOSA72_918",
-            f"unpaired_34_contrast={pb207_hyp} (unsplit)",
-            "UNBOUND_M1_HYPERFINE_SHARED_SCALE_MAP",
+            pb_u_nat,
+            pb_u_map,
         ),
         (
             "po210_alpha_decay_daughter_and_t12",
-            "Po-210 -> Pb-206 + alpha + 2x(1:2)",
+            "Po-210 -> Pb-206 + alpha",
             "alpha-decay daughter & parent half-life",
             "138.3763",
             "0.0025",
             "d",
-            "ENSDF_Browne_Tuli_2014_NDS121_1",
-            "X_shedding=342;stoich=(82,124,82)+(2,2,0)+(0,0,2)",
-            "STOICHIOMETRY_WITNESSED_ENSEMBLE_SURVIVAL_MAP_UNBOUND",
+            "Kondev_2025_NDS201_346_ENSDF",
+            po_nat,
+            po_map,
         ),
     )
 
     records: list[dict[str, object]] = []
+    val_by_id: dict[str, Fraction] = {}
     for obs_id, pair_lbl, line_desc, val_str, unc_str, unit_str, src_id, nat_cand, map_stat in specs:
         val_q = parse_printed_rational(val_str.lstrip("+"), allow_fraction_slash=False, allow_exponent=False)
         if val_str.startswith("-"):
             val_q = -abs(val_q)
         unc_q = parse_printed_rational(unc_str, allow_fraction_slash=False, allow_exponent=False)
         require(unc_q > 0, f"uncertainty on {obs_id} must be positive")
+        val_by_id[obs_id] = val_q
         records.append(
             {
                 "observation_id": obs_id,
@@ -2075,6 +2137,14 @@ def _build_qext_heavy_isotope_observations(
                 "comparison_status": "MEASUREMENT_AVAILABLE_RESIDUAL_UNCOMPUTED",
             }
         )
+    yb_weighted = (
+        Fraction(2, 1) * val_by_id["yb_398nm_171_F3_2_vs_174"]
+        + val_by_id["yb_398nm_171_F1_2_vs_174"]
+    ) / Fraction(3, 1)
+    require(
+        yb_weighted == val_by_id["yb_398nm_171_centroid_vs_174"],
+        "171Yb (2F'+1)-weighted hyperfine components mismatch published centroid",
+    )
     return records
 
 
@@ -2288,6 +2358,7 @@ def eval_dec_heavy_metals_frg_and_awareness_shells(inputs: dict[str, object]) ->
             "valence_S1_S2_single_edge_removed": _pair(s12_minus_1),
             "valence_S1_S2_restored_residual": _pair(restored_resid),
             "single_edge_operativity_Op": single_edge_op,
+            "single_edge_operativity_mode": "occupancy_assigned_algebraic_sensitivity",
             "grouped_all_returns_active": grouped_all_returns_active,
             "frg_operativity_Op": frg_op,
             "unpaired_34_hyperfine_contrast": _pair(unpaired_34_contrast),
@@ -2309,28 +2380,66 @@ def eval_dec_heavy_metals_frg_and_awareness_shells(inputs: dict[str, object]) ->
         isotopes_out.append(iso_rec)
         by_iso[iid] = iso_rec
 
-    # Matched two-execution REOS responses (Main eq. (awareness-reos-response): lambda_a = -(rho_2 - rho_1)/(k_2 - k_1))
-    matched_reos_pairs: list[dict[str, object]] = []
+    # Genuine single-control two-execution REOS (Main eq. (awareness-reos-response): fixed species, sole control L_out -> L_out + 2)
+    single_control_reos_audits: list[dict[str, object]] = []
+    for ref_id in ("Xe_132", "Yb_174", "Pb_208", "Po_210"):
+        if ref_id in by_iso:
+            rec_ref = by_iso[ref_id]
+            s_fix = require_exact_int(rec_ref["outer_seats_s"], name=f"s_{ref_id}")
+            l_1 = require_exact_int(rec_ref["outer_enclosure_L"], name=f"l1_{ref_id}")
+            l_2 = l_1 + 2
+            ex_34 = require_exact_int(rec_ref["excess_34"], name=f"ex34_{ref_id}")
+            c_cl = require_exact_int(rec_ref["C_close_FRG"], name=f"ccl_{ref_id}")
+            x_1 = Fraction(require_exact_int(rec_ref["X_shedding"], name=f"x1_{ref_id}"), 1)
+            adm_2 = 1 if (l_2 - s_fix) >= 1 else 0
+            p_2 = c6_drop * ex_34 + (1 - adm_2) * (c3 * min(rd_12, l_2) * l_2)
+            x_2 = Fraction(p_2 - c_cl if p_2 > c_cl else 0, 1)
+            rho_1 = Fraction(s_fix, l_1)
+            rho_2 = Fraction(s_fix, l_2)
+            dk = Fraction(l_2 - l_1, 1)
+            lam_rho = -(rho_2 - rho_1) / dk
+            lam_x = -(x_2 - x_1) / dk
+            single_control_reos_audits.append(
+                {
+                    "audit_id": f"{ref_id}_fixed_inventory_enclosure_step",
+                    "comparison_kind": "single_control_reos",
+                    "fixed_species_tuple": rec_ref["species_tuple"],
+                    "fixed_outer_seats_s": s_fix,
+                    "control_name": "outer_enclosure_L",
+                    "control_1": _pair(Fraction(l_1, 1)),
+                    "control_2": _pair(Fraction(l_2, 1)),
+                    "density_1": _pair(rho_1),
+                    "density_2": _pair(rho_2),
+                    "reos_lambda_a": _pair(lam_rho),
+                    "shedding_1": _pair(x_1),
+                    "shedding_2": _pair(x_2),
+                    "shedding_reos_lambda_a": _pair(lam_x),
+                }
+            )
+
+    # Cross-species descriptive finite differences (inventory (n_33, n_34, n_12) varies alongside ring/seat index)
+    cross_species_finite_differences: list[dict[str, object]] = []
     if "Xe_132" in by_iso and "Yb_174" in by_iso:
         r1 = _parse_pair(by_iso["Xe_132"]["outer_gate_density"], name="rho_xe")
         r2 = _parse_pair(by_iso["Yb_174"]["outer_gate_density"], name="rho_yb")
         k1 = Fraction(require_exact_int(by_iso["Xe_132"]["outer_enclosure_L"], name="L_xe"), 1)
         k2 = Fraction(require_exact_int(by_iso["Yb_174"]["outer_enclosure_L"], name="L_yb"), 1)
-        lam_l = -(r2 - r1) / (k2 - k1)
-        matched_reos_pairs.append(
+        slope_l = -(r2 - r1) / (k2 - k1)
+        cross_species_finite_differences.append(
             {
-                "pair_id": "Xe_132_to_Yb_174_fixed_s4_ring_capacity",
-                "control_name": "outer_enclosure_L",
-                "control_1": _pair(k1),
-                "control_2": _pair(k2),
+                "pair_id": "Xe_132_to_Yb_174_fixed_s4_cross_species",
+                "comparison_kind": "descriptive_cross_species_finite_difference",
+                "index_name": "outer_enclosure_L",
+                "index_1": _pair(k1),
+                "index_2": _pair(k2),
                 "density_1": _pair(r1),
                 "density_2": _pair(r2),
-                "reos_lambda_a": _pair(lam_l),
+                "density_slope": _pair(slope_l),
             }
         )
     for id_a, id_b, pid in (
-        ("Yb_174", "Pb_208", "Yb_174_to_Pb_208_C18_seat_step"),
-        ("Pb_208", "Po_210", "Pb_208_to_Po_210_C18_ceiling_step"),
+        ("Yb_174", "Pb_208", "Yb_174_to_Pb_208_C18_cross_species"),
+        ("Pb_208", "Po_210", "Pb_208_to_Po_210_C18_cross_species"),
     ):
         if id_a in by_iso and id_b in by_iso:
             r1 = _parse_pair(by_iso[id_a]["outer_gate_density"], name=f"rho_{id_a}")
@@ -2339,18 +2448,19 @@ def eval_dec_heavy_metals_frg_and_awareness_shells(inputs: dict[str, object]) ->
             s2 = Fraction(require_exact_int(by_iso[id_b]["outer_seats_s"], name=f"s_{id_b}"), 1)
             x1 = Fraction(require_exact_int(by_iso[id_a]["X_shedding"], name=f"x_{id_a}"), 1)
             x2 = Fraction(require_exact_int(by_iso[id_b]["X_shedding"], name=f"x_{id_b}"), 1)
-            lam_occ = -(r2 - r1) / (s2 - s1)
-            lam_shed = -(x2 - x1) / (s2 - s1)
-            matched_reos_pairs.append(
+            slope_occ = -(r2 - r1) / (s2 - s1)
+            slope_shed = -(x2 - x1) / (s2 - s1)
+            cross_species_finite_differences.append(
                 {
                     "pair_id": pid,
-                    "control_name": "outer_seats_s_on_C18",
-                    "control_1": _pair(s1),
-                    "control_2": _pair(s2),
+                    "comparison_kind": "descriptive_cross_species_finite_difference",
+                    "index_name": "outer_seats_s_on_C18",
+                    "index_1": _pair(s1),
+                    "index_2": _pair(s2),
                     "density_1": _pair(r1),
                     "density_2": _pair(r2),
-                    "reos_lambda_a": _pair(lam_occ),
-                    "shedding_reos_lambda_a": _pair(lam_shed),
+                    "density_slope": _pair(slope_occ),
+                    "shedding_slope": _pair(slope_shed),
                 }
             )
 
@@ -2373,11 +2483,15 @@ def eval_dec_heavy_metals_frg_and_awareness_shells(inputs: dict[str, object]) ->
             "signed_residual": None,
         }
 
-    # Atom-level Po-210 -> Pb-206 + (2,2,0) + (0,0,2) three-channel boundary stoichiometry audit
+    # Atom-level Po-210 -> Pb-206 + (2,2,0) + (0,0,2) declared stoichiometric boundary accounting
     po210_decay_audit: dict[str, object] | None = None
     if "Po_210" in by_iso and "Pb_206" in by_iso:
-        parent_vec = (84, 126, 84)
-        daughter_vec = (82, 124, 82)
+        po_z = require_exact_int(by_iso["Po_210"]["Z"], name="po_z")
+        po_a = require_exact_int(by_iso["Po_210"]["A"], name="po_a")
+        pb_z = require_exact_int(by_iso["Pb_206"]["Z"], name="pb_z")
+        pb_a = require_exact_int(by_iso["Pb_206"]["A"], name="pb_a")
+        parent_vec = (po_z, po_a - po_z, po_z)
+        daughter_vec = (pb_z, pb_a - pb_z, pb_z)
         alpha_core_vec = (2, 2, 0)
         boundary_dimons_vec = (0, 0, 2)
         nuc_res = [
@@ -2390,6 +2504,7 @@ def eval_dec_heavy_metals_frg_and_awareness_shells(inputs: dict[str, object]) ->
         ]
         require(nuc_res == [0, 0] and atom_res == [0, 0, 0], "Po-210 atom-level stoichiometry residual non-zero")
         po210_decay_audit = {
+            "channel_assignment_mode": "declared_stoichiometric_decomposition",
             "parent_atom": {
                 "id": "Po_210",
                 "species_tuple": list(parent_vec),
@@ -2399,23 +2514,25 @@ def eval_dec_heavy_metals_frg_and_awareness_shells(inputs: dict[str, object]) ->
                 "id": "Pb_206",
                 "species_tuple": list(daughter_vec),
                 "coord0_seat_decl": by_iso["Pb_206"]["coord0_seat_decl"],
-                "witness_id": "wit_daughter_Pb206_C18_16of18",
+                "channel_role": "measured_alpha_daughter_and_neutral_atom",
             },
             "emitted_alpha_core_channel": {
                 "id": "He4_bare_core",
                 "species_tuple": list(alpha_core_vec),
-                "witness_id": "wit_emitted_He4_core_2_2_0",
+                "channel_role": "measured_alpha_core_stoichiometry",
             },
             "boundary_shed_dimon_carriers": {
                 "id": "shed_C18_valence_12_duad_pair",
                 "species_tuple": list(boundary_dimons_vec),
                 "released_gates": ["C18_g16_AO", "C18_g17_OA"],
                 "paired_net_chiral_current": 0,
-                "witness_ids": ["wit_bdry_12_g16_AO", "wit_bdry_12_g17_OA"],
+                "channel_role": "native_atom_boundary_accounting",
             },
             "nuclear_balance_residual": nuc_res,
             "atomic_species_balance_residual": atom_res,
-            "all_three_outgoing_channels_witnessed": 1,
+            "all_three_channel_inventories_balanced": 1,
+            "dynamical_decay_trace_witnessed": 0,
+            "external_record_scope": "ALPHA_DAUGHTER_AND_HALF_LIFE_ONLY_DIMONS_NATIVE_ACCOUNTING",
             "half_life_ensemble_map_status": "UNBOUND_SINGLE_ATOM_SURPLUS_DOES_NOT_FIX_DECAY_RATE",
         }
 
@@ -2434,7 +2551,8 @@ def eval_dec_heavy_metals_frg_and_awareness_shells(inputs: dict[str, object]) ->
         "all_frg_operativity_active": all_frg_op_active,
         "enclosure_ladder": enclosure_ladder,
         "isotopes": isotopes_out,
-        "matched_reos_pairs": matched_reos_pairs,
+        "single_control_reos_audits": single_control_reos_audits,
+        "cross_species_finite_differences": cross_species_finite_differences,
         "even_even_yb_audit": even_even_yb_audit,
         "po210_boundary_decay_audit": po210_decay_audit,
         "qext_heavy_isotope_observations": qext_obs,

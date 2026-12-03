@@ -2225,4 +2225,73 @@ fn test_rc047_to_rc051_cluster_sadar_and_rings_orbits_integration() {
         eval_operation("dec_tetratrion_decay_and_hdt_stability", bad_rc050.as_object().unwrap()).is_err(),
         "odd L=5 decay enclosure must fail closed"
     );
+
+    // Phase 9 controls: Xe-only missing-preparation provenance, swapped crossing direction, and period-4 cut=25 rejection
+    let xe_only = parse_json(
+        r#"{"c3":3,"max_group_m":9,"isotopes":[{"id":"Xe_132","coord0_seat_decl":"0|-::54:132:0:16<4:0:4::16>","n_33":54,"n_34":78,"n_12":54}]}"#,
+    )
+    .expect("parse xe_only");
+    let xe_only_out = eval_operation(
+        "dec_heavy_metals_frg_and_awareness_shells",
+        xe_only.as_object().unwrap(),
+    )
+    .expect("eval xe_only");
+    let xe_obj = xe_only_out.as_object().unwrap();
+    assert_eq!(xe_obj["po210_boundary_decay_audit"], JsonValue::Null);
+    for qobs in xe_obj["qext_heavy_isotope_observations"].as_array().unwrap() {
+        let qm = qobs.as_object().unwrap();
+        assert_eq!(
+            qm["native_d0_candidate"],
+            JsonValue::Str("UNCOMPUTED_MISSING_PREPARATION".to_string())
+        );
+        assert_eq!(
+            qm["observation_map_status"],
+            JsonValue::Str("MISSING_NATIVE_PREPARATION_IN_RUN".to_string())
+        );
+    }
+
+    let mut swapped_rc047 = rc_rows[46]["inputs"].clone();
+    if let JsonValue::Object(ref mut root_m) = swapped_rc047 {
+        if let Some(JsonValue::Array(ref mut wins)) = root_m.get_mut("boundary_windows") {
+            if let JsonValue::Object(ref mut w2) = wins[1] {
+                if let Some(JsonValue::Array(ref mut crs)) = w2.get_mut("crossings") {
+                    if let JsonValue::Object(ref mut c0) = crs[0] {
+                        c0.insert("crossing_dir".to_string(), JsonValue::Str("outward".to_string()));
+                    }
+                    if let JsonValue::Object(ref mut c1) = crs[1] {
+                        c1.insert("crossing_dir".to_string(), JsonValue::Str("inward".to_string()));
+                    }
+                }
+            }
+        }
+    }
+    assert!(
+        eval_operation(
+            "dec_all_scale_duon_wavelet_packets",
+            swapped_rc047.as_object().unwrap()
+        )
+        .is_err(),
+        "swapped inward/outward crossing directions at unchanged cuts must fail closed"
+    );
+
+    let mut cramped_rc048 = rc_rows[47]["inputs"].clone();
+    if let JsonValue::Object(ref mut root_m) = cramped_rc048 {
+        if let Some(JsonValue::Array(ref mut walks)) = root_m.get_mut("walk_witnesses") {
+            if let JsonValue::Object(ref mut w0) = walks[0] {
+                if let Some(JsonValue::Array(ref mut bips)) = w0.get_mut("post_contact_bips") {
+                    if let JsonValue::Object(ref mut b1) = bips[1] {
+                        b1.insert("close_cut".to_string(), JsonValue::Int(BigInt::from_i64(25)));
+                    }
+                }
+            }
+        }
+    }
+    assert!(
+        eval_operation(
+            "dec_packet_shell_kick_reflection",
+            cramped_rc048.as_object().unwrap()
+        )
+        .is_err(),
+        "period-4 returns at cuts 24 and 25 must fail closed"
+    );
 }
