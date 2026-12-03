@@ -368,12 +368,12 @@ def test_typst_evaluated_build_pdfs_and_compiler_negative_controls(tmp_path):
     outdir = tmp_path / "typst_eval"
     res = vp.verify_evaluated_and_rendered(ROOT, typst_bin, outdir, check_generated_latex=False)
     assert res["main_labels_verified"] == 478
-    assert res["manual_labels_verified"] == 301
+    assert res["manual_labels_verified"] == 302
     assert res["equation_numbering"]["main"]["numbered_block_equations"] == 199
     assert res["equation_numbering"]["main"]["unlabeled_numbered_equations"] == 0
     assert res["equation_numbering"]["manual"]["numbered_block_equations"] == 19
     assert res["equation_numbering"]["manual"]["unlabeled_numbered_equations"] == 0
-    assert res["manual_mainrefs_verified"] == 242
+    assert res["manual_mainrefs_verified"] == 253
     assert res["main_bib_entries"] == 10
     assert res["manual_bib_entries"] == 43
     assert res["cli_commands_verified_verbatim"] >= 9
@@ -384,7 +384,7 @@ def test_typst_evaluated_build_pdfs_and_compiler_negative_controls(tmp_path):
     assert delivery["delivered_peer_pdf"] == "main.pdf"
     assert delivery["peer_pdf_sha256_verified"] is True
     assert delivery["stale_peer_pdf_links"] == 0
-    assert delivery["all_target_page_anchors_verified"] == 242
+    assert delivery["all_target_page_anchors_verified"] == 253
     assert delivery["witness_main_eq33"]["pdf_destination"].startswith("main.pdf#page=")
 
     paint = res["rendered_text_paint"]
@@ -1084,7 +1084,7 @@ def test_p7_gate_c_baseline_pdf_post_baseline_helpers(tmp_path):
     vp._verify_baseline_float_number_sets("main", "Table", [1, 2, 3], [1, 2, 3, 4, 5, 6, 7], peer_cand_nums=[1, 2, 3, 4, 5, 6, 7])
     vp._verify_baseline_float_number_sets("main", "Figure", list(range(1, 14)), list(range(1, 16)), peer_cand_nums=list(range(1, 16)))
     base_man_tables = [i for i in range(1, 44) if i not in (2, 3)]
-    cand_man_tables = [i for i in range(1, 70) if i not in (3, 5)]
+    cand_man_tables = [i for i in range(1, 71) if i not in (3, 5)]
     vp._verify_baseline_float_number_sets(
         "manual",
         "Table",

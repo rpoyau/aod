@@ -481,13 +481,15 @@ wavelength comparisons, #raw("RC-049") (#raw("wavelength_readout_ledger")) recor
 distinct readout tiers without conflation: (i) #raw("shell_table_ratio") at $B_(upright("shell"))$
 (intra-isotope $H_(beta) slash H_(alpha) = 27 slash 20$ across H, D, and T\; bare Coord-0
 chiral-beat $D slash H = 385 slash 366$), (ii) #raw("sensor_bip_recurrence") at
-$B_(upright("sensor"))$ ($27$ versus $20$ certified bips on $|omega| = 540$ and $385$ versus
-$366$ bips), and (iii) #raw("qext_wavelength_nm") at $B_(upright("ext")) = sans("Q")_(upright("ext"))$
-(Protium NIST-ASD vacuum $656.46 slash 486.27 = 21882 slash 16209$, agreeing with $27 slash 20$
-to $+ 0.000685 %$, while cross-isotope D/T optical #raw("nm") shifts remain explicitly held behind
+$B_(upright("sensor"))$ ($27$ versus $20$ certified bips reduced live across $|omega| = 288$
+integer ticks and $385$ versus $366$ certified bips across $|omega| = 1260$ integer ticks,
+each bip spanning $gt.eq 3$ ticks with SHA-256 trace digest), and (iii) #raw("qext_wavelength_nm") at
+$B_(upright("ext")) = sans("Q")_(upright("ext"))$ (Protium NIST-ASD vacuum
+$656.46 slash 486.27 = 21882 slash 16209$, dynamically evaluated against $|epsilon| lt.eq 0.0007 \%$
+at $+ 0.000685 \%$, while cross-isotope D/T optical #raw("nm") shifts remain explicitly held behind
 #raw("HOLD_UNFOLDED_CORE_SHELL_MASS_OCTAVE")). Replaying the sensor walk with inline boundary
 tracing enabled versus disabled (#raw("passivity_audit")) produces byte-for-byte and SHA-256
-identical committed-edge streams (#raw("byte_for_byte_identical = 1")).
+identical committed-edge streams (#raw("byte_for_byte_identical = 1"), and $0$ bips on any unvisited sensor).
 
 #figure(
   kind: table, [
@@ -587,40 +589,36 @@ systems with $1 lt.eq H_(mu) lt.eq max(1, N_(upright("baryon")) - 1)$):
 ) <fig:manual-hdt-decay-and-shell-atlas>
 
 
-== Multi-$1":"2$ heavy-metal Fractal Field Ring Gate and Awareness shells (Yb, Pb, Po) <manual:hydrogen:heavy-metals-frg-awareness>
+== Multi-$1":"2$ heavy-metal Fractal Field Ring Gate, Awareness shells, and quarantined external observations (Xe, Yb, Pb, Po) <manual:hydrogen:heavy-metals-frg-awareness>
 
-#aod-noteblock("Support-class and Volume II boundary")[Vector #raw("RC-052") (#raw("dec_heavy_metals_frg_and_awareness_shells")) evaluates a declared D0 exact rational multi-shell Fractal Field Ring Gate and Awareness fixture (#raw("DECLARED_MULTI_SHELL_FRG_AWARENESS_MODEL")). Full periodic-table nuclear chain witnesses and external optical-clock Hz transcriptions remain explicitly held for Volume II (*Matter I*) behind #raw("HOLD_MATTER_I_FULL_NUCLEAR_CHAIN_WITNESS") and #raw("HOLD_MATTER_I_EXTERNAL_CLOCK_TRANSCRIPTION").]
+#aod-noteblock("Support-class and Volume II boundary")[Vector #raw("RC-052") (#raw("dec_heavy_metals_frg_and_awareness_shells")) evaluates a declared D0 multi-shell Fractal Field Ring Gate and Awareness fixture (#raw("DECLARED_MULTI_SHELL_FRG_AWARENESS_MODEL")) alongside permanently quarantined $B_(upright("ext")) = sans("Q")_(upright("ext"))$ isotope-shift and decay measurements (#raw("QUARANTINED_QEXT_OBSERVATIONS_RECORDED_RESIDUAL_UNCOMPUTED")). Until individual nuclear-chain return histories and the output projection $lambda_(cal(Y))$ (#mainequation("main:eq:frg-identity")) are bound in Volume II (*Matter I*, #raw("HOLD_MATTER_I_FULL_NUCLEAR_CHAIN_WITNESS")), external measurements are recorded with #raw("signed_residual = UNCOMPUTED").]
 
-#aod-paragraph[Setup, Coord-0 $Gamma_m = m(m + 1) - 6$ enclosure stack, FRG screening, and Awareness operativity (#raw("RC-052")).]
-Whereas $Z = 1$ H/D/T occupies a single $1":"2$ seat on $sans("C")_6$ where intra-ring
-$1":"2 arrow.l.r 1":"2$ cross-return vanishes, multi-$1":"2$ heavy metals activate Main's
-cumulative Coord-0 enclosure stack
+#aod-paragraph[Setup, rational $T^(times)_(upright("val")) in bb(Q)_(> 0)$, single-relation operativity, matched REOS, and atom-level $""^(210) upright("Po")$ closure (#raw("RC-052")).]
+Across eight neutral multi-$1":"2$ preparations on the Coord-0 stack
 $Gamma_m = sum_(k = 3)^m 2 k = m(m + 1) - 6$ (#mainsection("main:subsec:coord-zero-support-enclosure-grouping"),
-$Gamma_3 dots.h Gamma_9 = 6, 14, 24, 36, 50, 66, 84$), the Fractal Field Ring Gate identity
-$T_k^(times) - T_k^0 = sum_((i, j) in E_(upright("return"))) C_(i j , k)^(times) (B)$
-(#mainequation("main:eq:frg-independent-gate-sum"),
+$Gamma_3 dots.h Gamma_9 = 6, 14, 24, 36, 50, 66, 84$), #raw("RC-052") constructs the $Z$ direct
+#raw("RG1") gate-to-bin edges ($+ 27$ each) and the $Z - 1$ #raw("RG4") cross-return edges ($Gamma_(m - 1)$
+inner shield edges of $- 27$ plus $s - 1$ outer peer edges of $- 27 dot.op 2 m slash (2 m + 9)$),
+summing edge by edge to $T^(times)_(upright("val")) = T^0_(upright("val")) + C^(times)_(upright("val")) in bb(Q)_(> 0)$
+with zero #raw("RG8") residual (#mainequation("main:eq:frg-independent-gate-sum"),
 #mainequation("main:eq:frg-cross-return-contribution"),
 #mainequation("main:eq:frg-recurrent-ring-value"),
-#mainequation("main:eq:frg-identity")), and complete-state Awareness operativity, top-down
-octave exposure, and REOS gate-density response
-(#mainequation("main:eq:awareness-state-factorization"),
-#mainequation("main:eq:awareness-active"),
-#mainequation("main:eq:awareness-iterated-carriage"),
-#mainequation("main:eq:awareness-reos-response")):
-- *Ytterbium (`Yb-174` $(70, 104, 70)$ and `Yb-171` $(70, 101, 70)$, $Z = 70$, $m = 9$, #raw("0|-::70:A:0:18<4:0:4::18>")):* Above $Gamma_8 = 66$ filled inner $1":"2$ gates ($sans("C")_6 dots.h sans("C")_(16)$), $s = 4$ outer $1":"2$ seats occupy $sans("C")_(18)$ ($rho_(upright("gate")) = 2 slash 9$, $14$ open gates, REOS compressibility $lambda_(kappa) = 7 slash 18$). Returned-current screening along $hat(n)_(upright("out"))$ reduces independent pull $T^0_(upright("val")) = 1890$ by $C^(times)_(upright("val")) = - 1836$ to $T^(times)_(upright("val")) = 54$ ($sigma_(upright("FRG")) = 1 slash 35$, co-beat $2 slash 3$, valence $S_1 arrow.r S_2 = 1 slash 2$). Cooperative inner-ring closure capacity $C_(upright("close"))^(upright("FRG")) = 396$ stabilizes the $34$ and $31$ excess $3":"4$ Tetratrions ($Delta_(upright("close"))^(upright("FRG")) = - 192, - 210 lt.eq 0$, $X_(upright("shedding")) = 0$), while unpaired parity contrasts spin-paired `Yb-174` $(0, 0, 0)$ (hyperfine contrast $0 slash 1$) against `Yb-171` $(0, 1, 0)$ ($1233 slash 327040$).
-- *Lead (`Pb-208` $(82, 126, 82)$ and `Pb-207` $(82, 125, 82)$, $Z = 82$, $m = 9$, #raw("0|-::82:A:0:18<16:0:16::18>")):* Outer $sans("C")_(18)$ occupancy reaches $s = 16 slash 18$ ($rho_(upright("gate")) = 8 slash 9$, $2$ open gates, stiff REOS response $lambda_(kappa) = 1 slash 18$), screening $T^0_(upright("val")) = 2214$ to $T^(times)_(upright("val")) = 162$ ($sigma_(upright("FRG")) = 3 slash 41$, co-beat $6 slash 7$, valence $S_1 arrow.r S_2 = 9 slash 14$). Doubly-paired `Pb-208` $(0, 0, 0)$ locks $44$ excess $3":"4$s ($22$ doublets, $Delta_(upright("close"))^(upright("FRG")) = - 132$, $X_(upright("shedding")) = 0$, contrast $0 slash 1$) versus unpaired `Pb-207` $(0, 1, 0)$ ($3699 slash 383104$).
-- *Polonium saturation ceiling (`Po-210` $(84, 126, 84)$, $Z = 84 = Gamma_9$, #raw("0|-::84:210:0:18<18:0:18::18>")) and Awareness audit:* At $s = 18 slash 18$ ($0$ open gates, $lambda_(kappa) = 0 slash 1$), outer $sans("C")_(18)$ dwell saturates ($op("adm") = 0$), raising total closure load to $738 > 396$ ($Delta_(upright("close"))^(upright("FRG")) = + 342$, $X_(upright("shedding")) = 342$) and triggering top-down octave exposure $op("Expose")^(arrow.b)_(upright("top"))$ on outermost rung $r_(max) = 7$ ($sans("C")_(18)$) while preserving all $6$ inner rungs $sans("C")_6 dots.h sans("C")_(16)$ intact. Across all five isotopes, inner $sans("C")_(16)$ ($16 slash 16$) blocks inward seating, matched-state $S_k^(+)$ versus $S_k^(+ , - upright("FRG"))$ certifies $op("Op")_(upright("FRG")) = 1$, internal ring exchanges satisfy $N_(upright("in")) = N_(upright("out")) = Z$ with zero net Stokes residual, and trace-on/off replay preserves committed edges byte for byte.
+#mainequation("main:eq:frg-identity")):
+- *Rational $sans("C")_(16)$ control (#raw("Xe-132") $(54, 78, 54)$, $m = 8$, $s = 4 slash 16$):* $kappa_(upright("ring")) = 16 slash 25$ yields exact non-integer $T^(times)_(upright("val")) = 1404 slash 25$ ($sigma_(upright("FRG")) = 26 slash 675$), confirming rational $bb(Q)_(> 0)$ closure across all Coord-0 groups rather than $sans("C")_(18)$-only integer coincidence.
+- *Ytterbium (#raw("Yb-174") $(70, 104, 70)$, #raw("Yb-171") $(70, 101, 70)$, #raw("Yb-176") $(70, 106, 70)$, $m = 9$, $s = 4 slash 18$):* Paired opposite-handed outer $1":"2$ Duads ($2$ pairs) cancel propagating chiral current ($0$) while retaining standing pressure $108$ (#mainequation("main:eq:wavelet-cancellation-retention"))\; $T^0_(upright("val")) = 1890$ screens to $T^(times)_(upright("val")) = 54$ ($sigma_(upright("FRG")) = 1 slash 35$). Unpaired #raw("Yb-171") $(0, 1, 0)$ carries bare-scaled $3":"4$ beat contrast $(137 slash 128 - 137 slash 146) slash 35 = 1233 slash 327040$, whereas both even--even #raw("Yb-174") and #raw("Yb-176") have zero unpaired-$3":"4$ contrast ($0 slash 1$) while differing in conditional single-hinge Coord-0 core duration ($R D_(upright("core")) = 9173$ versus $9309$, $Delta cal(B)^(+)_(upright("core")) = 4 slash 14258183$).
+- *Lead (#raw("Pb-208") $(82, 126, 82)$, #raw("Pb-207") $(82, 125, 82)$, #raw("Pb-206") $(82, 124, 82)$, $m = 9$, $s = 16 slash 18$):* Eight paired outer $1":"2$ Duads screen $T^0_(upright("val")) = 2214$ to $T^(times)_(upright("val")) = 162$ ($sigma_(upright("FRG")) = 3 slash 41$), separating spin-paired #raw("Pb-208") and #raw("Pb-206") ($0 slash 1$) from unpaired #raw("Pb-207") ($3699 slash 383104$).
+- *Single-edge operativity, matched two-execution REOS, open-ring overload control, and $""^(210) upright("Po")$ atom-level stoichiometry:* Removing a *single* outer peer relation $e^(*)$ (#raw("e_outer_peer_0"), $|R_(k, i)| lt.eq 1$, #mainequation("main:eq:operative-self")) shifts $S_1 arrow.r S_2$ and recovers it identically on restoration (#raw("single_edge_Op = 1")), kept distinct from grouped all-return removal. Intra-preparation radial occupancy slope $(1 - s slash L) slash 2$ is separated from two-execution matched REOS responses $lambda_a = - (rho_2 - rho_1) slash (kappa_2 - kappa_1)$ (#mainequation("main:eq:awareness-reos-response")): $+ 1 slash 72$ across #raw("Xe-132") $arrow.r$ #raw("Yb-174") at fixed $s = 4$, and $- 1 slash 18$ across #raw("Yb-174") $arrow.r$ #raw("Pb-208") and #raw("Pb-208") $arrow.r$ #raw("Po-210") (with shedding REOS $- 171$). Positive surplus $X_(upright("shedding")) > 0$ triggers #raw("CEILING_SATURATED_EXPOSE_TOP_SHEDDING") ($op("Expose")^(arrow.b)_(upright("top")) = 1$, rung $7$) *only* when #raw("open_valence_gates == 0") (#raw("Po-210"), $s = 18 slash 18$, $X_(upright("shedding")) = 342$), whereas an open-ring core-$3":"4$ overload ($(82, 149, 82)$, $2$ open seats) classifies as #raw("CORE_34_EXCESS_OVERLOAD_OPEN_VALENCE") with #raw("expose_top = 0"). For atom-level $""^(210) upright("Po")$ closure, $(84, 126, 84) - (82, 124, 82) - (2, 2, 0) = (0, 0, 2)$ balances nuclear counts while locating all three outgoing channels on the boundary: neutral daughter #raw("Pb-206") $(82, 124, 82)$, bare $alpha$-core $(2, 2, 0)$, and the two released $sans("C")_(18)$ $1":"2$ Dimon carriers $(0, 0, 2)$. Isotope-specific #raw("passivity_audit") replays each preparation's declared carriers (e.g., $48$ edges on #raw("Yb-176") alone versus $1008$ across all eight rows). Full path-resolved gate-pair FRG predictions require declared multi-contact raw D.E.C. or exact stochastic continuation histories.
 
 #figure(
   kind: table, [
 #aod-csv-table(
   "/manual/data/boundary_sadar/heavy_metals_frg_awareness_shells.csv",
-  columns: (0.76fr, 0.92fr, 0.56fr, 0.58fr, 0.88fr, 0.58fr, 0.58fr, 0.98fr, 0.52fr, 0.52fr, 0.68fr, 0.56fr),
+  columns: (0.76fr, 0.92fr, 0.56fr, 0.58fr, 0.96fr, 0.58fr, 0.58fr, 0.96fr, 0.50fr, 0.48fr, 0.66fr, 0.54fr),
   align: (left, center, center, center, center, right, right, right, right, right, center, right),
   size: 7.0pt,
-  inset: (x: 1.6pt, y: 2.4pt),
+  inset: (x: 1.5pt, y: 2.3pt),
   headers: (
-    [Isotope], [Species], [Outer], [Parity], [$T^0 arrow.r T^(times)$], [$sigma_(upright("FRG"))$], [$S_1 arrow.r S_2$], [$3":"4$ hyp.], [$Delta_(upright("cl"))$], [$X_(upright("sh"))$], [Expose], [$lambda_(kappa)$],
+    [Isotope], [Species], [Outer], [Parity], [$T^0 arrow.r T^(times)$], [$sigma_(upright("FRG"))$], [$S_1 arrow.r S_2$], [$3":"4$ hyp.], [$Delta_(upright("cl"))$], [$X_(upright("sh"))$], [Expose], [Slope],
   ),
   cells: (
     (kind: "raw-wrap", col: "record_id"),
@@ -634,21 +632,47 @@ octave exposure, and REOS gate-density response
     "delta_close_FRG",
     "X_shedding",
     (kind: "raw-wrap", col: "expose_top"),
-    (kind: "rat", col: "reos_lambda"),
+    (kind: "rat", col: "radial_occ_slope"),
   ),
 )
   ],
-  caption: [Multi-$1":"2$ heavy-metal Fractal Field Ring Gate ($sans("C")_6 dots.h sans("C")_(18)$) screening, unpaired $3":"4$ hyperfine contrast, REOS shadow price $lambda_(kappa)$, and top-down exposure D.E.C. ledger across `Yb-174/171` ($Z = 70$), `Pb-208/207` ($Z = 82$), and `Po-210` ($Z = 84 = Gamma_9$) (#raw("RC-052"), live from #raw("heavy_metals_frg_awareness_shells.csv")).],
+  caption: [Declared multi-$1":"2$ Fractal Field Ring Gate ($sans("C")_6 dots.h sans("C")_(18)$) screening, rational $T^(times)_(upright("val")) in bb(Q)_(> 0)$, single-edge $op("Op")_e = 1$, radial occupancy slope, and ceiling-gated top-down exposure ledger across #raw("Xe-132"), #raw("Yb-174/171/176"), #raw("Pb-208/207/206"), and #raw("Po-210") (#raw("RC-052"), live from #raw("heavy_metals_frg_awareness_shells.csv")).],
 ) <tab:manual-heavy-metals-frg-awareness>
+
+#figure(
+  kind: table, [
+#aod-csv-table(
+  "/manual/data/boundary_sadar/heavy_metals_qext_observations.csv",
+  columns: (1.08fr, 1.48fr, 1.04fr, 0.56fr, 1.38fr, 1.56fr, 0.78fr),
+  align: (left, left, right, center, left, left, center),
+  size: 7.0pt,
+  inset: (x: 1.5pt, y: 2.3pt),
+  headers: (
+    [Comparison], [Apparatus observable], [Measured], [Unit], [Native D0 candidate], [Observation-map status], [Residual],
+  ),
+  cells: (
+    "isotope_comparison",
+    "apparatus_observable",
+    "measured_value",
+    "unit",
+    (kind: "raw-wrap", col: "native_d0_candidate"),
+    (kind: "raw-wrap", col: "observation_map_status"),
+    (kind: "raw-wrap", col: "signed_residual"),
+  ),
+)
+  ],
+  caption: [Permanently quarantined $B_(upright("ext")) = sans("Q")_(upright("ext"))$ heavy-isotope optical-shift and $""^(210) upright("Po")$ alpha-decay observation ledger (#raw("RC-052"), live from #raw("heavy_metals_qext_observations.csv")); residuals remain explicitly #raw("UNCOMPUTED") until output projection $lambda_(cal(Y))$ (#mainequation("main:eq:frg-identity")) is bound.],
+) <tab:manual-heavy-metals-qext-observations>
 
 #figure(
   kind: image, [
 #include "../../lib/figures/manual/heavy_metals_frg_awareness_atlas.typ"
   ],
-  caption: [Live CSV-driven multi-$1":"2$ heavy-metal FRG screening, outer $sans("C")_(18)$ gate density, REOS compressibility $lambda_(kappa)$, and top-down octave exposure atlas across Yb, Pb, and Po (#raw("RC-052")).],
+  caption: [Live CSV-driven multi-$1":"2$ heavy-metal FRG screening, outer $sans("C")_(16) slash sans("C")_(18)$ gate density, matched two-execution REOS $lambda_a$, and $""^(210) upright("Po")$ atom-level $(82, 124, 82) + (2, 2, 0) + (0, 0, 2)$ boundary closure atlas (#raw("RC-052")).],
 ) <fig:manual-heavy-metals-frg-awareness>
 
 #aod-provenance[#mainsection("main:subsec:cluster-sadar-scale-invariant")\;
+#mainequation("main:eq:wavelet-cancellation-retention")\;
 #mainequation("main:eq:cluster-sadar-balance")\;
 #mainequation("main:eq:cluster-chiral-parity-split")\;
 #mainequation("main:eq:cluster-core-shell-chiral-beat")\;
@@ -659,9 +683,12 @@ octave exposure, and REOS gate-density response
 #mainsection("main:subsec:coord-zero-support-enclosure-grouping")\;
 #mainequation("main:eq:frg-independent-gate-sum")\;
 #mainequation("main:eq:frg-identity")\;
+#mainequation("main:eq:operative-self")\;
 #mainequation("main:eq:awareness-active")\;
 #mainequation("main:eq:awareness-iterated-carriage")\;
 #mainequation("main:eq:awareness-reos-response").]
+
+#aod-literature-note[Ytterbium $398.8 thin upright("nm")$ ($6 s^2 thin ""^1 S_0 arrow.r 6 s 6 p thin ""^1 P_1$) isotope shifts and hyperfine components: Banerjee, Das, & Natarajan, *Phys. Rev. A* 68, 042504 (2003)\; Lead $283.3 thin upright("nm")$ ($6 p^2 thin ""^3 P_0 arrow.r 6 p 7 s thin ""^3 P_1$) isotope shifts and shared hyperfine scale: Moscatelli, Redi, Schoenberger, Stroke, & Wiggins, *J. Opt. Soc. Am.* 72, 918--922 (1982)\; $""^(210) upright("Po")$ $alpha$-decay daughter $""^(206) upright("Pb")$ and evaluated half-life $138.3763(25) thin upright("d")$: ENSDF / Browne & Tuli, *Nucl. Data Sheets* 121, 1 (2014).]
 
 
 

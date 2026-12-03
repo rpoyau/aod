@@ -35,7 +35,7 @@ EXPECTED_MANUAL_DATA_SUBDIRS: tuple[str, ...] = (
     "temporal_observation",
 )
 
-EXPECTED_MANUAL_DATA_FILE_COUNT: int = 160
+EXPECTED_MANUAL_DATA_FILE_COUNT: int = 161
 
 EXPECTED_ROOT_DATA_FILES: tuple[str, ...] = (
     "cycle_shedding_summary.tex",
@@ -638,6 +638,7 @@ SECTOR_SPECS: tuple[SectorSpec, ...] = (
             "manual/data/boundary_sadar/engine_golden_registry_live.csv",
             "manual/data/boundary_sadar/fractal_shell_wavelet_atlas_live.csv",
             "manual/data/boundary_sadar/heavy_metals_frg_awareness_shells.csv",
+            "manual/data/boundary_sadar/heavy_metals_qext_observations.csv",
             "manual/data/boundary_sadar/higgs_external_comparison_live.csv",
             "manual/data/boundary_sadar/higgs_internal_candidates_live.csv",
             "manual/data/boundary_sadar/hydrogen_balmer_qext_targets_live.csv",
@@ -674,12 +675,12 @@ SECTOR_SPECS: tuple[SectorSpec, ...] = (
         ),
         data_subdirs=("boundary_sadar", "dec", "higgs", "lensing", "sparc", "temporal_anchor"),
         required_outputs=(
-            ("live_csvs_verified", 23),
+            ("live_csvs_verified", 24),
             ("all_scale_packet_ranks", 4),
             ("kick_reflection_events", 11),
             ("hdt_isotopes_verified", 4),
             ("ring_and_orbit_resonances", 13),
-            ("heavy_metals_verified", 5),
+            ("heavy_metals_verified", 8),
         ),
         capability="canonical_calculation",
         scientific_status="AUTHENTICATED_EXACT",

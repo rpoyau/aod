@@ -1945,9 +1945,9 @@
       "target_typst_component": "typst/lib/figures/manual/registry_engine_coverage_atlas.typ",
       "target_exported_pdf": "latex/manual/figures/generated/registry-engine-coverage-atlas.pdf",
       "conversion_status": "AUTHORED_NATIVE_VECTOR",
-      "typst_component_sha256": "3a99491f1a9ccfd5fa07a4e7284a92f4bb5bd5afc5c96155a3dfb6d4d2753f31",
-      "exported_pdf_sha256": "db55b9d01f973222fb62577d1b43087c0f6e1dba58cb27f523e9242ba721b8ee",
-      "exported_pdf_bytes": 32382,
+      "typst_component_sha256": "960d1dc0896bbe15c80bba023c9698e0a741bbe13bab439bab889cc6ceea1c87",
+      "exported_pdf_sha256": "7e21a67c4ebdf66438a51eb9530d9c87202d94448c91f5d7d631c37102bd56bf",
+      "exported_pdf_bytes": 32374,
       "exported_page_points": [
         425.197,
         266.457
@@ -2414,8 +2414,8 @@
       "surface": "manual",
       "typst_section": "typst/manual/sections/02_hydrogen_facing_shell_tests.typ",
       "label": "fig:manual-heavy-metals-frg-awareness",
-      "caption_sha256": "bcc1f05a08ba395aa6167e227ba25ce92acea66a8922d70acbd0357a5271e4f8",
-      "caption_excerpt": "Live CSV-driven multi-$1\":\"2$ heavy-metal FRG screening, outer $sans(\"C\")_(18)$ gate density, REOS compressibility $lambda_(kappa)$, and top",
+      "caption_sha256": "89e6e3fd72fd1d269780066cf7e1446ab5c9f6b88a7a6abb600eeed3164ba51f",
+      "caption_excerpt": "Live CSV-driven multi-$1\":\"2$ heavy-metal FRG screening, outer $sans(\"C\")_(16) slash sans(\"C\")_(18)$ gate density, matched two-execution REO",
       "raster_path": null,
       "raster_sha256": null,
       "raster_bytes": null,
@@ -2427,16 +2427,16 @@
       "data_sources": [
         {
           "path": "manual/data/boundary_sadar/heavy_metals_frg_awareness_shells.csv",
-          "sha256": "3e84b851f4c743c844ddd221165aa1661f73759a0cae33a477a84fba36aa29dc"
+          "sha256": "52609215c3ec9dd6bc21932f4dcffba0c17409ad7e471be92e03c9cf33658579"
         }
       ],
-      "provenance_notes": "Phase 7 authored live CSV-driven vector atlas reading heavy_metals_frg_awareness_shells.csv (RC-052, D0), evaluating Yb-174/171 (Z=70), Pb-208/207 (Z=82), and Po-210 (Z=84=Gamma_9) multi-1:2 FRG screening, REOS shadow price, and Awareness operativity while holding Matter I full nuclear chain witnesses.",
+      "provenance_notes": "Phase 8 live CSV-driven vector atlas reading heavy_metals_frg_awareness_shells.csv (RC-052, D0), evaluating Xe-132 (C_16, 1404/25), Yb-174/171/176 (Z=70), Pb-208/207/206 (Z=82), and Po-210 (Z=84=Gamma_9) rational RG8 screening, single-edge operativity, matched REOS, and (82,124,82)+(2,2,0)+(0,0,2) boundary balance.",
       "target_typst_component": "typst/lib/figures/manual/heavy_metals_frg_awareness_atlas.typ",
       "target_exported_pdf": "latex/manual/figures/generated/heavy-metals-frg-awareness-atlas.pdf",
       "conversion_status": "AUTHORED_NATIVE_VECTOR",
-      "typst_component_sha256": "8e79b54ef9bd965dfa9704507dcf247c38d781075bf21ac5fa5651783afd46c1",
-      "exported_pdf_sha256": "9a5e3ec1fa65268555947be0cb9c83b24ab7758a2b8664a3b5bc2c9e18032dc0",
-      "exported_pdf_bytes": 50416,
+      "typst_component_sha256": "07cee220a72c448b2a586305dc2c135c8d43f872088731d6004a1afee334ad9d",
+      "exported_pdf_sha256": "21213ec866412b779893f38cafa871299418c49d97cb9c0e5436f346c04500a2",
+      "exported_pdf_bytes": 49795,
       "exported_page_points": [
         425.197,
         306.142

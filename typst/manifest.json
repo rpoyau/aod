@@ -213,7 +213,7 @@
       "surface": "manual",
       "tex_sha256": "934828daf766319e71eda3c4b89411b9a53dfc59d9d6774debbc7aa0657d3277",
       "tex_source": "manual/sections/00_dec_ledger.tex",
-      "typst_sha256": "30b5057ac2bd20f7c5132c884c068a1a5503cee84293b4fbd5ffdb6ff42852cf",
+      "typst_sha256": "8f9087133b174c796372cc4a50ac061bf85f07c0770b14b09c944faace750a77",
       "typst_target": "typst/manual/sections/00_dec_ledger.typ"
     },
     {
@@ -261,7 +261,7 @@
       "surface": "manual",
       "tex_sha256": "e1fd2981fcd3030da2d64aa976339389ec890818092153ef4c3b34f5c2bd586e",
       "tex_source": "manual/sections/02_hydrogen_facing_shell_tests.tex",
-      "typst_sha256": "e4f12ee821b705fbcb86c8df63fa963d72b213b80474e17b689634e06ec85b23",
+      "typst_sha256": "6905af023297b9dcc89ea11001d52157fa824b875973a1567f3b9e3ae3cc5cf5",
       "typst_target": "typst/manual/sections/02_hydrogen_facing_shell_tests.typ"
     },
     {
@@ -349,7 +349,7 @@
       "surface": "manual",
       "tex_sha256": "60ad7f188f2a6a1c43fda9e589f942c9dcda04543383217fb9225a671baed08e",
       "tex_source": "manual/sections/09_prediction_test_fixture_registry.tex",
-      "typst_sha256": "9511be4a59bd08c229833187cba5700ca4eb48ef4fc228643e4719f326764f80",
+      "typst_sha256": "dcc56ef1b0a3aedc5238ebfe90d5f7d30e56071dfa1f8216fb179b7d7d2a8c3b",
       "typst_target": "typst/manual/sections/09_prediction_test_fixture_registry.typ"
     },
     {
@@ -612,7 +612,7 @@
     "typst/lib/diagrams/short_window_setup.typ": "3cdb64d913ab775862d82a893550572d4bdfb09e95b6c52e9e18e964a01642c0",
     "typst/lib/diagrams/solar_system_spine.typ": "fb6418553d4ca17aa3ec4fa3cb23b04a13964c1fb8a422351dc069f0c2e6d04d"
   },
-  "figure_inventory_sha256": "50a05ae80ac679f6ad843ba745977b1c0d8a3c6a16422bbd01b6d6f3cf9e3c88",
+  "figure_inventory_sha256": "c35ba7ed4e3da6e3a056359c0c4e86e27723bec628d45853b07b4e822408e750",
   "historical_tex_snapshots_excluded": [
     "manual/data/historical_metrology/historical_target/sections/06_wave_state_relational_time.tex",
     "manual/data/temporal_anchor/source/baseline/input/upstream/appendices/H_combinatorics_rd_tests.tex",
@@ -759,7 +759,7 @@
     "typst/lib/figures/manual/five_boundary_calculation_spine.typ": "1386b64cb7f90fbd6bc335bbc9041dd0f7fe5babfebe0637ac5ec85e0708a9e9",
     "typst/lib/figures/manual/fractal_tesseract_beat_family.typ": "e3b655c317de44d75ba7410ac14fb84e1bb8f8b3bea8602b316d578350390e94",
     "typst/lib/figures/manual/hdt_decay_and_shell_atlas.typ": "229aadf7b26e721155de9335172deb3f8c169d9f541e8e7500595c8aad029f7e",
-    "typst/lib/figures/manual/heavy_metals_frg_awareness_atlas.typ": "8e79b54ef9bd965dfa9704507dcf247c38d781075bf21ac5fa5651783afd46c1",
+    "typst/lib/figures/manual/heavy_metals_frg_awareness_atlas.typ": "07cee220a72c448b2a586305dc2c135c8d43f872088731d6004a1afee334ad9d",
     "typst/lib/figures/manual/higgs_mass_comparison.typ": "61bcda7671dfbb6de4f38cf4f946674689dd6f904ef4423e138925fddb90c9da",
     "typst/lib/figures/manual/higgs_tritrioseptyro_trace_flow.typ": "12e9b2bb50b083c3eeff57f910366fb504645abd9f00bb35cb3b0f823fca80ec",
     "typst/lib/figures/manual/higgs_yro_saddle_signature.typ": "b67ea65688bd4882784b91a806095f12ac513bc11e1f0598cfca6f45160ece8c",
@@ -777,7 +777,7 @@
     "typst/lib/figures/manual/lensing_ray_boundary_feynman.typ": "c5d00e968f537f5502a567075a375fb8daca779095c440ea7eaa2ec7e9ec6c71",
     "typst/lib/figures/manual/native_closure_q4_dec_walk.typ": "6b5af5448e23cbf0cf449115fa2fca935e45f30abd739b7f96f7c672c997964f",
     "typst/lib/figures/manual/qext_quarantine_firewall.typ": "945b2da27032bacb244886dfa393411505c0c9e92e1d23bd8d60174846a33635",
-    "typst/lib/figures/manual/registry_engine_coverage_atlas.typ": "3a99491f1a9ccfd5fa07a4e7284a92f4bb5bd5afc5c96155a3dfb6d4d2753f31",
+    "typst/lib/figures/manual/registry_engine_coverage_atlas.typ": "960d1dc0896bbe15c80bba023c9698e0a741bbe13bab439bab889cc6ceea1c87",
     "typst/lib/figures/manual/rest_energy_stability_debris_atlas.typ": "11e640423ce2b6ed28db4c7ab89e5fff137c598abfe791ed8e8210e794c56ab7",
     "typst/lib/figures/manual/rings_and_star_orbits_shell_seating.typ": "6c8390811ce83a8915c32ac5ff1478fd7dbe85a1e978176350bf7e45038a0b40",
     "typst/lib/figures/manual/run_tumble_trace_3d_projection.typ": "9e84d6d17e0eba18af34b5d5847611095c90baeed57b08440056b5a56c71bc76",

@@ -754,7 +754,7 @@ def test_all_12_manual_live_csv_tables_bound_via_aod_csv_table() -> None:
             for uri in uris:
                 all_uris.append((typ_path.name, uri))
 
-    _check_eq(len(all_uris), 52, "total #aod-csv-table bindings across Manual (46 sections/appendices + 6 tables)")
+    _check_eq(len(all_uris), 53, "total #aod-csv-table bindings across Manual (47 sections/appendices + 6 tables)")
 
     # Every one of the original 12 canonical CSV table bindings must remain present
     for typ_name, expected_uri in sorted(EXPECTED_12_MANUAL_CSV_TABLES.items()):
