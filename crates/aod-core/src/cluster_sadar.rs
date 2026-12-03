@@ -443,7 +443,9 @@ fn parse_crossing_ledger(
         }
         let mut prev_v = start_v;
         let mut cycle_start_v = start_v;
+        let mut win_chi: Option<i64> = None;
         let mut prev_step_cut = -1i64;
+        let mut prev_in_win = false;
         let mut phase_legs = 0i64;
         let mut hinge_seen = 0i64;
         let mut visited_region = prev_inside == 1;
@@ -534,6 +536,17 @@ fn parse_crossing_ledger(
                 0i64
             };
             if in_win {
+                if prev_in_win {
+                    if let Some(cuts) = active_cuts {
+                        if ((prev_step_cut + 1)..s_cut).any(|k| !cuts.contains(&k)) {
+                            cycle_start_v = vf;
+                            phase_legs = 0;
+                            hinge_seen = 0;
+                            visited_region = prev_inside == 1;
+                        }
+                    }
+                }
+                win_chi = Some(s_chi);
                 if prev_inside == 0 && in_after == 1 {
                     walk_in += 1;
                     step_crossings.push((s_cut, "inward".to_string(), s_chi, step_trit));
@@ -570,6 +583,7 @@ fn parse_crossing_ledger(
             prev_inside = in_after;
             prev_v = vt;
             prev_step_cut = s_cut;
+            prev_in_win = in_win;
         }
         if walk_in != inward || walk_out != outward || declared_crossings != step_crossings {
             return Err(CoreError::ValueError(format!(
@@ -583,7 +597,10 @@ fn parse_crossing_ledger(
                 ret_strings, derived_certs
             )));
         }
-        let fp = if prev_chi == 1 { "AO" } else { "OA" };
+        let fp = match win_chi {
+            Some(-1) => "OA",
+            _ => "AO",
+        };
         (hflips, fp.to_string())
     };
 
@@ -3251,6 +3268,28 @@ fn heavy_element_z(sym: &str) -> Option<i64> {
         "Pu" => Some(94),
         "Am" => Some(95),
         "Cm" => Some(96),
+        "Bk" => Some(97),
+        "Cf" => Some(98),
+        "Es" => Some(99),
+        "Fm" => Some(100),
+        "Md" => Some(101),
+        "No" => Some(102),
+        "Lr" => Some(103),
+        "Rf" => Some(104),
+        "Db" => Some(105),
+        "Sg" => Some(106),
+        "Bh" => Some(107),
+        "Hs" => Some(108),
+        "Mt" => Some(109),
+        "Ds" => Some(110),
+        "Rg" => Some(111),
+        "Cn" => Some(112),
+        "Nh" => Some(113),
+        "Fl" => Some(114),
+        "Mc" => Some(115),
+        "Lv" => Some(116),
+        "Ts" => Some(117),
+        "Og" => Some(118),
         _ => None,
     }
 }

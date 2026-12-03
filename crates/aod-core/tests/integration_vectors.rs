@@ -2351,4 +2351,114 @@ fn test_rc047_to_rc051_cluster_sadar_and_rings_orbits_integration() {
         .is_err(),
         "Po-212 and Pb-208 inventories supplied under Po_210 and Pb_206 must fail closed"
     );
+
+    // Phase 11 controls: out-of-window chi_mu flip isolation, non-contiguous tick_intervals cycle gap, and Z=97..118 IUPAC bounds
+    let mut p11_pres = disj_ok_rc047.clone();
+    if let JsonValue::Object(ref mut root_m) = p11_pres {
+        if let Some(JsonValue::Array(ref mut pkts)) = root_m.get_mut("packets") {
+            if let JsonValue::Object(ref mut p0) = pkts[0] {
+                if let Some(JsonValue::Array(ref mut wsteps)) = p0.get_mut("walk_steps") {
+                    let mut seen_h = false;
+                    for sv in wsteps.iter_mut() {
+                        if let JsonValue::Object(ref mut sm) = sv {
+                            if sm.get("role") == Some(&JsonValue::Str("0_H".to_string())) {
+                                seen_h = true;
+                            }
+                            if seen_h {
+                                sm.insert("chi_mu".to_string(), JsonValue::Int(BigInt::from_i64(-1)));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    let p11_pres_out = eval_operation(
+        "dec_all_scale_duon_wavelet_packets",
+        p11_pres.as_object().unwrap(),
+    )
+    .expect("eval out-of-window chi_mu flip");
+    let p11_p0 = p11_pres_out.as_object().unwrap()["packets"].as_array().unwrap()[0]
+        .as_object()
+        .unwrap();
+    assert_eq!(p11_p0["hinge_flip_count"], JsonValue::Int(BigInt::from_i64(0)));
+    assert_eq!(
+        p11_p0["final_hinge_presentation"],
+        JsonValue::Str("AO".to_string())
+    );
+
+    let mut p11_gap = rc_rows[46]["inputs"].clone();
+    if let JsonValue::Object(ref mut root_m) = p11_gap {
+        if let Some(JsonValue::Array(ref mut pkts)) = root_m.get_mut("packets") {
+            if let JsonValue::Object(ref mut p0) = pkts[0] {
+                p0.insert(
+                    "tick_intervals".to_string(),
+                    parse_json("[[2,4],[107,110]]").unwrap(),
+                );
+                if let Some(JsonValue::Array(ref mut wsteps)) = p0.get_mut("walk_steps") {
+                    for sv in wsteps.iter_mut().skip(2) {
+                        if let JsonValue::Object(ref mut sm) = sv {
+                            if let Some(JsonValue::Int(c)) = sm.get("cut") {
+                                let nc = c.to_i64().unwrap() + 100;
+                                sm.insert("cut".to_string(), JsonValue::Int(BigInt::from_i64(nc)));
+                            }
+                        }
+                    }
+                }
+                if let Some(JsonValue::Array(ref mut crs)) = p0.get_mut("crossings") {
+                    for cv in crs.iter_mut() {
+                        if let JsonValue::Object(ref mut cm) = cv {
+                            if let Some(JsonValue::Int(c)) = cm.get("cut") {
+                                let ci = c.to_i64().unwrap();
+                                if ci >= 7 {
+                                    cm.insert(
+                                        "cut".to_string(),
+                                        JsonValue::Int(BigInt::from_i64(ci + 100)),
+                                    );
+                                }
+                            }
+                        }
+                    }
+                }
+                p0.insert(
+                    "certified_return_ids".to_string(),
+                    parse_json(r#"["cert@k110:v00:legs3:AO"]"#).unwrap(),
+                );
+            }
+        }
+    }
+    assert!(
+        eval_operation(
+            "dec_all_scale_duon_wavelet_packets",
+            p11_gap.as_object().unwrap()
+        )
+        .is_err(),
+        "cycle spanning a non-contiguous tick_intervals gap must fail closed"
+    );
+
+    let bk_ok = parse_json(
+        r#"{"c3":3,"max_group_m":10,"isotopes":[{"id":"Bk_247","coord0_seat_decl":"0|-::97:247:0:20<13:0:13::20>","n_33":97,"n_34":150,"n_12":97}]}"#,
+    )
+    .expect("parse bk_ok");
+    let bk_res = eval_operation(
+        "dec_heavy_metals_frg_and_awareness_shells",
+        bk_ok.as_object().unwrap(),
+    )
+    .expect("eval valid Bk_247");
+    assert_eq!(
+        bk_res.as_object().unwrap()["isotopes"].as_array().unwrap()[0].as_object().unwrap()["Z"],
+        JsonValue::Int(BigInt::from_i64(97))
+    );
+    let bk_bad = parse_json(
+        r#"{"c3":3,"max_group_m":10,"isotopes":[{"id":"Bk_248","coord0_seat_decl":"0|-::97:247:0:20<13:0:13::20>","n_33":97,"n_34":150,"n_12":97}]}"#,
+    )
+    .expect("parse bk_bad");
+    assert!(
+        eval_operation(
+            "dec_heavy_metals_frg_and_awareness_shells",
+            bk_bad.as_object().unwrap()
+        )
+        .is_err(),
+        "mismatched Bk_248 mass must fail closed"
+    );
 }
