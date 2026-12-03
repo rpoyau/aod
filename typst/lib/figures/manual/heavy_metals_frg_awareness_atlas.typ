@@ -114,9 +114,9 @@
     ),
   )
 
-  // Panel B (Right): Rational RG8 Screening, Single-Edge Op_e, Single-Control REOS, & Po-210 Stoichiometry
+  // Panel B (Right): Rational RG8 Screening, Single-Edge Op_e, Occupancy-Model REOS, & Po-210 Stoichiometry
   #aod-box-tl(7.76, 1.44, 6.86, 7.84, [], stroke: 0.85pt + aod-pal.purple, fill: aod-pal.tint-blue, radius: 4pt)
-  #aod-text(11.19, 1.72, [*(b) Rational RG8, single-control REOS & Po-210 balance*], size: 7.0pt, box-w: 6.60, box-h: 0.34)
+  #aod-text(11.19, 1.72, [*(b) Rational RG8, REOS & Po-210 balance*], size: 7.0pt, box-w: 6.60, box-h: 0.34)
 
   #aod-box-tl(
     7.94, 2.00, 6.50, 2.62,
@@ -137,7 +137,7 @@
     7.94, 4.74, 6.50, 2.74,
     [#text(size: 6.1pt)[
       *Occupancy single-edge $op("Op")_e = 1$, REOS & ceiling gate:* \
-      • *Fixed-species REOS ($L arrow.r L + 2$):* $lambda_a = + 1 slash 72$ (Xe), $+ 1 slash 90$ (Yb), $+ 2 slash 45$ (Pb), $+ 1 slash 20$ & $+ 171$ (Po); single peer weight $op("Op")_e = #r-yb174.single_edge_Op$ \
+      • *Occupancy-model REOS ($L arrow.r L + 2$):* $lambda_a = + 1 slash 72$ (Xe), $+ 1 slash 90$ (Yb), $+ 2 slash 45$ (Pb), $+ 1 slash 20$ & $+ 171$ (Po); single peer weight $op("Op")_e = #r-yb174.single_edge_Op$ \
       • *Ceiling-only exposure:* Po-210 ($g_(upright("open")) = 0$, $X_(upright("sh")) = #r-po210.X_shedding$) sets rung $7$; open-ring overload $(82, 149, 82)$ holds exposure $= 0$ \
       • *Stoichiometry:* $(84, 126, 84) = (82, 124, 82) + (2, 2, 0) + (0, 0, 2)$
     ]],
@@ -151,7 +151,7 @@
   #aod-box-tl(
     7.94, 7.60, 6.50, 1.52,
     [#text(size: 6.1pt)[
-      *$sans("Q")_(upright("ext"))$ firewall & passivity:* Banerjee *EPL* 63 (2003) Yb, Moscatelli (1982) Pb, and Kondev *NDS* 201 (2025) Po-210 held at residual UNCOMPUTED until $lambda_(cal(Y))$ (RG12) is bound; trace-on $==$ trace-off edges byte-identical.
+      *$(Z, A)$-verified $sans("Q")_(upright("ext"))$ firewall & passivity:* Banerjee *EPL* 63 (2003) Yb, Moscatelli (1982) Pb, and Kondev *NDS* 201 (2025) Po-210 held at residual UNCOMPUTED until $lambda_(cal(Y))$ (RG12); trace-on $==$ trace-off edges byte-identical.
     ]],
     stroke: 0.8pt + aod-pal.purple,
     fill: aod-pal.tint-purple,
@@ -163,7 +163,7 @@
   // Bottom invariant bar
   #aod-box-tl(
     0.38, 9.48, 14.24, 0.94,
-    [#text(size: 6.4pt, weight: "bold")[Multi-$1":"2$ closure (RC-052): rational $T^(times)_(upright("val")) in bb(Q)_(> 0)$ ($1404 slash 25$ on Xe-132), occupancy single-edge $op("Op")_e = 1$, fixed-species REOS $lambda_a$, and Po-210 $(82, 124, 82) + (2, 2, 0) + (0, 0, 2)$ stoichiometry.]],
+    [#text(size: 6.4pt, weight: "bold")[Multi-$1":"2$ closure (RC-052): rational $T^(times)_(upright("val")) in bb(Q)_(> 0)$ ($1404 slash 25$ on Xe-132), occupancy single-edge $op("Op")_e = 1$, occupancy-model REOS $lambda_a$, and Po-210 $(82, 124, 82) + (2, 2, 0) + (0, 0, 2)$ stoichiometry.]],
     stroke: 0.85pt + aod-pal.navy,
     fill: aod-pal.tint-gray,
     radius: 3pt,

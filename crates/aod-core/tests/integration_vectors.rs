@@ -2294,4 +2294,61 @@ fn test_rc047_to_rc051_cluster_sadar_and_rings_orbits_integration() {
         .is_err(),
         "period-4 returns at cuts 24 and 25 must fail closed"
     );
+
+    // Phase 10 controls: RC-047 disjoint packet window (fail-closed stale cert & undefined rate when cleared) and RC-052 isotope identity join
+    let mut disj_bad_rc047 = rc_rows[46]["inputs"].clone();
+    if let JsonValue::Object(ref mut root_m) = disj_bad_rc047 {
+        if let Some(JsonValue::Array(ref mut pkts)) = root_m.get_mut("packets") {
+            if let JsonValue::Object(ref mut p0) = pkts[0] {
+                p0.insert(
+                    "tick_intervals".to_string(),
+                    parse_json("[[102,105],[104,107],[108,110]]").unwrap(),
+                );
+            }
+        }
+    }
+    assert!(
+        eval_operation(
+            "dec_all_scale_duon_wavelet_packets",
+            disj_bad_rc047.as_object().unwrap()
+        )
+        .is_err(),
+        "disjoint packet window with out-of-window crossings/cert must fail closed"
+    );
+
+    let mut disj_ok_rc047 = disj_bad_rc047.clone();
+    if let JsonValue::Object(ref mut root_m) = disj_ok_rc047 {
+        if let Some(JsonValue::Array(ref mut pkts)) = root_m.get_mut("packets") {
+            if let JsonValue::Object(ref mut p0) = pkts[0] {
+                p0.insert("crossings".to_string(), JsonValue::Array(Vec::new()));
+                p0.insert(
+                    "certified_return_ids".to_string(),
+                    JsonValue::Array(Vec::new()),
+                );
+            }
+        }
+    }
+    let disj_ok_out = eval_operation(
+        "dec_all_scale_duon_wavelet_packets",
+        disj_ok_rc047.as_object().unwrap(),
+    )
+    .expect("eval honest disjoint packet window");
+    let disj_p0 = disj_ok_out.as_object().unwrap()["packets"].as_array().unwrap()[0]
+        .as_object()
+        .unwrap();
+    assert_eq!(disj_p0["certified_bip_count"], JsonValue::Int(BigInt::from_i64(0)));
+    assert_eq!(disj_p0["trits_per_bip"], JsonValue::Null);
+
+    let spoofed_rc052 = parse_json(
+        r#"{"c3":3,"max_group_m":9,"isotopes":[{"id":"Pb_206","coord0_seat_decl":"0|-::82:208:0:18<16:0:16::18>","n_33":82,"n_34":126,"n_12":82},{"id":"Po_210","coord0_seat_decl":"0|-::84:212:0:18<18:0:18::18>","n_33":84,"n_34":128,"n_12":84}]}"#,
+    )
+    .expect("parse spoofed_rc052");
+    assert!(
+        eval_operation(
+            "dec_heavy_metals_frg_and_awareness_shells",
+            spoofed_rc052.as_object().unwrap()
+        )
+        .is_err(),
+        "Po-212 and Pb-208 inventories supplied under Po_210 and Pb_206 must fail closed"
+    );
 }

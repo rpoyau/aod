@@ -238,8 +238,10 @@ def _parse_crossing_ledger(
     *,
     normal_orientation: str = "outward",
     active_trit_count: int,
+    active_cuts: set[int] | None = None,
+    expected_lineage_id: str | None = None,
 ) -> tuple[list[dict[str, object]], list[str], int, int, int, int, int, int, str, list[str] | None]:
-    """Validate ordered boundary crossings, walk-derived bip certificates, & orthogonal chi_mu vs normal sign."""
+    """Validate ordered boundary crossings, window-scoped walk-derived bip certificates, & orthogonal chi_mu vs normal sign."""
     require(isinstance(raw_crossings, list), "crossings must be list")
     require(isinstance(raw_return_ids, list), "certified_return_ids must be list")
     require(isinstance(raw_walk_steps, list), "walk_steps must be list")
@@ -248,12 +250,15 @@ def _parse_crossing_ledger(
         f"normal_orientation must be 'outward' or 'inward', got {normal_orientation!r}",
     )
     require(active_trit_count >= 1, "active_trit_count must be >= 1")
+    if expected_lineage_id is not None:
+        require(isinstance(expected_lineage_id, str) and bool(expected_lineage_id), "lineage_id must be non-empty str")
 
     norm_crossings: list[dict[str, object]] = []
     declared_crossings: list[tuple[int, str, int, int]] = []
     inward = 0
     outward = 0
     prev_cut = -1
+    expected_lin: str | None = expected_lineage_id
     for entry in raw_crossings:
         require(isinstance(entry, dict), "crossing entry must be object")
         cut = require_exact_int(entry.get("cut"), name="cut")
@@ -263,10 +268,16 @@ def _parse_crossing_ledger(
         lin_id = entry.get("lineage_id")
         trit = require_exact_int(entry.get("trit"), name="trit")
         require(0 <= cut <= 4096 and cut >= prev_cut, f"crossing cuts must be monotonic in [0,4096], got {cut} after {prev_cut}")
+        if active_cuts is not None:
+            require(cut in active_cuts, f"crossing cut {cut} lies outside packet tick_intervals")
         require(isinstance(edge, str) and bool(edge), "crossing edge must be non-empty str")
         require(c_dir in ("inward", "outward"), f"crossing_dir must be 'inward' or 'outward', got {c_dir!r}")
         require(chi_mu in (-1, 1), "crossing chi_mu must be +1 (AO) or -1 (OA)")
         require(isinstance(lin_id, str) and bool(lin_id), "crossing lineage_id must be non-empty str")
+        if expected_lin is None:
+            expected_lin = lin_id
+        else:
+            require(lin_id == expected_lin, f"crossing lineage_id {lin_id!r} mismatches {expected_lin!r} within window")
         require(trit in (-1, 0, 1), "crossing trit must be in {-1, 0, +1}")
         prev_cut = cut
         if c_dir == "inward":
@@ -298,7 +309,7 @@ def _parse_crossing_ledger(
         seen_rets.add(rid)
         ret_ids.append(rid)
 
-    # Walk-step verification: derive per-event crossings, hinge flips, & certified returns directly from trajectory
+    # Walk-step verification: derive in-window crossings, hinge flips, & certified returns directly from trajectory
     if len(raw_walk_steps) == 0:
         require(
             inward == 0 and outward == 0 and len(ret_ids) == 0,
@@ -314,6 +325,7 @@ def _parse_crossing_ledger(
         init_chi = require_exact_int(first_step.get("chi_mu"), name="chi_mu")
         require(0 <= start_v <= 15 and prev_inside in (0, 1) and init_chi in (-1, 1), "invalid initial walk_step")
         prev_v = start_v
+        cycle_start_v = start_v
         prev_chi = init_chi
         prev_step_cut = -1
         phase_legs = 0
@@ -327,6 +339,13 @@ def _parse_crossing_ledger(
 
         for step in raw_walk_steps:
             require(isinstance(step, dict), "walk_step must be object")
+            if "lineage_id" in step and step["lineage_id"] is not None:
+                s_lin = step["lineage_id"]
+                require(isinstance(s_lin, str) and bool(s_lin), "walk_step lineage_id must be non-empty str")
+                if expected_lin is None:
+                    expected_lin = s_lin
+                else:
+                    require(s_lin == expected_lin, f"walk_step lineage_id {s_lin!r} mismatches {expected_lin!r} within window")
             s_cut = require_exact_int(step.get("cut"), name="cut")
             vf = require_exact_int(step.get("v_from"), name="v_from")
             vt = require_exact_int(step.get("v_to"), name="v_to")
@@ -341,43 +360,49 @@ def _parse_crossing_ledger(
                 require(vt == vf, "0_D dwell step must keep Q4 vertex fixed")
             else:
                 require(bin(vf ^ vt).count("1") == 1, f"walk_step {vf}->{vt} must be Hamming-1 on Q4")
+            in_win = (active_cuts is None) or (s_cut in active_cuts)
             if s_chi != prev_chi:
                 require(role == "0_H", "branch-order chi_mu flip requires 0_H hinge traversal")
-                hinge_flips += 1
+                if in_win:
+                    hinge_flips += 1
                 prev_chi = s_chi
             step_trit = 1 if role == "+1" else (-1 if role == "-1" else 0)
-            if prev_inside == 0 and in_after == 1:
-                walk_in += 1
-                step_crossings.append((s_cut, "inward", s_chi, step_trit))
-            elif prev_inside == 1 and in_after == 0:
-                walk_out += 1
-                step_crossings.append((s_cut, "outward", s_chi, step_trit))
-            if in_after == 1:
-                visited_region = True
+            if in_win:
+                if prev_inside == 0 and in_after == 1:
+                    walk_in += 1
+                    step_crossings.append((s_cut, "inward", s_chi, step_trit))
+                elif prev_inside == 1 and in_after == 0:
+                    walk_out += 1
+                    step_crossings.append((s_cut, "outward", s_chi, step_trit))
+                if prev_inside == 1 or in_after == 1:
+                    visited_region = True
+                if role in ("+1", "-1"):
+                    phase_legs += 1
+                elif role == "0_H":
+                    hinge_seen += 1
+                if vt == cycle_start_v and phase_legs >= 2 and hinge_seen >= 1:
+                    if visited_region:
+                        pres = "AO" if s_chi == 1 else "OA"
+                        derived_certs.append(f"cert@k{s_cut}:v{cycle_start_v:02d}:legs{phase_legs}:{pres}")
+                    phase_legs = 0
+                    hinge_seen = 0
+                    visited_region = in_after == 1
+            else:
+                cycle_start_v = vt
+                phase_legs = 0
+                hinge_seen = 0
+                visited_region = in_after == 1
             prev_inside = in_after
             prev_v = vt
             prev_step_cut = s_cut
 
-            if role in ("+1", "-1"):
-                phase_legs += 1
-            elif role == "0_H":
-                hinge_seen += 1
-
-            if vt == start_v and phase_legs >= 2 and hinge_seen >= 1:
-                if visited_region:
-                    pres = "AO" if s_chi == 1 else "OA"
-                    derived_certs.append(f"cert@k{s_cut}:v{start_v:02d}:legs{phase_legs}:{pres}")
-                phase_legs = 0
-                hinge_seen = 0
-                visited_region = in_after == 1
-
         require(
             walk_in == inward and walk_out == outward and declared_crossings == step_crossings,
-            f"declared crossings {declared_crossings} mismatch walk_steps crossings {step_crossings}",
+            f"declared crossings {declared_crossings} mismatch in-window walk_steps crossings {step_crossings}",
         )
         require(
             ret_ids == derived_certs,
-            f"certified_return_ids {ret_ids} mismatch walk-derived certificates {derived_certs}",
+            f"certified_return_ids {ret_ids} mismatch in-window walk-derived certificates {derived_certs}",
         )
         final_pres = "AO" if prev_chi == 1 else "OA"
 
@@ -586,6 +611,8 @@ def eval_dec_all_scale_duon_wavelet_packets(inputs: dict[str, object]) -> dict[s
             raw_wsteps,
             normal_orientation=pkt_norm,
             active_trit_count=union_ticks,
+            active_cuts=dedup_set,
+            expected_lineage_id=item.get("lineage_id"),
         )
 
         p_packet = c3 * union_ticks
@@ -638,17 +665,32 @@ def eval_dec_all_scale_duon_wavelet_packets(inputs: dict[str, object]) -> dict[s
     raw_windows = inputs.get("boundary_windows", [])
     require(isinstance(raw_windows, list), "boundary_windows must be list")
     win_out: list[dict[str, object]] = []
+    seen_wids: set[str] = set()
     for w_item in raw_windows:
         require(isinstance(w_item, dict), "boundary_window entry must be object")
         wid = w_item.get("window_id")
         w_syms = w_item.get("symbols")
         w_norm = str(w_item.get("normal_orientation", "outward"))
         require(isinstance(wid, str) and bool(wid), "window_id must be non-empty str")
+        require(wid not in seen_wids, f"duplicate window_id {wid!r}")
+        seen_wids.add(wid)
         require(isinstance(w_syms, str) and bool(w_syms), "window symbols must be non-empty str")
         ww_raw = TritWord.from_symbols(w_syms, msb_first=True)
         ww_burn = ww_raw.burn_contiguous_dwell(keep_single_dwell=False)
         require(ww_burn.hinge_count >= 1, f"boundary_window {wid} must retain mandatory 0_H")
         ww_burn_syms = ww_burn.to_symbols(msb_first=True)
+        w_cuts: set[int] | None = None
+        if "tick_intervals" in w_item and w_item["tick_intervals"] is not None:
+            w_iv_raw = w_item["tick_intervals"]
+            require(isinstance(w_iv_raw, list) and len(w_iv_raw) >= 1, "window tick_intervals must be non-empty list")
+            w_cuts = set()
+            for wiv in w_iv_raw:
+                require(isinstance(wiv, list) and len(wiv) == 2, "window interval must be [start, end]")
+                wws = require_exact_int(wiv[0], name="wws")
+                wwe = require_exact_int(wiv[1], name="wwe")
+                require(0 <= wws <= wwe <= 4096, f"invalid window tick interval [{wws}, {wwe}]")
+                for wt in range(wws, wwe + 1):
+                    w_cuts.add(wt)
         (
             wc,
             wr,
@@ -666,6 +708,8 @@ def eval_dec_all_scale_duon_wavelet_packets(inputs: dict[str, object]) -> dict[s
             w_item.get("walk_steps", []),
             normal_orientation=w_norm,
             active_trit_count=len(ww_burn_syms),
+            active_cuts=w_cuts,
+            expected_lineage_id=w_item.get("lineage_id"),
         )
         win_out.append(
             {
@@ -1201,11 +1245,18 @@ def eval_dec_coord0_hdt_maser_cluster_sadar(inputs: dict[str, object]) -> dict[s
     rd_by_id: dict[str, int] = {}
     co_by_id: dict[str, Fraction] = {}
     all_balmer_27_20 = 1
+    expected_rc049_inv = {
+        "protium": (1, 0, 1, 1),
+        "deuterium": (1, 1, 1, 1),
+        "tritium_single_hinge": (1, 2, 1, 1),
+        "tritium_two_hinge_witness": (1, 2, 1, 2),
+    }
 
     for item in iso_raw:
         require(isinstance(item, dict), "isotope must be object")
         iid = item.get("id")
         require(isinstance(iid, str) and bool(iid), "isotope id must be non-empty str")
+        require(iid not in rd_by_id, f"duplicate isotope id {iid!r} in RC-049")
         seat_decl = item.get("coord0_seat_decl")
         require(isinstance(seat_decl, str) and bool(seat_decl), "coord0_seat_decl must be non-empty str")
         n_33 = require_exact_int(item.get("n_33"), name="n_33")
@@ -1214,6 +1265,12 @@ def eval_dec_coord0_hdt_maser_cluster_sadar(inputs: dict[str, object]) -> dict[s
         hinges = require_exact_int(item.get("hinges"), name="hinges")
         dur_model = item.get("duration_model")
         require(n_33 == 1 and n_34 >= 0 and n_12 == 1 and hinges >= 1, "invalid Z=1 species/hinges counts")
+        if iid in expected_rc049_inv:
+            exp_t = expected_rc049_inv[iid]
+            require(
+                (n_33, n_34, n_12, hinges) == exp_t,
+                f"RC-049 isotope id {iid!r} requires inventory {exp_t}, got {(n_33, n_34, n_12, hinges)}",
+            )
         _validate_coord0_seat_decl(seat_decl, expected_z=n_33, expected_a=n_33 + n_34, expected_l=enc_l)
 
         baryons = n_33 + n_34
@@ -1629,14 +1686,29 @@ def eval_dec_tetratrion_decay_and_hdt_stability(inputs: dict[str, object]) -> di
     matches_tau = 1 if (endo_slots == 19 and exo_slots == 31 and rotor_rem == 0) else 0
 
     systems_out: list[dict[str, object]] = []
+    seen_sids: set[str] = set()
+    expected_rc050_inv = {
+        "free_neutron": (0, 1, 0, 1),
+        "protium": (1, 0, 1, 1),
+        "deuterium": (1, 1, 1, 1),
+        "tritium": (1, 2, 1, 1),
+    }
     for item in sys_raw:
         require(isinstance(item, dict), "system entry must be object")
         sid = item.get("id")
         require(isinstance(sid, str) and bool(sid), "system id must be non-empty str")
+        require(sid not in seen_sids, f"duplicate system id {sid!r} in RC-050")
+        seen_sids.add(sid)
         n_33 = require_exact_int(item.get("n_33"), name="n_33")
         n_34 = require_exact_int(item.get("n_34"), name="n_34")
         n_12 = require_exact_int(item.get("n_12"), name="n_12")
         hinges = require_exact_int(item.get("hinges"), name="hinges")
+        if sid in expected_rc050_inv:
+            exp_s = expected_rc050_inv[sid]
+            require(
+                (n_33, n_34, n_12, hinges) == exp_s,
+                f"RC-050 system id {sid!r} requires inventory {exp_s}, got {(n_33, n_34, n_12, hinges)}",
+            )
         baryons = n_33 + n_34
         max_hinges = 1 if baryons <= 2 else (baryons - 1)
         require(
@@ -1970,13 +2042,74 @@ def _run_heavy_isotope_passivity_audit(isotopes_out: list[dict[str, object]]) ->
     }
 
 
+_HEAVY_ELEMENT_Z: dict[str, int] = {
+    "N": 7, "O": 8, "F": 9, "Ne": 10, "Na": 11, "Mg": 12, "Al": 13, "Si": 14, "P": 15, "S": 16,
+    "Cl": 17, "Ar": 18, "K": 19, "Ca": 20, "Sc": 21, "Ti": 22, "V": 23, "Cr": 24, "Mn": 25, "Fe": 26,
+    "Co": 27, "Ni": 28, "Cu": 29, "Zn": 30, "Ga": 31, "Ge": 32, "As": 33, "Se": 34, "Br": 35, "Kr": 36,
+    "Rb": 37, "Sr": 38, "Y": 39, "Zr": 40, "Nb": 41, "Mo": 42, "Tc": 43, "Ru": 44, "Rh": 45, "Pd": 46,
+    "Ag": 47, "Cd": 48, "In": 49, "Sn": 50, "Sb": 51, "Te": 52, "I": 53, "Xe": 54, "Cs": 55, "Ba": 56,
+    "La": 57, "Ce": 58, "Pr": 59, "Nd": 60, "Pm": 61, "Sm": 62, "Eu": 63, "Gd": 64, "Tb": 65, "Dy": 66,
+    "Ho": 67, "Er": 68, "Tm": 69, "Yb": 70, "Lu": 71, "Hf": 72, "Ta": 73, "W": 74, "Re": 75, "Os": 76,
+    "Ir": 77, "Pt": 78, "Au": 79, "Hg": 80, "Tl": 81, "Pb": 82, "Bi": 83, "Po": 84, "At": 85, "Rn": 86,
+    "Fr": 87, "Ra": 88, "Ac": 89, "Th": 90, "Pa": 91, "U": 92, "Np": 93, "Pu": 94, "Am": 95, "Cm": 96,
+}
+
+
+def _validate_heavy_isotope_id(iid: str, z_val: int, a_val: int) -> None:
+    """Ensure any element-prefixed or <Sym>_<Mass> isotope ID matches its (Z, A) inventory."""
+    parts = iid.split("_")
+    head = parts[0]
+    norm_sym = (head[0].upper() + head[1:].lower()) if (1 <= len(head) <= 2 and head.isalpha()) else head
+    has_mass_tok = len(parts) >= 2 and bool(parts[1]) and parts[1].isdigit()
+    if norm_sym in _HEAVY_ELEMENT_Z:
+        exp_z = _HEAVY_ELEMENT_Z[norm_sym]
+        require(
+            head == norm_sym and z_val == exp_z,
+            f"isotope id {iid!r} requires canonical symbol {norm_sym!r} with Z={exp_z}, got Z={z_val}",
+        )
+        if has_mass_tok:
+            exp_a = int(parts[1])
+            require(
+                a_val == exp_a,
+                f"isotope id {iid!r} requires mass A={exp_a}, got A={a_val}",
+            )
+    elif has_mass_tok and head.isalpha():
+        raise ValueError(f"unrecognized element symbol {head!r} in isotope id {iid!r}")
+
+
+def _resolve_verified_iso(
+    by_iso: dict[str, dict[str, object]],
+    canonical_id: str,
+    exp_z: int,
+    exp_a: int,
+) -> dict[str, object] | None:
+    rec = by_iso.get(canonical_id)
+    if rec is None:
+        return None
+    z_v = require_exact_int(rec.get("Z"), name=f"Z_{canonical_id}")
+    a_v = require_exact_int(rec.get("A"), name=f"A_{canonical_id}")
+    require(
+        z_v == exp_z and a_v == exp_a,
+        f"catalog join {canonical_id} requires (Z={exp_z}, A={exp_a}), got (Z={z_v}, A={a_v})",
+    )
+    return rec
+
+
 def _build_qext_heavy_isotope_observations(
     by_iso: dict[str, dict[str, object]],
 ) -> list[dict[str, object]]:
-    """Build permanently quarantined Q_ext external observation records with strict per-run native provenance."""
-    if "Yb_171" in by_iso and "Yb_174" in by_iso:
+    """Build permanently quarantined Q_ext external observation records with (Z, A)-verified per-run provenance."""
+    yb_171 = _resolve_verified_iso(by_iso, "Yb_171", 70, 171)
+    yb_174 = _resolve_verified_iso(by_iso, "Yb_174", 70, 174)
+    yb_176 = _resolve_verified_iso(by_iso, "Yb_176", 70, 176)
+    pb_206 = _resolve_verified_iso(by_iso, "Pb_206", 82, 206)
+    pb_207 = _resolve_verified_iso(by_iso, "Pb_207", 82, 207)
+    pb_208 = _resolve_verified_iso(by_iso, "Pb_208", 82, 208)
+    po_210 = _resolve_verified_iso(by_iso, "Po_210", 84, 210)
+
+    if yb_171 is not None and yb_174 is not None:
         yb171_hyp = _rat_slash(
-            _parse_pair(by_iso["Yb_171"]["unpaired_34_hyperfine_contrast"], name="yb171_hyp")
+            _parse_pair(yb_171["unpaired_34_hyperfine_contrast"], name="yb171_hyp")
         )
         yb_c_nat = f"unpaired_34_contrast={yb171_hyp}"
         yb_c_map = "UNBOUND_M1_OPTICAL_ISOTOPE_CENTROID_MAP"
@@ -1988,18 +2121,18 @@ def _build_qext_heavy_isotope_observations(
         yb_u_nat = "UNCOMPUTED_MISSING_PREPARATION"
         yb_u_map = "MISSING_NATIVE_PREPARATION_IN_RUN"
 
-    if "Yb_174" in by_iso and "Yb_176" in by_iso:
-        b_174 = _parse_pair(by_iso["Yb_174"]["conditional_core_co_beat"], name="b_174")
-        b_176 = _parse_pair(by_iso["Yb_176"]["conditional_core_co_beat"], name="b_176")
+    if yb_174 is not None and yb_176 is not None:
+        b_174 = _parse_pair(yb_174["conditional_core_co_beat"], name="b_174")
+        b_176 = _parse_pair(yb_176["conditional_core_co_beat"], name="b_176")
         yb_ee_native = f"parity_contrast=0/1;delta_B_plus_core={_rat_slash(b_176 - b_174)}"
         yb_ee_map = "UNBOUND_M1_CORE_DRESSED_EVEN_EVEN_SHIFT_MAP"
     else:
         yb_ee_native = "UNCOMPUTED_MISSING_PREPARATION"
         yb_ee_map = "MISSING_NATIVE_PREPARATION_IN_RUN"
 
-    if "Pb_207" in by_iso and "Pb_208" in by_iso:
+    if pb_207 is not None and pb_208 is not None:
         pb207_hyp = _rat_slash(
-            _parse_pair(by_iso["Pb_207"]["unpaired_34_hyperfine_contrast"], name="pb207_hyp")
+            _parse_pair(pb_207["unpaired_34_hyperfine_contrast"], name="pb207_hyp")
         )
         pb_c_nat = f"unpaired_34_contrast={pb207_hyp}"
         pb_c_map = "UNBOUND_M1_OPTICAL_ISOTOPE_CENTROID_MAP"
@@ -2011,8 +2144,8 @@ def _build_qext_heavy_isotope_observations(
         pb_u_nat = "UNCOMPUTED_MISSING_PREPARATION"
         pb_u_map = "MISSING_NATIVE_PREPARATION_IN_RUN"
 
-    if "Po_210" in by_iso and "Pb_206" in by_iso:
-        po_x = require_exact_int(by_iso["Po_210"]["X_shedding"], name="po_x")
+    if po_210 is not None and pb_206 is not None:
+        po_x = require_exact_int(po_210["X_shedding"], name="po_x")
         po_nat = f"X_shedding={po_x};atom_stoich=(82,124,82)+(2,2,0)+(0,0,2)"
         po_map = "STOICHIOMETRY_BALANCED_DECAY_TRACE_AND_SURVIVAL_MAP_UNBOUND"
     else:
@@ -2185,6 +2318,7 @@ def eval_dec_heavy_metals_frg_and_awareness_shells(inputs: dict[str, object]) ->
 
     isotopes_out: list[dict[str, object]] = []
     by_iso: dict[str, dict[str, object]] = {}
+    seen_za: set[tuple[int, int]] = set()
     all_rg8_exact = 1
     all_frg_op_active = 1
     stabilized_count = 0
@@ -2199,8 +2333,13 @@ def eval_dec_heavy_metals_frg_and_awareness_shells(inputs: dict[str, object]) ->
         n_34 = require_exact_int(item.get("n_34"), name="n_34")
         n_12 = require_exact_int(item.get("n_12"), name="n_12")
         require(isinstance(iid, str) and bool(iid), "isotope id must be non-empty str")
+        require(iid not in by_iso, f"duplicate isotope id {iid!r} in RC-052")
         require(isinstance(seat_decl, str) and bool(seat_decl), "coord0_seat_decl must be non-empty str")
         require(n_33 >= 7 and n_34 >= n_33 and n_12 == n_33, f"neutral multi-shell heavy system required on {iid}")
+        _validate_heavy_isotope_id(iid, n_33, n_33 + n_34)
+        za_key = (n_33, n_33 + n_34)
+        require(za_key not in seen_za, f"duplicate (Z={za_key[0]}, A={za_key[1]}) inventory on {iid!r}")
+        seen_za.add(za_key)
 
         # Locate unique Coord-0 group m with Gamma_{m-1} < Z <= Gamma_m
         group_m = 3
@@ -2380,11 +2519,16 @@ def eval_dec_heavy_metals_frg_and_awareness_shells(inputs: dict[str, object]) ->
         isotopes_out.append(iso_rec)
         by_iso[iid] = iso_rec
 
-    # Genuine single-control two-execution REOS (Main eq. (awareness-reos-response): fixed species, sole control L_out -> L_out + 2)
+    # Fixed-inventory occupancy-model REOS (Main eq. (awareness-reos-response): fixed species, sole control L_out -> L_out + 2)
     single_control_reos_audits: list[dict[str, object]] = []
-    for ref_id in ("Xe_132", "Yb_174", "Pb_208", "Po_210"):
-        if ref_id in by_iso:
-            rec_ref = by_iso[ref_id]
+    for ref_id, ref_z, ref_a in (
+        ("Xe_132", 54, 132),
+        ("Yb_174", 70, 174),
+        ("Pb_208", 82, 208),
+        ("Po_210", 84, 210),
+    ):
+        rec_ref = _resolve_verified_iso(by_iso, ref_id, ref_z, ref_a)
+        if rec_ref is not None:
             s_fix = require_exact_int(rec_ref["outer_seats_s"], name=f"s_{ref_id}")
             l_1 = require_exact_int(rec_ref["outer_enclosure_L"], name=f"l1_{ref_id}")
             l_2 = l_1 + 2
@@ -2419,11 +2563,17 @@ def eval_dec_heavy_metals_frg_and_awareness_shells(inputs: dict[str, object]) ->
 
     # Cross-species descriptive finite differences (inventory (n_33, n_34, n_12) varies alongside ring/seat index)
     cross_species_finite_differences: list[dict[str, object]] = []
-    if "Xe_132" in by_iso and "Yb_174" in by_iso:
-        r1 = _parse_pair(by_iso["Xe_132"]["outer_gate_density"], name="rho_xe")
-        r2 = _parse_pair(by_iso["Yb_174"]["outer_gate_density"], name="rho_yb")
-        k1 = Fraction(require_exact_int(by_iso["Xe_132"]["outer_enclosure_L"], name="L_xe"), 1)
-        k2 = Fraction(require_exact_int(by_iso["Yb_174"]["outer_enclosure_L"], name="L_yb"), 1)
+    xe_132 = _resolve_verified_iso(by_iso, "Xe_132", 54, 132)
+    yb_174 = _resolve_verified_iso(by_iso, "Yb_174", 70, 174)
+    yb_176 = _resolve_verified_iso(by_iso, "Yb_176", 70, 176)
+    pb_206 = _resolve_verified_iso(by_iso, "Pb_206", 82, 206)
+    pb_208 = _resolve_verified_iso(by_iso, "Pb_208", 82, 208)
+    po_210 = _resolve_verified_iso(by_iso, "Po_210", 84, 210)
+    if xe_132 is not None and yb_174 is not None:
+        r1 = _parse_pair(xe_132["outer_gate_density"], name="rho_xe")
+        r2 = _parse_pair(yb_174["outer_gate_density"], name="rho_yb")
+        k1 = Fraction(require_exact_int(xe_132["outer_enclosure_L"], name="L_xe"), 1)
+        k2 = Fraction(require_exact_int(yb_174["outer_enclosure_L"], name="L_yb"), 1)
         slope_l = -(r2 - r1) / (k2 - k1)
         cross_species_finite_differences.append(
             {
@@ -2437,17 +2587,17 @@ def eval_dec_heavy_metals_frg_and_awareness_shells(inputs: dict[str, object]) ->
                 "density_slope": _pair(slope_l),
             }
         )
-    for id_a, id_b, pid in (
-        ("Yb_174", "Pb_208", "Yb_174_to_Pb_208_C18_cross_species"),
-        ("Pb_208", "Po_210", "Pb_208_to_Po_210_C18_cross_species"),
+    for rec_a, rec_b, id_a, id_b, pid in (
+        (yb_174, pb_208, "Yb_174", "Pb_208", "Yb_174_to_Pb_208_C18_cross_species"),
+        (pb_208, po_210, "Pb_208", "Po_210", "Pb_208_to_Po_210_C18_cross_species"),
     ):
-        if id_a in by_iso and id_b in by_iso:
-            r1 = _parse_pair(by_iso[id_a]["outer_gate_density"], name=f"rho_{id_a}")
-            r2 = _parse_pair(by_iso[id_b]["outer_gate_density"], name=f"rho_{id_b}")
-            s1 = Fraction(require_exact_int(by_iso[id_a]["outer_seats_s"], name=f"s_{id_a}"), 1)
-            s2 = Fraction(require_exact_int(by_iso[id_b]["outer_seats_s"], name=f"s_{id_b}"), 1)
-            x1 = Fraction(require_exact_int(by_iso[id_a]["X_shedding"], name=f"x_{id_a}"), 1)
-            x2 = Fraction(require_exact_int(by_iso[id_b]["X_shedding"], name=f"x_{id_b}"), 1)
+        if rec_a is not None and rec_b is not None:
+            r1 = _parse_pair(rec_a["outer_gate_density"], name=f"rho_{id_a}")
+            r2 = _parse_pair(rec_b["outer_gate_density"], name=f"rho_{id_b}")
+            s1 = Fraction(require_exact_int(rec_a["outer_seats_s"], name=f"s_{id_a}"), 1)
+            s2 = Fraction(require_exact_int(rec_b["outer_seats_s"], name=f"s_{id_b}"), 1)
+            x1 = Fraction(require_exact_int(rec_a["X_shedding"], name=f"x_{id_a}"), 1)
+            x2 = Fraction(require_exact_int(rec_b["X_shedding"], name=f"x_{id_b}"), 1)
             slope_occ = -(r2 - r1) / (s2 - s1)
             slope_shed = -(x2 - x1) / (s2 - s1)
             cross_species_finite_differences.append(
@@ -2466,17 +2616,15 @@ def eval_dec_heavy_metals_frg_and_awareness_shells(inputs: dict[str, object]) ->
 
     # Even-even Yb-174 vs Yb-176 conditional core-dressed audit
     even_even_yb_audit: dict[str, object] | None = None
-    if "Yb_174" in by_iso and "Yb_176" in by_iso:
-        y174 = by_iso["Yb_174"]
-        y176 = by_iso["Yb_176"]
-        b174 = _parse_pair(y174["conditional_core_co_beat"], name="b174")
-        b176 = _parse_pair(y176["conditional_core_co_beat"], name="b176")
+    if yb_174 is not None and yb_176 is not None:
+        b174 = _parse_pair(yb_174["conditional_core_co_beat"], name="b174")
+        b176 = _parse_pair(yb_176["conditional_core_co_beat"], name="b176")
         even_even_yb_audit = {
-            "yb174_unpaired_34_contrast": y174["unpaired_34_hyperfine_contrast"],
-            "yb176_unpaired_34_contrast": y176["unpaired_34_hyperfine_contrast"],
+            "yb174_unpaired_34_contrast": yb_174["unpaired_34_hyperfine_contrast"],
+            "yb176_unpaired_34_contrast": yb_176["unpaired_34_hyperfine_contrast"],
             "parity_contrast_identical_zero": 1,
-            "yb174_RD_core_coord0": y174["RD_core_coord0"],
-            "yb176_RD_core_coord0": y176["RD_core_coord0"],
+            "yb174_RD_core_coord0": yb_174["RD_core_coord0"],
+            "yb176_RD_core_coord0": yb_176["RD_core_coord0"],
             "conditional_core_co_beat_shift_176_minus_174": _pair(b176 - b174),
             "qext_398nm_shift_MHz": "-509.98 +- 0.75",
             "observation_map_status": "UNBOUND_M1_CORE_DRESSED_EVEN_EVEN_SHIFT_MAP",
@@ -2485,11 +2633,11 @@ def eval_dec_heavy_metals_frg_and_awareness_shells(inputs: dict[str, object]) ->
 
     # Atom-level Po-210 -> Pb-206 + (2,2,0) + (0,0,2) declared stoichiometric boundary accounting
     po210_decay_audit: dict[str, object] | None = None
-    if "Po_210" in by_iso and "Pb_206" in by_iso:
-        po_z = require_exact_int(by_iso["Po_210"]["Z"], name="po_z")
-        po_a = require_exact_int(by_iso["Po_210"]["A"], name="po_a")
-        pb_z = require_exact_int(by_iso["Pb_206"]["Z"], name="pb_z")
-        pb_a = require_exact_int(by_iso["Pb_206"]["A"], name="pb_a")
+    if po_210 is not None and pb_206 is not None:
+        po_z = require_exact_int(po_210["Z"], name="po_z")
+        po_a = require_exact_int(po_210["A"], name="po_a")
+        pb_z = require_exact_int(pb_206["Z"], name="pb_z")
+        pb_a = require_exact_int(pb_206["A"], name="pb_a")
         parent_vec = (po_z, po_a - po_z, po_z)
         daughter_vec = (pb_z, pb_a - pb_z, pb_z)
         alpha_core_vec = (2, 2, 0)
@@ -2508,12 +2656,12 @@ def eval_dec_heavy_metals_frg_and_awareness_shells(inputs: dict[str, object]) ->
             "parent_atom": {
                 "id": "Po_210",
                 "species_tuple": list(parent_vec),
-                "coord0_seat_decl": by_iso["Po_210"]["coord0_seat_decl"],
+                "coord0_seat_decl": po_210["coord0_seat_decl"],
             },
             "daughter_neutral_atom": {
                 "id": "Pb_206",
                 "species_tuple": list(daughter_vec),
-                "coord0_seat_decl": by_iso["Pb_206"]["coord0_seat_decl"],
+                "coord0_seat_decl": pb_206["coord0_seat_decl"],
                 "channel_role": "measured_alpha_daughter_and_neutral_atom",
             },
             "emitted_alpha_core_channel": {
