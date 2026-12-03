@@ -2013,9 +2013,25 @@ fn test_rc047_to_rc051_cluster_sadar_and_rings_orbits_integration() {
         rc047_obj["same_trits_distinguished_by_crossing_history"],
         JsonValue::Int(BigInt::from_i64(1))
     );
+    assert_eq!(
+        rc047_obj["convention_vs_hinge_flip_distinguished"],
+        JsonValue::Int(BigInt::from_i64(1))
+    );
     let win_audit = rc047_obj["boundary_window_audit"].as_array().unwrap();
-    assert_eq!(win_audit.len(), 3);
-    assert_eq!(win_audit[2].as_object().unwrap()["trits_per_bip"], JsonValue::Null);
+    assert_eq!(win_audit.len(), 5);
+    assert_eq!(
+        win_audit[2].as_object().unwrap()["signed_net_crossings"],
+        JsonValue::Int(BigInt::from_i64(-1))
+    );
+    assert_eq!(
+        win_audit[3].as_object().unwrap()["signed_net_crossings"],
+        JsonValue::Int(BigInt::from_i64(1))
+    );
+    assert_eq!(
+        win_audit[4].as_object().unwrap()["final_hinge_presentation"],
+        JsonValue::Str("OA".to_string())
+    );
+    assert_eq!(win_audit[4].as_object().unwrap()["trits_per_bip"], JsonValue::Null);
 
     let rc048_out = eval_operation(
         "dec_packet_shell_kick_reflection",
@@ -2107,14 +2123,38 @@ fn test_rc047_to_rc051_cluster_sadar_and_rings_orbits_integration() {
     )
     .expect("eval RC-052");
     let rc052_obj = rc052_out.as_object().unwrap();
-    assert_eq!(rc052_obj["isotope_count"], JsonValue::Int(BigInt::from_i64(5)));
-    assert_eq!(rc052_obj["frg_stabilized_count"], JsonValue::Int(BigInt::from_i64(4)));
+    assert_eq!(rc052_obj["isotope_count"], JsonValue::Int(BigInt::from_i64(8)));
+    assert_eq!(rc052_obj["frg_stabilized_count"], JsonValue::Int(BigInt::from_i64(7)));
     assert_eq!(rc052_obj["expose_top_shedding_count"], JsonValue::Int(BigInt::from_i64(1)));
+    assert_eq!(rc052_obj["core_34_overload_open_count"], JsonValue::Int(BigInt::from_i64(0)));
     assert_eq!(rc052_obj["all_rg8_identities_exact"], JsonValue::Int(BigInt::from_i64(1)));
     assert_eq!(rc052_obj["all_frg_operativity_active"], JsonValue::Int(BigInt::from_i64(1)));
     assert_eq!(
+        rc052_obj["isotopes"].as_array().unwrap()[0].as_object().unwrap()["T_val_recurrent"],
+        JsonValue::Array(vec![JsonValue::Str("1404".to_string()), JsonValue::Str("25".to_string())])
+    );
+    assert_eq!(
         rc052_obj["passivity_audit"].as_object().unwrap()["byte_for_byte_identical"],
         JsonValue::Int(BigInt::from_i64(1))
+    );
+
+    // Phase 8 controls: open-valence 3:4 overload must not report ceiling saturation
+    let open_overload = parse_json(
+        r#"{"c3":3,"max_group_m":9,"isotopes":[{"id":"synthetic_open","coord0_seat_decl":"0|-::82:231:0:18<16:0:16::18>","n_33":82,"n_34":149,"n_12":82}]}"#,
+    )
+    .expect("parse open_overload");
+    let open_out = eval_operation(
+        "dec_heavy_metals_frg_and_awareness_shells",
+        open_overload.as_object().unwrap(),
+    )
+    .expect("eval open_overload");
+    let open_iso = open_out.as_object().unwrap()["isotopes"].as_array().unwrap()[0]
+        .as_object()
+        .unwrap();
+    assert_eq!(open_iso["expose_top_triggered"], JsonValue::Int(BigInt::from_i64(0)));
+    assert_eq!(
+        open_iso["regime"],
+        JsonValue::Str("CORE_34_EXCESS_OVERLOAD_OPEN_VALENCE".to_string())
     );
 
     // Negative controls: off-resonant chiral_flip packet_in, unrestricted (S_3, 5/36) reflect, odd L, etc.

@@ -537,10 +537,10 @@ def test_s1b_all_23_data_backed_figures_match_frozen_sources(canonical_typst_pdf
         ("solar-boundary-scopes-feynman", ("RC-040", "429799/10000", "HOLD")),
         ("field-dynamics-boundary-feynman", ("SD-008", "RC-041", "26.57055342", "209")),
         ("lensing-ray-boundary-feynman", ("RC-042", "33", "SWELLS")),
-        ("registry-engine-coverage-atlas", ("RC-052", "60", "43")),
+        ("registry-engine-coverage-atlas", ("RC-052", "60", "44")),
         ("qext-quarantine-firewall", ("SD-007", "SD-004", "0.51099895069", "1776.86")),
         ("hdt-decay-and-shell-atlas", ("RC-049", "RC-050", "183/280", "19/50", "31/50", "HOLD")),
-        ("heavy-metals-frg-awareness-atlas", ("RC-052", "Yb-174", "Pb-208", "Po-210", "Matter I")),
+        ("heavy-metals-frg-awareness-atlas", ("RC-052", "Xe-132", "Yb-174", "Pb-208", "Po-210", "UNCOMPUTED")),
         ("rings-and-star-orbits-shell-seating", ("RC-051", "RC-040", "HOLD")),
     ]
     for slug, toks in new_dec_pdf_checks:

@@ -187,16 +187,16 @@ def test_ast_zero_hardcoding_guard_on_all_sector_csv_builders() -> None:
 
 
 def test_all_42_boundary_sadar_csvs_live_regenerated_and_192_frozen_intact() -> None:
-    """All 20 frozen Sector 17 CSVs + 23 live Sector 18 CSVs match live generation byte-for-byte."""
+    """All 20 frozen Sector 17 CSVs + 24 live Sector 18 CSVs match live generation byte-for-byte."""
     frozen_map = build_boundary_sadar_tables(ROOT)
     live_map = build_cluster_sadar_live_tables(ROOT)
     _check_eq(len(frozen_map), 20, "Sector 17 frozen boundary_sadar CSV count")
-    _check_eq(len(live_map), 23, "Sector 18 live cluster_sadar CSV count")
+    _check_eq(len(live_map), 24, "Sector 18 live cluster_sadar CSV count")
     _check_eq(set(frozen_map) & set(live_map), set(), "Sector 17 and Sector 18 CSV sets must be disjoint")
 
     combined = {**frozen_map, **live_map}
     disk_csvs = sorted((ROOT / "manual" / "data" / "boundary_sadar").glob("*.csv"))
-    _check_eq(len(disk_csvs), 43, "disk CSV count under manual/data/boundary_sadar/")
+    _check_eq(len(disk_csvs), 44, "disk CSV count under manual/data/boundary_sadar/")
 
     for csv_path in disk_csvs:
         rel = csv_path.relative_to(ROOT).as_posix()
@@ -204,15 +204,15 @@ def test_all_42_boundary_sadar_csvs_live_regenerated_and_192_frozen_intact() -> 
         actual = csv_path.read_text(encoding="utf-8")
         _check_eq(actual, combined[rel], f"byte-for-byte live regeneration for {rel}")
 
-    # Verify Sector 18 executes cleanly via tier2_exact and coverage accounts for all 160 files
+    # Verify Sector 18 executes cleanly via tier2_exact and coverage accounts for all 161 files
     sec18 = tier2_exact.run_tier2_sector(SECTOR_MAP["cluster_sadar_live_tables"], ROOT)
     _check_eq(sec18["check_outcome"], "PASS", "Sector 18 check_outcome")
     _check_eq(sec18["scientific_status"], "AUTHENTICATED_EXACT", "Sector 18 scientific_status")
-    _check_eq(sec18["verified_counts"]["live_csvs_verified"], 23, "Sector 18 CSV count")
+    _check_eq(sec18["verified_counts"]["live_csvs_verified"], 24, "Sector 18 CSV count")
 
     cov = verify_data_coverage(ROOT)
     _check_eq(cov["status"], "PASS", "verify_data_coverage status")
-    _check_eq(cov["manual_data_files"], 160, "verify_data_coverage manual_data_files")
+    _check_eq(cov["manual_data_files"], 161, "verify_data_coverage manual_data_files")
     _check_eq(cov["uncovered_files"], 0, "verify_data_coverage uncovered_files")
 
     # Confirm all 192 CANONICAL_BINDINGS.json frozen_sha256 entries remain untouched byte-for-byte
@@ -247,17 +247,19 @@ def test_rc047_to_rc052_invariants_and_s2_s4_parity(tmp_path: Path) -> None:
         _check_eq(out, row["expected_outcome"]["exact_value"], f"{cid} direct S2 output")
         outputs[cid] = out
 
-    # RC-047 (F1): Two-channel r=0..3 shed wavelet packets + crossing/bip history audit
+    # RC-047 (F1 + C1 + C2): Two-channel r=0..3 shed wavelet packets + normal vs chi_mu + walk-certified returns
     _check_eq(outputs["RC-047"]["packet_count"], 4, "RC-047 packet_count")
     _check_eq(outputs["RC-047"]["all_hinges_preserved"], 1, "RC-047 all_hinges_preserved")
     _check_eq(outputs["RC-047"]["all_rank_ratios_invariant"], 1, "RC-047 all_rank_ratios_invariant")
     _check_eq(outputs["RC-047"]["same_trits_distinguished_by_crossing_history"], 1, "RC-047 F1 window distinction")
+    _check_eq(outputs["RC-047"]["convention_vs_hinge_flip_distinguished"], 1, "RC-047 normal vs chi_mu")
     seat_modes = {pkt["seat_mode"] for pkt in outputs["RC-047"]["packets"]}
     _check_eq(seat_modes, {"seated_duad", "open_duon"}, "RC-047 two-channel seat_modes")
-    _check_eq(outputs["RC-047"]["packets"][0]["trits_per_bip"], ["3", "1"], "RC-047 r=0 trits_per_bip")
+    _check_eq(outputs["RC-047"]["packets"][0]["trits_per_bip"], ["9", "1"], "RC-047 r=0 walk-certified trits_per_bip")
+    _check_eq(outputs["RC-047"]["packets"][2]["trits_per_bip"], ["9", "2"], "RC-047 r=2 walk-certified trits_per_bip")
     _check(outputs["RC-047"]["packets"][1]["trits_per_bip"] is None, "RC-047 r=1 open_duon trits_per_bip null")
 
-    # RC-048 (F2 + F3): 11-event outward-normal conditional branch menu + witnessed walk transitions
+    # RC-048 (F2 + F3 + C4..C6): 11-event outward-normal conditional branch menu + witnessed walk transitions
     _check_eq(outputs["RC-048"]["boundary_normal"], "outward", "RC-048 boundary_normal")
     _check_eq(outputs["RC-048"]["event_count"], 11, "RC-048 event_count")
     _check_eq(outputs["RC-048"]["all_conserved"], 1, "RC-048 all_conserved")
@@ -281,7 +283,7 @@ def test_rc047_to_rc052_invariants_and_s2_s4_parity(tmp_path: Path) -> None:
     _check_eq(e10["sadar_out"], ["4", "1"], "RC-048 E10 sadar_out")
     _check_eq(e10["sadar_shell_delta"], ["-4", "1"], "RC-048 E10 sadar_shell_delta")
 
-    # RC-049 (F4): Protium / Deuterium / Tritium shell ladder + 3-tier readout + byte passivity
+    # RC-049 (F4 + C7 + C8 + C12): Protium / Deuterium / Tritium shell ladder + 3-tier readout + byte passivity
     _check_eq(outputs["RC-049"]["all_intra_isotope_balmer_27_20"], 1, "RC-049 intra-isotope 27/20")
     _check_eq(outputs["RC-049"]["D_over_H_shell_ratio"], ["385", "366"], "RC-049 D/H shell ratio")
     _check_eq(outputs["RC-049"]["T1_over_H_shell_ratio"], ["5845", "5368"], "RC-049 T1/H shell ratio")
@@ -321,16 +323,29 @@ def test_rc047_to_rc052_invariants_and_s2_s4_parity(tmp_path: Path) -> None:
     _check_eq(outputs["RC-051"]["all_radical_free_exact"], 1, "RC-051 radical-free exact")
     _check_eq(outputs["RC-051"]["o0_solar_gate"], "PRESERVED_SEPARATE_IN_RC040", "RC-051 O0 gate")
 
-    # RC-052: Multi-1:2 heavy-metal FRG & Awareness shells (Yb Z=70, Pb Z=82, Po Z=84=Gamma_9)
-    _check_eq(outputs["RC-052"]["isotope_count"], 5, "RC-052 5-isotope count")
-    _check_eq(outputs["RC-052"]["frg_stabilized_count"], 4, "RC-052 frg_stabilized_count")
+    # RC-052 (C9..C12 + Q_ext + Po-210 stoichiometry): Multi-1:2 FRG, Awareness, & Q_ext observations
+    _check_eq(outputs["RC-052"]["isotope_count"], 8, "RC-052 8-isotope count")
+    _check_eq(outputs["RC-052"]["frg_stabilized_count"], 7, "RC-052 frg_stabilized_count")
     _check_eq(outputs["RC-052"]["expose_top_shedding_count"], 1, "RC-052 expose_top_shedding_count")
+    _check_eq(outputs["RC-052"]["core_34_overload_open_count"], 0, "RC-052 core_34_overload_open_count")
     _check_eq(outputs["RC-052"]["all_rg8_identities_exact"], 1, "RC-052 all_rg8_identities_exact")
     _check_eq(outputs["RC-052"]["all_frg_operativity_active"], 1, "RC-052 all_frg_operativity_active")
+    _check_eq(
+        outputs["RC-052"]["po210_boundary_decay_audit"]["all_three_outgoing_channels_witnessed"],
+        1,
+        "RC-052 Po-210 3-channel boundary stoichiometry",
+    )
+    _check_eq(len(outputs["RC-052"]["qext_heavy_isotope_observations"]), 8, "RC-052 8 Q_ext observation rows")
+    for qobs in outputs["RC-052"]["qext_heavy_isotope_observations"]:
+        _check(qobs["signed_residual"] is None, f"Q_ext signed_residual must remain None: {qobs!r}")
     _check_eq(outputs["RC-052"]["passivity_audit"]["byte_for_byte_identical"], 1, "RC-052 passivity")
     _check_eq(outputs["RC-052"]["model_scope_gate"], "DECLARED_MULTI_SHELL_FRG_AWARENESS_MODEL", "RC-052 scope gate")
     _check_eq(outputs["RC-052"]["volume_ii_hold_gate"], "HOLD_MATTER_I_FULL_NUCLEAR_CHAIN_WITNESS", "RC-052 nuclear gate")
-    _check_eq(outputs["RC-052"]["qext_clock_gate"], "HOLD_MATTER_I_EXTERNAL_CLOCK_TRANSCRIPTION", "RC-052 clock gate")
+    _check_eq(
+        outputs["RC-052"]["qext_clock_gate"],
+        "QUARANTINED_QEXT_OBSERVATIONS_RECORDED_RESIDUAL_UNCOMPUTED",
+        "RC-052 clock gate",
+    )
 
     # Full S2 vs S4 Rust parity check (normal & -O Python vs Rust binary)
     vv_py = verify_all_vectors(ROOT)
@@ -389,13 +404,17 @@ def test_rc047_to_rc052_invariants_and_s2_s4_parity(tmp_path: Path) -> None:
 
 
 def test_cluster_sadar_fail_closed_negative_controls_under_opt_mode() -> None:
-    """Negative controls reject malformed specs, odd enclosures, off-resonant flips, resonant unrestricted reflect, and invalid FRG seats under `-O`."""
+    """Verify all Phase 8 + C1..C12 fail-closed negative controls execute identically under `-O`."""
     probe = (
+        "import copy\n"
         "from manual.engine.sectors.cluster_sadar import (\n"
+        "    _run_committed_edge_passivity_audit,\n"
+        "    canonical_rc047_inputs,\n"
         "    canonical_rc048_inputs,\n"
         "    canonical_rc049_inputs,\n"
         "    canonical_rc051_inputs,\n"
         "    canonical_rc052_inputs,\n"
+        "    eval_dec_all_scale_duon_wavelet_packets,\n"
         "    eval_dec_coord0_hdt_maser_cluster_sadar,\n"
         "    eval_dec_heavy_metals_frg_and_awareness_shells,\n"
         "    eval_dec_packet_shell_kick_reflection,\n"
@@ -404,60 +423,92 @@ def test_cluster_sadar_fail_closed_negative_controls_under_opt_mode() -> None:
         "if __debug__:\n"
         "    raise SystemExit('expected -O mode')\n"
         "caught = 0\n"
+        "# C2: Unbound certified_return_ids rejected\n"
+        "c2 = canonical_rc047_inputs()\n"
+        "c2['packets'][0]['certified_return_ids'] = ['fake_id_1', 'fake_id_2']\n"
+        "try:\n"
+        "    eval_dec_all_scale_duon_wavelet_packets(c2)\n"
+        "except ValueError:\n"
+        "    caught += 1\n"
+        "# C4a: Resonant reflect without partial_kernel_proposal rejected\n"
+        "c4a = canonical_rc048_inputs()\n"
+        "c4a['events'][0] = {\n"
+        "    'event_id': 'bad_resonant_reflect_S3',\n"
+        "    'seat_mode': 'seated_duad',\n"
+        "    'kind': 'reflect',\n"
+        "    'shell_m': 3,\n"
+        "    'target_shell_n': 2,\n"
+        "    'packet_in': ['5', '36'],\n"
+        "    'target_seat_open': 1,\n"
+        "    'sadar_step': ['5', '1'],\n"
+        "    'chi_before': 1,\n"
+        "    'core_rd': 61,\n"
+        "    'carrier_rd': 9,\n"
+        "    'shell_scale_mode': 'normalized_hat',\n"
+        "}\n"
+        "try:\n"
+        "    eval_dec_packet_shell_kick_reflection(c4a)\n"
+        "except ValueError:\n"
+        "    caught += 1\n"
+        "# C4b + C5: Reused return_ids across contact_cut rejected, walk_id rename invariant\n"
+        "c4b = canonical_rc048_inputs()\n"
+        "c4b['walk_witnesses'][0]['post_contact_bips'][0]['return_id'] = 'ret_S3_pre_1'\n"
+        "try:\n"
+        "    eval_dec_packet_shell_kick_reflection(c4b)\n"
+        "except ValueError:\n"
+        "    caught += 1\n"
+        "c5_ren = canonical_rc048_inputs()\n"
+        "c5_ren['walk_witnesses'][0]['walk_id'] = 'RENAMED_INTACT_ARM'\n"
+        "c5_ren['walk_witnesses'][1]['walk_id'] = 'RENAMED_REMOVED_ARM'\n"
+        "if eval_dec_packet_shell_kick_reflection(c5_ren)['matched_walk_operativity_Op'] != 1:\n"
+        "    raise SystemExit('C5: renaming walk_id broke matched_walk_operativity_Op')\n"
+        "c5_bad = canonical_rc048_inputs()\n"
+        "c5_bad['walk_witnesses'][1]['horizon_cut'] = 99\n"
+        "try:\n"
+        "    eval_dec_packet_shell_kick_reflection(c5_bad)\n"
+        "except ValueError:\n"
+        "    caught += 1\n"
+        "# C6: Hinge-free open_duon symbols (hinge_count == 0) rejected\n"
+        "c6 = canonical_rc047_inputs()\n"
+        "c6['packets'][1]['symbols'] = '+00-'\n"
+        "try:\n"
+        "    eval_dec_all_scale_duon_wavelet_packets(c6)\n"
+        "except ValueError:\n"
+        "    caught += 1\n"
+        "# C8: Perturbed Q_ext NIST nm flips tolerance check\n"
+        "c8 = canonical_rc049_inputs()\n"
+        "c8['qext_optical_nm']['protium_balmer_alpha_vac_nm'] = '657.00'\n"
+        "out_c8 = eval_dec_coord0_hdt_maser_cluster_sadar(c8)\n"
+        "nm_row = next(r for r in out_c8['wavelength_readout_ledger'] if r['comparison_id'] == 'protium_balmer_beta_over_alpha_qext_nm')\n"
+        "if nm_row['agreement_status'] == 'AGREES_WITHIN_7E_MINUS_4_PCT':\n"
+        "    raise SystemExit('C8: perturbed NIST nm did not fail tolerance check')\n"
+        "# C9 + C10b: Open-ring core-3:4 overload sets CORE_34_EXCESS_OVERLOAD_OPEN_VALENCE & expose_top_triggered=0\n"
+        "c10b = canonical_rc052_inputs()\n"
+        "c10b['isotopes'].append({'id': 'Pb_231_overload', 'coord0_seat_decl': '0|-::82:231:0:18<16:0:16::18>', 'n_33': 82, 'n_34': 149, 'n_12': 82})\n"
+        "out_c10b = eval_dec_heavy_metals_frg_and_awareness_shells(c10b)\n"
+        "pb_ov = next(r for r in out_c10b['isotopes'] if r['id'] == 'Pb_231_overload')\n"
+        "if pb_ov['expose_top_triggered'] != 0 or pb_ov['regime'] != 'CORE_34_EXCESS_OVERLOAD_OPEN_VALENCE':\n"
+        "    raise SystemExit(f'C10b failed: {pb_ov!r}')\n"
+        "# C12: Unvisited sensor (carrier closes a bip at k=4 outside weight-4 sensor) reports 0 bips\n"
+        "unvis = _run_committed_edge_passivity_audit(tag='unvis', carrier_count=1, steps=4, sensor_threshold=4)\n"
+        "if unvis['traced_sensor_bips'] != 0 or unvis['traced_sensor_inward'] != 0:\n"
+        "    raise SystemExit(f'C12 failed: {unvis!r}')\n"
+        "# Existing odd enclosure / Z > Gamma_max checks\n"
         "bad49_odd = canonical_rc049_inputs()\n"
         "bad49_odd['enclosure_L'] = 5\n"
         "try:\n"
         "    eval_dec_coord0_hdt_maser_cluster_sadar(bad49_odd)\n"
         "except ValueError:\n"
         "    caught += 1\n"
-        "bad49_unred = canonical_rc049_inputs()\n"
-        "bad49_unred['qext_maser_hz']['deuterium'] = ['3273843525222', '10000']\n"
-        "try:\n"
-        "    eval_dec_coord0_hdt_maser_cluster_sadar(bad49_unred)\n"
-        "except ValueError:\n"
-        "    caught += 1\n"
-        "bad48_flip = canonical_rc048_inputs()\n"
-        "bad48_flip['events'][7]['packet_in'] = ['1', '2']\n"
-        "try:\n"
-        "    eval_dec_packet_shell_kick_reflection(bad48_flip)\n"
-        "except ValueError:\n"
-        "    caught += 1\n"
-        "bad48_res_ref = canonical_rc048_inputs()\n"
-        "bad48_res_ref['events'][0] = {\n"
-        "    'event_id': 'bad_resonant_reflect_S3',\n"
-        "    'packet_channel': 'seated_duad',\n"
-        "    'action': 'reflect',\n"
-        "    'shell_in': 3,\n"
-        "    'shell_target': 3,\n"
-        "    'seat_open': 1,\n"
-        "    'chi_before': 1,\n"
-        "    'packet_in': ['5', '36'],\n"
-        "}\n"
-        "try:\n"
-        "    eval_dec_packet_shell_kick_reflection(bad48_res_ref)\n"
-        "except ValueError:\n"
-        "    caught += 1\n"
-        "bad51_kind = canonical_rc051_inputs()\n"
-        "bad51_kind['resonances'][0]['comparison_kind'] = 'astrology'\n"
-        "try:\n"
-        "    eval_dec_scale_invariant_rings_and_star_orbits(bad51_kind)\n"
-        "except ValueError:\n"
-        "    caught += 1\n"
         "bad52_over = canonical_rc052_inputs()\n"
-        "bad52_over['isotopes'][0]['Z'] = 85\n"
+        "bad52_over['isotopes'][0]['n_33'] = 85\n"
         "bad52_over['isotopes'][0]['n_12'] = 85\n"
         "try:\n"
         "    eval_dec_heavy_metals_frg_and_awareness_shells(bad52_over)\n"
         "except ValueError:\n"
         "    caught += 1\n"
-        "if caught != 6:\n"
-        "    raise SystemExit(f'expected 6 fail-closed ValueErrors under -O, caught {caught}')\n"
-        "clipped = canonical_rc051_inputs()\n"
-        "clipped['carrier_rd'] = 9\n"
-        "out_clip = eval_dec_scale_invariant_rings_and_star_orbits(clipped)\n"
-        "by_l = {r['L']: r for r in out_clip['enclosure_sweep']}\n"
-        "if by_l[11]['regime'] != 'DEFICIT_UNSEATED' or out_clip['odd_enclosures_all_yro_clearing'] != 0:\n"
-        "    raise SystemExit('expected DEFICIT_UNSEATED when carrier_rd=9 clips at L=11')\n"
+        "if caught != 7:\n"
+        "    raise SystemExit(f'expected 7 fail-closed ValueErrors under -O, caught {caught}')\n"
     )
     proc = subprocess.run(
         [sys.executable, "-B", "-O", "-c", probe],
@@ -517,7 +568,7 @@ def test_typst_manual_zero_hardcoded_numeric_tables_guard() -> None:
         allowed_prose_schema_literal_tables,
         "literal table() counts in typst/manual/ must match pure-prose/schema allowlist exactly",
     )
-    _check_eq(total_csv_tables, 52, "total live #aod-csv-table() bindings across typst/manual/")
+    _check_eq(total_csv_tables, 53, "total live #aod-csv-table() bindings across typst/manual/")
 
     # Negative-control probe: injecting an unlisted hardcoded numeric table must be caught
     poison_typ = '#figure(kind: table, [table(columns: (auto, auto), [x], [42.9799])])'

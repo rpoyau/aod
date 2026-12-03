@@ -196,8 +196,8 @@ and #raw("SD-001") through #raw("SD-008") ($8$ #raw("symbolic_and_display"))—v
 identically across all $18$ sectors in Python
 (#raw("python3 -B -m manual.engine --verify-all --check-zero-float --verify-vectors"))
 and in the #raw("std")-only Rust exact core (#raw("aod-core --verify-vectors --check-zero-float")),
-backed by all $43$ deterministic CSVs under #raw("manual/data/boundary_sadar/") ($20$
-frozen Sector 17 tables plus $23$ live zero-hardcoding Sector 18 tables) and the ternary
+backed by all $44$ deterministic CSVs under #raw("manual/data/boundary_sadar/") ($20$
+frozen Sector 17 tables plus $24$ live zero-hardcoding Sector 18 tables) and the ternary
 SWAR module #raw("manual/engine/ternary.py").
 
 
@@ -229,7 +229,7 @@ SWAR module #raw("manual/engine/ternary.py").
   ),
 )
   ],
-  caption: [Live master cross-language $60$-vector golden registry (#raw("RC-001")--#raw("RC-052"), #raw("SD-001")--#raw("SD-008"), live from #raw("engine_golden_registry_live.csv")) across all $18$ sectors and $43$ CSV artifacts under #raw("manual/data/boundary_sadar/").],
+  caption: [Live master cross-language $60$-vector golden registry (#raw("RC-001")--#raw("RC-052"), #raw("SD-001")--#raw("SD-008"), live from #raw("engine_golden_registry_live.csv")) across all $18$ sectors and $44$ CSV artifacts under #raw("manual/data/boundary_sadar/").],
 ) <tab:manual-engine-dec-master-registry>
 
 

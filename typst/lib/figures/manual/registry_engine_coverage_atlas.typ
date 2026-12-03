@@ -29,7 +29,7 @@
   #aod-figure-header(
     fig-width-cm,
     [Master prediction-test & fixture registry: S2/S4 engine parity & live CSV firewall],
-    subtitle: [All $18$ Manual units bound to $#n-total$ cross-language golden vectors (RC-001..#rc-last, SD-001..#sd-last) & $43$ boundary-SADAR CSVs.],
+    subtitle: [All $18$ Manual units bound to $#n-total$ cross-language golden vectors (RC-001..#rc-last, SD-001..#sd-last) & $44$ boundary-SADAR CSVs.],
     top-y: 0.26,
     pad-x: 0.35,
     title-size: 9.4pt,
@@ -75,7 +75,7 @@
     [#text(size: 6.8pt)[
       *Golden-vector & live-table invariants:* \
       *(1)* $#n-rc$ rational-core vectors (RC-001..#rc-last) + $#n-sd$ symbolic/display vectors (SD-001..#sd-last) $= #n-total$ locked vectors. \
-      *(2)* $43$ deterministic CSVs under boundary\_sadar ($20$ frozen + $23$ live Sector-$#n-sectors$ tables; $#n-re$ rest-energy carriers, $#n-so$ solar O0 scopes, $52$ live CSV table bindings). \
+      *(2)* $44$ deterministic CSVs under boundary\_sadar ($20$ frozen + $24$ live Sector-$#n-sectors$ tables; $#n-re$ rest-energy carriers, $#n-so$ solar O0 scopes, $53$ live CSV table bindings). \
       *(3)* Pre-freeze native candidate selection precedes every $sans("Q")_(upright("ext"))$ target join.
     ]],
     stroke: 0.8pt + aod-pal.navy,
@@ -127,7 +127,7 @@
   // Bottom invariant bar
   #aod-box-tl(
     0.38, 7.36 + y-off, 14.22, 0.82,
-    [#text(size: 7.1pt, weight: "bold")[Registry lock: $18 slash 18$ Manual units carry explicit $5$-boundary stacks, pure-vector figures, live CSV-bound D.E.C. tables ($52$), and S2/S4 golden vectors ($#n-total slash #n-total$).]],
+    [#text(size: 7.1pt, weight: "bold")[Registry lock: $18 slash 18$ Manual units carry explicit $5$-boundary stacks, pure-vector figures, live CSV-bound D.E.C. tables ($53$), and S2/S4 golden vectors ($#n-total slash #n-total$).]],
     stroke: 0.85pt + aod-pal.navy,
     fill: aod-pal.tint-gray,
     radius: 3pt,

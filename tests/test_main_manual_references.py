@@ -86,6 +86,8 @@ def test_targeted_main_references_bind_to_numbered_equations_or_sections():
         ('mainequation', 'eq:fractal-tesseract-cycle-range'),
         ('mainequation', 'eq:frg-identity-two-gate'),
         ('mainequation', 'eq:frg-return-relation'),
+        ('mainequation', 'eq:hinge-chirality-flip'),
+        ('mainequation', 'eq:hinge-chirality-tag'),
         ('mainequation', 'eq:hinge-grammar'),
         ('mainequation', 'eq:hinge-saturation'),
         ('mainequation', 'eq:hinge-saturation-weighted'),

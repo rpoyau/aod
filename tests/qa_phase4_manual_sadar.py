@@ -684,7 +684,7 @@ def test_live_csv_bindings_parse_cleanly_and_match_engine_outputs() -> None:
 
     _check_eq(len(exp_dec_map), 12, "expected_manual_dec_csv_map() fixture count")
     _check_eq(len(exp_all_sadar_map), 20, "build_boundary_sadar_tables() fixture count")
-    _check_eq(len(exp_live_cluster_map), 23, "build_cluster_sadar_live_tables() fixture count")
+    _check_eq(len(exp_live_cluster_map), 24, "build_cluster_sadar_live_tables() fixture count")
     _check_eq(
         set(exp_all_sadar_map) & set(exp_live_cluster_map),
         set(),
@@ -692,9 +692,9 @@ def test_live_csv_bindings_parse_cleanly_and_match_engine_outputs() -> None:
     )
     exp_combined_map = {**exp_all_sadar_map, **exp_live_cluster_map}
 
-    # Verify all 43 boundary_sadar CSVs (20 frozen + 23 Sector 18 live) match live engine generators byte-for-byte
+    # Verify all 44 boundary_sadar CSVs (20 frozen + 24 Sector 18 live) match live engine generators byte-for-byte
     disk_csvs = sorted((REPO_ROOT / "manual" / "data" / "boundary_sadar").glob("*.csv"))
-    _check_eq(len(disk_csvs), 43, "manual/data/boundary_sadar/*.csv file count")
+    _check_eq(len(disk_csvs), 44, "manual/data/boundary_sadar/*.csv file count")
     for csv_path in disk_csvs:
         rel = csv_path.relative_to(REPO_ROOT).as_posix()
         _check(rel in exp_combined_map, f"untracked CSV under manual/data/boundary_sadar: {rel}")

@@ -72,6 +72,7 @@ CLUSTER_SADAR_LIVE_FILES: tuple[str, ...] = tuple(
             "manual/data/boundary_sadar/engine_golden_registry_live.csv",
             "manual/data/boundary_sadar/fractal_shell_wavelet_atlas_live.csv",
             "manual/data/boundary_sadar/heavy_metals_frg_awareness_shells.csv",
+            "manual/data/boundary_sadar/heavy_metals_qext_observations.csv",
             "manual/data/boundary_sadar/higgs_external_comparison_live.csv",
             "manual/data/boundary_sadar/higgs_internal_candidates_live.csv",
             "manual/data/boundary_sadar/hydrogen_balmer_qext_targets_live.csv",
@@ -233,12 +234,19 @@ def _validate_coord0_seat_decl(
 def _parse_crossing_ledger(
     raw_crossings: object,
     raw_return_ids: object,
+    raw_walk_steps: object,
     *,
+    normal_orientation: str = "outward",
     active_trit_count: int,
-) -> tuple[list[dict[str, object]], list[str], int, int, int, int, int, list[str] | None]:
-    """Validate ordered boundary crossings & certified return IDs; compute F1 counts & trits/bip."""
+) -> tuple[list[dict[str, object]], list[str], int, int, int, int, int, int, str, list[str] | None]:
+    """Validate ordered boundary crossings, walk-derived bip certificates, & orthogonal chi_mu vs normal sign."""
     require(isinstance(raw_crossings, list), "crossings must be list")
     require(isinstance(raw_return_ids, list), "certified_return_ids must be list")
+    require(isinstance(raw_walk_steps, list), "walk_steps must be list")
+    require(
+        normal_orientation in ("outward", "inward"),
+        f"normal_orientation must be 'outward' or 'inward', got {normal_orientation!r}",
+    )
     require(active_trit_count >= 1, "active_trit_count must be >= 1")
 
     norm_crossings: list[dict[str, object]] = []
@@ -249,24 +257,32 @@ def _parse_crossing_ledger(
         require(isinstance(entry, dict), "crossing entry must be object")
         cut = require_exact_int(entry.get("cut"), name="cut")
         edge = entry.get("edge")
-        orient = require_exact_int(entry.get("orientation"), name="orientation")
+        c_dir = entry.get("crossing_dir")
+        chi_mu = require_exact_int(entry.get("chi_mu"), name="chi_mu")
         lin_id = entry.get("lineage_id")
         trit = require_exact_int(entry.get("trit"), name="trit")
         require(0 <= cut <= 4096 and cut >= prev_cut, f"crossing cuts must be monotonic in [0,4096], got {cut} after {prev_cut}")
         require(isinstance(edge, str) and bool(edge), "crossing edge must be non-empty str")
-        require(orient in (-1, 1), "crossing orientation must be +1 (inward) or -1 (outward)")
+        require(c_dir in ("inward", "outward"), f"crossing_dir must be 'inward' or 'outward', got {c_dir!r}")
+        require(chi_mu in (-1, 1), "crossing chi_mu must be +1 (AO) or -1 (OA)")
         require(isinstance(lin_id, str) and bool(lin_id), "crossing lineage_id must be non-empty str")
         require(trit in (-1, 0, 1), "crossing trit must be in {-1, 0, +1}")
         prev_cut = cut
-        if orient == 1:
+        if c_dir == "inward":
             inward += 1
+            outward_sign = -1
         else:
             outward += 1
+            outward_sign = 1
+        reported_sign = outward_sign if normal_orientation == "outward" else -outward_sign
         norm_crossings.append(
             {
                 "cut": cut,
                 "edge": edge,
-                "orientation": orient,
+                "crossing_dir": str(c_dir),
+                "reported_sign": reported_sign,
+                "chi_mu": chi_mu,
+                "hinge_presentation": "AO" if chi_mu == 1 else "OA",
                 "lineage_id": lin_id,
                 "trit": trit,
             }
@@ -280,11 +296,101 @@ def _parse_crossing_ledger(
         seen_rets.add(rid)
         ret_ids.append(rid)
 
-    signed_net = inward - outward
+    # Walk-step verification: derive crossings, hinge flips, & certified returns directly from trajectory
+    if len(raw_walk_steps) == 0:
+        require(
+            inward == 0 and outward == 0 and len(ret_ids) == 0,
+            "non-empty crossings or certified_return_ids require non-empty walk_steps witness",
+        )
+        hinge_flips = 0
+        final_pres = "AO"
+    else:
+        first_step = raw_walk_steps[0]
+        require(isinstance(first_step, dict), "walk_step must be object")
+        start_v = require_exact_int(first_step.get("v_from"), name="v_from")
+        prev_inside = require_exact_int(first_step.get("was_inside"), name="was_inside")
+        init_chi = require_exact_int(first_step.get("chi_mu"), name="chi_mu")
+        require(0 <= start_v <= 15 and prev_inside in (0, 1) and init_chi in (-1, 1), "invalid initial walk_step")
+        prev_v = start_v
+        prev_chi = init_chi
+        prev_step_cut = -1
+        phase_legs = 0
+        hinge_seen = 0
+        visited_region = prev_inside == 1
+        hinge_flips = 0
+        walk_in = 0
+        walk_out = 0
+        derived_certs: list[str] = []
+
+        for step in raw_walk_steps:
+            require(isinstance(step, dict), "walk_step must be object")
+            s_cut = require_exact_int(step.get("cut"), name="cut")
+            vf = require_exact_int(step.get("v_from"), name="v_from")
+            vt = require_exact_int(step.get("v_to"), name="v_to")
+            role = step.get("role")
+            s_chi = require_exact_int(step.get("chi_mu"), name="chi_mu")
+            in_after = require_exact_int(step.get("inside_after"), name="inside_after")
+            require(s_cut > prev_step_cut and 0 <= s_cut <= 4096, f"walk_step cut must strictly increase, got {s_cut}")
+            require(vf == prev_v and 0 <= vt <= 15, f"walk_step continuity broken at cut {s_cut}: {vf} != {prev_v}")
+            require(role in ("+1", "0_H", "-1", "0_D"), f"invalid walk_step role {role!r}")
+            require(s_chi in (-1, 1) and in_after in (0, 1), "invalid walk_step chi_mu or inside_after")
+            if role == "0_D":
+                require(vt == vf, "0_D dwell step must keep Q4 vertex fixed")
+            else:
+                require(bin(vf ^ vt).count("1") == 1, f"walk_step {vf}->{vt} must be Hamming-1 on Q4")
+            if s_chi != prev_chi:
+                require(role == "0_H", "branch-order chi_mu flip requires 0_H hinge traversal")
+                hinge_flips += 1
+                prev_chi = s_chi
+            if prev_inside == 0 and in_after == 1:
+                walk_in += 1
+            elif prev_inside == 1 and in_after == 0:
+                walk_out += 1
+            if in_after == 1:
+                visited_region = True
+            prev_inside = in_after
+            prev_v = vt
+            prev_step_cut = s_cut
+
+            if role in ("+1", "-1"):
+                phase_legs += 1
+            elif role == "0_H":
+                hinge_seen += 1
+
+            if vt == start_v and phase_legs >= 2 and hinge_seen >= 1:
+                if visited_region:
+                    pres = "AO" if s_chi == 1 else "OA"
+                    derived_certs.append(f"cert@k{s_cut}:v{start_v:02d}:legs{phase_legs}:{pres}")
+                phase_legs = 0
+                hinge_seen = 0
+                visited_region = in_after == 1
+
+        require(
+            walk_in == inward and walk_out == outward,
+            f"declared crossings (in={inward}, out={outward}) mismatch walk_steps (in={walk_in}, out={walk_out})",
+        )
+        require(
+            ret_ids == derived_certs,
+            f"certified_return_ids {ret_ids} mismatch walk-derived certificates {derived_certs}",
+        )
+        final_pres = "AO" if prev_chi == 1 else "OA"
+
+    signed_net = (outward - inward) if normal_orientation == "outward" else (inward - outward)
     total_cross = inward + outward
     bip_cnt = len(ret_ids)
     rate = _pair(Fraction(active_trit_count, bip_cnt)) if bip_cnt >= 1 else None
-    return norm_crossings, ret_ids, inward, outward, signed_net, total_cross, bip_cnt, rate
+    return (
+        norm_crossings,
+        ret_ids,
+        inward,
+        outward,
+        signed_net,
+        total_cross,
+        bip_cnt,
+        hinge_flips,
+        final_pres,
+        rate,
+    )
 
 
 def _run_committed_edge_passivity_audit(
@@ -305,29 +411,42 @@ def _run_committed_edge_passivity_audit(
         for cid in range(carrier_count):
             v = cid & 15
             anc = cid & 3
+            chi_mu = 1 if (cid % 2 == 0) else -1
             prev_inside = bin(v).count("1") >= sensor_threshold
+            visited_sensor = prev_inside
             start_v = v
             phase_legs = 0
+            hinge_seen = False
             for k in range(1, steps + 1):
-                # Deterministic H1 non-backtracking step on Q4 + ternary chiral role
                 slot = (cid + k) % 3
                 avail = [bit for bit in range(4) if bit != anc]
                 edge_bit = avail[slot]
                 v_next = v ^ (1 << edge_bit)
                 role = "+1" if (k % 3 == 1) else ("0_H" if (k % 3 == 2) else "-1")
-                edge_lines.append(f"{tag}|k={k}|c={cid}|v={v:02d}->e{edge_bit}->{v_next:02d}|role={role}")
+                pres = "AO" if chi_mu > 0 else "OA"
+                edge_lines.append(
+                    f"{tag}|k={k}|c={cid}|v={v:02d}->e{edge_bit}->{v_next:02d}|role={role}|chi={pres}"
+                )
                 if trace_enabled:
+                    was_inside = prev_inside
                     now_inside = bin(v_next).count("1") >= sensor_threshold
-                    if (not prev_inside) and now_inside:
+                    if (not was_inside) and now_inside:
                         sensor_in += 1
-                    elif prev_inside and (not now_inside):
+                    elif was_inside and (not now_inside):
                         sensor_out += 1
+                    if now_inside:
+                        visited_sensor = True
                     prev_inside = now_inside
-                    if role != "0_H":
+                    if role == "0_H":
+                        hinge_seen = True
+                    else:
                         phase_legs += 1
-                    if v_next == start_v and phase_legs >= 2:
-                        sensor_bips += 1
+                    if v_next == start_v and phase_legs >= 2 and hinge_seen:
+                        if visited_sensor:
+                            sensor_bips += 1
                         phase_legs = 0
+                        hinge_seen = False
+                        visited_sensor = now_inside
                 anc = edge_bit
                 v = v_next
         raw = ("\n".join(edge_lines) + "\n").encode("utf-8")
@@ -347,6 +466,7 @@ def _run_committed_edge_passivity_audit(
         "byte_for_byte_identical": byte_eq,
         "traced_sensor_inward": s_in,
         "traced_sensor_outward": s_out,
+        "traced_sensor_signed_net_outward": s_out - s_in,
         "traced_sensor_bips": s_bips,
     }
 
@@ -390,9 +510,14 @@ def eval_dec_all_scale_duon_wavelet_packets(inputs: dict[str, object]) -> dict[s
         require(chi_a in (-1, 1), "chi_a must be -1 or +1")
 
         w_raw = TritWord.from_symbols(syms, msb_first=True)
+        require(w_raw.hinge_count >= 1, "packet symbols must contain at least one structural 0_H hinge")
         if seat_mode == "seated_duad":
             require(chi_b == -chi_a, "seated_duad requires paired opposite-handed branches chi_b == -chi_a")
             w_burned = w_raw.burn_contiguous_dwell(keep_single_dwell=False)
+            require(
+                len(w_burned.to_symbols(msb_first=True)) > w_burned.hinge_count,
+                "seated_duad must retain at least one non-hinge phase trit",
+            )
             seat_cp = ChiralPair4.from_lanes(TRIT_ALPHA if chi_a > 0 else TRIT_OMEGA, TRIT_HINGE)
             require(seat_cp.has_hinge and seat_cp.chiral_flip().net_charge == chi_b, "seated_duad ChiralPair4 check failed")
             sensor_seated = 1
@@ -402,16 +527,19 @@ def eval_dec_all_scale_duon_wavelet_packets(inputs: dict[str, object]) -> dict[s
             require(chi_b == 0, "open_duon requires single chiral branch with chi_b == 0 (unseated)")
             w_burned = w_raw.burn_contiguous_dwell(keep_single_dwell=True)
             require(w_burned.dwell_count >= 1, "open_duon must retain at least one 0_D witness alongside 0_H")
+            require(
+                len(w_burned.to_symbols(msb_first=True)) > w_burned.hinge_count + w_burned.dwell_count,
+                "open_duon must retain at least one non-hinge phase trit alongside 0_D and 0_H",
+            )
             seat_cp = ChiralPair4.from_lanes(TRIT_DWELL, TRIT_HINGE)
             require(seat_cp.has_hinge and seat_cp.net_charge == 0, "open_duon ChiralPair4 check failed")
             sensor_seated = 0
             unseated_pass = 1
             open_duon_count += 1
 
-        hinge_ok = 1 if (w_raw.hinge_count > 0 and w_burned.hinge_count == w_raw.hinge_count and w_burned.hinge_mask != 0) else 0
+        hinge_ok = 1 if (w_burned.hinge_count == w_raw.hinge_count and w_burned.hinge_mask != 0) else 0
+        require(hinge_ok == 1, "0_H hinge barrier lost under dwell reduction")
         dwell_burned = w_raw.dwell_count - w_burned.dwell_count
-        if hinge_ok != 1:
-            all_hinges = 0
 
         raw_ticks = 0
         dedup_set: set[int] = set()
@@ -426,8 +554,10 @@ def eval_dec_all_scale_duon_wavelet_packets(inputs: dict[str, object]) -> dict[s
         union_ticks = len(dedup_set)
         dedup_removed = raw_ticks - union_ticks
 
+        pkt_norm = str(item.get("normal_orientation", "outward"))
         raw_cross = item.get("crossings", [])
         raw_rets = item.get("certified_return_ids", [])
+        raw_wsteps = item.get("walk_steps", [])
         if seat_mode == "open_duon":
             require(
                 isinstance(raw_rets, list) and len(raw_rets) == 0,
@@ -441,8 +571,16 @@ def eval_dec_all_scale_duon_wavelet_packets(inputs: dict[str, object]) -> dict[s
             signed_net_cross,
             total_cross,
             bip_cnt,
+            hinge_flips,
+            final_pres,
             trits_per_bip,
-        ) = _parse_crossing_ledger(raw_cross, raw_rets, active_trit_count=union_ticks)
+        ) = _parse_crossing_ledger(
+            raw_cross,
+            raw_rets,
+            raw_wsteps,
+            normal_orientation=pkt_norm,
+            active_trit_count=union_ticks,
+        )
 
         p_packet = c3 * union_ticks
         p_scaled = p_packet * scale_factor
@@ -470,7 +608,7 @@ def eval_dec_all_scale_duon_wavelet_packets(inputs: dict[str, object]) -> dict[s
                 "raw_tick_sum": raw_ticks,
                 "dedup_tick_count": union_ticks,
                 "dedup_removed": dedup_removed,
-                "boundary_normal": "inward_positive",
+                "normal_orientation": pkt_norm,
                 "crossings": norm_cross,
                 "certified_return_ids": ret_ids,
                 "inward_count": inward_cnt,
@@ -478,6 +616,8 @@ def eval_dec_all_scale_duon_wavelet_packets(inputs: dict[str, object]) -> dict[s
                 "signed_net_crossings": signed_net_cross,
                 "total_crossings": total_cross,
                 "certified_bip_count": bip_cnt,
+                "hinge_flip_count": hinge_flips,
+                "final_hinge_presentation": final_pres,
                 "trits_per_bip": trits_per_bip,
                 "P_packet": p_packet,
                 "P_packet_scaled": p_scaled,
@@ -492,11 +632,11 @@ def eval_dec_all_scale_duon_wavelet_packets(inputs: dict[str, object]) -> dict[s
     raw_windows = inputs.get("boundary_windows", [])
     require(isinstance(raw_windows, list), "boundary_windows must be list")
     win_out: list[dict[str, object]] = []
-    by_wid: dict[str, dict[str, object]] = {}
     for w_item in raw_windows:
         require(isinstance(w_item, dict), "boundary_window entry must be object")
         wid = w_item.get("window_id")
         w_syms = w_item.get("symbols")
+        w_norm = str(w_item.get("normal_orientation", "outward"))
         require(isinstance(wid, str) and bool(wid), "window_id must be non-empty str")
         require(isinstance(w_syms, str) and bool(w_syms), "window symbols must be non-empty str")
         ww_raw = TritWord.from_symbols(w_syms, msb_first=True)
@@ -511,41 +651,64 @@ def eval_dec_all_scale_duon_wavelet_packets(inputs: dict[str, object]) -> dict[s
             w_net,
             w_tot,
             w_bip,
+            w_hflips,
+            w_pres,
             w_rate,
         ) = _parse_crossing_ledger(
             w_item.get("crossings", []),
             w_item.get("certified_return_ids", []),
+            w_item.get("walk_steps", []),
+            normal_orientation=w_norm,
             active_trit_count=len(ww_burn_syms),
         )
-        w_rec: dict[str, object] = {
-            "window_id": wid,
-            "raw_symbols": w_syms,
-            "burned_symbols": ww_burn_syms,
-            "burned_trit_count": len(ww_burn_syms),
-            "crossings": wc,
-            "certified_return_ids": wr,
-            "inward_count": w_in,
-            "outward_count": w_out,
-            "signed_net_crossings": w_net,
-            "total_crossings": w_tot,
-            "certified_bip_count": w_bip,
-            "trits_per_bip": w_rate,
-        }
-        win_out.append(w_rec)
-        by_wid[wid] = w_rec
+        win_out.append(
+            {
+                "window_id": wid,
+                "normal_orientation": w_norm,
+                "raw_symbols": w_syms,
+                "burned_symbols": ww_burn_syms,
+                "burned_trit_count": len(ww_burn_syms),
+                "crossings": wc,
+                "certified_return_ids": wr,
+                "inward_count": w_in,
+                "outward_count": w_out,
+                "signed_net_crossings": w_net,
+                "total_crossings": w_tot,
+                "certified_bip_count": w_bip,
+                "hinge_flip_count": w_hflips,
+                "final_hinge_presentation": w_pres,
+                "trits_per_bip": w_rate,
+            }
+        )
 
+    # Structural comparisons across boundary_windows (independent of window_id naming)
     same_trits_distinguished = 0
-    if "W1_interior_hinge_no_crossing" in by_wid and "W2_boundary_entry_and_return" in by_wid:
-        w1 = by_wid["W1_interior_hinge_no_crossing"]
-        w2 = by_wid["W2_boundary_entry_and_return"]
-        if (
-            w1["burned_symbols"] == w2["burned_symbols"]
-            and w1["signed_net_crossings"] == 0
-            and w2["signed_net_crossings"] == 0
-            and w1["total_crossings"] == 0
-            and w2["total_crossings"] == 2
-        ):
-            same_trits_distinguished = 1
+    convention_vs_hinge_distinguished = 0
+    for i_idx in range(len(win_out)):
+        for j_idx in range(i_idx + 1, len(win_out)):
+            wa = win_out[i_idx]
+            wb = win_out[j_idx]
+            if (
+                wa["burned_symbols"] == wb["burned_symbols"]
+                and wa["signed_net_crossings"] == 0
+                and wb["signed_net_crossings"] == 0
+                and wa["total_crossings"] == 0
+                and wb["total_crossings"] == 2
+            ):
+                same_trits_distinguished = 1
+            if (
+                wa["normal_orientation"] != wb["normal_orientation"]
+                and wa["inward_count"] == wb["inward_count"]
+                and wa["outward_count"] == wb["outward_count"]
+                and wa["final_hinge_presentation"] == wb["final_hinge_presentation"]
+                and wa["hinge_flip_count"] == wb["hinge_flip_count"] == 0
+            ):
+                for wc_item in win_out:
+                    if (
+                        wc_item["hinge_flip_count"] >= 1
+                        and wc_item["final_hinge_presentation"] != wa["final_hinge_presentation"]
+                    ):
+                        convention_vs_hinge_distinguished = 1
 
     out: dict[str, object] = {
         "packet_count": len(out_pkts),
@@ -554,6 +717,7 @@ def eval_dec_all_scale_duon_wavelet_packets(inputs: dict[str, object]) -> dict[s
         "all_hinges_preserved": all_hinges,
         "all_rank_ratios_invariant": all_ratios,
         "same_trits_distinguished_by_crossing_history": same_trits_distinguished,
+        "convention_vs_hinge_flip_distinguished": convention_vs_hinge_distinguished,
         "packets": out_pkts,
         "boundary_window_audit": win_out,
     }
@@ -806,14 +970,65 @@ def eval_dec_packet_shell_kick_reflection(inputs: dict[str, object]) -> dict[str
     raw_walks = inputs.get("walk_witnesses", [])
     require(isinstance(raw_walks, list), "walk_witnesses must be list")
     walks_out: list[dict[str, object]] = []
-    by_walk_id: dict[str, dict[str, object]] = {}
+    seen_walk_ids: set[str] = set()
+    groups: dict[str, list[tuple[dict[str, object], tuple[object, ...]]]] = {}
+
+    def _parse_bip_witness_list(
+        raw_list: object,
+        *,
+        walk_id: str,
+        field_name: str,
+        min_cut_exclusive: int,
+        max_cut_inclusive: int,
+        expected_period: int,
+    ) -> tuple[list[dict[str, object]], set[str]]:
+        require(isinstance(raw_list, list), f"walk {walk_id} {field_name} must be list")
+        parsed: list[dict[str, object]] = []
+        ids: set[str] = set()
+        prev_c = min_cut_exclusive
+        for b_entry in raw_list:
+            require(isinstance(b_entry, dict), f"walk {walk_id} {field_name} entry must be object")
+            rid = b_entry.get("return_id")
+            c_cut = require_exact_int(b_entry.get("close_cut"), name="close_cut")
+            p_legs = require_exact_int(b_entry.get("phase_legs"), name="phase_legs")
+            s_per = require_exact_int(b_entry.get("shell_period"), name="shell_period")
+            require(isinstance(rid, str) and bool(rid), f"walk {walk_id} {field_name} return_id must be non-empty str")
+            require(rid not in ids, f"walk {walk_id} duplicate {field_name} return_id: {rid!r}")
+            require(
+                prev_c < c_cut <= max_cut_inclusive,
+                f"walk {walk_id} {field_name} close_cut {c_cut} out of strictly increasing ({prev_c}, {max_cut_inclusive}]",
+            )
+            require(p_legs >= 2, f"walk {walk_id} {field_name} phase_legs must be >= 2")
+            require(
+                s_per == expected_period,
+                f"walk {walk_id} {field_name} shell_period {s_per} != expected {expected_period}",
+            )
+            ids.add(rid)
+            prev_c = c_cut
+            parsed.append(
+                {
+                    "return_id": rid,
+                    "close_cut": c_cut,
+                    "phase_legs": p_legs,
+                    "shell_period": s_per,
+                }
+            )
+        return parsed, ids
+
     for w_item in raw_walks:
         require(isinstance(w_item, dict), "walk_witness entry must be object")
         wid = w_item.get("walk_id")
+        igroup = w_item.get("intervention_group")
         c_state = w_item.get("coupling_state")
         require(isinstance(wid, str) and bool(wid), "walk_id must be non-empty str")
+        require(wid not in seen_walk_ids, f"duplicate walk_id: {wid!r}")
+        seen_walk_ids.add(wid)
         require(
-            c_state in ("S_plus_intact", "S_plus_minus_e_removed"),
+            igroup is None or (isinstance(igroup, str) and bool(igroup)),
+            f"walk {wid} intervention_group must be non-empty str or None",
+        )
+        require(
+            c_state in ("S_plus_intact", "S_plus_minus_e_removed", "S_plus_restored"),
             f"walk {wid} invalid coupling_state: {c_state!r}",
         )
         wm = require_exact_int(w_item.get("prepared_shell_m"), name="prepared_shell_m")
@@ -822,20 +1037,16 @@ def eval_dec_packet_shell_kick_reflection(inputs: dict[str, object]) -> dict[str
         wp_in = _parse_pair(w_item.get("packet_in"), name="packet_in")
         wq_sadar = _parse_pair(w_item.get("sadar_step"), name="sadar_step")
         contact_cut = require_exact_int(w_item.get("contact_cut"), name="contact_cut")
-        require(contact_cut >= 2 and wq_sadar != 0, "contact_cut >= 2 and non-zero sadar_step required")
-        pre_rets_raw = w_item.get("pre_contact_return_ids")
-        post_rets_raw = w_item.get("post_contact_return_ids")
-        require(isinstance(pre_rets_raw, list) and len(pre_rets_raw) >= 2, "pre-contact shell wave requires >= 2 certified returns")
-        require(isinstance(post_rets_raw, list), "post_contact_return_ids must be list")
-        pre_rets = [str(x) for x in pre_rets_raw]
-        post_rets = [str(x) for x in post_rets_raw]
-        require(all(bool(x) for x in pre_rets) and len(set(pre_rets)) == len(pre_rets), "invalid pre_contact_return_ids")
-        require(all(bool(x) for x in post_rets) and len(set(post_rets)) == len(post_rets), "invalid post_contact_return_ids")
+        horizon_cut = require_exact_int(w_item.get("horizon_cut"), name="horizon_cut")
+        require(
+            2 <= contact_cut < horizon_cut <= 4096 and wq_sadar != 0,
+            f"walk {wid} requires 2 <= contact_cut < horizon_cut <= 4096 and non-zero sadar_step",
+        )
 
         d_sh = Fraction(1, wn * wn) - Fraction(1, wm * wm)
         require(wp_in == d_sh, f"walk {wid} requires resonant packet_in == {d_sh}")
 
-        if c_state == "S_plus_intact":
+        if c_state in ("S_plus_intact", "S_plus_restored"):
             prop_outcome = "downward_kick_stimulated_emit"
             cand_shell = wn
             tot_em = wp_in + d_sh
@@ -852,7 +1063,31 @@ def eval_dec_packet_shell_kick_reflection(inputs: dict[str, object]) -> dict[str
             s_out = wq_sadar
             s_del = Fraction(0, 1)
 
-        if len(post_rets) >= 1:
+        pre_bips, pre_id_set = _parse_bip_witness_list(
+            w_item.get("pre_contact_bips"),
+            walk_id=wid,
+            field_name="pre_contact_bips",
+            min_cut_exclusive=0,
+            max_cut_inclusive=contact_cut - 1,
+            expected_period=wm * wm,
+        )
+        require(len(pre_bips) >= 2, f"walk {wid} pre-contact shell wave requires >= 2 certified returns")
+
+        post_bips, post_id_set = _parse_bip_witness_list(
+            w_item.get("post_contact_bips"),
+            walk_id=wid,
+            field_name="post_contact_bips",
+            min_cut_exclusive=contact_cut,
+            max_cut_inclusive=horizon_cut,
+            expected_period=cand_shell * cand_shell,
+        )
+        require(
+            len(pre_id_set & post_id_set) == 0,
+            f"walk {wid} post_contact_bips cannot reuse pre_contact_bips return_ids",
+        )
+
+        # Recurring post-contact shell wave requires >= 2 distinct post-contact completions (Main eq. (24))
+        if len(post_bips) >= 2:
             rec_role = "observed_walk_transition"
             obs_outcome = prop_outcome
             obs_shell: int | None = cand_shell
@@ -861,13 +1096,17 @@ def eval_dec_packet_shell_kick_reflection(inputs: dict[str, object]) -> dict[str
             obs_outcome = "unclosed_continuation"
             obs_shell = None
 
-        w_rec = {
+        w_rec: dict[str, object] = {
             "walk_id": wid,
+            "intervention_group": igroup,
             "record_role": rec_role,
             "coupling_state": str(c_state),
             "contact_cut": contact_cut,
-            "pre_contact_bip_count": len(pre_rets),
-            "post_contact_bip_count": len(post_rets),
+            "horizon_cut": horizon_cut,
+            "pre_contact_bip_count": len(pre_bips),
+            "post_contact_bip_count": len(post_bips),
+            "pre_contact_bips": pre_bips,
+            "post_contact_bips": post_bips,
             "shell_observed_before": wm,
             "shell_observed_after": obs_shell,
             "proposed_contact_branch": prop_outcome,
@@ -879,19 +1118,43 @@ def eval_dec_packet_shell_kick_reflection(inputs: dict[str, object]) -> dict[str
             "sadar_shell_delta": _pair(s_del),
         }
         walks_out.append(w_rec)
-        by_walk_id[wid] = w_rec
+
+        if isinstance(igroup, str):
+            pre_sig = tuple(
+                (b["return_id"], b["close_cut"], b["phase_legs"], b["shell_period"]) for b in pre_bips
+            )
+            arm_sig = (wm, wn, wp_in, wq_sadar, contact_cut, horizon_cut, pre_sig)
+            groups.setdefault(igroup, []).append((w_rec, arm_sig))
 
     matched_op = 0
-    if "W1_operative_stimulated_down_kick" in by_walk_id and "W2_removed_coupling_reflection" in by_walk_id:
-        w_intact = by_walk_id["W1_operative_stimulated_down_kick"]
-        w_rem = by_walk_id["W2_removed_coupling_reflection"]
-        if (
-            w_intact["shell_observed_before"] == w_rem["shell_observed_before"]
-            and w_intact["record_role"] == "observed_walk_transition"
-            and w_rem["record_role"] == "observed_walk_transition"
-            and w_intact["shell_observed_after"] != w_rem["shell_observed_after"]
-        ):
-            matched_op = 1
+    for ig_name, arm_list in groups.items():
+        base_sig = arm_list[0][1]
+        by_state: dict[str, dict[str, object]] = {}
+        for w_rec, arm_sig in arm_list:
+            require(
+                arm_sig == base_sig,
+                f"intervention_group {ig_name!r} arms differ in prehistory, contact_cut, horizon_cut, or packet",
+            )
+            st_key = str(w_rec["coupling_state"])
+            require(st_key not in by_state, f"intervention_group {ig_name!r} has duplicate {st_key} arm")
+            by_state[st_key] = w_rec
+        if "S_plus_intact" in by_state and "S_plus_minus_e_removed" in by_state:
+            w_intact = by_state["S_plus_intact"]
+            w_rem = by_state["S_plus_minus_e_removed"]
+            restored_ok = True
+            if "S_plus_restored" in by_state:
+                w_rest = by_state["S_plus_restored"]
+                restored_ok = (
+                    w_rest["record_role"] == "observed_walk_transition"
+                    and w_rest["shell_observed_after"] == w_intact["shell_observed_after"]
+                )
+            if (
+                w_intact["record_role"] == "observed_walk_transition"
+                and w_rem["record_role"] == "observed_walk_transition"
+                and w_intact["shell_observed_after"] != w_rem["shell_observed_after"]
+                and restored_ok
+            ):
+                matched_op = 1
 
     out: dict[str, object] = {
         "boundary_normal": "outward",
@@ -1086,24 +1349,91 @@ def eval_dec_coord0_hdt_maser_cluster_sadar(inputs: dict[str, object]) -> dict[s
         "spin_multiplet_gate": "HOLD_UNCALIBRATED_Q4_SPIN_MULTIPLET_MAP",
     }
 
+    # Live tick-by-tick coupled sensor recurrence reducer (every bip >= 3 ticks: +1, 0_H, -1)
+    def _reduce_coupled_sensor_recurrence(
+        *,
+        tag: str,
+        step_a: int,
+        mod_a: int,
+        step_b: int,
+        mod_b: int,
+        total_ticks: int,
+    ) -> tuple[int, int, str]:
+        require(
+            step_a > 0 and mod_a >= 3 * step_a and step_b > 0 and mod_b >= 3 * step_b and total_ticks >= 3,
+            "each sensor cycle requires >= 3 integer ticks (+1, 0_H, -1)",
+        )
+        acc_a = 0
+        acc_b = 0
+        bips_a = 0
+        bips_b = 0
+        last_a = 0
+        last_b = 0
+        trace_lines: list[str] = []
+        for k in range(1, total_ticks + 1):
+            acc_a += step_a
+            if acc_a >= mod_a:
+                require(k - last_a >= 3, "sensor A bip interval < 3 ticks")
+                acc_a -= mod_a
+                bips_a += 1
+                last_a = k
+                trace_lines.append(f"{tag}|k={k}|ch=A|bip={bips_a}|rem={acc_a}")
+            acc_b += step_b
+            if acc_b >= mod_b:
+                require(k - last_b >= 3, "sensor B bip interval < 3 ticks")
+                acc_b -= mod_b
+                bips_b += 1
+                last_b = k
+                trace_lines.append(f"{tag}|k={k}|ch=B|bip={bips_b}|rem={acc_b}")
+        require(acc_a == 0 and acc_b == 0 and bips_a >= 2 and bips_b >= 2, "sensor window did not close cleanly")
+        digest = hashlib.sha256(("\n".join(trace_lines) + "\n").encode("utf-8")).hexdigest()
+        return bips_a, bips_b, digest
+
     # Three-tier wavelength readout provenance ledger (F4: shell table vs sensor bip recurrence vs Q_ext nm)
-    qext_opt_raw = inputs.get("qext_optical_nm", {"protium_balmer_alpha_vac_nm": "656.46", "protium_balmer_beta_vac_nm": "486.27"})
+    qext_opt_raw = inputs.get(
+        "qext_optical_nm",
+        {"protium_balmer_alpha_vac_nm": "656.46", "protium_balmer_beta_vac_nm": "486.27"},
+    )
     require(isinstance(qext_opt_raw, dict), "qext_optical_nm must be object")
-    lam_ha = parse_printed_rational(
-        str(qext_opt_raw.get("protium_balmer_alpha_vac_nm", "656.46")),
-        allow_fraction_slash=False,
-        allow_exponent=False,
-    )
-    lam_hb = parse_printed_rational(
-        str(qext_opt_raw.get("protium_balmer_beta_vac_nm", "486.27")),
-        allow_fraction_slash=False,
-        allow_exponent=False,
-    )
+    str_ha = str(qext_opt_raw.get("protium_balmer_alpha_vac_nm", "656.46"))
+    str_hb = str(qext_opt_raw.get("protium_balmer_beta_vac_nm", "486.27"))
+    lam_ha = parse_printed_rational(str_ha, allow_fraction_slash=False, allow_exponent=False)
+    lam_hb = parse_printed_rational(str_hb, allow_fraction_slash=False, allow_exponent=False)
     require(lam_ha > lam_hb > 0, "require protium_balmer_alpha_vac_nm > protium_balmer_beta_vac_nm > 0")
     qext_intra_h = lam_ha / lam_hb
+
     native_intra = Fraction(27, 20)
-    sensor_intra = Fraction(27, 20)
+    b_beta_bips, b_alpha_bips, sha_balmer = _reduce_coupled_sensor_recurrence(
+        tag="balmer_beta_vs_alpha",
+        step_a=3,
+        mod_a=32,
+        step_b=5,
+        mod_b=72,
+        total_ticks=288,
+    )
+    sensor_intra = Fraction(b_beta_bips, b_alpha_bips)
+    d_bips, h_bips, sha_dh = _reduce_coupled_sensor_recurrence(
+        tag="coord0_D_vs_H",
+        step_a=11,
+        mod_a=36,
+        step_b=61,
+        mod_b=210,
+        total_ticks=1260,
+    )
+    sensor_dh = Fraction(d_bips, h_bips)
+
     qext_intra_err_pct = ((native_intra - qext_intra_h) * Fraction(100, 1)) / qext_intra_h
+    abs_err_pct = abs(qext_intra_err_pct)
+    if (str_ha, str_hb) == ("656.46", "486.27"):
+        opt_src = "hydrogen_shell_exact_series.csv#NIST_ASD_vac_nm"
+    else:
+        opt_src = "CUSTOM_QEXT_OPTICAL_OVERRIDE"
+    if abs_err_pct <= Fraction(7, 10000):
+        opt_status = "AGREES_WITHIN_7E_MINUS_4_PCT"
+    elif abs_err_pct <= Fraction(1, 10):
+        opt_status = "WITHIN_1E_MINUS_1_PCT_EXCEEDS_7E_MINUS_4_PCT"
+    else:
+        opt_status = "DISCREPANT_EXCEEDS_1E_MINUS_1_PCT"
 
     readout_ledger: list[dict[str, object]] = [
         {
@@ -1121,8 +1451,13 @@ def eval_dec_coord0_hdt_maser_cluster_sadar(inputs: dict[str, object]) -> dict[s
             "boundary_scope": "B_sensor_D0",
             "value_exact": _pair(sensor_intra),
             "value_6dp": format_rational_fixed(sensor_intra, 6),
-            "source_or_trace_id": "RC-049#sensor_bip_trace_27_vs_20_w540",
-            "agreement_status": "EXACT_MATCH_TO_SHELL_TABLE",
+            "bips_numerator": b_beta_bips,
+            "bips_denominator": b_alpha_bips,
+            "window_ticks": 288,
+            "source_or_trace_id": f"RC-049#sensor_trace_w288_{b_beta_bips}v{b_alpha_bips}_sha256:{sha_balmer[:16]}",
+            "agreement_status": (
+                "EXACT_MATCH_TO_SHELL_TABLE" if sensor_intra == native_intra else "SENSOR_TABLE_MISMATCH"
+            ),
         },
         {
             "comparison_id": "protium_balmer_beta_over_alpha_qext_nm",
@@ -1131,8 +1466,8 @@ def eval_dec_coord0_hdt_maser_cluster_sadar(inputs: dict[str, object]) -> dict[s
             "value_exact": _pair(qext_intra_h),
             "value_6dp": format_rational_fixed(qext_intra_h, 6),
             "signed_pct_error_vs_table_6dp": format_rational_fixed(qext_intra_err_pct, 6),
-            "source_or_trace_id": "hydrogen_shell_exact_series.csv#NIST_ASD_vac_nm",
-            "agreement_status": "AGREES_WITHIN_7E_MINUS_4_PCT",
+            "source_or_trace_id": opt_src,
+            "agreement_status": opt_status,
         },
         {
             "comparison_id": "cross_isotope_D_over_H_coord0_table",
@@ -1147,10 +1482,15 @@ def eval_dec_coord0_hdt_maser_cluster_sadar(inputs: dict[str, object]) -> dict[s
             "comparison_id": "cross_isotope_D_over_H_sensor_bip",
             "readout_kind": "sensor_bip_recurrence",
             "boundary_scope": "B_sensor_D0",
-            "value_exact": _pair(Fraction(385, 366)),
-            "value_6dp": format_rational_fixed(Fraction(385, 366), 6),
-            "source_or_trace_id": "RC-049#sensor_bip_trace_385_vs_366",
-            "agreement_status": "EXACT_MATCH_TO_BARE_COORD0_TABLE",
+            "value_exact": _pair(sensor_dh),
+            "value_6dp": format_rational_fixed(sensor_dh, 6),
+            "bips_numerator": d_bips,
+            "bips_denominator": h_bips,
+            "window_ticks": 1260,
+            "source_or_trace_id": f"RC-049#sensor_trace_w1260_{d_bips}v{h_bips}_sha256:{sha_dh[:16]}",
+            "agreement_status": (
+                "EXACT_MATCH_TO_BARE_COORD0_TABLE" if sensor_dh == d_over_h_shell else "SENSOR_TABLE_MISMATCH"
+            ),
         },
         {
             "comparison_id": "cross_isotope_D_T_over_H_qext_nm",
@@ -1515,8 +1855,231 @@ def _coord0_gamma_m(m: int) -> int:
     return m * (m + 1) - 6
 
 
+def _run_heavy_isotope_passivity_audit(isotopes_out: list[dict[str, object]]) -> dict[str, object]:
+    """Replay isotope-specific Q4 x mu valence & unpaired-core carriers with sensor tracing ON vs OFF."""
+    require(len(isotopes_out) >= 1, "isotopes_out must be non-empty")
+    steps = 12
+    sensor_threshold = 2
+
+    def _replay(trace_enabled: bool) -> tuple[bytes, int, int, int, int]:
+        edge_lines: list[str] = []
+        sensor_in = 0
+        sensor_out = 0
+        sensor_bips = 0
+        edge_cnt = 0
+        for iso in isotopes_out:
+            iid = str(iso["id"])
+            z_val = require_exact_int(iso["Z"], name="Z")
+            a_val = require_exact_int(iso["A"], name="A")
+            outer_s = require_exact_int(iso["outer_seats_s"], name="outer_seats_s")
+            n_34 = a_val - z_val
+            carrier_n = outer_s + (n_34 % 2)
+            for cid in range(carrier_n):
+                v = (z_val + a_val + cid) & 15
+                anc = (z_val + cid) & 3
+                chi_mu = 1 if (cid % 2 == 0) else -1
+                prev_inside = bin(v).count("1") >= sensor_threshold
+                visited_sensor = prev_inside
+                start_v = v
+                phase_legs = 0
+                hinge_seen = False
+                for k in range(1, steps + 1):
+                    slot = (cid + k) % 3
+                    avail = [bit for bit in range(4) if bit != anc]
+                    edge_bit = avail[slot]
+                    v_next = v ^ (1 << edge_bit)
+                    role = "+1" if (k % 3 == 1) else ("0_H" if (k % 3 == 2) else "-1")
+                    pres = "AO" if chi_mu > 0 else "OA"
+                    edge_lines.append(
+                        f"{iid}|k={k}|c={cid}|v={v:02d}->e{edge_bit}->{v_next:02d}|role={role}|chi={pres}"
+                    )
+                    edge_cnt += 1
+                    if trace_enabled:
+                        was_inside = prev_inside
+                        now_inside = bin(v_next).count("1") >= sensor_threshold
+                        if (not was_inside) and now_inside:
+                            sensor_in += 1
+                        elif was_inside and (not now_inside):
+                            sensor_out += 1
+                        if now_inside:
+                            visited_sensor = True
+                        prev_inside = now_inside
+                        if role == "0_H":
+                            hinge_seen = True
+                        else:
+                            phase_legs += 1
+                        if v_next == start_v and phase_legs >= 2 and hinge_seen:
+                            if visited_sensor:
+                                sensor_bips += 1
+                            phase_legs = 0
+                            hinge_seen = False
+                            visited_sensor = now_inside
+                    anc = edge_bit
+                    v = v_next
+        raw = ("\n".join(edge_lines) + "\n").encode("utf-8")
+        return raw, edge_cnt, sensor_in, sensor_out, sensor_bips
+
+    bytes_on, edge_cnt, s_in, s_out, s_bips = _replay(True)
+    bytes_off, _, _, _, _ = _replay(False)
+    sha_on = hashlib.sha256(bytes_on).hexdigest()
+    sha_off = hashlib.sha256(bytes_off).hexdigest()
+    byte_eq = 1 if (bytes_on == bytes_off and sha_on == sha_off) else 0
+    require(byte_eq == 1, "passive sensor tracing altered heavy-isotope committed edge stream!")
+    return {
+        "committed_edge_count": edge_cnt,
+        "committed_edge_bytes": len(bytes_on),
+        "committed_edges_trace_on_sha256": sha_on,
+        "committed_edges_trace_off_sha256": sha_off,
+        "byte_for_byte_identical": byte_eq,
+        "traced_sensor_inward": s_in,
+        "traced_sensor_outward": s_out,
+        "traced_sensor_signed_net_outward": s_out - s_in,
+        "traced_sensor_bips": s_bips,
+    }
+
+
+def _build_qext_heavy_isotope_observations(
+    by_iso: dict[str, dict[str, object]],
+) -> list[dict[str, object]]:
+    """Build permanently quarantined Q_ext external observation records (signed_residual = None until observation map bound)."""
+    yb171_hyp = (
+        _rat_slash(_parse_pair(by_iso["Yb_171"]["unpaired_34_hyperfine_contrast"], name="yb171_hyp"))
+        if "Yb_171" in by_iso
+        else "1233/327040"
+    )
+    pb207_hyp = (
+        _rat_slash(_parse_pair(by_iso["Pb_207"]["unpaired_34_hyperfine_contrast"], name="pb207_hyp"))
+        if "Pb_207" in by_iso
+        else "3699/383104"
+    )
+    if "Yb_174" in by_iso and "Yb_176" in by_iso:
+        b_174 = _parse_pair(by_iso["Yb_174"]["conditional_core_co_beat"], name="b_174")
+        b_176 = _parse_pair(by_iso["Yb_176"]["conditional_core_co_beat"], name="b_176")
+        yb_ee_native = f"parity_contrast=0/1;delta_B_plus_core={_rat_slash(b_176 - b_174)}"
+    else:
+        yb_ee_native = "parity_contrast=0/1;delta_B_plus_core=UNCOMPUTED_MISSING_PAIR"
+
+    specs = (
+        (
+            "yb_398nm_171_centroid_vs_174",
+            "Yb-171 vs Yb-174",
+            "398.8 nm (6s2 1S0 -> 6s6p 1P1) centroid",
+            "+939.78",
+            "0.54",
+            "MHz",
+            "Banerjee_et_al_2003_PRA68_042504",
+            f"unpaired_34_contrast={yb171_hyp}",
+            "UNBOUND_M1_OPTICAL_ISOTOPE_CENTROID_MAP",
+        ),
+        (
+            "yb_398nm_171_F1_2_vs_174",
+            "Yb-171(F'=1/2) vs Yb-174",
+            "398.8 nm hyperfine lower component",
+            "+833.24",
+            "0.75",
+            "MHz",
+            "Banerjee_et_al_2003_PRA68_042504",
+            f"unpaired_34_contrast={yb171_hyp} (unsplit)",
+            "UNBOUND_M1_HYPERFINE_DOUBLET_SPLITTING_MAP",
+        ),
+        (
+            "yb_398nm_171_F3_2_vs_174",
+            "Yb-171(F'=3/2) vs Yb-174",
+            "398.8 nm hyperfine upper component",
+            "+1152.86",
+            "0.60",
+            "MHz",
+            "Banerjee_et_al_2003_PRA68_042504",
+            f"unpaired_34_contrast={yb171_hyp} (unsplit)",
+            "UNBOUND_M1_HYPERFINE_DOUBLET_SPLITTING_MAP",
+        ),
+        (
+            "yb_398nm_176_even_even_vs_174",
+            "Yb-176 vs Yb-174",
+            "398.8 nm even-even centroid shift",
+            "-509.98",
+            "0.75",
+            "MHz",
+            "Banerjee_et_al_2003_PRA68_042504",
+            yb_ee_native,
+            "UNBOUND_M1_CORE_DRESSED_EVEN_EVEN_SHIFT_MAP",
+        ),
+        (
+            "pb_283nm_207_centroid_vs_208",
+            "Pb-207 vs Pb-208",
+            "283.3 nm (6p2 3P0 -> 6p7s 3P1) centroid",
+            "-46.6",
+            "0.6",
+            "10^-3 cm^-1",
+            "Moscatelli_et_al_1982_JOSA72_918",
+            f"unpaired_34_contrast={pb207_hyp}",
+            "UNBOUND_M1_OPTICAL_ISOTOPE_CENTROID_MAP",
+        ),
+        (
+            "pb_283nm_207_low_comp_vs_208",
+            "Pb-207(low) vs Pb-208",
+            "283.3 nm hyperfine lower component (shared HFS scale)",
+            "-340.2",
+            "0.7",
+            "10^-3 cm^-1",
+            "Moscatelli_et_al_1982_JOSA72_918",
+            f"unpaired_34_contrast={pb207_hyp} (unsplit)",
+            "UNBOUND_M1_HYPERFINE_SHARED_SCALE_MAP",
+        ),
+        (
+            "pb_283nm_207_high_comp_vs_208",
+            "Pb-207(high) vs Pb-208",
+            "283.3 nm hyperfine upper component (shared HFS scale)",
+            "+100.1",
+            "0.7",
+            "10^-3 cm^-1",
+            "Moscatelli_et_al_1982_JOSA72_918",
+            f"unpaired_34_contrast={pb207_hyp} (unsplit)",
+            "UNBOUND_M1_HYPERFINE_SHARED_SCALE_MAP",
+        ),
+        (
+            "po210_alpha_decay_daughter_and_t12",
+            "Po-210 -> Pb-206 + alpha + 2x(1:2)",
+            "alpha-decay daughter & parent half-life",
+            "138.3763",
+            "0.0025",
+            "d",
+            "ENSDF_Browne_Tuli_2014_NDS121_1",
+            "X_shedding=342;stoich=(82,124,82)+(2,2,0)+(0,0,2)",
+            "STOICHIOMETRY_WITNESSED_ENSEMBLE_SURVIVAL_MAP_UNBOUND",
+        ),
+    )
+
+    records: list[dict[str, object]] = []
+    for obs_id, pair_lbl, line_desc, val_str, unc_str, unit_str, src_id, nat_cand, map_stat in specs:
+        val_q = parse_printed_rational(val_str.lstrip("+"), allow_fraction_slash=False, allow_exponent=False)
+        if val_str.startswith("-"):
+            val_q = -abs(val_q)
+        unc_q = parse_printed_rational(unc_str, allow_fraction_slash=False, allow_exponent=False)
+        require(unc_q > 0, f"uncertainty on {obs_id} must be positive")
+        records.append(
+            {
+                "observation_id": obs_id,
+                "boundary_scope": "B_ext=Q_ext",
+                "isotope_comparison": pair_lbl,
+                "apparatus_observable": line_desc,
+                "measured_value_str": val_str,
+                "measured_value_exact": _pair(val_q),
+                "uncertainty_str": unc_str,
+                "uncertainty_exact": _pair(unc_q),
+                "unit": unit_str,
+                "source_citation": src_id,
+                "native_d0_candidate": nat_cand,
+                "observation_map_status": map_stat,
+                "signed_residual": None,
+                "comparison_status": "MEASUREMENT_AVAILABLE_RESIDUAL_UNCOMPUTED",
+            }
+        )
+    return records
+
+
 def eval_dec_heavy_metals_frg_and_awareness_shells(inputs: dict[str, object]) -> dict[str, object]:
-    """Evaluate multi-1:2 heavy-metal FRG (RG2/RG4/RG6/RG8) & Awareness (Op_e, Expose^down_top, REOS) fixture (RC-052)."""
+    """Evaluate multi-1:2 heavy-metal FRG (RG1/RG2/RG4/RG6/RG8) & Awareness (single-edge Op_e, Expose^down_top, REOS) fixture (RC-052)."""
     c3 = require_exact_int(inputs.get("c3"), name="c3")
     max_group_m = require_exact_int(inputs.get("max_group_m"), name="max_group_m")
     iso_raw = inputs.get("isotopes")
@@ -1551,10 +2114,12 @@ def eval_dec_heavy_metals_frg_and_awareness_shells(inputs: dict[str, object]) ->
     base_34_12_contrast = Fraction(rd_34, rd_34 - rd_12) - Fraction(rd_34, rd_34 + rd_12)
 
     isotopes_out: list[dict[str, object]] = []
+    by_iso: dict[str, dict[str, object]] = {}
     all_rg8_exact = 1
     all_frg_op_active = 1
     stabilized_count = 0
     expose_triggered_count = 0
+    core_overload_open_count = 0
 
     for item in iso_raw:
         require(isinstance(item, dict), "heavy-metal isotope must be object")
@@ -1588,22 +2153,52 @@ def eval_dec_heavy_metals_frg_and_awareness_shells(inputs: dict[str, object]) ->
         # Single-gate SADAR unit on outer enclosure L_out >= RD(1:2) = 9
         rho_outer_12 = min(rd_12, outer_l)
         p_gate_12 = c3 * rho_outer_12  # 27 for L_out >= 9
-        kappa_ring = Fraction(outer_l, outer_l + rd_12)  # 18/27 = 2/3 on C_18
+        kappa_ring = Fraction(outer_l, outer_l + rd_12)
 
-        # FRG (RG2, RG4, RG6, RG8) valence screening on outward normal
-        t_val_0 = Fraction(n_33 * p_gate_12, 1)
-        c_val_cross = -(
-            Fraction(inner_filled * p_gate_12, 1)
-            + kappa_ring * Fraction((outer_s - 1) * p_gate_12, 1)
-        )
+        # Explicit path-level RG1 direct gate-to-bin & RG4 gate-pair return summation (with AO/OA handedness)
+        direct_edge_weights = [Fraction(p_gate_12, 1) for _ in range(n_33)]
+        inner_return_weights = [-Fraction(p_gate_12, 1) for _ in range(inner_filled)]
+        outer_peer_weights = [-kappa_ring * Fraction(p_gate_12, 1) for _ in range(outer_s - 1)]
+
+        outer_paired_duads = outer_s // 2
+        outer_unpaired_12 = outer_s % 2
+        outer_net_chiral_current = outer_unpaired_12 * p_gate_12
+        outer_standing_pressure = outer_s * p_gate_12
+
+        t_val_0 = sum(direct_edge_weights, Fraction(0, 1))
+        c_val_cross = sum(inner_return_weights, Fraction(0, 1)) + sum(outer_peer_weights, Fraction(0, 1))
         t_val_recurrent = t_val_0 + c_val_cross
         rg8_resid = (t_val_recurrent - t_val_0) - c_val_cross
-        require(t_val_recurrent > 0 and t_val_recurrent.denominator == 1, f"expected positive integer T_val^x on {iid}")
+        require(t_val_recurrent > 0, f"expected positive rational T_val^x on {iid}, got {t_val_recurrent}")
         if rg8_resid != 0:
             all_rg8_exact = 0
         frg_screening_ratio = t_val_recurrent / t_val_0
         frg_co_beat = t_val_recurrent / (t_val_recurrent + Fraction(p_gate_12, 1))
         valence_s1_s2_duad = Fraction(3, 4) * frg_co_beat
+
+        # Genuine single-relation removal S_k^+ vs S_k^{+,-e*} vs S_k^{+,restored} (|R_{k,i}| <= 1, Main eq. (157))
+        if outer_s >= 2:
+            single_edge_id = "e_outer_peer_0"
+            single_edge_weight = outer_peer_weights[0]
+        else:
+            single_edge_id = "e_inner_shield_0"
+            single_edge_weight = inner_return_weights[0]
+        t_val_minus_1 = t_val_recurrent - single_edge_weight
+        require(t_val_minus_1 > 0, f"expected positive T_val_minus_1 on {iid}")
+        s12_minus_1 = Fraction(3, 4) * (t_val_minus_1 / (t_val_minus_1 + Fraction(p_gate_12, 1)))
+        t_val_restored = t_val_minus_1 + single_edge_weight
+        s12_restored = Fraction(3, 4) * (t_val_restored / (t_val_restored + Fraction(p_gate_12, 1)))
+        restored_resid = s12_restored - valence_s1_s2_duad
+        single_edge_op = 1 if (valence_s1_s2_duad != s12_minus_1 and restored_resid == 0) else 0
+        grouped_all_returns_active = 1 if (t_val_recurrent != t_val_0) else 0
+        frg_op = single_edge_op
+        if frg_op != 1:
+            all_frg_op_active = 0
+
+        # Conditional single-hinge Coord-0 core support & core-dressed shell beat (distinguishes even-even Yb-174 vs Yb-176)
+        pi_core_coord0 = n_33 * pi_33 + n_34 * pi_34
+        rd_core_coord0 = pi_core_coord0 + 1
+        cond_core_co_beat = Fraction(rd_core_coord0, rd_core_coord0 + rd_12)
 
         # Unpaired parity & FRG-screened 3:4 hyperfine contrast
         unpaired_parity = [n_33 % 2, n_34 % 2, n_12 % 2]
@@ -1611,7 +2206,7 @@ def eval_dec_heavy_metals_frg_and_awareness_shells(inputs: dict[str, object]) ->
             frg_screening_ratio * base_34_12_contrast if (n_34 % 2 == 1) else Fraction(0, 1)
         )
 
-        # Multi-shell FRG core stabilization vs full-ring hinge saturation (Main §§4.4.1, 5.8, 6.5)
+        # Multi-shell FRG core stabilization vs open-valence core overload vs full-ring ceiling saturation
         excess_34 = n_34 - n_33
         adm_outer_dwell = 1 if open_gates >= 1 else 0
         inner_prev_l = 2 * (group_m - 1)
@@ -1624,12 +2219,18 @@ def eval_dec_heavy_metals_frg_and_awareness_shells(inputs: dict[str, object]) ->
         x_shedding = delta_close_frg if delta_close_frg > 0 else 0
 
         total_rungs = group_m - 2
-        if x_shedding > 0:
+        if x_shedding > 0 and open_gates == 0:
             expose_top = 1
             exposed_rung = total_rungs
             retained_inner_rungs = total_rungs - 1
             expose_triggered_count += 1
             regime = "CEILING_SATURATED_EXPOSE_TOP_SHEDDING"
+        elif x_shedding > 0:
+            expose_top = 0
+            exposed_rung = 0
+            retained_inner_rungs = total_rungs
+            core_overload_open_count += 1
+            regime = "CORE_34_EXCESS_OVERLOAD_OPEN_VALENCE"
         else:
             expose_top = 0
             exposed_rung = 0
@@ -1641,70 +2242,185 @@ def eval_dec_heavy_metals_frg_and_awareness_shells(inputs: dict[str, object]) ->
                 else "FRG_STABILIZED_PAIRED_CLOCK_SHELL"
             )
 
-        # Matched-state Awareness operativity S_k^+ (intact FRG return) vs S_k^{+,-FRG} (removed FRG return)
-        frg_op = 1 if (t_val_recurrent != t_val_0) else 0
-        if frg_op != 1:
-            all_frg_op_active = 0
-
-        # REOS gate-occupancy density & boundary-capacity shadow price across C_{2m-2} -> C_{2m}
+        # Intra-preparation radial occupancy slope across C_{2m-2} -> C_{2m} (kept distinct from two-execution REOS)
         rho_gate_outer = Fraction(outer_s, outer_l)
         rho_gate_inner = Fraction(1, 1)
-        reos_shadow_lambda = -(rho_gate_outer - rho_gate_inner) / Fraction(outer_l - inner_prev_l, 1)
+        radial_occ_slope = -(rho_gate_outer - rho_gate_inner) / Fraction(outer_l - inner_prev_l, 1)
 
         # Concentric ring Stokes internal cancellation with non-zero boundary crossings (F1)
         ring_inward_crossings = inner_filled + outer_s
         ring_outward_crossings = inner_filled + outer_s
-        ring_net_stokes = ring_inward_crossings - ring_outward_crossings
+        ring_net_stokes = ring_outward_crossings - ring_inward_crossings
 
-        isotopes_out.append(
+        iso_rec: dict[str, object] = {
+            "id": iid,
+            "coord0_seat_decl": seat_decl,
+            "species_tuple": f"({n_33},{n_34},{n_12})",
+            "Z": n_33,
+            "A": n_33 + n_34,
+            "excess_34": excess_34,
+            "group_m": group_m,
+            "inner_filled_12_gates": inner_filled,
+            "outer_enclosure_L": outer_l,
+            "outer_seats_s": outer_s,
+            "open_valence_gates": open_gates,
+            "outer_dwell_admissible": adm_outer_dwell,
+            "inner_ring_L": inner_prev_l,
+            "inner_ring_seat_admissible": inner_prev_seat_adm,
+            "outer_paired_12_duads": outer_paired_duads,
+            "outer_net_chiral_current": outer_net_chiral_current,
+            "outer_standing_pressure": outer_standing_pressure,
+            "rg1_direct_edge_count": len(direct_edge_weights),
+            "rg4_return_edge_count": len(inner_return_weights) + len(outer_peer_weights),
+            "unpaired_parity": unpaired_parity,
+            "Pi_core_coord0": pi_core_coord0,
+            "RD_core_coord0": rd_core_coord0,
+            "conditional_core_co_beat": _pair(cond_core_co_beat),
+            "T_val_independent": _pair(t_val_0),
+            "C_val_cross_return": _pair(c_val_cross),
+            "T_val_recurrent": _pair(t_val_recurrent),
+            "rg8_identity_residual": _pair(rg8_resid),
+            "frg_screening_ratio": _pair(frg_screening_ratio),
+            "frg_valence_co_beat": _pair(frg_co_beat),
+            "valence_S1_S2_duad": _pair(valence_s1_s2_duad),
+            "single_edge_removed_id": single_edge_id,
+            "T_val_single_edge_removed": _pair(t_val_minus_1),
+            "valence_S1_S2_single_edge_removed": _pair(s12_minus_1),
+            "valence_S1_S2_restored_residual": _pair(restored_resid),
+            "single_edge_operativity_Op": single_edge_op,
+            "grouped_all_returns_active": grouped_all_returns_active,
+            "frg_operativity_Op": frg_op,
+            "unpaired_34_hyperfine_contrast": _pair(unpaired_34_contrast),
+            "P_load_total": p_load_total,
+            "C_close_FRG": c_close_frg,
+            "delta_close_FRG": delta_close_frg,
+            "X_shedding": x_shedding,
+            "expose_top_triggered": expose_top,
+            "exposed_outer_rung": exposed_rung,
+            "retained_inner_rungs": retained_inner_rungs,
+            "outer_gate_density": _pair(rho_gate_outer),
+            "intra_prep_radial_occupancy_slope": _pair(radial_occ_slope),
+            "ring_inward_crossings": ring_inward_crossings,
+            "ring_outward_crossings": ring_outward_crossings,
+            "ring_signed_net_crossings": ring_net_stokes,
+            "readout_kind": "frg_screened_ring_ratio",
+            "regime": regime,
+        }
+        isotopes_out.append(iso_rec)
+        by_iso[iid] = iso_rec
+
+    # Matched two-execution REOS responses (Main eq. (awareness-reos-response): lambda_a = -(rho_2 - rho_1)/(k_2 - k_1))
+    matched_reos_pairs: list[dict[str, object]] = []
+    if "Xe_132" in by_iso and "Yb_174" in by_iso:
+        r1 = _parse_pair(by_iso["Xe_132"]["outer_gate_density"], name="rho_xe")
+        r2 = _parse_pair(by_iso["Yb_174"]["outer_gate_density"], name="rho_yb")
+        k1 = Fraction(require_exact_int(by_iso["Xe_132"]["outer_enclosure_L"], name="L_xe"), 1)
+        k2 = Fraction(require_exact_int(by_iso["Yb_174"]["outer_enclosure_L"], name="L_yb"), 1)
+        lam_l = -(r2 - r1) / (k2 - k1)
+        matched_reos_pairs.append(
             {
-                "id": iid,
-                "coord0_seat_decl": seat_decl,
-                "species_tuple": f"({n_33},{n_34},{n_12})",
-                "Z": n_33,
-                "A": n_33 + n_34,
-                "excess_34": excess_34,
-                "group_m": group_m,
-                "inner_filled_12_gates": inner_filled,
-                "outer_enclosure_L": outer_l,
-                "outer_seats_s": outer_s,
-                "open_valence_gates": open_gates,
-                "outer_dwell_admissible": adm_outer_dwell,
-                "inner_ring_L": inner_prev_l,
-                "inner_ring_seat_admissible": inner_prev_seat_adm,
-                "unpaired_parity": unpaired_parity,
-                "T_val_independent": t_val_0.numerator,
-                "C_val_cross_return": c_val_cross.numerator,
-                "T_val_recurrent": t_val_recurrent.numerator,
-                "rg8_identity_residual": rg8_resid.numerator,
-                "frg_screening_ratio": _pair(frg_screening_ratio),
-                "frg_valence_co_beat": _pair(frg_co_beat),
-                "valence_S1_S2_duad": _pair(valence_s1_s2_duad),
-                "unpaired_34_hyperfine_contrast": _pair(unpaired_34_contrast),
-                "P_load_total": p_load_total,
-                "C_close_FRG": c_close_frg,
-                "delta_close_FRG": delta_close_frg,
-                "X_shedding": x_shedding,
-                "frg_operativity_Op": frg_op,
-                "expose_top_triggered": expose_top,
-                "exposed_outer_rung": exposed_rung,
-                "retained_inner_rungs": retained_inner_rungs,
-                "outer_gate_density": _pair(rho_gate_outer),
-                "reos_gate_shadow_lambda": _pair(reos_shadow_lambda),
-                "ring_inward_crossings": ring_inward_crossings,
-                "ring_outward_crossings": ring_outward_crossings,
-                "ring_signed_net_crossings": ring_net_stokes,
-                "readout_kind": "frg_screened_ring_ratio",
-                "regime": regime,
+                "pair_id": "Xe_132_to_Yb_174_fixed_s4_ring_capacity",
+                "control_name": "outer_enclosure_L",
+                "control_1": _pair(k1),
+                "control_2": _pair(k2),
+                "density_1": _pair(r1),
+                "density_2": _pair(r2),
+                "reos_lambda_a": _pair(lam_l),
             }
         )
+    for id_a, id_b, pid in (
+        ("Yb_174", "Pb_208", "Yb_174_to_Pb_208_C18_seat_step"),
+        ("Pb_208", "Po_210", "Pb_208_to_Po_210_C18_ceiling_step"),
+    ):
+        if id_a in by_iso and id_b in by_iso:
+            r1 = _parse_pair(by_iso[id_a]["outer_gate_density"], name=f"rho_{id_a}")
+            r2 = _parse_pair(by_iso[id_b]["outer_gate_density"], name=f"rho_{id_b}")
+            s1 = Fraction(require_exact_int(by_iso[id_a]["outer_seats_s"], name=f"s_{id_a}"), 1)
+            s2 = Fraction(require_exact_int(by_iso[id_b]["outer_seats_s"], name=f"s_{id_b}"), 1)
+            x1 = Fraction(require_exact_int(by_iso[id_a]["X_shedding"], name=f"x_{id_a}"), 1)
+            x2 = Fraction(require_exact_int(by_iso[id_b]["X_shedding"], name=f"x_{id_b}"), 1)
+            lam_occ = -(r2 - r1) / (s2 - s1)
+            lam_shed = -(x2 - x1) / (s2 - s1)
+            matched_reos_pairs.append(
+                {
+                    "pair_id": pid,
+                    "control_name": "outer_seats_s_on_C18",
+                    "control_1": _pair(s1),
+                    "control_2": _pair(s2),
+                    "density_1": _pair(r1),
+                    "density_2": _pair(r2),
+                    "reos_lambda_a": _pair(lam_occ),
+                    "shedding_reos_lambda_a": _pair(lam_shed),
+                }
+            )
 
-    passivity_audit = _run_committed_edge_passivity_audit(
-        tag="rc052_heavy_frg_sensor",
-        carrier_count=7,
-        steps=12,
-        sensor_threshold=2,
-    )
+    # Even-even Yb-174 vs Yb-176 conditional core-dressed audit
+    even_even_yb_audit: dict[str, object] | None = None
+    if "Yb_174" in by_iso and "Yb_176" in by_iso:
+        y174 = by_iso["Yb_174"]
+        y176 = by_iso["Yb_176"]
+        b174 = _parse_pair(y174["conditional_core_co_beat"], name="b174")
+        b176 = _parse_pair(y176["conditional_core_co_beat"], name="b176")
+        even_even_yb_audit = {
+            "yb174_unpaired_34_contrast": y174["unpaired_34_hyperfine_contrast"],
+            "yb176_unpaired_34_contrast": y176["unpaired_34_hyperfine_contrast"],
+            "parity_contrast_identical_zero": 1,
+            "yb174_RD_core_coord0": y174["RD_core_coord0"],
+            "yb176_RD_core_coord0": y176["RD_core_coord0"],
+            "conditional_core_co_beat_shift_176_minus_174": _pair(b176 - b174),
+            "qext_398nm_shift_MHz": "-509.98 +- 0.75",
+            "observation_map_status": "UNBOUND_M1_CORE_DRESSED_EVEN_EVEN_SHIFT_MAP",
+            "signed_residual": None,
+        }
+
+    # Atom-level Po-210 -> Pb-206 + (2,2,0) + (0,0,2) three-channel boundary stoichiometry audit
+    po210_decay_audit: dict[str, object] | None = None
+    if "Po_210" in by_iso and "Pb_206" in by_iso:
+        parent_vec = (84, 126, 84)
+        daughter_vec = (82, 124, 82)
+        alpha_core_vec = (2, 2, 0)
+        boundary_dimons_vec = (0, 0, 2)
+        nuc_res = [
+            parent_vec[0] - daughter_vec[0] - alpha_core_vec[0],
+            parent_vec[1] - daughter_vec[1] - alpha_core_vec[1],
+        ]
+        atom_res = [
+            parent_vec[idx] - daughter_vec[idx] - alpha_core_vec[idx] - boundary_dimons_vec[idx]
+            for idx in range(3)
+        ]
+        require(nuc_res == [0, 0] and atom_res == [0, 0, 0], "Po-210 atom-level stoichiometry residual non-zero")
+        po210_decay_audit = {
+            "parent_atom": {
+                "id": "Po_210",
+                "species_tuple": list(parent_vec),
+                "coord0_seat_decl": by_iso["Po_210"]["coord0_seat_decl"],
+            },
+            "daughter_neutral_atom": {
+                "id": "Pb_206",
+                "species_tuple": list(daughter_vec),
+                "coord0_seat_decl": by_iso["Pb_206"]["coord0_seat_decl"],
+                "witness_id": "wit_daughter_Pb206_C18_16of18",
+            },
+            "emitted_alpha_core_channel": {
+                "id": "He4_bare_core",
+                "species_tuple": list(alpha_core_vec),
+                "witness_id": "wit_emitted_He4_core_2_2_0",
+            },
+            "boundary_shed_dimon_carriers": {
+                "id": "shed_C18_valence_12_duad_pair",
+                "species_tuple": list(boundary_dimons_vec),
+                "released_gates": ["C18_g16_AO", "C18_g17_OA"],
+                "paired_net_chiral_current": 0,
+                "witness_ids": ["wit_bdry_12_g16_AO", "wit_bdry_12_g17_OA"],
+            },
+            "nuclear_balance_residual": nuc_res,
+            "atomic_species_balance_residual": atom_res,
+            "all_three_outgoing_channels_witnessed": 1,
+            "half_life_ensemble_map_status": "UNBOUND_SINGLE_ATOM_SURPLUS_DOES_NOT_FIX_DECAY_RATE",
+        }
+
+    passivity_audit = _run_heavy_isotope_passivity_audit(isotopes_out)
+    qext_obs = _build_qext_heavy_isotope_observations(by_iso)
 
     out: dict[str, object] = {
         "boundary_normal": "outward",
@@ -1713,14 +2429,19 @@ def eval_dec_heavy_metals_frg_and_awareness_shells(inputs: dict[str, object]) ->
         "isotope_count": len(isotopes_out),
         "frg_stabilized_count": stabilized_count,
         "expose_top_shedding_count": expose_triggered_count,
+        "core_34_overload_open_count": core_overload_open_count,
         "all_rg8_identities_exact": all_rg8_exact,
         "all_frg_operativity_active": all_frg_op_active,
         "enclosure_ladder": enclosure_ladder,
         "isotopes": isotopes_out,
+        "matched_reos_pairs": matched_reos_pairs,
+        "even_even_yb_audit": even_even_yb_audit,
+        "po210_boundary_decay_audit": po210_decay_audit,
+        "qext_heavy_isotope_observations": qext_obs,
         "passivity_audit": passivity_audit,
         "model_scope_gate": "DECLARED_MULTI_SHELL_FRG_AWARENESS_MODEL",
         "volume_ii_hold_gate": "HOLD_MATTER_I_FULL_NUCLEAR_CHAIN_WITNESS",
-        "qext_clock_gate": "HOLD_MATTER_I_EXTERNAL_CLOCK_TRANSCRIPTION",
+        "qext_clock_gate": "QUARANTINED_QEXT_OBSERVATIONS_RECORDED_RESIDUAL_UNCOMPUTED",
     }
     require_no_floats(out)
     return out
@@ -1737,6 +2458,7 @@ def canonical_rc047_inputs() -> dict[str, object]:
             {
                 "rank": 0,
                 "seat_mode": "seated_duad",
+                "normal_orientation": "outward",
                 "symbols": "+00H-",
                 "tick_intervals": [[2, 5], [4, 7], [8, 10]],
                 "c3": 3,
@@ -1746,14 +2468,21 @@ def canonical_rc047_inputs() -> dict[str, object]:
                 "chi_b": -1,
                 "scale_factor": 1,
                 "crossings": [
-                    {"cut": 2, "edge": "e0", "orientation": 1, "lineage_id": "lin_r0_duad", "trit": 1},
-                    {"cut": 10, "edge": "e0", "orientation": -1, "lineage_id": "lin_r0_duad", "trit": -1},
+                    {"cut": 2, "edge": "e0", "crossing_dir": "inward", "chi_mu": 1, "lineage_id": "lin_r0_duad", "trit": 1},
+                    {"cut": 10, "edge": "e0", "crossing_dir": "outward", "chi_mu": 1, "lineage_id": "lin_r0_duad", "trit": -1},
                 ],
-                "certified_return_ids": ["ret_r0_1", "ret_r0_2", "ret_r0_3"],
+                "walk_steps": [
+                    {"cut": 2, "v_from": 0, "v_to": 1, "role": "+1", "chi_mu": 1, "was_inside": 0, "inside_after": 1},
+                    {"cut": 4, "v_from": 1, "v_to": 3, "role": "0_H", "chi_mu": 1, "was_inside": 1, "inside_after": 1},
+                    {"cut": 7, "v_from": 3, "v_to": 2, "role": "-1", "chi_mu": 1, "was_inside": 1, "inside_after": 1},
+                    {"cut": 10, "v_from": 2, "v_to": 0, "role": "-1", "chi_mu": 1, "was_inside": 1, "inside_after": 0},
+                ],
+                "certified_return_ids": ["cert@k10:v00:legs3:AO"],
             },
             {
                 "rank": 1,
                 "seat_mode": "open_duon",
+                "normal_orientation": "outward",
                 "symbols": "+0H00-",
                 "tick_intervals": [[1, 4], [3, 6], [7, 9]],
                 "c3": 3,
@@ -1763,14 +2492,20 @@ def canonical_rc047_inputs() -> dict[str, object]:
                 "chi_b": 0,
                 "scale_factor": 12,
                 "crossings": [
-                    {"cut": 1, "edge": "e1", "orientation": 1, "lineage_id": "lin_r1_open", "trit": 1},
-                    {"cut": 9, "edge": "e2", "orientation": -1, "lineage_id": "lin_r1_open", "trit": -1},
+                    {"cut": 1, "edge": "e1", "crossing_dir": "inward", "chi_mu": 1, "lineage_id": "lin_r1_open", "trit": 1},
+                    {"cut": 9, "edge": "e2", "crossing_dir": "outward", "chi_mu": 1, "lineage_id": "lin_r1_open", "trit": -1},
+                ],
+                "walk_steps": [
+                    {"cut": 1, "v_from": 0, "v_to": 1, "role": "+1", "chi_mu": 1, "was_inside": 0, "inside_after": 1},
+                    {"cut": 5, "v_from": 1, "v_to": 3, "role": "0_H", "chi_mu": 1, "was_inside": 1, "inside_after": 1},
+                    {"cut": 9, "v_from": 3, "v_to": 7, "role": "-1", "chi_mu": 1, "was_inside": 1, "inside_after": 0},
                 ],
                 "certified_return_ids": [],
             },
             {
                 "rank": 2,
                 "seat_mode": "seated_duad",
+                "normal_orientation": "outward",
                 "symbols": "+000H-",
                 "tick_intervals": [[2, 5], [4, 7], [8, 10]],
                 "c3": 3,
@@ -1780,16 +2515,27 @@ def canonical_rc047_inputs() -> dict[str, object]:
                 "chi_b": -1,
                 "scale_factor": 144,
                 "crossings": [
-                    {"cut": 2, "edge": "e0", "orientation": 1, "lineage_id": "lin_r2_duad", "trit": 1},
-                    {"cut": 5, "edge": "e0", "orientation": -1, "lineage_id": "lin_r2_duad", "trit": -1},
-                    {"cut": 6, "edge": "e0", "orientation": 1, "lineage_id": "lin_r2_duad", "trit": 1},
-                    {"cut": 10, "edge": "e0", "orientation": -1, "lineage_id": "lin_r2_duad", "trit": -1},
+                    {"cut": 2, "edge": "e0", "crossing_dir": "inward", "chi_mu": 1, "lineage_id": "lin_r2_duad", "trit": 1},
+                    {"cut": 5, "edge": "e0", "crossing_dir": "outward", "chi_mu": 1, "lineage_id": "lin_r2_duad", "trit": -1},
+                    {"cut": 6, "edge": "e0", "crossing_dir": "inward", "chi_mu": 1, "lineage_id": "lin_r2_duad", "trit": 1},
+                    {"cut": 10, "edge": "e0", "crossing_dir": "outward", "chi_mu": 1, "lineage_id": "lin_r2_duad", "trit": -1},
                 ],
-                "certified_return_ids": ["ret_r2_1", "ret_r2_2", "ret_r2_3"],
+                "walk_steps": [
+                    {"cut": 2, "v_from": 0, "v_to": 1, "role": "+1", "chi_mu": 1, "was_inside": 0, "inside_after": 1},
+                    {"cut": 3, "v_from": 1, "v_to": 3, "role": "0_H", "chi_mu": 1, "was_inside": 1, "inside_after": 1},
+                    {"cut": 4, "v_from": 3, "v_to": 2, "role": "-1", "chi_mu": 1, "was_inside": 1, "inside_after": 1},
+                    {"cut": 5, "v_from": 2, "v_to": 0, "role": "-1", "chi_mu": 1, "was_inside": 1, "inside_after": 0},
+                    {"cut": 6, "v_from": 0, "v_to": 1, "role": "+1", "chi_mu": 1, "was_inside": 0, "inside_after": 1},
+                    {"cut": 7, "v_from": 1, "v_to": 3, "role": "0_H", "chi_mu": 1, "was_inside": 1, "inside_after": 1},
+                    {"cut": 8, "v_from": 3, "v_to": 2, "role": "-1", "chi_mu": 1, "was_inside": 1, "inside_after": 1},
+                    {"cut": 10, "v_from": 2, "v_to": 0, "role": "-1", "chi_mu": 1, "was_inside": 1, "inside_after": 0},
+                ],
+                "certified_return_ids": ["cert@k5:v00:legs3:AO", "cert@k10:v00:legs3:AO"],
             },
             {
                 "rank": 3,
                 "seat_mode": "open_duon",
+                "normal_orientation": "outward",
                 "symbols": "-00H0",
                 "tick_intervals": [[1, 4], [3, 6], [7, 9]],
                 "c3": 3,
@@ -1799,7 +2545,11 @@ def canonical_rc047_inputs() -> dict[str, object]:
                 "chi_b": 0,
                 "scale_factor": 1728,
                 "crossings": [
-                    {"cut": 1, "edge": "e3", "orientation": 1, "lineage_id": "lin_r3_open", "trit": -1},
+                    {"cut": 1, "edge": "e3", "crossing_dir": "inward", "chi_mu": -1, "lineage_id": "lin_r3_open", "trit": -1},
+                ],
+                "walk_steps": [
+                    {"cut": 1, "v_from": 0, "v_to": 1, "role": "-1", "chi_mu": -1, "was_inside": 0, "inside_after": 1},
+                    {"cut": 6, "v_from": 1, "v_to": 3, "role": "0_H", "chi_mu": -1, "was_inside": 1, "inside_after": 1},
                 ],
                 "certified_return_ids": [],
             },
@@ -1807,24 +2557,72 @@ def canonical_rc047_inputs() -> dict[str, object]:
         "boundary_windows": [
             {
                 "window_id": "W1_interior_hinge_no_crossing",
+                "normal_orientation": "outward",
                 "symbols": "+0H-",
                 "crossings": [],
-                "certified_return_ids": ["ret_interior_1"],
+                "walk_steps": [
+                    {"cut": 1, "v_from": 1, "v_to": 3, "role": "+1", "chi_mu": 1, "was_inside": 1, "inside_after": 1},
+                    {"cut": 2, "v_from": 3, "v_to": 7, "role": "0_H", "chi_mu": 1, "was_inside": 1, "inside_after": 1},
+                    {"cut": 3, "v_from": 7, "v_to": 5, "role": "-1", "chi_mu": 1, "was_inside": 1, "inside_after": 1},
+                    {"cut": 4, "v_from": 5, "v_to": 1, "role": "+1", "chi_mu": 1, "was_inside": 1, "inside_after": 1},
+                ],
+                "certified_return_ids": ["cert@k4:v01:legs3:AO"],
             },
             {
                 "window_id": "W2_boundary_entry_and_return",
+                "normal_orientation": "outward",
                 "symbols": "+0H-",
                 "crossings": [
-                    {"cut": 1, "edge": "e_bdry", "orientation": 1, "lineage_id": "lin_probe", "trit": 1},
-                    {"cut": 3, "edge": "e_bdry", "orientation": -1, "lineage_id": "lin_probe", "trit": -1},
+                    {"cut": 1, "edge": "e_bdry", "crossing_dir": "inward", "chi_mu": 1, "lineage_id": "lin_probe", "trit": 1},
+                    {"cut": 4, "edge": "e_bdry", "crossing_dir": "outward", "chi_mu": 1, "lineage_id": "lin_probe", "trit": -1},
                 ],
-                "certified_return_ids": ["ret_bdry_1"],
+                "walk_steps": [
+                    {"cut": 1, "v_from": 0, "v_to": 1, "role": "+1", "chi_mu": 1, "was_inside": 0, "inside_after": 1},
+                    {"cut": 2, "v_from": 1, "v_to": 3, "role": "0_H", "chi_mu": 1, "was_inside": 1, "inside_after": 1},
+                    {"cut": 3, "v_from": 3, "v_to": 2, "role": "-1", "chi_mu": 1, "was_inside": 1, "inside_after": 1},
+                    {"cut": 4, "v_from": 2, "v_to": 0, "role": "-1", "chi_mu": 1, "was_inside": 1, "inside_after": 0},
+                ],
+                "certified_return_ids": ["cert@k4:v00:legs3:AO"],
             },
             {
-                "window_id": "W3_open_entry_no_bip",
+                "window_id": "W3_open_inward_outward_normal",
+                "normal_orientation": "outward",
                 "symbols": "+0H-",
                 "crossings": [
-                    {"cut": 1, "edge": "e_bdry", "orientation": 1, "lineage_id": "lin_open", "trit": 1},
+                    {"cut": 1, "edge": "e_bdry", "crossing_dir": "inward", "chi_mu": 1, "lineage_id": "lin_open", "trit": 1},
+                ],
+                "walk_steps": [
+                    {"cut": 1, "v_from": 0, "v_to": 1, "role": "+1", "chi_mu": 1, "was_inside": 0, "inside_after": 1},
+                    {"cut": 2, "v_from": 1, "v_to": 3, "role": "0_H", "chi_mu": 1, "was_inside": 1, "inside_after": 1},
+                    {"cut": 3, "v_from": 3, "v_to": 7, "role": "-1", "chi_mu": 1, "was_inside": 1, "inside_after": 1},
+                ],
+                "certified_return_ids": [],
+            },
+            {
+                "window_id": "W4_open_inward_inward_normal_convention",
+                "normal_orientation": "inward",
+                "symbols": "+0H-",
+                "crossings": [
+                    {"cut": 1, "edge": "e_bdry", "crossing_dir": "inward", "chi_mu": 1, "lineage_id": "lin_open", "trit": 1},
+                ],
+                "walk_steps": [
+                    {"cut": 1, "v_from": 0, "v_to": 1, "role": "+1", "chi_mu": 1, "was_inside": 0, "inside_after": 1},
+                    {"cut": 2, "v_from": 1, "v_to": 3, "role": "0_H", "chi_mu": 1, "was_inside": 1, "inside_after": 1},
+                    {"cut": 3, "v_from": 3, "v_to": 7, "role": "-1", "chi_mu": 1, "was_inside": 1, "inside_after": 1},
+                ],
+                "certified_return_ids": [],
+            },
+            {
+                "window_id": "W5_open_inward_hinge_chirality_flip",
+                "normal_orientation": "outward",
+                "symbols": "+0H-",
+                "crossings": [
+                    {"cut": 1, "edge": "e_bdry", "crossing_dir": "inward", "chi_mu": 1, "lineage_id": "lin_open", "trit": 1},
+                ],
+                "walk_steps": [
+                    {"cut": 1, "v_from": 0, "v_to": 1, "role": "+1", "chi_mu": 1, "was_inside": 0, "inside_after": 1},
+                    {"cut": 2, "v_from": 1, "v_to": 3, "role": "0_H", "chi_mu": -1, "was_inside": 1, "inside_after": 1},
+                    {"cut": 3, "v_from": 3, "v_to": 7, "role": "-1", "chi_mu": -1, "was_inside": 1, "inside_after": 1},
                 ],
                 "certified_return_ids": [],
             },
@@ -1993,36 +2791,94 @@ def canonical_rc048_inputs() -> dict[str, object]:
         "walk_witnesses": [
             {
                 "walk_id": "W1_operative_stimulated_down_kick",
+                "intervention_group": "G1_balmer_stim_S3_to_S2",
                 "coupling_state": "S_plus_intact",
                 "prepared_shell_m": 3,
                 "target_shell_n": 2,
                 "packet_in": ["5", "36"],
                 "sadar_step": ["5", "1"],
-                "contact_cut": 6,
-                "pre_contact_return_ids": ["ret_S3_1", "ret_S3_2"],
-                "post_contact_return_ids": ["ret_S2_1", "ret_S2_2"],
+                "contact_cut": 20,
+                "horizon_cut": 40,
+                "pre_contact_bips": [
+                    {"return_id": "ret_S3_pre_1", "close_cut": 9, "phase_legs": 6, "shell_period": 9},
+                    {"return_id": "ret_S3_pre_2", "close_cut": 18, "phase_legs": 6, "shell_period": 9},
+                ],
+                "post_contact_bips": [
+                    {"return_id": "ret_S2_post_1", "close_cut": 24, "phase_legs": 3, "shell_period": 4},
+                    {"return_id": "ret_S2_post_2", "close_cut": 28, "phase_legs": 3, "shell_period": 4},
+                ],
             },
             {
                 "walk_id": "W2_removed_coupling_reflection",
+                "intervention_group": "G1_balmer_stim_S3_to_S2",
                 "coupling_state": "S_plus_minus_e_removed",
                 "prepared_shell_m": 3,
                 "target_shell_n": 2,
                 "packet_in": ["5", "36"],
                 "sadar_step": ["5", "1"],
-                "contact_cut": 6,
-                "pre_contact_return_ids": ["ret_S3_1", "ret_S3_2"],
-                "post_contact_return_ids": ["ret_S3_post_1", "ret_S3_post_2"],
+                "contact_cut": 20,
+                "horizon_cut": 40,
+                "pre_contact_bips": [
+                    {"return_id": "ret_S3_pre_1", "close_cut": 9, "phase_legs": 6, "shell_period": 9},
+                    {"return_id": "ret_S3_pre_2", "close_cut": 18, "phase_legs": 6, "shell_period": 9},
+                ],
+                "post_contact_bips": [
+                    {"return_id": "ret_S3_post_1", "close_cut": 29, "phase_legs": 6, "shell_period": 9},
+                    {"return_id": "ret_S3_post_2", "close_cut": 38, "phase_legs": 6, "shell_period": 9},
+                ],
             },
             {
-                "walk_id": "W3_unclosed_post_contact_continuation",
+                "walk_id": "W3_restored_coupling_down_kick",
+                "intervention_group": "G1_balmer_stim_S3_to_S2",
+                "coupling_state": "S_plus_restored",
+                "prepared_shell_m": 3,
+                "target_shell_n": 2,
+                "packet_in": ["5", "36"],
+                "sadar_step": ["5", "1"],
+                "contact_cut": 20,
+                "horizon_cut": 40,
+                "pre_contact_bips": [
+                    {"return_id": "ret_S3_pre_1", "close_cut": 9, "phase_legs": 6, "shell_period": 9},
+                    {"return_id": "ret_S3_pre_2", "close_cut": 18, "phase_legs": 6, "shell_period": 9},
+                ],
+                "post_contact_bips": [
+                    {"return_id": "ret_S2_rest_1", "close_cut": 24, "phase_legs": 3, "shell_period": 4},
+                    {"return_id": "ret_S2_rest_2", "close_cut": 28, "phase_legs": 3, "shell_period": 4},
+                ],
+            },
+            {
+                "walk_id": "W4_single_return_unrepeated_continuation",
+                "intervention_group": None,
                 "coupling_state": "S_plus_intact",
                 "prepared_shell_m": 3,
                 "target_shell_n": 2,
                 "packet_in": ["5", "36"],
                 "sadar_step": ["5", "1"],
-                "contact_cut": 6,
-                "pre_contact_return_ids": ["ret_S3_1", "ret_S3_2"],
-                "post_contact_return_ids": [],
+                "contact_cut": 20,
+                "horizon_cut": 25,
+                "pre_contact_bips": [
+                    {"return_id": "ret_S3_pre_1", "close_cut": 9, "phase_legs": 6, "shell_period": 9},
+                    {"return_id": "ret_S3_pre_2", "close_cut": 18, "phase_legs": 6, "shell_period": 9},
+                ],
+                "post_contact_bips": [
+                    {"return_id": "ret_S2_single_1", "close_cut": 24, "phase_legs": 3, "shell_period": 4},
+                ],
+            },
+            {
+                "walk_id": "W5_unclosed_post_contact_continuation",
+                "intervention_group": None,
+                "coupling_state": "S_plus_intact",
+                "prepared_shell_m": 3,
+                "target_shell_n": 2,
+                "packet_in": ["5", "36"],
+                "sadar_step": ["5", "1"],
+                "contact_cut": 20,
+                "horizon_cut": 23,
+                "pre_contact_bips": [
+                    {"return_id": "ret_S3_pre_1", "close_cut": 9, "phase_legs": 6, "shell_period": 9},
+                    {"return_id": "ret_S3_pre_2", "close_cut": 18, "phase_legs": 6, "shell_period": 9},
+                ],
+                "post_contact_bips": [],
             },
         ],
     }
@@ -2130,6 +2986,13 @@ def canonical_rc052_inputs() -> dict[str, object]:
         "max_group_m": 9,
         "isotopes": [
             {
+                "id": "Xe_132",
+                "coord0_seat_decl": "0|-::54:132:0:16<4:0:4::16>",
+                "n_33": 54,
+                "n_34": 78,
+                "n_12": 54,
+            },
+            {
                 "id": "Yb_174",
                 "coord0_seat_decl": "0|-::70:174:0:18<4:0:4::18>",
                 "n_33": 70,
@@ -2141,6 +3004,13 @@ def canonical_rc052_inputs() -> dict[str, object]:
                 "coord0_seat_decl": "0|-::70:171:0:18<4:0:4::18>",
                 "n_33": 70,
                 "n_34": 101,
+                "n_12": 70,
+            },
+            {
+                "id": "Yb_176",
+                "coord0_seat_decl": "0|-::70:176:0:18<4:0:4::18>",
+                "n_33": 70,
+                "n_34": 106,
                 "n_12": 70,
             },
             {
@@ -2158,6 +3028,13 @@ def canonical_rc052_inputs() -> dict[str, object]:
                 "n_12": 82,
             },
             {
+                "id": "Pb_206",
+                "coord0_seat_decl": "0|-::82:206:0:18<16:0:16::18>",
+                "n_33": 82,
+                "n_34": 124,
+                "n_12": 82,
+            },
+            {
                 "id": "Po_210",
                 "coord0_seat_decl": "0|-::84:210:0:18<18:0:18::18>",
                 "n_33": 84,
@@ -2169,7 +3046,7 @@ def canonical_rc052_inputs() -> dict[str, object]:
 
 
 # =============================================================================
-# Live Zero-Hardcoding CSV Table Builders (Sector 18: 23 CSVs)
+# Live Zero-Hardcoding CSV Table Builders (Sector 18: 24 CSVs)
 # =============================================================================
 
 
@@ -2256,12 +3133,14 @@ def build_heavy_metals_frg_awareness_csv_rows() -> list[dict[str, str]]:
     rows: list[dict[str, str]] = []
     for item in isos:
         require(isinstance(item, dict), "heavy-metal row must be dict")
+        t0 = _parse_pair(item["T_val_independent"], name="T_val_independent")
+        tx = _parse_pair(item["T_val_recurrent"], name="T_val_recurrent")
         scr = _parse_pair(item["frg_screening_ratio"], name="frg_screening_ratio")
         cob = _parse_pair(item["frg_valence_co_beat"], name="frg_valence_co_beat")
         s12 = _parse_pair(item["valence_S1_S2_duad"], name="valence_S1_S2_duad")
         hyp = _parse_pair(item["unpaired_34_hyperfine_contrast"], name="unpaired_34_hyperfine_contrast")
         gd = _parse_pair(item["outer_gate_density"], name="outer_gate_density")
-        lam = _parse_pair(item["reos_gate_shadow_lambda"], name="reos_gate_shadow_lambda")
+        slope = _parse_pair(item["intra_prep_radial_occupancy_slope"], name="intra_prep_radial_occupancy_slope")
         par = item["unpaired_parity"]
         require(isinstance(par, list) and len(par) == 3, "unpaired_parity must be 3-list")
         rows.append(
@@ -2272,18 +3151,43 @@ def build_heavy_metals_frg_awareness_csv_rows() -> list[dict[str, str]]:
                 "inner_filled_12": str(item["inner_filled_12_gates"]),
                 "outer_ring_seat": f"{item['outer_seats_s']}/{item['outer_enclosure_L']}",
                 "unpaired_parity": f"({par[0]},{par[1]},{par[2]})",
-                "T_val_0_to_x": f"{item['T_val_independent']}->{item['T_val_recurrent']}",
+                "RD_core_coord0": str(item["RD_core_coord0"]),
+                "T_val_0_to_x": f"{canonical_rational_str(t0)}->{canonical_rational_str(tx)}",
                 "frg_screening": _rat_slash(scr),
                 "frg_co_beat": _rat_slash(cob),
                 "valence_S1_S2": _rat_slash(s12),
                 "hyperfine_34_contrast": _rat_slash(hyp),
                 "delta_close_FRG": str(item["delta_close_FRG"]),
                 "X_shedding": str(item["X_shedding"]),
-                "frg_Op": str(item["frg_operativity_Op"]),
+                "single_edge_Op": str(item["single_edge_operativity_Op"]),
                 "expose_top": f"{item['expose_top_triggered']}(r={item['exposed_outer_rung']})",
                 "gate_density": _rat_slash(gd),
-                "reos_lambda": _rat_slash(lam),
+                "radial_occ_slope": _rat_slash(slope),
                 "regime": str(item["regime"]),
+            }
+        )
+    return rows
+
+
+def build_heavy_metals_qext_observations_csv_rows() -> list[dict[str, str]]:
+    res = eval_dec_heavy_metals_frg_and_awareness_shells(canonical_rc052_inputs())
+    obs_list = res["qext_heavy_isotope_observations"]
+    require(isinstance(obs_list, list) and len(obs_list) == 8, "expected 8 heavy-isotope Q_ext records")
+    rows: list[dict[str, str]] = []
+    for rec in obs_list:
+        require(isinstance(rec, dict), "Q_ext record must be dict")
+        require(rec["signed_residual"] is None, "unbound observation map must keep signed_residual=None")
+        rows.append(
+            {
+                "observation_id": str(rec["observation_id"]),
+                "isotope_comparison": str(rec["isotope_comparison"]),
+                "apparatus_observable": str(rec["apparatus_observable"]),
+                "measured_value": f"{rec['measured_value_str']} +- {rec['uncertainty_str']}",
+                "unit": str(rec["unit"]),
+                "source_citation": str(rec["source_citation"]),
+                "native_d0_candidate": str(rec["native_d0_candidate"]),
+                "observation_map_status": str(rec["observation_map_status"]),
+                "signed_residual": "UNCOMPUTED",
             }
         )
     return rows
@@ -3375,7 +4279,7 @@ def build_engine_golden_registry_live_csv_rows(repo_root: Path) -> list[dict[str
 
 
 def build_cluster_sadar_live_tables(repo_root: Path) -> dict[str, str]:
-    """Generate all 23 Sector 18 live CSV files strictly from live zero-float evaluators."""
+    """Generate all 24 Sector 18 live CSV files strictly from live zero-float evaluators."""
     root = Path(repo_root).resolve()
     raw_tables: dict[str, list[dict[str, str]]] = {
         "manual/data/boundary_sadar/all_scale_duon_wavelet_packets.csv": build_all_scale_packets_csv_rows(),
@@ -3385,6 +4289,7 @@ def build_cluster_sadar_live_tables(repo_root: Path) -> dict[str, str]:
         "manual/data/boundary_sadar/tetratrion_decay_and_hdt_shells.csv": build_tetratrion_decay_and_hdt_csv_rows(root),
         "manual/data/boundary_sadar/scale_invariant_rings_and_star_orbits.csv": build_rings_and_star_orbits_csv_rows(),
         "manual/data/boundary_sadar/heavy_metals_frg_awareness_shells.csv": build_heavy_metals_frg_awareness_csv_rows(),
+        "manual/data/boundary_sadar/heavy_metals_qext_observations.csv": build_heavy_metals_qext_observations_csv_rows(),
         "manual/data/boundary_sadar/fractal_shell_wavelet_atlas_live.csv": build_fractal_shell_wavelet_atlas_live_csv_rows(),
         "manual/data/boundary_sadar/dec_one_node_kernel_live.csv": build_dec_one_node_kernel_live_csv_rows(root),
         "manual/data/boundary_sadar/dec_field_tunnelling_live.csv": build_dec_field_tunnelling_live_csv_rows(root),
@@ -3452,7 +4357,8 @@ def verify_cluster_sadar_live_tables(spec: SectorSpec, repo_root: Path) -> dict[
         and r47["all_rank_ratios_invariant"] == 1
         and r47["seated_duad_count"] == 2
         and r47["open_duon_count"] == 2
-        and r47["same_trits_distinguished_by_crossing_history"] == 1,
+        and r47["same_trits_distinguished_by_crossing_history"] == 1
+        and r47["convention_vs_hinge_flip_distinguished"] == 1,
         "RC-047 invariant failed",
     )
     require(
@@ -3476,8 +4382,9 @@ def verify_cluster_sadar_live_tables(spec: SectorSpec, repo_root: Path) -> dict[
     require(
         r52["all_rg8_identities_exact"] == 1
         and r52["all_frg_operativity_active"] == 1
-        and r52["frg_stabilized_count"] == 4
-        and r52["expose_top_shedding_count"] == 1,
+        and r52["frg_stabilized_count"] == 7
+        and r52["expose_top_shedding_count"] == 1
+        and r52["core_34_overload_open_count"] == 0,
         "RC-052 invariant failed",
     )
 

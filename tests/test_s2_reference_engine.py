@@ -136,7 +136,7 @@ def test_g1_dual_data_coverage_17_subdirs_116_files_plus_root():
     cov = verify_data_coverage(ROOT)
     _check(cov["status"] == "PASS")
     _check(cov["manual_data_subdirs"] == 18)
-    _check(cov["manual_data_files"] == 160)
+    _check(cov["manual_data_files"] == 161)
     _check(cov["root_data_files"] == 2)
     _check(cov["uncovered_files"] == 0)
     overlaps = cov["declared_data_overlaps"]
@@ -154,13 +154,13 @@ def test_g1_uncovered_or_missing_manual_data_file_fails_closed(tmp_path: Path):
     # Extra uncovered file fails closed
     extra = tmp_path / "manual/data/dec/unbound_extra.csv"
     extra.write_text("a,b\n1,2\n", encoding="utf-8")
-    with pytest.raises(ValueError, match="expected 160 files"):
+    with pytest.raises(ValueError, match="expected 161 files"):
         verify_data_coverage(tmp_path)
     extra.unlink()
 
     # Missing required file fails closed
     (tmp_path / "manual/data/dec/dec_hinge_slide_example.csv").unlink()
-    with pytest.raises(ValueError, match="expected 160 files"):
+    with pytest.raises(ValueError, match="expected 161 files"):
         verify_data_coverage(tmp_path)
 
 
@@ -1517,7 +1517,7 @@ def test_g6_source_zip_extraction_runs_all_fast_15_and_coverage_preserves_invent
     ext_cov = verify_data_coverage(extracted)
     _check(ext_cov["status"] == "PASS")
     _check(ext_cov["manual_data_subdirs"] == 18)
-    _check(ext_cov["manual_data_files"] == 160)
+    _check(ext_cov["manual_data_files"] == 161)
     _check(ext_cov["uncovered_files"] == 0)
 
     # Run all 17 fast sectors + AST audit + 59 golden vectors from extracted non-Git archive

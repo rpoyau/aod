@@ -501,19 +501,23 @@ witnesses establish wave admission.
 
 #aod-noteblock("Data-support class")[All-scale two-channel shed duad/duon wavelet packets with ordered boundary-crossing & certified-return history (#raw("RC-047")) and the eleven-event outward-normal $1":"2$ recipient boundary ledger plus witnessed walk transitions (#raw("RC-048")) are D0 exact zero-float fixtures computed live by Tier-2 Sector 18 (#raw("cluster_sadar_live_tables")) and audited identically in Python (#raw("python3 -B -m manual.engine --sector cluster_sadar_live_tables --check-zero-float --verify-vectors")) and Rust (#raw("aod-core --verify-vectors --check-zero-float")).]
 
-#aod-paragraph[Setup, two-channel seat typing, and evidence behind "trits per bip" (#raw("RC-047")).]
+#aod-paragraph[Setup, two-channel seat typing, orthogonal $chi_(mu)$ versus observer normal, and evidence behind "trits per bip" (#raw("RC-047")).]
 Instantiating #mainsection("main:subsec:all-scale-duon-wavelet-packets"),
+#mainequation("main:eq:hinge-chirality-tag"),
+#mainequation("main:eq:hinge-chirality-flip"),
 #mainequation("main:eq:duon-wavelet-packet"),
 #mainequation("main:eq:packet-standing-propagating-split"), and
 #mainequation("main:eq:packet-rank-transport"), shed wavelet packets at fractal ranks
-$r in brace.l 0, 1, 2, 3 brace.r$ partition into two boundary-seat channels while strictly
-preserving the mandatory structural hinge $0_H$ (#raw("11")), overlap-deduplicated
-support ($11 arrow.r 9$ active ticks), and the ordered boundary-crossing trace
-$cal(L)_(partial R) (omega) = ((k_j , e_j , epsilon_j in brace.l + 1_(upright("in")) , - 1_(upright("out")) brace.r , upright("id")_(upright("lin")) , sigma_j ))$
-together with certified return identifiers $brace.l upright("id")_(upright("return")) (C_r ) brace.r$:
-- *Seated duad channel (#raw("seated_duad"), $E_2^(plus.minus)$, ranks $r = 0, 2$):* paired opposite-handed branches close across $0_H$, burning all contiguous optional dwell (#raw("keep_single_dwell = False"), #raw("sensor_seated = 1")), certifying $3$ completed returns ($9 slash 3 = 3 slash 1$ trits per bip) with net propagating current $0$ and standing pressure $36, 72$.
-- *Open-seat duon channel (#raw("open_duon"), $E_2^0$, ranks $r = 1, 3$):* an unpaired chiral branch retains one irreducible open dwell lane $0_D$ alongside $0_H$ (#raw("keep_single_dwell = True"), #raw("sensor_seated = 0")), recording inward/outward boundary crossings while closing *zero* local bips (#raw("certified_bip_count = 0"), rate #raw("UNDEFINED_NO_BIP") / #raw("null")).
-- *Paired $+ 1, 0_H , - 1$ window contrast (#raw("boundary_window_audit")):* Two $3$-trit windows both reduce to #raw("+H-") with zero net current ($N_(upright("net")) = 0$), yet interior hinge reversal (#raw("W1_interior_hinge_no_crossing")) records $(N_(upright("in")) , N_(upright("out")) , N_(upright("cross"))) = (0, 0, 0)$ whereas boundary entry and return (#raw("W2_boundary_entry_and_return")) records $(1, 1, 2)$ ($3 slash 1$ trits per bip)\; an unclosed inward crossing (#raw("W3_open_entry_no_bip")) retains $(1, 0, 1)$ with #raw("certified_bip_count = 0") and #raw("trits_per_bip = null"). Across all four packet ranks, $12^r$ leaves $P_(upright("pkt"), r) slash C_(upright("close"), r) = 9 slash 8$ invariant (residual $0 slash 1$).
+$r in brace.l 0, 1, 2, 3 brace.r$ partition into two boundary-seat channels while
+requiring at least one structural $0_H$ hinge (#raw("11")), overlap-deduplicated
+support ($11 arrow.r 9$ active ticks), an explicit #raw("normal_orientation")
+(#raw("\"outward\"") default: $N_(upright("net")) = N_(upright("out")) - N_(upright("in"))$\;
+#raw("\"inward\""): $N_(upright("in")) - N_(upright("out"))$) kept orthogonal to intrinsic
+hinge branch-order chirality $chi_(mu) in brace.l + 1_(upright("AO")) , - 1_(upright("OA")) brace.r$,
+and #raw("certified_return_ids") verified directly from #raw("walk_steps") (unbound certificate strings fail closed):
+- *Seated duad channel (#raw("seated_duad"), $E_2^(plus.minus)$, ranks $r = 0, 2$):* paired opposite-handed branches close across $0_H$, burning all contiguous optional dwell (#raw("keep_single_dwell = False"), #raw("sensor_seated = 1")), certifying $1$ ($9 slash 1$ trits per bip) and $2$ ($9 slash 2$ trits per bip) walk-derived returns with net propagating current $0$ and standing pressure $36, 72$.
+- *Open-seat duon channel (#raw("open_duon"), $E_2^0$, ranks $r = 1, 3$):* an unpaired chiral branch retains one irreducible open dwell lane $0_D$ alongside $0_H$ (#raw("keep_single_dwell = True"), #raw("sensor_seated = 0")), recording boundary crossings ($N_(upright("net")) = 0, - 1$ on $hat(n)_(upright("out"))$) while closing *zero* local bips (#raw("certified_bip_count = 0"), rate #raw("UNDEFINED_NO_BIP") / #raw("null")).
+- *Five-window crossing, normal-convention, and hinge-chirality audit (#raw("boundary_window_audit")):* #raw("W1") (interior hinge, $(N_(upright("in")), N_(upright("out")), N_(upright("cross"))) = (0, 0, 0)$) and #raw("W2") (entry and return, $(1, 1, 2)$) share burned trits #raw("+H-") and $N_(upright("net")) = 0$ while differing in crossing history\; for a single unclosed inward crossing, switching observer #raw("normal_orientation") from #raw("\"outward\"") (#raw("W3"), $N_(upright("net")) = - 1$, #raw("AO")) to #raw("\"inward\"") (#raw("W4"), $N_(upright("net")) = + 1$, #raw("AO")) flips the reported sign without altering branch order, whereas a physical $0_H$ hinge flip (#raw("W5"), #raw("\"outward\""), $N_(upright("net")) = - 1$, #raw("hinge_flip_count = 1"), #raw("OA")) reverses branch order in the history itself. Across all four packet ranks, $12^r$ leaves $P_(upright("pkt"), r) slash C_(upright("close"), r) = 9 slash 8$ invariant (residual $0 slash 1$).
 
 #figure(
   kind: table, [
@@ -542,7 +546,7 @@ together with certified return identifiers $brace.l upright("id")_(upright("retu
   ),
 )
   ],
-  caption: [Scale-invariant two-channel shed duad (#raw("seated_duad"), $E_2^(plus.minus)$) and open-duon (#raw("open_duon"), $E_2^0$) packet ledger retaining inward/outward crossing counts, certified bips, and defined versus undefined trits-per-bip rates across ranks $r = 0..3$ (#raw("RC-047"), live from #raw("all_scale_duon_wavelet_packets.csv")).],
+  caption: [Scale-invariant two-channel shed duad (#raw("seated_duad"), $E_2^(plus.minus)$) and open-duon (#raw("open_duon"), $E_2^0$) packet ledger retaining outward-normal signed crossings, walk-certified bips, and defined versus undefined trits-per-bip rates across ranks $r = 0..3$ (#raw("RC-047"), live from #raw("all_scale_duon_wavelet_packets.csv")).],
 ) <tab:manual-all-scale-duon-packets>
 
 #aod-paragraph[Derivation: fixed outward normal, eleven-event conditional branch menu, and witnessed walk transitions (#raw("RC-048")).]
@@ -560,8 +564,8 @@ $SADARop_(upright("in")) + SADARop_(upright("out")) + Delta SADARop_(upright("sh
 without ad-hoc zero masking, and reversed-edge viewpoint antisymmetry
 $SADARop_B (C_e ) + SADARop_B (C_(overline(e)) ) = 0$ holds separately:
 
-1. *Conditional branch proposals (#raw("record_role = \"proposed_conditional_branch\""), `E1`--`E11`):* #raw("E1")--#raw("E2") evaluate off-resonant ($1 slash 10$ at $S_2$) and seat-blocked ($3 slash 4$ at $S_1$, #raw("seat_open = 0")) reflection ($SADARop_(upright("in")) = - 4, - 6$, $SADARop_(upright("out")) = + 4, + 6$, $Delta SADARop_(upright("shell")) = 0$)\; #raw("E3")--#raw("E4") evaluate upward absorption ($S_1 arrow.r S_2$, $S_2 arrow.r S_3$, $SADARop_(upright("out")) = 0$, $Delta SADARop_(upright("shell")) = + 6, + 5$)\; #raw("E5")--#raw("E7") evaluate spontaneous ($SADARop_(upright("in")) = 0$, $SADARop_(upright("out")) = + 5, + 7$) and stimulated ($SADARop_(upright("in")) = - 5$, $SADARop_(upright("out")) = + 10$) downward emission\; #raw("E8")--#raw("E10") evaluate $S_1$ $0_H$ chiral-flip absorption ($- 4, 0, + 4$), stimulated maser emission ($- 4, + 8, - 4$), and spontaneous $0_H$ emission (#raw("E10"), $SADARop_(upright("in")) = 0$, $SADARop_(upright("out")) = + 4$, $Delta SADARop_(upright("shell")) = - 4$)\; and #raw("E11") evaluates #raw("open_duon") ($31 slash 50$) unseated pass ($0, 0, 0$). Calling unrestricted #raw("reflect") on resonant $(S_3 , 5 slash 36)$ fails closed unless #raw("branch_mode = \"partial_kernel_proposal\"") is declared.
-2. *Observed walk transitions versus unclosed continuation (#raw("witnessed_walk_transitions")):* To report an actual shell kick from a walk rather than a conditional conservation branch, the ledger requires certified pre-contact returns establishing $S_3$ ($2$ bips prior to contact cut $k_c = 6$), contact execution, and post-contact reclosure ($k > 6$). From identical prepared state $X_k$ on $(S_3 , 5 slash 36)$, intact operative coupling $S_k^(+)$ (#raw("W1")) recloses on $S_2$ (#raw("downward_kick_stimulated_emit"), $2$ post-contact bips), whereas matched structural removal $S_k^(+ , - e)$ (#raw("W2")) reflects and recloses on $S_3$ ($op("Op")_e = 1$)\; omitting post-contact reclosure (#raw("W3"), $0$ post-contact bips) records #raw("unclosed_walk_continuation") (#raw("shell_observed_after = null")).
+1. *Conditional branch proposals (#raw("record_role = \"proposed_conditional_branch\""), #raw("E1")--#raw("E11")):* #raw("E1")--#raw("E2") evaluate off-resonant ($1 slash 10$ at $S_2$) and seat-blocked ($3 slash 4$ at $S_1$, #raw("seat_open = 0")) reflection ($SADARop_(upright("in")) = - 4, - 6$, $SADARop_(upright("out")) = + 4, + 6$, $Delta SADARop_(upright("shell")) = 0$)\; #raw("E3")--#raw("E4") evaluate upward absorption ($S_1 arrow.r S_2$, $S_2 arrow.r S_3$, $SADARop_(upright("out")) = 0$, $Delta SADARop_(upright("shell")) = + 6, + 5$)\; #raw("E5")--#raw("E7") evaluate spontaneous ($SADARop_(upright("in")) = 0$, $SADARop_(upright("out")) = + 5, + 7$) and stimulated ($SADARop_(upright("in")) = - 5$, $SADARop_(upright("out")) = + 10$) downward emission\; #raw("E8")--#raw("E9") evaluate $S_1$ $0_H$ chiral-flip absorption ($- 4, 0, + 4$) and stimulated maser emission ($- 4, + 8, - 4$), while #raw("E10") evaluates spontaneous $0_H$ emission ($SADARop_(upright("in")) = 0$, $SADARop_(upright("out")) = + 4$, $Delta SADARop_(upright("shell")) = - 4$)\; and #raw("E11") evaluates #raw("open_duon") ($31 slash 50$) unseated pass ($0, 0, 0$). Calling unrestricted #raw("reflect") on resonant $(S_3 , 5 slash 36)$ fails closed unless #raw("branch_mode = \"partial_kernel_proposal\"") is declared.
+2. *Observed walk transitions versus unclosed continuation (#raw("witnessed_walk_transitions")):* Promoting a conditional branch to #raw("observed_walk_transition") requires $gt.eq 2$ pre-contact returns at period $m^2 = 9$ before contact cut $k_c = 20$ and $gt.eq 2$ disjoint post-contact returns (#raw("pre_ids") $inter$ #raw("post_ids") $= emptyset$, $k in (20, 40]$, #mainequation("main:eq:wave-identity")) at period $n^2$ or $m^2$. Across matched #raw("intervention_group") #raw("G1_balmer_stim_S3_to_S2") (enforcing identical prehistory, packet, $k_c = 20$, and horizon $k_h = 40$ independent of #raw("walk_id") strings), intact $S_k^(+)$ (#raw("W1")) and restored $S_k^(+ , upright("restored"))$ (#raw("W3")) reclose twice at period $4$ ($S_2$), whereas removed $S_k^(+ , - e)$ (#raw("W2")) reflects and recloses twice at period $9$ ($S_3$), certifying $op("Op")_e = 1$ (#mainequation("main:eq:operative-self"))\; a single unrepeated post-contact return (#raw("W4")) or zero post-contact returns (#raw("W5")) remains #raw("unclosed_walk_continuation") (#raw("shell_observed_after = null")).
 
 #figure(
   kind: table, [
@@ -593,11 +597,15 @@ $SADARop_B (C_e ) + SADARop_B (C_(overline(e)) ) = 0$ holds separately:
 ) <tab:manual-packet-shell-kick-reflection>
 
 #aod-provenance[#mainsection("main:subsec:all-scale-duon-wavelet-packets")\;
+#mainequation("main:eq:hinge-chirality-tag")\;
+#mainequation("main:eq:hinge-chirality-flip")\;
 #mainequation("main:eq:duon-wavelet-packet")\;
 #mainequation("main:eq:packet-rank-transport")\;
 #mainsection("main:subsec:packet-shell-kick-reflection")\;
 #mainequation("main:eq:packet-shedding-conservation")\;
 #mainequation("main:eq:packet-recipient-three-outcomes")\;
+#mainequation("main:eq:wave-identity")\;
+#mainequation("main:eq:operative-self")\;
 #mainequation("main:eq:awareness-active").]
 
 

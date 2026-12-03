@@ -9,7 +9,7 @@ Stage 1b baseline (`cea71a76f26c08b603866e746867b3982da6c88e`).
 `manual/engine/registry.py` maintains two separately auditable sets:
 1. **18 named execution sectors** (`9` Tier 1 + `8` Tier 2 + `1` Tier 3), failing
    closed on any omitted, duplicated, unknown, empty, or vacuous check.
-2. **All 18 `manual/data/` subdirectories (`160` regular files) plus root
+2. **All 18 `manual/data/` subdirectories (`161` regular files) plus root
    `wavelet_shedding_simulation.csv` and `cycle_shedding_summary.tex`**, audited
    by `verify_data_coverage()`.
 
