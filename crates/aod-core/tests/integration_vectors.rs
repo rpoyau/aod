@@ -97,10 +97,10 @@ fn test_all_40_golden_vectors_pass() {
     let root = repo_root();
     let res = verify_all_vectors(&root).expect("verify_all_vectors");
     assert_eq!(res.status, "PASS", "failures: {:?}", res.failures);
-    assert_eq!(res.rational_core_count, 51);
+    assert_eq!(res.rational_core_count, 52);
     assert_eq!(res.symbolic_and_display_count, 8);
-    assert_eq!(res.total_vectors, 59);
-    assert_eq!(res.passed_vectors, 59);
+    assert_eq!(res.total_vectors, 60);
+    assert_eq!(res.passed_vectors, 60);
     assert_eq!(res.failed_vectors, 0);
     assert!(res.failures.is_empty());
 
@@ -811,7 +811,7 @@ fn test_s2_f2_boolean_int_type_substitutions_rejected() {
 fn test_rc045_ternary_swar_and_trit_ratio_integration() {
     let root = repo_root();
     let (_, rc_rows) = load_vector_file(&root, RATIONAL_CORE_REL).expect("load rc");
-    assert_eq!(rc_rows.len(), 51);
+    assert_eq!(rc_rows.len(), 52);
     let rc045 = &rc_rows[44];
     assert_eq!(rc045["case_id"], JsonValue::Str("RC-045".to_string()));
     assert_eq!(
@@ -866,7 +866,7 @@ fn test_rc045_ternary_swar_and_trit_ratio_integration() {
 fn test_rc046_dec_fractal_shell_wavelet_atlas_integration() {
     let root = repo_root();
     let (_, rc_rows) = load_vector_file(&root, RATIONAL_CORE_REL).expect("load rc");
-    assert_eq!(rc_rows.len(), 51);
+    assert_eq!(rc_rows.len(), 52);
     let rc046 = &rc_rows[45];
     assert_eq!(rc046["case_id"], JsonValue::Str("RC-046".to_string()));
     assert_eq!(
@@ -1978,7 +1978,7 @@ fn test_p7_rc035_bounds_checked_i64_overflow_and_no_exponent() {
 fn test_rc047_to_rc051_cluster_sadar_and_rings_orbits_integration() {
     let root = repo_root();
     let (_, rc_rows) = load_vector_file(&root, RATIONAL_CORE_REL).expect("load rc");
-    assert_eq!(rc_rows.len(), 51);
+    assert_eq!(rc_rows.len(), 52);
 
     let expected_cases = [
         (46usize, "RC-047", "dec_all_scale_duon_wavelet_packets"),
@@ -1986,6 +1986,7 @@ fn test_rc047_to_rc051_cluster_sadar_and_rings_orbits_integration() {
         (48usize, "RC-049", "dec_coord0_hdt_maser_cluster_sadar"),
         (49usize, "RC-050", "dec_tetratrion_decay_and_hdt_stability"),
         (50usize, "RC-051", "dec_scale_invariant_rings_and_star_orbits"),
+        (51usize, "RC-052", "dec_heavy_metals_frg_and_awareness_shells"),
     ];
 
     for (idx, cid, op) in expected_cases {
@@ -1996,7 +1997,7 @@ fn test_rc047_to_rc051_cluster_sadar_and_rings_orbits_integration() {
             .unwrap_or_else(|e| panic!("{cid} ({op}) must verify cleanly: {e}"));
     }
 
-    // Check key invariants across RC-047..RC-051
+    // Check key invariants across RC-047..RC-052
     let rc047_out = eval_operation(
         "dec_all_scale_duon_wavelet_packets",
         rc_rows[46]["inputs"].as_object().unwrap(),
@@ -2008,6 +2009,13 @@ fn test_rc047_to_rc051_cluster_sadar_and_rings_orbits_integration() {
     assert_eq!(rc047_obj["open_duon_count"], JsonValue::Int(BigInt::from_i64(2)));
     assert_eq!(rc047_obj["all_hinges_preserved"], JsonValue::Int(BigInt::from_i64(1)));
     assert_eq!(rc047_obj["all_rank_ratios_invariant"], JsonValue::Int(BigInt::from_i64(1)));
+    assert_eq!(
+        rc047_obj["same_trits_distinguished_by_crossing_history"],
+        JsonValue::Int(BigInt::from_i64(1))
+    );
+    let win_audit = rc047_obj["boundary_window_audit"].as_array().unwrap();
+    assert_eq!(win_audit.len(), 3);
+    assert_eq!(win_audit[2].as_object().unwrap()["trits_per_bip"], JsonValue::Null);
 
     let rc048_out = eval_operation(
         "dec_packet_shell_kick_reflection",
@@ -2015,8 +2023,27 @@ fn test_rc047_to_rc051_cluster_sadar_and_rings_orbits_integration() {
     )
     .expect("eval RC-048");
     let rc048_obj = rc048_out.as_object().unwrap();
-    assert_eq!(rc048_obj["event_count"], JsonValue::Int(BigInt::from_i64(10)));
+    assert_eq!(rc048_obj["boundary_normal"], JsonValue::Str("outward".to_string()));
+    assert_eq!(rc048_obj["event_count"], JsonValue::Int(BigInt::from_i64(11)));
     assert_eq!(rc048_obj["all_conserved"], JsonValue::Int(BigInt::from_i64(1)));
+    assert_eq!(rc048_obj["all_sadar_balanced"], JsonValue::Int(BigInt::from_i64(1)));
+    assert_eq!(
+        rc048_obj["matched_walk_operativity_Op"],
+        JsonValue::Int(BigInt::from_i64(1))
+    );
+    let e_spont = rc048_obj["events"].as_array().unwrap()[9].as_object().unwrap();
+    assert_eq!(
+        e_spont["outcome"],
+        JsonValue::Str("chiral_flip_spont_emit_0H".to_string())
+    );
+    assert_eq!(
+        e_spont["sadar_in"],
+        JsonValue::Array(vec![JsonValue::Str("0".to_string()), JsonValue::Str("1".to_string())])
+    );
+    assert_eq!(
+        e_spont["sadar_out"],
+        JsonValue::Array(vec![JsonValue::Str("4".to_string()), JsonValue::Str("1".to_string())])
+    );
 
     let rc049_out = eval_operation(
         "dec_coord0_hdt_maser_cluster_sadar",
@@ -2028,6 +2055,10 @@ fn test_rc047_to_rc051_cluster_sadar_and_rings_orbits_integration() {
     assert_eq!(rc049_obj["carrier_RD"], JsonValue::Int(BigInt::from_i64(9)));
     assert_eq!(
         rc049_obj["all_intra_isotope_balmer_27_20"],
+        JsonValue::Int(BigInt::from_i64(1))
+    );
+    assert_eq!(
+        rc049_obj["passivity_audit"].as_object().unwrap()["byte_for_byte_identical"],
         JsonValue::Int(BigInt::from_i64(1))
     );
     let qext_audit = rc049_obj["qext_maser_audit"].as_object().unwrap();
@@ -2070,14 +2101,48 @@ fn test_rc047_to_rc051_cluster_sadar_and_rings_orbits_integration() {
         JsonValue::Str("PRESERVED_SEPARATE_IN_RC040".to_string())
     );
 
-    // Negative controls: off-resonant chiral_flip packet_in, odd enclosure L, deficit carrier_rd=9 at L=11, and invalid comparison_kind
+    let rc052_out = eval_operation(
+        "dec_heavy_metals_frg_and_awareness_shells",
+        rc_rows[51]["inputs"].as_object().unwrap(),
+    )
+    .expect("eval RC-052");
+    let rc052_obj = rc052_out.as_object().unwrap();
+    assert_eq!(rc052_obj["isotope_count"], JsonValue::Int(BigInt::from_i64(5)));
+    assert_eq!(rc052_obj["frg_stabilized_count"], JsonValue::Int(BigInt::from_i64(4)));
+    assert_eq!(rc052_obj["expose_top_shedding_count"], JsonValue::Int(BigInt::from_i64(1)));
+    assert_eq!(rc052_obj["all_rg8_identities_exact"], JsonValue::Int(BigInt::from_i64(1)));
+    assert_eq!(rc052_obj["all_frg_operativity_active"], JsonValue::Int(BigInt::from_i64(1)));
+    assert_eq!(
+        rc052_obj["passivity_audit"].as_object().unwrap()["byte_for_byte_identical"],
+        JsonValue::Int(BigInt::from_i64(1))
+    );
+
+    // Negative controls: off-resonant chiral_flip packet_in, unrestricted (S_3, 5/36) reflect, odd L, etc.
     let bad_chiral = parse_json(
-        r#"{"events":[{"event_id":"bad","seat_mode":"seated_duad","kind":"chiral_flip","shell_m":1,"target_shell_n":1,"packet_in":["1","2"],"target_seat_open":1,"sadar_in":["4","1"],"chi_before":1,"core_rd":61,"carrier_rd":9}]}"#,
+        r#"{"events":[{"event_id":"bad","seat_mode":"seated_duad","kind":"chiral_flip","shell_m":1,"target_shell_n":1,"packet_in":["1","2"],"target_seat_open":1,"sadar_step":["4","1"],"chi_before":1,"core_rd":61,"carrier_rd":9}]}"#,
     )
     .expect("parse bad_chiral");
     assert!(
         eval_operation("dec_packet_shell_kick_reflection", bad_chiral.as_object().unwrap()).is_err(),
         "off-resonant chiral_flip packet_in must fail closed"
+    );
+
+    let bad_s3_reflect = parse_json(
+        r#"{"events":[{"event_id":"s3_ref","seat_mode":"seated_duad","kind":"reflect","shell_m":3,"target_shell_n":2,"packet_in":["5","36"],"target_seat_open":1,"sadar_step":["5","1"],"chi_before":1,"core_rd":61,"carrier_rd":9}]}"#,
+    )
+    .expect("parse bad_s3_reflect");
+    assert!(
+        eval_operation("dec_packet_shell_kick_reflection", bad_s3_reflect.as_object().unwrap()).is_err(),
+        "unrestricted reflect on resonant (S_3, 5/36) must fail closed"
+    );
+
+    let explicit_proposal_s3_reflect = parse_json(
+        r#"{"events":[{"event_id":"s3_ref_prop","seat_mode":"seated_duad","kind":"reflect","branch_mode":"partial_kernel_proposal","shell_m":3,"target_shell_n":2,"packet_in":["5","36"],"target_seat_open":1,"sadar_step":["5","1"],"chi_before":1,"core_rd":61,"carrier_rd":9}]}"#,
+    )
+    .expect("parse explicit_proposal_s3_reflect");
+    assert!(
+        eval_operation("dec_packet_shell_kick_reflection", explicit_proposal_s3_reflect.as_object().unwrap()).is_ok(),
+        "explicit partial_kernel_proposal on (S_3, 5/36) must evaluate as conditional branch"
     );
 
     let deficit_rc051 = parse_json(

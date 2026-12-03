@@ -1153,16 +1153,16 @@ def test_rc037_engine_csv_and_vector_live_parity(aod_core_bin: Path) -> None:
         for line in (vec_dir / "symbolic_and_display.jsonl").read_text(encoding="utf-8").splitlines()
         if line.strip()
     ]
-    _check_eq(len(rc_vectors), 51, "rational_core.jsonl vector count")
+    _check_eq(len(rc_vectors), 52, "rational_core.jsonl vector count")
     _check_eq(len(sd_vectors), 8, "symbolic_and_display.jsonl vector count")
     all_vectors = rc_vectors + sd_vectors
-    _check_eq(len(all_vectors), 59, "total golden vector count across JSONL suites")
+    _check_eq(len(all_vectors), 60, "total golden vector count across JSONL suites")
 
     total_sb = sum(
         len([part for part in str(v.get("source_binding", "")).split(";") if part.strip()])
         for v in all_vectors
     )
-    _check_eq(total_sb, 121, "total source_binding component count across all 59 vectors")
+    _check_eq(total_sb, 124, "total source_binding component count across all 60 vectors")
 
     rc037_matches = [v for v in rc_vectors if v.get("case_id") == "RC-037"]
     _check_eq(len(rc037_matches), 1, "unique RC-037 vector in rational_core.jsonl")

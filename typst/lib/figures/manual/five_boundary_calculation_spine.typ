@@ -64,7 +64,7 @@
   #aod-box-tl(
     0.35, 7.47, 14.30, 1.02,
     [#text(size: 7.1pt)[
-      *Dual Reference Engine execution (zero hardcoded tables):* Every Manual 1 example executes in zero-float Python ($bb(Z) slash bb(Q)$) and zero-float Rust ($59 slash 59$ cross-language golden vectors RC-001..RC-051 + SD-001..SD-008 across $18$ sectors; all $51$ numeric tables render live from engine CSVs).
+      *Dual Reference Engine execution (zero hardcoded tables):* Every Manual 1 example executes in zero-float Python ($bb(Z) slash bb(Q)$) and zero-float Rust ($60 slash 60$ cross-language golden vectors RC-001..RC-052 + SD-001..SD-008 across $18$ sectors; all $52$ numeric tables render live from engine CSVs).
     ]],
     stroke: 0.85pt + aod-pal.navy,
     fill: aod-pal.tint-gray,

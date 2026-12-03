@@ -136,7 +136,7 @@ def test_g1_dual_data_coverage_17_subdirs_116_files_plus_root():
     cov = verify_data_coverage(ROOT)
     _check(cov["status"] == "PASS")
     _check(cov["manual_data_subdirs"] == 18)
-    _check(cov["manual_data_files"] == 159)
+    _check(cov["manual_data_files"] == 160)
     _check(cov["root_data_files"] == 2)
     _check(cov["uncovered_files"] == 0)
     overlaps = cov["declared_data_overlaps"]
@@ -154,13 +154,13 @@ def test_g1_uncovered_or_missing_manual_data_file_fails_closed(tmp_path: Path):
     # Extra uncovered file fails closed
     extra = tmp_path / "manual/data/dec/unbound_extra.csv"
     extra.write_text("a,b\n1,2\n", encoding="utf-8")
-    with pytest.raises(ValueError, match="expected 159 files"):
+    with pytest.raises(ValueError, match="expected 160 files"):
         verify_data_coverage(tmp_path)
     extra.unlink()
 
     # Missing required file fails closed
     (tmp_path / "manual/data/dec/dec_hinge_slide_example.csv").unlink()
-    with pytest.raises(ValueError, match="expected 159 files"):
+    with pytest.raises(ValueError, match="expected 160 files"):
         verify_data_coverage(tmp_path)
 
 
@@ -211,7 +211,7 @@ def test_g2_15_fast_sectors_execute_with_orthogonal_status_and_diagnostics(tmp_p
     )
     _check(parsed["zero_float_policy_audit"]["status"] == "PASS")
     _check(parsed["vectors_verification"]["status"] == "PASS")
-    _check(parsed["vectors_verification"]["total_vectors"] == 59)
+    _check(parsed["vectors_verification"]["total_vectors"] == 60)
 
     by_id = {sec["sector_id"]: sec for sec in parsed["sectors"]}
     pq = by_id["provenance_quarantine"]
@@ -914,10 +914,10 @@ def test_g3_explicit_python_minus_O_subprocess_enforces_validators_and_g5_contro
 def test_g3_golden_vectors_all_30_pass_and_schema_valid_with_or_without_vectors():
     vec_summary = verify_all_vectors(ROOT)
     _check(vec_summary["status"] == "PASS", vec_summary)
-    _check(vec_summary["rational_core_count"] == 51)
+    _check(vec_summary["rational_core_count"] == 52)
     _check(vec_summary["symbolic_and_display_count"] == 8)
-    _check(vec_summary["total_vectors"] == 59)
-    _check(vec_summary["passed_vectors"] == 59)
+    _check(vec_summary["total_vectors"] == 60)
+    _check(vec_summary["passed_vectors"] == 60)
     _check(vec_summary["failed_vectors"] == 0)
 
     sec = tier2_exact.run_tier2_sector(SECTOR_MAP["dec_ledger"], ROOT)
@@ -938,7 +938,7 @@ def test_g3_golden_vectors_all_30_pass_and_schema_valid_with_or_without_vectors(
         vectors_verification=vec_summary,
     )
     validate_report(rep_with)
-    _check(rep_with["vectors_verification"]["passed_vectors"] == 59)
+    _check(rep_with["vectors_verification"]["passed_vectors"] == 60)
 
     # Non-circularity, 0-based RC-016 binding, hardened vector checks, and oracle mismatch controls
     rc_lines = (ROOT / "manual/engine/vectors/rational_core.jsonl").read_text(encoding="utf-8").splitlines()
@@ -1087,7 +1087,7 @@ def test_g4_canonical_report_byte_identical_normal_vs_O_and_two_paths(tmp_path: 
 
     bad_vec_pass = deepcopy(rep)
     bad_vec_pass["vectors_verification"]["failed_vectors"] = 1
-    bad_vec_pass["vectors_verification"]["passed_vectors"] = 58
+    bad_vec_pass["vectors_verification"]["passed_vectors"] = 59
     with pytest.raises(ValueError, match="failed_vectors == 0"):
         validate_report(bad_vec_pass)
 
@@ -1517,7 +1517,7 @@ def test_g6_source_zip_extraction_runs_all_fast_15_and_coverage_preserves_invent
     ext_cov = verify_data_coverage(extracted)
     _check(ext_cov["status"] == "PASS")
     _check(ext_cov["manual_data_subdirs"] == 18)
-    _check(ext_cov["manual_data_files"] == 159)
+    _check(ext_cov["manual_data_files"] == 160)
     _check(ext_cov["uncovered_files"] == 0)
 
     # Run all 17 fast sectors + AST audit + 59 golden vectors from extracted non-Git archive
@@ -1888,7 +1888,7 @@ def test_s2_f2_exact_typed_equality_rejects_bool_int_substitutions(tmp_path: Pat
     # All 59 committed vectors pass baseline
     baseline = verify_all_vectors(ROOT)
     _check(baseline["status"] == "PASS", baseline)
-    _check(baseline["passed_vectors"] == 59 and baseline["failed_vectors"] == 0)
+    _check(baseline["passed_vectors"] == 60 and baseline["failed_vectors"] == 0)
 
     rc_raw_lines = (ROOT / "manual/engine/vectors/rational_core.jsonl").read_text(encoding="utf-8").splitlines()
     rc_records = [loads_zero_float(line) for line in rc_raw_lines if line.strip()]
@@ -1950,7 +1950,7 @@ def test_s2_f2_exact_typed_equality_rejects_bool_int_substitutions(tmp_path: Pat
         )
         res = verify_all_vectors(vec_repo)
         _check(res["status"] == "FAIL", f"{case_id} mutation unexpectedly passed: {res}")
-        _check(res["failed_vectors"] == 1 and res["passed_vectors"] == 58, res)
+        _check(res["failed_vectors"] == 1 and res["passed_vectors"] == 59, res)
         _check(res["failures"][0]["case_id"] == case_id)
         _check(
             "type mismatch" in res["failures"][0]["error"]
@@ -1961,7 +1961,7 @@ def test_s2_f2_exact_typed_equality_rejects_bool_int_substitutions(tmp_path: Pat
     # Restore unmodified rational_core.jsonl and confirm full pass on detached repo
     (vec_repo / "manual/engine/vectors/rational_core.jsonl").write_text(orig_rc_text, encoding="utf-8")
     restored = verify_all_vectors(vec_repo)
-    _check(restored["status"] == "PASS" and restored["passed_vectors"] == 59, restored)
+    _check(restored["status"] == "PASS" and restored["passed_vectors"] == 60, restored)
 
 
 def test_s2_f3_source_binding_selectors_verified_and_broken_bindings_rejected(tmp_path: Path):
@@ -1979,7 +1979,7 @@ def test_s2_f3_source_binding_selectors_verified_and_broken_bindings_rejected(tm
         sb = str(rec["source_binding"])
         component_count += len(sb.split(";"))
         validate_source_binding(ROOT, sb)
-    _check(component_count == 121, f"expected 121 source_binding components, got {component_count}")
+    _check(component_count == 124, f"expected 124 source_binding components, got {component_count}")
 
     # Negative controls on live repo
     bad_bindings = (
@@ -2128,7 +2128,7 @@ def test_s2_f3_source_binding_selectors_verified_and_broken_bindings_rejected(tm
     validate_report(parsed_hostile)
     vv_hostile = parsed_hostile["vectors_verification"]
     _check(vv_hostile["status"] == "FAIL", vv_hostile)
-    _check(vv_hostile["failed_vectors"] == 1 and vv_hostile["passed_vectors"] == 58, vv_hostile)
+    _check(vv_hostile["failed_vectors"] == 1 and vv_hostile["passed_vectors"] == 59, vv_hostile)
     _check(vv_hostile["failures"][0]["case_id"] == "RC-005", vv_hostile["failures"])
     _check("<HOST_PATH>" in vv_hostile["failures"][0]["error"], vv_hostile["failures"])
 

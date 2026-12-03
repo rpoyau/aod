@@ -9,14 +9,14 @@ Stage 1b baseline (`cea71a76f26c08b603866e746867b3982da6c88e`).
 `manual/engine/registry.py` maintains two separately auditable sets:
 1. **18 named execution sectors** (`9` Tier 1 + `8` Tier 2 + `1` Tier 3), failing
    closed on any omitted, duplicated, unknown, empty, or vacuous check.
-2. **All 18 `manual/data/` subdirectories (`159` regular files) plus root
+2. **All 18 `manual/data/` subdirectories (`160` regular files) plus root
    `wavelet_shedding_simulation.csv` and `cycle_shedding_summary.tex`**, audited
    by `verify_data_coverage()`.
 
 | Tier | Sectors | Mechanism |
 |---|---|---|
 | **Tier 1 (`tier1_canonical_adapter`)** | `native_closure_wave`, `awareness`, `cell_measures`, `mapping_error`, `temporal_observation`, `temporal_metrology`, `experimental_comparison`, `temporal_anchor`, `wavelet_si_alignment` | Isolated read-only subprocess execution (`-B`, propagated `-O`, `PYTHONDONTWRITEBYTECODE=1`, pre/post SHA-256 immutability, structured non-vacuous predicates, absolute-path stripping). Never imports `manual.scripts.*` directly and never imports Group-B legacy scripts. |
-| **Tier 2 (`tier2_exact_data_verifier`)** | `dec_ledger`, `higgs_trace`, `phase_delta3_3d`, `cycle_shedding`, `lensing_tallies`, `sparc_five_galaxy`, `boundary_sadar`, `cluster_sadar_live_tables` | Pure zero-float `int`/`Fraction` data verifiers, Boundary-Full $\mathrm{A}\Omega\mathrm{D}$ SADAR evaluators checking pinned `frozen_sha256` digests in `contracts/scientific/CANONICAL_BINDINGS.json`, and live zero-hardcoding cluster SADAR / packet-kick / H-D-T / Cs-133 / rings-orbits table verifiers. |
+| **Tier 2 (`tier2_exact_data_verifier`)** | `dec_ledger`, `higgs_trace`, `phase_delta3_3d`, `cycle_shedding`, `lensing_tallies`, `sparc_five_galaxy`, `boundary_sadar`, `cluster_sadar_live_tables` | Pure zero-float `int`/`Fraction` data verifiers, Boundary-Full $\mathrm{A}\Omega\mathrm{D}$ SADAR evaluators checking pinned `frozen_sha256` digests in `contracts/scientific/CANONICAL_BINDINGS.json`, and live zero-hardcoding cluster SADAR / packet-kick / H-D-T / heavy-metal FRG-Awareness / rings-orbits table verifiers. |
 | **Tier 3 (`tier3_provenance_guard`)** | `provenance_quarantine` | Pure zero-float guard verifying all 9 frozen SPARC/Tau provenance files, verbatim Tau sub-table equality, and exact `9/20` vs `~23/50` non-conflation (`1/100` rational difference). |
 
 **Cross-`zlib` `temporal_anchor` verification:** `temporal_anchor` executes
@@ -68,8 +68,8 @@ checkout paths.
 
 ## S4 Cross-Language Golden Vectors (`manual/engine/vectors/*.jsonl`)
 
-- `manual/engine/vectors/rational_core.jsonl` — 51 independently-oracled pure
-  integer/rational vectors (`RC-001`..`RC-051`) targeting `crates/aod-core/`.
+- `manual/engine/vectors/rational_core.jsonl` — 52 independently-oracled pure
+  integer/rational vectors (`RC-001`..`RC-052`) targeting `crates/aod-core/`.
 - `manual/engine/vectors/symbolic_and_display.jsonl` — 8 separately scoped exact
   symbolic (`sympy`/cyclotomic) and exact rational rounded-display vectors
   (`SD-001`..`SD-008`).

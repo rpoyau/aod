@@ -360,19 +360,19 @@ def _parse_rust_error_class(stderr: str) -> str | None:
 
 
 def test_canonical_53_vector_inventory_and_100_source_bindings() -> None:
-    """Verify 51 RC + 8 SD = 59 canonical golden vectors and exact 121 source_binding components."""
+    """Verify 52 RC + 8 SD = 60 canonical golden vectors and exact 124 source_binding components."""
     rc_rows, sd_rows = _load_canonical_vectors()
-    _check_eq(len(rc_rows), 51, "rational_core.jsonl vector count")
+    _check_eq(len(rc_rows), 52, "rational_core.jsonl vector count")
     _check_eq(len(sd_rows), 8, "symbolic_and_display.jsonl vector count")
 
     all_rows = rc_rows + sd_rows
-    _check_eq(len(all_rows), 59, "total canonical golden vector count")
+    _check_eq(len(all_rows), 60, "total canonical golden vector count")
 
     rc_ids = [str(r["case_id"]) for r in rc_rows]
     sd_ids = [str(r["case_id"]) for r in sd_rows]
-    expected_rc_ids = [f"RC-{idx:03d}" for idx in range(1, 52)]
+    expected_rc_ids = [f"RC-{idx:03d}" for idx in range(1, 53)]
     expected_sd_ids = [f"SD-{idx:03d}" for idx in range(1, 9)]
-    _check_eq(rc_ids, expected_rc_ids, "RC vector IDs RC-001..RC-051")
+    _check_eq(rc_ids, expected_rc_ids, "RC vector IDs RC-001..RC-052")
     _check_eq(sd_ids, expected_sd_ids, "SD vector IDs SD-001..SD-008")
 
     total_binding_components = 0
@@ -386,7 +386,7 @@ def test_canonical_53_vector_inventory_and_100_source_bindings() -> None:
         # Validate every source_binding resolves live against REPO_ROOT
         validate_source_binding(REPO_ROOT, sb)
 
-    _check_eq(total_binding_components, 121, "total semicolon-separated source_binding components")
+    _check_eq(total_binding_components, 124, "total semicolon-separated source_binding components")
 
     # Cross-check RC-044 canonical record against RC-012 directly in the JSONL inventory
     by_id = {str(r["case_id"]): r for r in all_rows}
@@ -411,10 +411,10 @@ def test_canonical_53_vector_inventory_and_100_source_bindings() -> None:
 
 
 def test_all_18_manual_typ_files_cite_only_canonical_vectors() -> None:
-    """Verify exact 18 Manual .typ files and that EVERY cited RC-NNN/SD-NNN token exists in the 59-vector set."""
+    """Verify exact 18 Manual .typ files and that EVERY cited RC-NNN/SD-NNN token exists in the 60-vector set."""
     rc_rows, sd_rows = _load_canonical_vectors()
     valid_ids = {str(r["case_id"]) for r in rc_rows + sd_rows}
-    _check_eq(len(valid_ids), 59, "valid canonical vector ID set size")
+    _check_eq(len(valid_ids), 60, "valid canonical vector ID set size")
 
     manual_files = _all_manual_typ_files()
     _check_eq(len(manual_files), 18, "Manual .typ file count (15 sections + 3 appendices)")
@@ -431,8 +431,8 @@ def test_all_18_manual_typ_files_cite_only_canonical_vectors() -> None:
         )
         cited_across_manual.update(tokens)
 
-    # Confirm both RC-046 and SD-008 appear in the Manual corpus
-    for must_appear in ("RC-001", "RC-012", "RC-013", "RC-014", "RC-025", "RC-044", "RC-045", "RC-046", "SD-007", "SD-008"):
+    # Confirm RC-046, RC-052, and SD-008 appear in the Manual corpus
+    for must_appear in ("RC-001", "RC-012", "RC-013", "RC-014", "RC-025", "RC-044", "RC-045", "RC-046", "RC-052", "SD-007", "SD-008"):
         _check(
             must_appear in cited_across_manual,
             f"expected canonical vector {must_appear} to be cited in Manual corpus",
@@ -440,10 +440,10 @@ def test_all_18_manual_typ_files_cite_only_canonical_vectors() -> None:
 
 
 def test_manual_section1_scope_53_vector_alignment() -> None:
-    """Verify Manual §1 (00_scope.typ) reflects 59 vectors (RC-001..RC-051 + SD-001..SD-008) and aligned chapter index."""
+    """Verify Manual §1 (00_scope.typ) reflects 60 vectors (RC-001..RC-052 + SD-001..SD-008) and aligned chapter index."""
     s1 = _read_manual_section("00_scope.typ")
-    _check("fifty-nine" in s1, "§1 missing 'fifty-nine' vector inventory statement")
-    _check('#raw("RC-001") through #raw("RC-051")' in s1, "§1 missing RC-001 through RC-051 range")
+    _check("sixty" in s1, "§1 missing 'sixty' vector inventory statement")
+    _check('#raw("RC-001") through #raw("RC-052")' in s1, "§1 missing RC-001 through RC-052 range")
     _check('#raw("SD-001") through #raw("SD-008")' in s1, "§1 missing SD-001 through SD-008 range")
     _check("fifty-two" not in s1.lower(), "§1 contains stale 'fifty-two' count")
     _check('RC-001") through #raw("RC-044")' not in s1, "§1 contains stale RC-001..RC-044 upper bound")
@@ -459,7 +459,7 @@ def test_manual_section1_scope_53_vector_alignment() -> None:
         '[§9 Rest energy]',
         '[#raw("RC-027")--#raw("RC-029"), #raw("SD-007")]',
         '[§10 Hydrogen & clusters]',
-        '[#raw("RC-031"), #raw("RC-039"), #raw("RC-046"), #raw("RC-049")--#raw("RC-050")]',
+        '[#raw("RC-031"), #raw("RC-039"), #raw("RC-046"), #raw("RC-049")--#raw("RC-050"), #raw("RC-052")]',
         '[§11 Wire & Stokes]',
         '[#raw("RC-032")]',
         '[§12 Solar O0 & orbits]',
@@ -612,11 +612,11 @@ def test_manual_anti_contradiction_audit_s4_s8_s9_s10_s11_s12_s13_s14_s15_app_ab
         "§14 missing live CSV binding",
     )
 
-    # --- §15 (09_prediction_test_fixture_registry.typ): exact 59-vector live CSV partition ---
+    # --- §15 (09_prediction_test_fixture_registry.typ): exact 60-vector live CSV partition ---
     s15 = _read_manual_section("09_prediction_test_fixture_registry.typ")
-    _check("RC-051" in s15, "§15 missing RC-051")
+    _check("RC-052" in s15, "§15 missing RC-052")
     _check("SD-008" in s15, "§15 missing SD-008")
-    _check("fifty-nine" in s15, "§15 missing 'fifty-nine' vector statement")
+    _check("sixty" in s15, "§15 missing 'sixty' vector statement")
     _check(
         _has_live_csv_binding(s15, "/manual/data/boundary_sadar/engine_golden_registry_live.csv"),
         "§15 master registry must bind live to engine_golden_registry_live.csv",
@@ -625,14 +625,14 @@ def test_manual_anti_contradiction_audit_s4_s8_s9_s10_s11_s12_s13_s14_s15_app_ab
     with reg_csv_path.open(encoding="utf-8", newline="") as fh:
         reg_rows = list(csv.DictReader(fh))
     covered: list[str] = [row["case_id"] for row in reg_rows]
-    expected_59 = [f"RC-{idx:03d}" for idx in range(1, 52)] + [f"SD-{idx:03d}" for idx in range(1, 9)]
+    expected_60 = [f"RC-{idx:03d}" for idx in range(1, 53)] + [f"SD-{idx:03d}" for idx in range(1, 9)]
     duplicates = sorted({x for x in covered if covered.count(x) > 1})
-    missing = sorted(set(expected_59) - set(covered))
-    extra = sorted(set(covered) - set(expected_59))
+    missing = sorted(set(expected_60) - set(covered))
+    extra = sorted(set(covered) - set(expected_60))
     _check(not duplicates, f"§15 live master registry CSV has duplicate vector IDs: {duplicates}")
     _check(not missing, f"§15 live master registry CSV is missing vector IDs: {missing}")
     _check(not extra, f"§15 live master registry CSV has unexpected vector IDs: {extra}")
-    _check_eq(len(covered), 59, "§15 live master registry exact 59-vector coverage")
+    _check_eq(len(covered), 60, "§15 live master registry exact 60-vector coverage")
 
     # --- App. A (A_simulation_fixtures_and_tau_prediction_context.typ) ---
     app_a = _read_manual_appendix("A_simulation_fixtures_and_tau_prediction_context.typ")
@@ -684,7 +684,7 @@ def test_live_csv_bindings_parse_cleanly_and_match_engine_outputs() -> None:
 
     _check_eq(len(exp_dec_map), 12, "expected_manual_dec_csv_map() fixture count")
     _check_eq(len(exp_all_sadar_map), 20, "build_boundary_sadar_tables() fixture count")
-    _check_eq(len(exp_live_cluster_map), 22, "build_cluster_sadar_live_tables() fixture count")
+    _check_eq(len(exp_live_cluster_map), 23, "build_cluster_sadar_live_tables() fixture count")
     _check_eq(
         set(exp_all_sadar_map) & set(exp_live_cluster_map),
         set(),
@@ -692,9 +692,9 @@ def test_live_csv_bindings_parse_cleanly_and_match_engine_outputs() -> None:
     )
     exp_combined_map = {**exp_all_sadar_map, **exp_live_cluster_map}
 
-    # Verify all 42 boundary_sadar CSVs (20 frozen + 22 Sector 18 live) match live engine generators byte-for-byte
+    # Verify all 43 boundary_sadar CSVs (20 frozen + 23 Sector 18 live) match live engine generators byte-for-byte
     disk_csvs = sorted((REPO_ROOT / "manual" / "data" / "boundary_sadar").glob("*.csv"))
-    _check_eq(len(disk_csvs), 42, "manual/data/boundary_sadar/*.csv file count")
+    _check_eq(len(disk_csvs), 43, "manual/data/boundary_sadar/*.csv file count")
     for csv_path in disk_csvs:
         rel = csv_path.relative_to(REPO_ROOT).as_posix()
         _check(rel in exp_combined_map, f"untracked CSV under manual/data/boundary_sadar: {rel}")
@@ -1438,8 +1438,8 @@ def test_s2_and_s4_full_53_vector_verification_byte_parity(aod_core_bin: Path) -
         )
         _check_eq(s2_data["zero_float_policy_audit"]["status"], "PASS", "S2 zero_float_policy_audit status")
         _check_eq(s2_data["vectors_verification"]["status"], "PASS", "S2 vectors_verification status")
-        _check_eq(s2_data["vectors_verification"]["total_vectors"], 59, "S2 total_vectors")
-        _check_eq(s2_data["vectors_verification"]["passed_vectors"], 59, "S2 passed_vectors")
+        _check_eq(s2_data["vectors_verification"]["total_vectors"], 60, "S2 total_vectors")
+        _check_eq(s2_data["vectors_verification"]["passed_vectors"], 60, "S2 passed_vectors")
         _check_eq(s2_data["vectors_verification"]["failed_vectors"], 0, "S2 failed_vectors")
 
         proc_s4 = subprocess.run(
@@ -1463,8 +1463,8 @@ def test_s2_and_s4_full_53_vector_verification_byte_parity(aod_core_bin: Path) -
         _check_eq(s4_data["overall_status"], "PASS", "S4 overall_status")
         _check_eq(s4_data["policy_audit"]["status"], "PASS", "S4 policy_audit status")
         _check_eq(s4_data["vectors_verification"]["status"], "PASS", "S4 vectors_verification status")
-        _check_eq(s4_data["vectors_verification"]["total_vectors"], 59, "S4 total_vectors")
-        _check_eq(s4_data["vectors_verification"]["passed_vectors"], 59, "S4 passed_vectors")
+        _check_eq(s4_data["vectors_verification"]["total_vectors"], 60, "S4 total_vectors")
+        _check_eq(s4_data["vectors_verification"]["passed_vectors"], 60, "S4 passed_vectors")
         _check_eq(s4_data["vectors_verification"]["failed_vectors"], 0, "S4 failed_vectors")
         _check_json_eq(
             s2_data["vectors_verification"]["file_digests"],

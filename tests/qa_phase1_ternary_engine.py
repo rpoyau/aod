@@ -1128,10 +1128,10 @@ def test_qa6_byte_identical_cli_reports_audits_and_whole_phase_parity(
     _check(s2_rep["zero_float_policy_audit"]["status"] == "PASS")
     _check(s2_rep["zero_float_policy_audit"]["violation_count"] == 0)
     _check(s2_rep["vectors_verification"]["status"] == "PASS")
-    _check(s2_rep["vectors_verification"]["rational_core_count"] == 51)
+    _check(s2_rep["vectors_verification"]["rational_core_count"] == 52)
     _check(s2_rep["vectors_verification"]["symbolic_and_display_count"] == 8)
-    _check(s2_rep["vectors_verification"]["total_vectors"] == 59)
-    _check(s2_rep["vectors_verification"]["passed_vectors"] == 59)
+    _check(s2_rep["vectors_verification"]["total_vectors"] == 60)
+    _check(s2_rep["vectors_verification"]["passed_vectors"] == 60)
     _check(s2_rep["vectors_verification"]["failed_vectors"] == 0)
     _check(s2_rep["sectors"][0]["sector_id"] == "boundary_sadar")
     _check(s2_rep["sectors"][0]["check_outcome"] == "PASS")
@@ -1205,10 +1205,10 @@ def test_qa6_byte_identical_cli_reports_audits_and_whole_phase_parity(
     vv = s4_rep["vectors_verification"]
     _check(
         vv["status"] == "PASS"
-        and vv["rational_core_count"] == 51
+        and vv["rational_core_count"] == 52
         and vv["symbolic_and_display_count"] == 8
-        and vv["total_vectors"] == 59
-        and vv["passed_vectors"] == 59
+        and vv["total_vectors"] == 60
+        and vv["passed_vectors"] == 60
         and vv["failed_vectors"] == 0,
         f"Rust vectors_verification unexpected: {vv}",
     )
@@ -1216,7 +1216,7 @@ def test_qa6_byte_identical_cli_reports_audits_and_whole_phase_parity(
     # 6. Full cross-language S2 vs S4 (debug & release) parity across ALL Phase 1 golden vectors
     #    (RC-025..RC-032, RC-045, SD-007, SD-008) + verify_all_vectors in-process check
     inproc_vv = verify_all_vectors(ROOT)
-    _check(inproc_vv["status"] == "PASS" and inproc_vv["passed_vectors"] == 59 and inproc_vv["failed_vectors"] == 0)
+    _check(inproc_vv["status"] == "PASS" and inproc_vv["passed_vectors"] == 60 and inproc_vv["failed_vectors"] == 0)
 
     _, rc_rows = load_vector_file(ROOT / RATIONAL_CORE_REL)
     _, sd_rows = load_vector_file(ROOT / SYMBOLIC_DISPLAY_REL)

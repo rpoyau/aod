@@ -35,7 +35,7 @@ EXPECTED_MANUAL_DATA_SUBDIRS: tuple[str, ...] = (
     "temporal_observation",
 )
 
-EXPECTED_MANUAL_DATA_FILE_COUNT: int = 159
+EXPECTED_MANUAL_DATA_FILE_COUNT: int = 160
 
 EXPECTED_ROOT_DATA_FILES: tuple[str, ...] = (
     "cycle_shedding_summary.tex",
@@ -637,6 +637,7 @@ SECTOR_SPECS: tuple[SectorSpec, ...] = (
             "manual/data/boundary_sadar/dec_one_node_kernel_live.csv",
             "manual/data/boundary_sadar/engine_golden_registry_live.csv",
             "manual/data/boundary_sadar/fractal_shell_wavelet_atlas_live.csv",
+            "manual/data/boundary_sadar/heavy_metals_frg_awareness_shells.csv",
             "manual/data/boundary_sadar/higgs_external_comparison_live.csv",
             "manual/data/boundary_sadar/higgs_internal_candidates_live.csv",
             "manual/data/boundary_sadar/hydrogen_balmer_qext_targets_live.csv",
@@ -673,11 +674,12 @@ SECTOR_SPECS: tuple[SectorSpec, ...] = (
         ),
         data_subdirs=("boundary_sadar", "dec", "higgs", "lensing", "sparc", "temporal_anchor"),
         required_outputs=(
-            ("live_csvs_verified", 22),
+            ("live_csvs_verified", 23),
             ("all_scale_packet_ranks", 4),
-            ("kick_reflection_events", 10),
+            ("kick_reflection_events", 11),
             ("hdt_isotopes_verified", 4),
             ("ring_and_orbit_resonances", 13),
+            ("heavy_metals_verified", 5),
         ),
         capability="canonical_calculation",
         scientific_status="AUTHENTICATED_EXACT",
@@ -686,6 +688,7 @@ SECTOR_SPECS: tuple[SectorSpec, ...] = (
             "spin_multiplet_calibration_held_behind_HOLD_UNCALIBRATED_Q4_SPIN_MULTIPLET_MAP",
             "deuterium_qext_H_REFERENCED_NOT_INDEPENDENT",
             "o0_solar_benchmarks_preserved_separate_in_RC040",
+            "heavy_metals_held_behind_HOLD_MATTER_I_FULL_NUCLEAR_CHAIN_WITNESS",
         ),
     ),
     # --- Tier 3: 1 Provenance Quarantine Guard ---

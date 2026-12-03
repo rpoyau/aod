@@ -44,6 +44,7 @@ from manual.engine.sectors.boundary_sadar import (
 from manual.engine.sectors.cluster_sadar import (
     eval_dec_all_scale_duon_wavelet_packets,
     eval_dec_coord0_hdt_maser_cluster_sadar,
+    eval_dec_heavy_metals_frg_and_awareness_shells,
     eval_dec_packet_shell_kick_reflection,
     eval_dec_scale_invariant_rings_and_star_orbits,
     eval_dec_tetratrion_decay_and_hdt_stability,
@@ -750,6 +751,9 @@ def _eval_operation(operation: str, inputs: dict[str, object]) -> dict[str, obje
     if operation == "dec_scale_invariant_rings_and_star_orbits":
         return eval_dec_scale_invariant_rings_and_star_orbits(inputs)
 
+    if operation == "dec_heavy_metals_frg_and_awareness_shells":
+        return eval_dec_heavy_metals_frg_and_awareness_shells(inputs)
+
     raise ValueError(f"unsupported vector operation: {operation!r}")
 
 
@@ -1159,17 +1163,17 @@ def verify_single_vector(
 
 
 def verify_all_vectors(repo_root: Path) -> dict[str, object]:
-    """Load and execute all 59 golden vectors (51 rational_core + 8 symbolic_and_display)."""
+    """Load and execute all 60 golden vectors (52 rational_core + 8 symbolic_and_display)."""
     root = Path(repo_root).resolve()
     rc_sha, rc_rows = load_vector_file(root / RATIONAL_CORE_REL)
     sd_sha, sd_rows = load_vector_file(root / SYMBOLIC_DISPLAY_REL)
 
-    require(len(rc_rows) == 51, f"expected 51 rational_core vectors, got {len(rc_rows)}")
+    require(len(rc_rows) == 52, f"expected 52 rational_core vectors, got {len(rc_rows)}")
     require(len(sd_rows) == 8, f"expected 8 symbolic_and_display vectors, got {len(sd_rows)}")
 
     rc_ids = [str(r["case_id"]) for r in rc_rows]
     sd_ids = [str(r["case_id"]) for r in sd_rows]
-    require(rc_ids == [f"RC-{i:03d}" for i in range(1, 52)], f"unexpected rational_core IDs: {rc_ids}")
+    require(rc_ids == [f"RC-{i:03d}" for i in range(1, 53)], f"unexpected rational_core IDs: {rc_ids}")
     require(sd_ids == [f"SD-{i:03d}" for i in range(1, 9)], f"unexpected symbolic_and_display IDs: {sd_ids}")
 
     failures: list[dict[str, str]] = []
