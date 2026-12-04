@@ -128,8 +128,8 @@ def test_readme_fixture_fences_and_subject_table_are_complete():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     blocks = re.findall(r"^```(\w*)\n(.*?)^```[ \t]*$", readme, re.M | re.S)
     bash = blocks[0][1]
-    assert "python3 manual/scripts/aod_native_closure_wave.py --check-data" in bash
-    assert "python3 manual/scripts/aod_awareness.py --check-data" in bash
+    assert "_build/bin/dec-engine --sector native_closure_wave --check-zero-float" in bash
+    assert "_build/bin/dec-engine --sector awareness --check-zero-float" in bash
     assert not any(re.search(r"^## ", body, re.M) for _, body in blocks)
     table = [line for line in readme.splitlines() if line.startswith("|")]
     assert all(len(line.strip("|").split("|")) == 3 for line in table)

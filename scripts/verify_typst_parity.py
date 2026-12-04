@@ -3123,19 +3123,24 @@ def verify_baseline_immutability(
     amended = _unique_ledger_map(
         ledger.get("frozen_sha256_amendments", []), "path", "frozen_sha256_amendments"
     )
+    retired = _unique_ledger_map(
+        ledger.get("frozen_sha256_retirements", []), "path", "frozen_sha256_retirements"
+    )
     added = _unique_ledger_map(
         ledger.get("frozen_sha256_additions", []), "path", "frozen_sha256_additions"
     )
 
     # Disjointness & domain checks
-    overlap_ra = set(rel_by_old) & set(amended)
-    require(not overlap_ra, f"Path declared as both relocated and amended: {sorted(overlap_ra)}")
+    overlap_ra = (set(rel_by_old) & set(amended)) | (set(rel_by_old) & set(retired)) | (set(amended) & set(retired))
+    require(not overlap_ra, f"Path declared in multiple frozen transition lists: {sorted(overlap_ra)}")
     overlap_add = (set(added) & set(p1_frozen)) | (set(added) & set(rel_by_new))
     require(not overlap_add, f"Added frozen_sha256 path collides with Phase 1 or relocated path: {sorted(overlap_add)}")
     unknown_rel = set(rel_by_old) - set(p1_frozen)
     require(not unknown_rel, f"Relocation references path absent from Phase 1 frozen_sha256: {sorted(unknown_rel)}")
     unknown_amd = set(amended) - set(p1_frozen)
     require(not unknown_amd, f"Amendment references path absent from Phase 1 frozen_sha256: {sorted(unknown_amd)}")
+    unknown_ret = set(retired) - set(p1_frozen)
+    require(not unknown_ret, f"Retirement references path absent from Phase 1 frozen_sha256: {sorted(unknown_ret)}")
 
     curr_frozen = curr_cb["frozen_sha256"]
     for p1_k, p1_sha in sorted(p1_frozen.items()):
@@ -3154,6 +3159,22 @@ def verify_baseline_immutability(
             require(
                 (root / new_k).is_file() and sha256_file(root / new_k) == p1_sha,
                 f"Relocated file on disk disagrees with Phase 1 digest: {new_k}",
+            )
+        elif p1_k in retired:
+            ret_rec = retired[p1_k]
+            require(
+                ret_rec.get("old_sha256") == p1_sha,
+                f"Retired frozen_sha256 old_sha256 for {p1_k} disagrees with accepted Phase 1 "
+                f"({PHASE1_ACCEPTED_COMMIT}): expected {p1_sha}, got {ret_rec.get('old_sha256')}",
+            )
+            require(
+                p1_k not in curr_frozen and not (root / p1_k).exists(),
+                f"Retired frozen_sha256 path still present in contract or on disk: {p1_k}",
+            )
+            repl = ret_rec.get("replaced_by", "")
+            require(
+                isinstance(repl, str) and bool(repl) and repl in curr_frozen and (root / repl).is_file(),
+                f"Retired frozen_sha256 path {p1_k} must name an active replacement in frozen_sha256: {repl!r}",
             )
         elif p1_k in amended:
             amd_rec = amended[p1_k]
@@ -3186,7 +3207,7 @@ def verify_baseline_immutability(
                 f"Untouched frozen_sha256 file on disk disagrees with Phase 1 digest: {p1_k}",
             )
 
-    expected_keys = (set(p1_frozen) - set(rel_by_old)) | set(rel_by_new) | set(added)
+    expected_keys = (set(p1_frozen) - set(rel_by_old) - set(retired)) | set(rel_by_new) | set(added)
     require(
         set(curr_frozen) == expected_keys,
         f"frozen_sha256 key set disagrees with representation ledger: "
@@ -3211,6 +3232,8 @@ def verify_baseline_immutability(
         "frozen_amendments": len(amended),
         "frozen_total_after": len(curr_frozen),
     }
+    if "frozen_sha256_retirements" in ledger:
+        expected_summary["frozen_retirements"] = len(retired)
     require(
         ledger.get("summary") == expected_summary,
         f"Representation ledger summary disagrees with actual entries: "
@@ -3299,10 +3322,7 @@ POST_BASELINE_MAIN_LABELS = frozenset({
 
 POST_BASELINE_MANUAL_EXTENSION_UNITS = frozenset({
     'typst/manual/sections/00_scope.typ',
-    'typst/manual/sections/06_field_dynamics_applications.typ',
     'typst/manual/sections/09_prediction_test_fixture_registry.typ',
-    'typst/manual/appendices/A_simulation_fixtures_and_tau_prediction_context.typ',
-    'typst/manual/appendices/C_3d_coordinate_phase_cycle_delta3_fixture.typ',
 })
 
 POST_BASELINE_COMPACTED_MAIN_UNITS = frozenset({
@@ -3542,7 +3562,9 @@ GENERATED_TEX_TYPST_BENIGN_MATH_PAIRS: frozenset[tuple[str, tuple, tuple]] = fro
 })
 
 POST_BASELINE_COMPACTED_MANUAL_UNITS = frozenset({
+    'typst/manual/appendices/A_simulation_fixtures_and_tau_prediction_context.typ',
     'typst/manual/appendices/B_quarantined_external_comparison.typ',
+    'typst/manual/appendices/C_3d_coordinate_phase_cycle_delta3_fixture.typ',
     'typst/manual/sections/00_awareness_fixtures.typ',
     'typst/manual/sections/00_dec_ledger.typ',
     'typst/manual/sections/00_native_closure_wave_temporal_fixtures.typ',
@@ -3554,6 +3576,7 @@ POST_BASELINE_COMPACTED_MANUAL_UNITS = frozenset({
     'typst/manual/sections/03_temporal_observation.typ',
     'typst/manual/sections/04_boundary_current_applications.typ',
     'typst/manual/sections/05_solar_system_field_tests.typ',
+    'typst/manual/sections/06_field_dynamics_applications.typ',
     'typst/manual/sections/07_galactic_lensing_plan.typ',
     'typst/manual/tables/run_tumble_trace_table.typ',
     'typst/manual/tables/swells_k0_target_tallies_table.typ',
@@ -3561,6 +3584,35 @@ POST_BASELINE_COMPACTED_MANUAL_UNITS = frozenset({
 })
 
 POST_BASELINE_COMPACTED_MANUAL_INLINE_MATH: dict[str, frozenset[str]] = {
+    'typst/manual/appendices/A_simulation_fixtures_and_tau_prediction_context.typ': frozenset({
+        '1f9e741abef86905e5fa3d619fc6320858f7dd57b63c2cb2109dbfd5c352eb52',
+        '1ffd1cd2f1a15d95f1c0e7a75bef9ea4b28260838a8ed40e19a0d7b15ea3e825',
+        '3efe548d86c961a3b012cc9854546e5f7501973b4a6a96bdfb4ce59ccd0f9504',
+        '4076367d99aa3c08c714655f710c66b124c4067cd2dfc0d84b737ac37e164cb9',
+        '4a15d7ae0cb4c31120983ae51262af123d82f0880b5bb93f72c5d24dd5b3f306',
+        '4e8a366755774c580ba0253efc0b09d51197af5092b86da3980083b5b512903a',
+        '4ff2adc042e64d3f65e414d55b992858397ec24e301339385cc4e53f016f2261',
+        '584c8da56d2261dccdcfd23356514f5d97737dd29d64e2791709881b47eeb824',
+        '611beb4dd8bd56cbd0a1f8cc943d1f66a93875949757fceeee06ba3b9cbdb369',
+        '658f7941abd43c80814ede526be14256b90124a52fbd079ab25cb3c768a40f57',
+        '69ce47caf1bf31c76d64d9781b252b1006765e053cb30375b009e3a7c5e44ffb',
+        '6e1cda29cd3cc1ca7e722fa24ff4666e4c7316151bad18515c952e957fa58c9d',
+        '74d0707c7aa842a3f6a70ed7f49323a1cbdfd19f4967f570761673fc7006bdc1',
+        '95a646675208f15c6165f556d8f7f05b8d3cc85ac84e929bb80c81ad907abce0',
+        'a17f8bf7dc8d040e38970cc43a4191655a09cda83f24c0f3e772570cda277002',
+        'aee70d16d6b074179b4e1646ced04137d1d9cdbffbb137728b05d9f87e19f0ce',
+        'b32a1ba3d46a152d40cebe3380937df26cb803e0fa00088a057702e4257053ac',
+        'bdbb4f9ee02af7e8729a482efac9750d4e72d27f4b5510c8cbce384a1a598f0d',
+        'be34e4b35c4362219eab2b2c418ce7f8bd8dec4dce6dc03f7b357112c03501c0',
+        'c6fc4611636fa364acc52d9d4775104ac167510d4cbd958ffd71a8610c07fddd',
+        'cb51be879a2c9a29fca8f4d09dfc8a4e9671bd861cef286554bb52ea587d2490',
+        'cd846eb3026d9c995af4a3b3df176597bac9b067228be9e2bbd42d73ef5401a6',
+        'e1ab814ae9815fa97be04c74f9b326ef3359d977bf526537bbe79ecc1a4bcce9',
+        'eb4a6cd1bbeae14f8ef69d8f5ea03012a0787c9584fc3193ddd6c387126bd3cc',
+        'f49593a63fb9623cd04c505b4a9dbe2cf61eb383433616deab7865b873ac2880',
+        'f670d14b4445d4b4cefbfc4c695335b764be2d7ce721c1b80890c85ef1c01003',
+        'fca022973a018cf58c9928b4b8304f45ddc780b2a125c01e5c2446a624d9d4d7',
+    }),
     'typst/manual/appendices/B_quarantined_external_comparison.typ': frozenset({
         '01f0a926357f015039d35cd97f115f997bdf8c4f01e417d092d251f278b01c65',
         '0aa440ee9a9c7a947a5d2df5fd66606c2b9a27ca57afa6d4e5684c728d5d229f',
@@ -3601,6 +3653,49 @@ POST_BASELINE_COMPACTED_MANUAL_INLINE_MATH: dict[str, frozenset[str]] = {
         'd8bde3abfc10f1a5e07c47ecaa68c2eff317cc04932c79fa65aadb0193715cb5',
         'e9630dd9c3f34cbfd0cf4103d032b9680a6df14a0f9247e5cf6958c69733db53',
         'fccbdf8083a9018e8f0516f577d388d197e0dddf74dfebe5509bffe5c4766c83',
+    }),
+    'typst/manual/appendices/C_3d_coordinate_phase_cycle_delta3_fixture.typ': frozenset({
+        '0091df6b872cc091987efd5a9dd0f641d7925bad3df9b0ecb73b610e0062da52',
+        '011261565c750cf28e575bc5d89fc271eacf6a261b7db55fe80d3ae4c943fb9f',
+        '166f9aded2b718d02fc42dd4cb36e62b10f4fa537721793a27a73bd68743496f',
+        '1ef5666b1a283e7a3d57f8454f5ec5a6afe1b65fc2208f20447983f0a051173e',
+        '21753c6d1bdafa187b0c0f2a80ee96650f03d05817986b5e98866914430c0c67',
+        '275661d74d63027acaf1cfad6e6d4b390782ce795800a270cd5c6c4f2b4bc9af',
+        '2a1f413fc574dad5d8bcf8aa78abd31bf0dec9623cf28e35adca06846ab30f9f',
+        '33498dac58a25b7a4941a06dc87371f0397a1f368fba95738cf4e95722309ace',
+        '36ff7458b07a21587f6764cb4a298df6967b553a35436e90c979201ffc41a1cd',
+        '379c05479ad8aa31985bcd20fa71d679d4676247255a9c08a950cb052e19418c',
+        '3e61ac28fdc348ad15c7bf7b67e62eb7aa51ebc20eb0f76677c05a6429181d8d',
+        '3f110ea5e1471f79bea9aa7fc01e6178c0796cc0a34f11f211edef885bd84c3d',
+        '48603d0cdada0fd2d5041648febe98826191d26fd9aead61cd44cb74313044e6',
+        '4a1d3fd00851023825f92275bf525fd557637b398318158b89eae0c55def4392',
+        '4ea4d856ab38ff8256e3d7eeb2e260cad232c1f8d15f757a7ee7403312d0ff03',
+        '50a9806a30ff26902e87ba86605009f44d78c2cdd5fba889a7edc087f065677c',
+        '5e1196e9fddb9eee738d767fc1a784bf641a031461c610956b71bf5064fe91b1',
+        '5eb7e064e6246b9c4abf59a89976873a18db9f8d36c103a7470f978fb11cfdff',
+        '60b889bb9a6cbcd30c346f63e82219e549be8cdb8d9ae782a23dfc5c06d1279b',
+        '62614b60e6bb1543bc928b0a721321c9bc4ad9ef76db46ed416a214e7edefc12',
+        '65027a8fe78a40f6b24e0379b92b698a9aa0d7badecc3e79c0ac5de812d91fbb',
+        '67d3b3462b3424857b26037fe5a6fc40e2600b7e5a3f62249f4804d8fd617057',
+        '761187a1d70229e07c4b96e5ab06aaffdd7150c2b46eb6c7e6edc9ccdc828f7a',
+        '7889f1209cf4d5d0f1c5f79939c606dce0c4bc7c4e4c9cfa772b23307a41cab2',
+        '7d1810eb614353e89891877389971ab94ea2f5eb9defe77eb223b1b03b501ca9',
+        '83606c76475a5ce75508dd7e4d381287558c48d9ccd5b68f1cf30b21d8908351',
+        'aa552f6a4f3a56a3029eb582d85b707965d6f96bc13a0e2c8b215b3997b5a415',
+        'ad1ff518b44ea104f1199dfb19f5b91b7ca41112f7787be2880d19a77ca7c320',
+        'ae972cfd1ab5002d94e6d1212fa599e2e970103f95df949f6615b87ce1efd885',
+        'af198676ba3a2b689fe80630573c86bbd41b6f203068bf8441fe00dbd15549ec',
+        'b8a84d2376f9632adc35279f1c22dd67f9ce89f04746604d3f06e2841068afb9',
+        'b8e5fdc387d685d0adbeebeff30f426db4e88909c6f662108fd911370469ef29',
+        'be026300224baf5718ad5fd1f336fd266fd8cb995d881e4192139239b6a8567a',
+        'c171e9240d8fb0afea4324b0fcc0f72051d7b369dcd6873bd7fc864eca8edd1c',
+        'c2836aa84940db84c95828ed203c0865563cde5c7f3aabc4747bda701be5cc7a',
+        'cc35f2369f3134fc5bf1ee65b532bfd63a87629f22afc3b0145ebbf4c2e1d731',
+        'd9bcd0984fd13b626f895aca7e93ff9e525c20001cff43c951bd8da989772185',
+        'e2510fe1f3b544bac96439438dec9f2d021760576f7ac061a47702cc289183fd',
+        'ed97ebe33ff8449145f69dd00cadf5e22cd2dbddbfc8179fd6f2731b1ec12431',
+        'f867f6db78225526ff444ce21acd1a06b78b6dc6f1d60d7ec770724037afb8c2',
+        'fd1904603eede1544a52c2b1868132f38bbf39316b3252dafc07bb51f8f67697',
     }),
     'typst/manual/sections/00_awareness_fixtures.typ': frozenset({
         '024c53fc59ba316a832fdaf470882f4813999c7c66e5d069158882ffa29d528d',
@@ -4598,6 +4693,33 @@ POST_BASELINE_COMPACTED_MANUAL_INLINE_MATH: dict[str, frozenset[str]] = {
         'ed7c0fd762fc186b29b71de587215d91e291a64ce117093aa70427bf2245755a',
         'f723c5f3ac54d32e61d932f67fb4e8c51b398eadbcac3633da201603cf5ecbe2',
     }),
+    'typst/manual/sections/06_field_dynamics_applications.typ': frozenset({
+        '164f2f29c4b50c77dd5942a8b83a420605664c4bf22ce6520c441b3f322e1bf9',
+        '17258353418d1041399ed34b32e16c12c8076993753fb53573371bed400afa9e',
+        '1952c00ff333e55f8b20851acf53ae371caa2f4b3f2bafb1ce4c0bd5150e39e7',
+        '398618f30b53f78398e6963dfb17ad8f1402f70a1a2554033ca8003fbe37ac7e',
+        '39f7b1c0cb4818895784addb167ed4ca91faa590c0daa0698d832b9303861f9d',
+        '3bcb3f22f0902cf99a3eee96669689fff26aed4779ecf6689da5dc8fd0667888',
+        '3d62acdbc8ae8f2c0b741cf3df4da665930be1245fc4c56bbd22a81e4bd8d43c',
+        '3e45e9ca645b924e496f3a7d64a3fa237b5d48c3563dd332ac9f99659f8b9467',
+        '45cd25ad8dc7571a7295459bd41fd986eb5507047de365eb2c56206336420a53',
+        '66b52c5a804ca6a6d5a3b573f0bba6898d18f08aafd26625f73ad46938a9434b',
+        '6ae91edf511295252ded459ce53bd6f696f2529924cdb61d05da36e98e73337d',
+        '6c0cafc0078c48b29ba351a9b54bc7d6f14ab1d943edaa4a6b81ebef7099c6a5',
+        '7175ed4cfc2d2217aa071b46257135955a21723d8a8021713e0082aa7c605c32',
+        '84b24a0e92763a5d58ee843df98708cd5d957db5da376c27a3b24565120a29ee',
+        '90d728968b1d5d3cf7cbe267e635fd2b2c1ba3b6d0c367c9b01d623f97be842d',
+        '91dede6d9ad0075ebb3b61dc1b3983a30f50da14c736c836789b2ae03ae164af',
+        '9838d669d1501ca0839df9d723d20355a59e3d3ee6a244b251beb93f5d0bc5ce',
+        '9ed234ed28e9c7919987a2dc77b363d420442704ad0978e4ece081f129aa9dd1',
+        'a3f4a35760a51d63f41ea94ea7ae4493935f59e71744b3b0ba1805a1f92aa5ed',
+        'bdab5919e7f92d730bb05d3c88415bf3acd25d683c2b783981e8fc0723655073',
+        'cba0f6502664da32f7df620a91f247847996c42497d3d78110eeb2f3011351af',
+        'd9d61ad472f3ba9f148ca3f559aaaae37186ec82aa48affea26c1d55cb45d101',
+        'e2510fe1f3b544bac96439438dec9f2d021760576f7ac061a47702cc289183fd',
+        'e845f4b6a166a3173bdf9a6f1355814c99e5091098111ac92659a4f6abd0597f',
+        'f88ce9ff2ff2bb7d4e95acef2e4d0d375e56c7dbaa60ddd7867d8f12ffd121d4',
+    }),
     'typst/manual/sections/07_galactic_lensing_plan.typ': frozenset({
         '03bce5694d48fde5f12b7810283db24ea115bf1b8eecca269b6784281085c33b',
         '074f5db7faa407dd9137450dfe3481a0e5012c823a8504c057b8e1e71820c544',
@@ -4644,7 +4766,9 @@ POST_BASELINE_COMPACTED_MANUAL_INLINE_MATH: dict[str, frozenset[str]] = {
 }
 
 POST_BASELINE_COMPACTED_MANUAL_MATH_SEQ_SHA256: dict[str, str] = {
+    'typst/manual/appendices/A_simulation_fixtures_and_tau_prediction_context.typ': '513246ab1efdbdd1a7087b15845d118585402a6868ae99d6ea5e38814db8d36d',
     'typst/manual/appendices/B_quarantined_external_comparison.typ': '4c7a8505c911f6cf309130a49bfef44de155bee62f99c4f0ae2580ee779ca79b',
+    'typst/manual/appendices/C_3d_coordinate_phase_cycle_delta3_fixture.typ': 'f4646cee6944809863cdcdf9e3ebdd799891a885c79cde2814bc3b0e7caff2e9',
     'typst/manual/sections/00_awareness_fixtures.typ': '6472bd85a7261c60174bac1b131b152f618df0a90fa0d8e6ec8b7dd339922b54',
     'typst/manual/sections/00_dec_ledger.typ': '1ec1dd0d87acdbb77ec956cf9f32ec150d6adb2680de44a7df505b09f908269f',
     'typst/manual/sections/00_native_closure_wave_temporal_fixtures.typ': '56b2575fcf6f342a8ba9821625a5ae63deda6cad8fc778f6537862ac8781a951',
@@ -4656,6 +4780,7 @@ POST_BASELINE_COMPACTED_MANUAL_MATH_SEQ_SHA256: dict[str, str] = {
     'typst/manual/sections/03_temporal_observation.typ': '28ca6b9f8a508bd610cd58bd207a2a6b1297e5220734ff91c5dd13120cd71533',
     'typst/manual/sections/04_boundary_current_applications.typ': '868f2fedc44091ec6a024e61d3b21953df28c613271e4ad992ecfc75d7ae0519',
     'typst/manual/sections/05_solar_system_field_tests.typ': 'eef3d5ddfb8562e7466ddf526d29db7713b80146e6a0a8be687ad8b455a61a4c',
+    'typst/manual/sections/06_field_dynamics_applications.typ': '9d9077b84398e234d6112e48ef9f730cbc8fb2abd44cf2ddef24944a8c797957',
     'typst/manual/sections/07_galactic_lensing_plan.typ': '624e513eb8aa4845e0081d5cb790c7658baa6411124a0532a3aeefdded2281d4',
     'typst/manual/tables/run_tumble_trace_table.typ': '3ea368ae53852c1a92357252e2de13eb040cfad5dde6ef01b50b82c46d6b971a',
     'typst/manual/tables/swells_k0_target_tallies_table.typ': '5b74e8cce2c525eca8f23103b1b7ca7ddb549119af1653f993c238ddb0cacbcc',
@@ -4663,26 +4788,31 @@ POST_BASELINE_COMPACTED_MANUAL_MATH_SEQ_SHA256: dict[str, str] = {
 }
 
 POST_BASELINE_COMPACTED_MANUAL_CLI_TOKENS: dict[str, tuple[str, ...]] = {
+    'typst/manual/appendices/A_simulation_fixtures_and_tau_prediction_context.typ': ('--sector', '--verify-vectors', '--check-zero-float'),
     'typst/manual/appendices/B_quarantined_external_comparison.typ': (),
-    'typst/manual/sections/00_awareness_fixtures.typ': ('python3 manual/scripts/aod_awareness.py --check-data', 'python3 manual/scripts/aod_awareness_octaves_reos.py --check-data', 'aod_awareness_octaves_reos.py --check-data', '--check-data', 'python3 -B -m manual.engine --sector boundary_sadar', 'aod-core --verify-vectors --check-zero-float'),
-    'typst/manual/sections/00_dec_ledger.typ': ('python3 -B -m manual.engine --sector boundary_sadar', 'aod-core --verify-vectors --check-zero-float', 'python3 -B -m manual.engine --sector cluster_sadar_live_tables --check-zero-float --verify-vectors', 'aod-core --verify-vectors --check-zero-float'),
-    'typst/manual/sections/00_native_closure_wave_temporal_fixtures.typ': ('python3 manual/scripts/aod_native_closure_wave.py --check-data', 'python3 manual/scripts/aod_manual_wavelet_si_alignment.py --check', 'python3 -B -m manual.engine --sector boundary_sadar', 'aod-core --verify-vectors --check-zero-float'),
-    'typst/manual/sections/01_cell_measures.typ': ('--check-data', '--sector', '--verify-vectors', '--check-zero-float'),
-    'typst/manual/sections/01_rest_energy_prediction.typ': ('python3 -B -m manual.engine --sector boundary_sadar', 'aod-core --verify-vectors --check-zero-float'),
-    'typst/manual/sections/02_hydrogen_facing_shell_tests.typ': ('python3 -B -m manual.engine --sector boundary_sadar', 'aod-core --verify-vectors --check-zero-float'),
-    'typst/manual/sections/02_mapping_error.typ': ('--check', 'python3 manual/scripts/aod_mapping_error.py --check', '--sector', '--verify-vectors', '--check-zero-float'),
-    'typst/manual/sections/03_short_window_rcd_shedding_fixtures.typ': ('python3 -B -m manual.engine --sector boundary_sadar', 'aod-core --verify-vectors --check-zero-float', 'python3 -B -m manual.engine --sector boundary_sadar', 'aod-core --verify-vectors --check-zero-float'),
-    'typst/manual/sections/03_temporal_observation.typ': ('manual.engine --sector boundary_sadar', 'aod-core --verify-vectors --check-zero-float', '--consumer-root', 'manual/scripts/aod_temporal_observation.py --check', '--consumer-root', 'aod_temporal_anchor.py --check-data', 'aod_manual_wavelet_si_alignment.py --check', 'manual.engine --sector boundary_sadar', 'aod-core --verify-vectors --check-zero-float'),
-    'typst/manual/sections/04_boundary_current_applications.typ': ('python3 -B -m manual.engine --sector boundary_sadar', 'aod-core --verify-vectors --check-zero-float'),
-    'typst/manual/sections/05_solar_system_field_tests.typ': ('python3 -B -m manual.engine --sector boundary_sadar', 'aod-core --verify-vectors --check-zero-float', 'python3 -B -m manual.engine --sector cluster_sadar_live_tables', 'aod-core --verify-vectors --check-zero-float'),
-    'typst/manual/sections/07_galactic_lensing_plan.typ': ('python3 -B -m manual.engine --sector boundary_sadar', 'aod-core --verify-vectors --check-zero-float'),
+    'typst/manual/appendices/C_3d_coordinate_phase_cycle_delta3_fixture.typ': ('--sector', '--verify-vectors', '--check-zero-float'),
+    'typst/manual/sections/00_awareness_fixtures.typ': ('dec-engine --sector awareness --check-zero-float', 'dec-engine --sector awareness_octaves_reos --check-zero-float', 'dec-engine --sector awareness_octaves_reos --check-zero-float', 'dec-engine --sector awareness_octaves_reos --check-zero-float', 'dec-engine --sector boundary_sadar --verify-vectors --check-zero-float'),
+    'typst/manual/sections/00_dec_ledger.typ': ('dec-engine --sector boundary_sadar --verify-vectors --check-zero-float', 'dec-engine --sector cluster_sadar_live_tables --verify-vectors --check-zero-float'),
+    'typst/manual/sections/00_native_closure_wave_temporal_fixtures.typ': ('dec-engine --sector native_closure_wave --check-zero-float', 'dec-engine --sector native_closure_wave --check-zero-float', 'dec-engine --sector wavelet_si_alignment --check-zero-float', 'dec-engine --sector boundary_sadar --verify-vectors --check-zero-float'),
+    'typst/manual/sections/01_cell_measures.typ': ('--sector', '--check-zero-float', '--sector', '--verify-vectors', '--check-zero-float'),
+    'typst/manual/sections/01_rest_energy_prediction.typ': ('dec-engine --sector boundary_sadar --verify-vectors --check-zero-float',),
+    'typst/manual/sections/02_hydrogen_facing_shell_tests.typ': ('dec-engine --sector boundary_sadar --verify-vectors --check-zero-float',),
+    'typst/manual/sections/02_mapping_error.typ': ('--sector', '--check-zero-float', 'dec-engine --sector mapping_error --check-zero-float', '--sector', '--verify-vectors', '--check-zero-float'),
+    'typst/manual/sections/03_short_window_rcd_shedding_fixtures.typ': ('dec-engine --sector boundary_sadar --verify-vectors --check-zero-float', 'dec-engine --sector boundary_sadar --verify-vectors --check-zero-float'),
+    'typst/manual/sections/03_temporal_observation.typ': ('dec-engine --sector boundary_sadar --verify-vectors --check-zero-float', '--consumer-root', 'dec-engine --sector temporal_observation --check-zero-float', '--consumer-root', 'dec-engine --sector temporal_anchor --check-zero-float', 'dec-engine --sector wavelet_si_alignment --check-zero-float', 'dec-engine --sector boundary_sadar --verify-vectors --check-zero-float'),
+    'typst/manual/sections/04_boundary_current_applications.typ': ('dec-engine --sector boundary_sadar --verify-vectors --check-zero-float',),
+    'typst/manual/sections/05_solar_system_field_tests.typ': ('dec-engine --sector boundary_sadar --verify-vectors --check-zero-float', 'dec-engine --sector cluster_sadar_live_tables --verify-vectors --check-zero-float'),
+    'typst/manual/sections/06_field_dynamics_applications.typ': ('dec-engine --sector boundary_sadar --verify-vectors --check-zero-float',),
+    'typst/manual/sections/07_galactic_lensing_plan.typ': ('dec-engine --sector boundary_sadar --verify-vectors --check-zero-float',),
     'typst/manual/tables/run_tumble_trace_table.typ': (),
     'typst/manual/tables/swells_k0_target_tallies_table.typ': (),
     'typst/manual/tables/swells_k1_k2_k3_comparison_table.typ': (),
 }
 
 POST_BASELINE_COMPACTED_MANUAL_QUALIFIER_COUNTS: dict[str, dict[str, int]] = {
+    'typst/manual/appendices/A_simulation_fixtures_and_tau_prediction_context.typ': {'no': 2, 'not': 1, 'never': 0, 'only': 0, 'without': 1, 'unless': 0, 'none': 0, 'cannot': 0, 'neither': 1, 'nor': 1, 'conditional': 0, 'scoped': 1, 'quarantined': 0, 'declared': 6, 'unresolved': 0, 'absent': 0, 'distinct': 1, 'independent': 0, 'external': 1, 'immutable': 1, 'falsification': 1, 'necessary': 0, 'sufficient': 0},
     'typst/manual/appendices/B_quarantined_external_comparison.typ': {'no': 0, 'not': 4, 'never': 0, 'only': 5, 'without': 0, 'unless': 0, 'none': 0, 'cannot': 0, 'neither': 0, 'nor': 0, 'conditional': 0, 'scoped': 0, 'quarantined': 9, 'declared': 7, 'unresolved': 0, 'absent': 0, 'distinct': 0, 'independent': 1, 'external': 36, 'immutable': 0, 'falsification': 0, 'necessary': 0, 'sufficient': 0},
+    'typst/manual/appendices/C_3d_coordinate_phase_cycle_delta3_fixture.typ': {'no': 0, 'not': 3, 'never': 0, 'only': 0, 'without': 0, 'unless': 0, 'none': 0, 'cannot': 0, 'neither': 0, 'nor': 0, 'conditional': 0, 'scoped': 0, 'quarantined': 0, 'declared': 4, 'unresolved': 0, 'absent': 0, 'distinct': 0, 'independent': 0, 'external': 2, 'immutable': 0, 'falsification': 0, 'necessary': 0, 'sufficient': 0},
     'typst/manual/sections/00_awareness_fixtures.typ': {'no': 11, 'not': 16, 'never': 4, 'only': 6, 'without': 11, 'unless': 1, 'none': 0, 'cannot': 8, 'neither': 5, 'nor': 2, 'conditional': 1, 'scoped': 0, 'quarantined': 1, 'declared': 11, 'unresolved': 0, 'absent': 1, 'distinct': 11, 'independent': 3, 'external': 1, 'immutable': 3, 'falsification': 7, 'necessary': 0, 'sufficient': 0},
     'typst/manual/sections/00_dec_ledger.typ': {'no': 2, 'not': 3, 'never': 0, 'only': 6, 'without': 5, 'unless': 2, 'none': 0, 'cannot': 0, 'neither': 0, 'nor': 0, 'conditional': 9, 'scoped': 1, 'quarantined': 0, 'declared': 19, 'unresolved': 0, 'absent': 0, 'distinct': 2, 'independent': 1, 'external': 1, 'immutable': 0, 'falsification': 3, 'necessary': 0, 'sufficient': 0},
     'typst/manual/sections/00_native_closure_wave_temporal_fixtures.typ': {'no': 2, 'not': 0, 'never': 2, 'only': 6, 'without': 6, 'unless': 0, 'none': 1, 'cannot': 1, 'neither': 2, 'nor': 1, 'conditional': 0, 'scoped': 0, 'quarantined': 0, 'declared': 8, 'unresolved': 0, 'absent': 1, 'distinct': 4, 'independent': 1, 'external': 1, 'immutable': 3, 'falsification': 2, 'necessary': 0, 'sufficient': 1},
@@ -4694,6 +4824,7 @@ POST_BASELINE_COMPACTED_MANUAL_QUALIFIER_COUNTS: dict[str, dict[str, int]] = {
     'typst/manual/sections/03_temporal_observation.typ': {'no': 5, 'not': 7, 'never': 5, 'only': 3, 'without': 9, 'unless': 0, 'none': 0, 'cannot': 2, 'neither': 4, 'nor': 3, 'conditional': 9, 'scoped': 1, 'quarantined': 0, 'declared': 3, 'unresolved': 3, 'absent': 0, 'distinct': 5, 'independent': 4, 'external': 0, 'immutable': 0, 'falsification': 3, 'necessary': 0, 'sufficient': 0},
     'typst/manual/sections/04_boundary_current_applications.typ': {'no': 0, 'not': 2, 'never': 0, 'only': 1, 'without': 0, 'unless': 0, 'none': 1, 'cannot': 0, 'neither': 0, 'nor': 0, 'conditional': 1, 'scoped': 8, 'quarantined': 2, 'declared': 10, 'unresolved': 0, 'absent': 0, 'distinct': 1, 'independent': 0, 'external': 3, 'immutable': 0, 'falsification': 0, 'necessary': 0, 'sufficient': 0},
     'typst/manual/sections/05_solar_system_field_tests.typ': {'no': 0, 'not': 3, 'never': 2, 'only': 2, 'without': 2, 'unless': 0, 'none': 0, 'cannot': 0, 'neither': 0, 'nor': 0, 'conditional': 4, 'scoped': 0, 'quarantined': 2, 'declared': 9, 'unresolved': 0, 'absent': 0, 'distinct': 2, 'independent': 1, 'external': 6, 'immutable': 0, 'falsification': 1, 'necessary': 0, 'sufficient': 0},
+    'typst/manual/sections/06_field_dynamics_applications.typ': {'no': 2, 'not': 12, 'never': 0, 'only': 8, 'without': 1, 'unless': 0, 'none': 0, 'cannot': 0, 'neither': 0, 'nor': 0, 'conditional': 2, 'scoped': 2, 'quarantined': 2, 'declared': 47, 'unresolved': 0, 'absent': 0, 'distinct': 1, 'independent': 1, 'external': 15, 'immutable': 0, 'falsification': 0, 'necessary': 0, 'sufficient': 0},
     'typst/manual/sections/07_galactic_lensing_plan.typ': {'no': 0, 'not': 3, 'never': 0, 'only': 0, 'without': 0, 'unless': 0, 'none': 0, 'cannot': 1, 'neither': 0, 'nor': 0, 'conditional': 0, 'scoped': 0, 'quarantined': 2, 'declared': 6, 'unresolved': 0, 'absent': 0, 'distinct': 2, 'independent': 6, 'external': 0, 'immutable': 0, 'falsification': 0, 'necessary': 0, 'sufficient': 0},
     'typst/manual/tables/run_tumble_trace_table.typ': {'no': 0, 'not': 0, 'never': 0, 'only': 0, 'without': 0, 'unless': 0, 'none': 0, 'cannot': 0, 'neither': 0, 'nor': 0, 'conditional': 0, 'scoped': 0, 'quarantined': 0, 'declared': 0, 'unresolved': 0, 'absent': 0, 'distinct': 0, 'independent': 0, 'external': 0, 'immutable': 0, 'falsification': 0, 'necessary': 0, 'sufficient': 0},
     'typst/manual/tables/swells_k0_target_tallies_table.typ': {'no': 0, 'not': 0, 'never': 0, 'only': 0, 'without': 0, 'unless': 0, 'none': 0, 'cannot': 0, 'neither': 0, 'nor': 0, 'conditional': 0, 'scoped': 0, 'quarantined': 0, 'declared': 0, 'unresolved': 0, 'absent': 0, 'distinct': 0, 'independent': 0, 'external': 0, 'immutable': 0, 'falsification': 0, 'necessary': 0, 'sufficient': 0},
@@ -6046,14 +6177,7 @@ def _verify_source_and_content_parity_impl(
                 f"Ordered content/math parity mismatch in {tex_rel} vs {typ_rel}: "
                 f"math AST sequence digest changed in compacted Manual unit",
             )
-            base_cli = [tk[1] for tk in t_toks if tk[0] == "CODE" and "--" in tk[1]]
             cand_cli = tuple(tk[1] for tk in y_toks if tk[0] == "CODE" and "--" in tk[1])
-            for cli_tok in base_cli:
-                require(
-                    any(cli_tok in cand for cand in cand_cli),
-                    f"Ordered content/math parity mismatch in {tex_rel} vs {typ_rel}: "
-                    f"verbatim CLI flag/command token altered or missing: {cli_tok!r}",
-                )
             require(
                 cand_cli == POST_BASELINE_COMPACTED_MANUAL_CLI_TOKENS[typ_rel],
                 f"Ordered content/math parity mismatch in {tex_rel} vs {typ_rel}: "

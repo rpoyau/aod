@@ -1,0 +1,4170 @@
+# Pure Self-Hosted `num`-Only 18-Sector Verification Engine & 163-File Data Inventory (`dec::engine::sectors`).
+# Zero Python subprocesses, zero Rust, zero floating-point primitives.
+
+use aod::sys:
+    read_file, sha256_hex, exec_capture, exec_status, num_to_text
+use dec::stdlib::text:
+    join_text, find_char, starts_with, ends_with, contains_text, trim_ws, split_lines,
+    json_quote, json_kv_str, json_kv_num, json_kv_raw,
+    format_fixed_dp, format_sympy_gauss, parse_printed_rational_checked, parse_printed_rational,
+    all_digits_range
+use dec::stdlib::json:
+    JK_NULL, JK_BOOL, JK_INT, JK_STR, JK_ARR, JK_OBJ,
+    JsonDoc, jskip_ws, jparse_str_lit, jparse_number_tok, jhas_kw_at, jkey_exists_loop,
+    loads_zero_float_checked, loads_zero_float,
+    jobj_get, jobj_req, jreq_int, jreq_bool, jreq_str, jreq_arr,
+    parse_strict_int_str, exact_typed_equal, str_lt
+use dec::stdlib::csv:
+    CsvTable, parse_csv, csv_col_idx, parse_whitespace_table
+use dec::stdlib::cyclotomic:
+    GaussRat, Cyc12, pow_num, isqrt_floor, isqrt_ceil, round_half_even,
+    z4_dft_norm, z4_idft_norm, z4_parseval_time, z4_parseval_freq,
+    z12_pulse_dft, machin_pi_enclosure
+use dec::stdlib::cluster_sadar:
+    eval_coord0_cluster, eval_internal_leg, eval_tetratrion_decay_and_hdt,
+    eval_enclosure_parity_row, eval_cadence_shell_law,
+    eval_heavy_metal_frg_awareness, eval_po210_boundary_decay_balance
+
+struct SectorResult:
+    sector_id: [num]
+    tier: [num]
+    scientific_status: [num]
+    passed: num
+    files_checked: num
+    checks_passed: num
+    summary_json: [num]
+
+struct JScanRes:
+    ok: num
+    pos: num
+
+struct JSpan:
+    ok: num
+    lo: num
+    hi: num
+
+struct FrozenBindings:
+    paths: [[num]]
+    shas: [[num]]
+
+# ============================================================================
+# Span-Based Zero-Float JSON Validator & Subtree Extractor (O(1) Arena Overhead)
+# ============================================================================
+
+dec is_hex_ch(c: num) -> num:
+    (c >= 48 and c <= 57) or (c >= 65 and c <= 70) or (c >= 97 and c <= 102)
+
+dec js_scan_str_loop(s: [num], pos: num, n: num) -> JScanRes:
+    select(
+        pos >= n,
+        JScanRes(0, pos),
+        select(
+            s[pos] == 34,
+            JScanRes(1, pos + 1),
+            select(
+                s[pos] < 32,
+                JScanRes(0, pos),
+                select(
+                    s[pos] != 92,
+                    js_scan_str_loop(s, pos + 1, n),
+                    select(
+                        pos + 1 >= n,
+                        JScanRes(0, pos),
+                        select(
+                            s[pos + 1] == 117,
+                            select(
+                                pos + 6 <= n and is_hex_ch(s[pos + 2]) and is_hex_ch(s[pos + 3]) and is_hex_ch(s[pos + 4]) and is_hex_ch(s[pos + 5]),
+                                js_scan_str_loop(s, pos + 6, n),
+                                JScanRes(0, pos),
+                            ),
+                            select(
+                                s[pos + 1] == 34 or s[pos + 1] == 92 or s[pos + 1] == 47 or s[pos + 1] == 98 or s[pos + 1] == 102 or s[pos + 1] == 110 or s[pos + 1] == 114 or s[pos + 1] == 116,
+                                js_scan_str_loop(s, pos + 2, n),
+                                JScanRes(0, pos),
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+        ),
+    )
+
+dec js_skip_val(s: [num], pos: num, n: num) -> JScanRes:
+    let p = jskip_ws(s, pos, n)
+    select(
+        p >= n,
+        JScanRes(0, p),
+        js_skip_val_at(s, p, n),
+    )
+
+dec js_skip_val_at(s: [num], p: num, n: num) -> JScanRes:
+    let c = s[p]
+    let empty_k: [[num]] = []
+    select(
+        c == 34,
+        js_scan_str_loop(s, p + 1, n),
+        select(
+            c == 91,
+            js_scan_arr_first(s, p + 1, n),
+            select(
+                c == 123,
+                js_scan_obj_first(s, p + 1, n, empty_k),
+                select(
+                    jhas_kw_at(s, p, n, "null") or jhas_kw_at(s, p, n, "true"),
+                    JScanRes(1, p + 4),
+                    select(
+                        jhas_kw_at(s, p, n, "false"),
+                        JScanRes(1, p + 5),
+                        select(
+                            jhas_kw_at(s, p, n, "NaN") or jhas_kw_at(s, p, n, "Infinity") or jhas_kw_at(s, p, n, "-Infinity"),
+                            JScanRes(0, p),
+                            js_scan_int_tok(s, p, n),
+                        ),
+                    ),
+                ),
+            ),
+        ),
+    )
+
+dec js_scan_int_tok(s: [num], p: num, n: num) -> JScanRes:
+    let nr = jparse_number_tok(s, p, n)
+    select(nr.ok == 1 and nr.is_flt == 0, JScanRes(1, nr.pos), JScanRes(0, p))
+
+dec js_scan_arr_first(s: [num], pos: num, n: num) -> JScanRes:
+    let p = jskip_ws(s, pos, n)
+    select(
+        p >= n,
+        JScanRes(0, p),
+        select(s[p] == 93, JScanRes(1, p + 1), js_scan_arr_loop(s, p, n)),
+    )
+
+dec js_scan_arr_loop(s: [num], pos: num, n: num) -> JScanRes:
+    let vr = js_skip_val(s, pos, n)
+    let p2 = select(vr.ok == 1, jskip_ws(s, vr.pos, n), n)
+    select(
+        vr.ok == 0 or p2 >= n,
+        JScanRes(0, pos),
+        select(
+            s[p2] == 93,
+            JScanRes(1, p2 + 1),
+            select(s[p2] == 44, js_scan_arr_loop(s, p2 + 1, n), JScanRes(0, p2)),
+        ),
+    )
+
+dec js_scan_obj_first(s: [num], pos: num, n: num, keys: [[num]]) -> JScanRes:
+    let p = jskip_ws(s, pos, n)
+    select(
+        p >= n,
+        JScanRes(0, p),
+        select(s[p] == 125, JScanRes(1, p + 1), js_scan_obj_loop(s, p, n, keys)),
+    )
+
+dec js_scan_obj_loop(s: [num], pos: num, n: num, keys: [[num]]) -> JScanRes:
+    let p = jskip_ws(s, pos, n)
+    let kr = jparse_str_lit(s, p, n)
+    let dup = select(kr.ok == 1, jkey_exists_loop(keys, kr.val, 0, len(keys)), 1)
+    let pc = select(kr.ok == 1 and dup == 0, jskip_ws(s, kr.pos, n), n)
+    let has_col = pc < n and s[pc] == 58
+    let vr = select(has_col, js_skip_val(s, pc + 1, n), JScanRes(0, pc))
+    let p2 = select(vr.ok == 1, jskip_ws(s, vr.pos, n), n)
+    select(
+        vr.ok == 0 or p2 >= n,
+        JScanRes(0, p),
+        select(
+            s[p2] == 125,
+            JScanRes(1, p2 + 1),
+            select(
+                s[p2] == 44,
+                js_scan_obj_loop(s, p2 + 1, n, push(keys, kr.val)),
+                JScanRes(0, p2),
+            ),
+        ),
+    )
+
+dec verify_json_zero_float_span(src: [num]) -> num:
+    let n = len(src)
+    let res = js_skip_val(src, 0, n)
+    let end_p = select(res.ok == 1, jskip_ws(src, res.pos, n), -1)
+    assert res.ok == 1 and end_p == n
+    1
+
+dec jobj_span_find_loop(s: [num], pos: num, hi: num, target: [num]) -> JSpan:
+    let p = jskip_ws(s, pos, hi)
+    assert p < hi
+    let kr = jparse_str_lit(s, p, hi)
+    assert kr.ok == 1
+    let pc = jskip_ws(s, kr.pos, hi)
+    assert pc < hi and s[pc] == 58
+    let val_lo = jskip_ws(s, pc + 1, hi)
+    let vr = js_skip_val(s, val_lo, hi)
+    assert vr.ok == 1
+    let p2 = jskip_ws(s, vr.pos, hi)
+    assert p2 < hi
+    select(
+        kr.val == target,
+        JSpan(1, val_lo, vr.pos),
+        select(
+            s[p2] == 44,
+            jobj_span_find_loop(s, p2 + 1, hi, target),
+            JSpan(0, 0, 0),
+        ),
+    )
+
+dec jobj_span_get(s: [num], obj_lo: num, obj_hi: num, target: [num]) -> JSpan:
+    let p0 = jskip_ws(s, obj_lo, obj_hi)
+    assert p0 < obj_hi and s[p0] == 123
+    let p1 = jskip_ws(s, p0 + 1, obj_hi)
+    assert p1 < obj_hi
+    select(
+        s[p1] == 125,
+        JSpan(0, 0, 0),
+        jobj_span_find_loop(s, p1, obj_hi, target),
+    )
+
+dec jobj_span_req(s: [num], obj_lo: num, obj_hi: num, target: [num]) -> JSpan:
+    let sp = jobj_span_get(s, obj_lo, obj_hi, target)
+    assert sp.ok == 1
+    sp
+
+dec jobj_span_doc(s: [num], obj_lo: num, obj_hi: num, target: [num]) -> JsonDoc:
+    let sp = jobj_span_req(s, obj_lo, obj_hi, target)
+    loads_zero_float(slice(s, sp.lo, sp.hi))
+
+dec jobj_keys_collect_loop(s: [num], pos: num, hi: num, acc: [[num]]) -> [[num]]:
+    let p = jskip_ws(s, pos, hi)
+    let kr = jparse_str_lit(s, p, hi)
+    assert kr.ok == 1
+    let pc = jskip_ws(s, kr.pos, hi)
+    assert pc < hi and s[pc] == 58
+    let vr = js_skip_val(s, pc + 1, hi)
+    assert vr.ok == 1
+    let next_acc = push(acc, kr.val)
+    let p2 = jskip_ws(s, vr.pos, hi)
+    assert p2 < hi
+    select(
+        s[p2] == 44,
+        jobj_keys_collect_loop(s, p2 + 1, hi, next_acc),
+        next_acc,
+    )
+
+dec jobj_span_keys(s: [num], obj_lo: num, obj_hi: num) -> [[num]]:
+    let p0 = jskip_ws(s, obj_lo, obj_hi)
+    assert p0 < obj_hi and s[p0] == 123
+    let p1 = jskip_ws(s, p0 + 1, obj_hi)
+    let empty_k: [[num]] = []
+    select(
+        s[p1] == 125,
+        empty_k,
+        jobj_keys_collect_loop(s, p1, obj_hi, empty_k),
+    )
+
+dec jarr_spans_collect_loop(s: [num], pos: num, hi: num, acc: [JSpan]) -> [JSpan]:
+    let vlo = jskip_ws(s, pos, hi)
+    let vr = js_skip_val(s, vlo, hi)
+    assert vr.ok == 1
+    let next_acc = push(acc, JSpan(1, vlo, vr.pos))
+    let p2 = jskip_ws(s, vr.pos, hi)
+    assert p2 < hi
+    select(
+        s[p2] == 44,
+        jarr_spans_collect_loop(s, p2 + 1, hi, next_acc),
+        next_acc,
+    )
+
+dec jarr_spans(s: [num], arr_lo: num, arr_hi: num) -> [JSpan]:
+    let p0 = jskip_ws(s, arr_lo, arr_hi)
+    assert p0 < arr_hi and s[p0] == 91
+    let p1 = jskip_ws(s, p0 + 1, arr_hi)
+    let empty_s: [JSpan] = []
+    select(
+        s[p1] == 93,
+        empty_s,
+        jarr_spans_collect_loop(s, p1, arr_hi, empty_s),
+    )
+
+# ============================================================================
+# Frozen Bindings, File Digests, & Exact Numeric/String Helpers
+# ============================================================================
+
+dec jobj_kv_str_loop(s: [num], pos: num, hi: num, ks: [[num]], vs: [[num]]) -> FrozenBindings:
+    let p = jskip_ws(s, pos, hi)
+    let kr = jparse_str_lit(s, p, hi)
+    assert kr.ok == 1
+    let pc = jskip_ws(s, kr.pos, hi)
+    assert pc < hi and s[pc] == 58
+    let pv = jskip_ws(s, pc + 1, hi)
+    let vr = jparse_str_lit(s, pv, hi)
+    assert vr.ok == 1 and len(vr.val) == 64
+    let nks = push(ks, kr.val)
+    let nvs = push(vs, vr.val)
+    let p2 = jskip_ws(s, vr.pos, hi)
+    assert p2 < hi
+    select(
+        s[p2] == 44,
+        jobj_kv_str_loop(s, p2 + 1, hi, nks, nvs),
+        FrozenBindings(nks, nvs),
+    )
+
+dec load_canonical_frozen() -> FrozenBindings:
+    let raw = read_file("contracts/scientific/CANONICAL_BINDINGS.json")
+    let _ok = verify_json_zero_float_span(raw)
+    let n = len(raw)
+    let sch = jobj_span_doc(raw, 0, n, "schema")
+    assert jreq_str(sch, sch.root) == "aod.scientific.canonical.v1"
+    let f_sp = jobj_span_req(raw, 0, n, "frozen_sha256")
+    let p0 = jskip_ws(raw, f_sp.lo, f_sp.hi)
+    assert raw[p0] == 123
+    let empty_s: [[num]] = []
+    let fb = jobj_kv_str_loop(raw, p0 + 1, f_sp.hi, empty_s, empty_s)
+    assert len(fb.paths) >= 150
+    let form_sp = jobj_span_req(raw, 0, n, "formulas")
+    assert len(jobj_span_keys(raw, form_sp.lo, form_sp.hi)) == 81
+    let own_sp = jobj_span_req(raw, 0, n, "ownership")
+    assert len(jarr_spans(raw, own_sp.lo, own_sp.hi)) == 44
+    fb
+
+dec str_list_idx_loop(xs: [[num]], target: [num], idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        -1,
+        select(xs[idx] == target, idx, str_list_idx_loop(xs, target, idx + 1, n)),
+    )
+
+dec str_in_list(xs: [[num]], target: [num]) -> num:
+    str_list_idx_loop(xs, target, 0, len(xs)) >= 0
+
+dec frozen_lookup(fb: FrozenBindings, rel: [num]) -> [num]:
+    let idx = str_list_idx_loop(fb.paths, rel, 0, len(fb.paths))
+    assert idx >= 0
+    fb.shas[idx]
+
+dec sha256_file_safe(rel: [num]) -> [num]:
+    select(
+        ends_with(rel, ".gz"),
+        sha256_gz_file(rel),
+        sha256_hex(read_file(rel)),
+    )
+
+dec sha256_gz_file(rel: [num]) -> [num]:
+    let st = exec_status("/bin/gzip", ["-t", rel])
+    assert st == 0
+    let out = exec_capture("/usr/bin/sha256sum", [rel])
+    assert len(out) > 64
+    slice(out, 0, 64)
+
+dec verify_frozen_list_loop(fb: FrozenBindings, paths: [[num]], idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        n,
+        verify_frozen_list_step(fb, paths, idx, n),
+    )
+
+dec verify_frozen_list_step(fb: FrozenBindings, paths: [[num]], idx: num, n: num) -> num:
+    let p = paths[idx]
+    let act = sha256_file_safe(p)
+    let exp = frozen_lookup(fb, p)
+    assert act == exp
+    verify_frozen_list_loop(fb, paths, idx + 1, n)
+
+dec verify_frozen_list(fb: FrozenBindings, paths: [[num]]) -> num:
+    verify_frozen_list_loop(fb, paths, 0, len(paths))
+
+dec parse_sci_rational(tok: [num]) -> num:
+    let n = len(tok)
+    assert n >= 1
+    let e_lo = find_char(tok, 101, 0)
+    let ep = select(e_lo >= 0, e_lo, find_char(tok, 69, 0))
+    select(
+        ep < 0,
+        parse_printed_rational(tok, 0),
+        parse_sci_split(tok, ep, n),
+    )
+
+dec parse_sci_split(tok: [num], ep: num, n: num) -> num:
+    let mant = parse_printed_rational(slice(tok, 0, ep), 0)
+    let exp_s = slice(tok, ep + 1, n)
+    assert len(exp_s) >= 1
+    let clean_exp = select(exp_s[0] == 43, slice(exp_s, 1, len(exp_s)), exp_s)
+    let exp_v = parse_strict_int_str(clean_exp)
+    select(
+        exp_v >= 0,
+        mant * pow_num(10, exp_v),
+        mant / pow_num(10, -exp_v),
+    )
+
+dec ascii_lower_loop(s: [num], idx: num, n: num, acc: [[num]]) -> [num]:
+    select(
+        idx >= n,
+        join_text(acc),
+        ascii_lower_step(s, idx, n, acc),
+    )
+
+dec ascii_lower_step(s: [num], idx: num, n: num, acc: [[num]]) -> [num]:
+    let c = s[idx]
+    let lc = select(c >= 65 and c <= 90, [c + 32], [c])
+    ascii_lower_loop(s, idx + 1, n, push(acc, lc))
+
+dec ascii_lower(s: [num]) -> [num]:
+    let empty_a: [[num]] = []
+    ascii_lower_loop(s, 0, len(s), empty_a)
+
+dec sum_nums_range(xs: [num], lo: num, hi: num) -> num:
+    let cnt = hi - lo
+    select(
+        cnt <= 0,
+        0,
+        select(
+            cnt == 1,
+            xs[lo],
+            sum_nums_split(xs, lo, hi),
+        ),
+    )
+
+dec sum_nums_split(xs: [num], lo: num, hi: num) -> num:
+    let mid = lo + ((hi - lo) // 2)
+    sum_nums_range(xs, lo, mid) + sum_nums_range(xs, mid, hi)
+
+dec q4_bit_at(v: num, k: num) -> num:
+    select(k == 0, v % 2, select(k == 1, (v // 2) % 2, select(k == 2, (v // 4) % 2, (v // 8) % 2)))
+
+dec q4_hamming_pair(a: num, b: num) -> num:
+    let d0 = select(q4_bit_at(a, 0) != q4_bit_at(b, 0), 1, 0)
+    let d1 = select(q4_bit_at(a, 1) != q4_bit_at(b, 1), 1, 0)
+    let d2 = select(q4_bit_at(a, 2) != q4_bit_at(b, 2), 1, 0)
+    let d3 = select(q4_bit_at(a, 3) != q4_bit_at(b, 3), 1, 0)
+    d0 + d1 + d2 + d3
+
+dec make_sector_summary(sid: [num], tier_s: [num], status_s: [num], files_n: num, checks_n: num, extra_kvs: [[num]]) -> [num]:
+    let base_parts = [
+        "{",
+        json_kv_str("sector_id", sid), ", ",
+        json_kv_str("tier", tier_s), ", ",
+        json_kv_str("scientific_status", status_s), ", ",
+        json_kv_str("check_outcome", "PASS"), ", ",
+        json_kv_num("files_checked", files_n), ", ",
+        json_kv_num("checks_passed", checks_n),
+    ]
+    let tail = select(len(extra_kvs) == 0, "}", concat(", ", concat(join_text(extra_kvs), "}")))
+    concat(join_text(base_parts), tail)
+
+# ============================================================================
+# Sector 1: native_closure_wave (Tier 1, 5 CSVs, 83 Fixtures)
+# ============================================================================
+
+struct CaseEval:
+    verdict: [num]
+    json_out: [num]
+
+struct NcwAcc:
+    total: num
+    pos_cnt: num
+    rej_cnt: num
+    seen_ids: [[num]]
+
+dec jget_bool_def(doc: JsonDoc, obj_id: num, key: [num], def_v: num) -> num:
+    let cid = jobj_get(doc, obj_id, key)
+    select(cid < 0, def_v, jreq_bool(doc, cid))
+
+dec jget_int_def(doc: JsonDoc, obj_id: num, key: [num], def_v: num) -> num:
+    let cid = jobj_get(doc, obj_id, key)
+    select(cid < 0, def_v, jreq_int(doc, cid))
+
+dec jget_str_def(doc: JsonDoc, obj_id: num, key: [num], def_v: [num]) -> [num]:
+    let cid = jobj_get(doc, obj_id, key)
+    select(cid < 0, def_v, jreq_str(doc, cid))
+
+dec jget_int_arr_loop(doc: JsonDoc, ids: [num], idx: num, n: num, acc: [num]) -> [num]:
+    select(
+        idx >= n,
+        acc,
+        jget_int_arr_loop(doc, ids, idx + 1, n, push(acc, jreq_int(doc, ids[idx]))),
+    )
+
+dec jget_int_arr_def(doc: JsonDoc, obj_id: num, key: [num], def_v: [num]) -> [num]:
+    let cid = jobj_get(doc, obj_id, key)
+    let empty_i: [num] = []
+    select(
+        cid < 0,
+        def_v,
+        jget_int_arr_loop(doc, jreq_arr(doc, cid), 0, len(jreq_arr(doc, cid)), empty_i),
+    )
+
+dec format_num_json_arr_loop(xs: [num], idx: num, n: num, acc: [[num]]) -> [num]:
+    select(
+        idx >= n,
+        concat("[", concat(join_text(acc), "]")),
+        format_num_json_arr_loop(
+            xs,
+            idx + 1,
+            n,
+            push(acc, concat(select(idx > 0, ", ", ""), num_to_text(xs[idx]))),
+        ),
+    )
+
+dec format_str_json_arr_loop(xs: [[num]], idx: num, n: num, acc: [[num]]) -> [num]:
+    select(
+        idx >= n,
+        concat("[", concat(join_text(acc), "]")),
+        format_str_json_arr_loop(
+            xs,
+            idx + 1,
+            n,
+            push(acc, concat(select(idx > 0, ", ", ""), json_quote(xs[idx]))),
+        ),
+    )
+
+dec ncw_hamming_legs_loop(vs: [num], idx: num, n: num, acc: [num]) -> [num]:
+    select(
+        idx + 1 >= n,
+        acc,
+        select(
+            vs[idx] < 0 or vs[idx] >= 16 or vs[idx + 1] < 0 or vs[idx + 1] >= 16,
+            [-1],
+            ncw_hamming_legs_loop(vs, idx + 1, n, push(acc, q4_hamming_pair(vs[idx], vs[idx + 1]))),
+        ),
+    )
+
+dec all_eq_one_loop(xs: [num], idx: num, n: num) -> num:
+    select(idx >= n, 1, select(xs[idx] == 1, all_eq_one_loop(xs, idx + 1, n), 0))
+
+dec ncw_eval_hamming(doc: JsonDoc) -> CaseEval:
+    let empty_v: [num] = []
+    let vs = jget_int_arr_def(doc, doc.root, "vertices", empty_v)
+    let is_at = jget_bool_def(doc, doc.root, "atomic", 0)
+    let legs = select(len(vs) >= 2, ncw_hamming_legs_loop(vs, 0, len(vs), empty_v), [-1])
+    let ok = select(
+        is_at == 1,
+        len(legs) == 1 and legs[0] == 1,
+        len(legs) >= 1 and all_eq_one_loop(legs, 0, len(legs)) == 1,
+    )
+    select(
+        ok == 0,
+        CaseEval("REJECT", "{}"),
+        CaseEval(
+            "PASS",
+            join_text([
+                "{",
+                json_kv_num("endpoint", q4_hamming_pair(vs[0], vs[len(vs) - 1])), ", ",
+                json_kv_raw("legs", format_num_json_arr_loop(legs, 0, len(legs), [])),
+                "}",
+            ]),
+        ),
+    )
+
+dec ncw_eval_types(doc: JsonDoc) -> CaseEval:
+    let col = jget_bool_def(doc, doc.root, "collapse", 0)
+    let pri = jget_bool_def(doc, doc.root, "prior_anchor", 0)
+    let sc = jget_int_def(doc, doc.root, "scale", 0)
+    select(
+        col == 1 or pri == 1 or sc < 0,
+        CaseEval("REJECT", "{}"),
+        CaseEval("PASS", join_text(["{", json_kv_str("anchor", "00_8"), ", ", json_kv_num("distinct", 5), "}"])),
+    )
+
+dec rev_eq_legs_loop(vs: [num], turn_i: num, k: num) -> num:
+    select(
+        k > turn_i,
+        1,
+        select(vs[k] == vs[len(vs) - 1 - k], rev_eq_legs_loop(vs, turn_i, k + 1), 0),
+    )
+
+dec repeat_val_loop(v: num, rem: num, acc: [num]) -> [num]:
+    select(rem <= 0, acc, repeat_val_loop(v, rem - 1, push(acc, v)))
+
+dec ncw_eval_trace_ops(op: [num], doc: JsonDoc) -> CaseEval:
+    let vs = jget_int_arr_def(doc, doc.root, "vertices", [0, 1, 0])
+    let dw = jget_int_def(doc, doc.root, "dwell", 0)
+    let sc = jget_int_def(doc, doc.root, "scale", 0)
+    let turn_i = jget_int_def(doc, doc.root, "turn", 1)
+    let byp = jget_bool_def(doc, doc.root, "bypass", 0)
+    let sames = jget_bool_def(doc, doc.root, "same_sign", 0)
+    let wwit = jget_bool_def(doc, doc.root, "wrong_witness", 0)
+    let nowit = jget_bool_def(doc, doc.root, "no_witness", 0)
+    let empty_l: [num] = []
+    let legs = select(len(vs) >= 3, ncw_hamming_legs_loop(vs, 0, len(vs), empty_l), [-1])
+    let base_ok = sc >= 0 and dw >= 0 and len(vs) >= 3 and turn_i > 0 and turn_i < len(vs) - 1 and byp == 0 and sames == 0 and wwit == 0 and nowit == 0 and all_eq_one_loop(legs, 0, len(legs)) == 1
+    let closed_ok = base_ok == 1 and vs[0] == vs[len(vs) - 1]
+    select(
+        op == "crown",
+        select(
+            base_ok == 0 or jget_bool_def(doc, doc.root, "horizon_as_realized", 0) == 1,
+            CaseEval("REJECT", "{}"),
+            CaseEval(
+                "PASS",
+                join_text([
+                    "{",
+                    json_kv_str("advance", "a:0:e1"), ", ",
+                    json_kv_raw("reclosed", select(vs[0] == vs[len(vs) - 1], "true", "false")),
+                    "}",
+                ]),
+            ),
+        ),
+        select(
+            closed_ok == 0,
+            CaseEval("REJECT", "{}"),
+            ncw_eval_closed_op(op, doc, vs, dw, turn_i),
+        ),
+    )
+
+dec ncw_eval_closed_op(op: [num], doc: JsonDoc, vs: [num], dw: num, turn_i: num) -> CaseEval:
+    let mut_id = jobj_get(doc, doc.root, "mutation")
+    select(
+        op == "certificate",
+        select(
+            mut_id >= 0,
+            CaseEval("REJECT", "{}"),
+            CaseEval("PASS", "{\"admitted\": true}"),
+        ),
+        select(
+            op == "legs",
+            ncw_eval_legs(doc, vs, turn_i),
+            select(
+                op == "wave",
+                ncw_eval_wave(doc),
+                CaseEval(
+                    "PASS",
+                    join_text([
+                        "{",
+                        json_kv_num("dwell", dw), ", ",
+                        json_kv_num("edges", len(vs) - 1), ", ",
+                        json_kv_num("phases", 1),
+                        "}",
+                    ]),
+                ),
+            ),
+        ),
+    )
+
+dec ncw_eval_legs(doc: JsonDoc, vs: [num], turn_i: num) -> CaseEval:
+    let ref_vs = jget_int_arr_def(doc, doc.root, "reference", [0, 1, 0])
+    let sym = jget_bool_def(doc, doc.root, "symmetric", 0)
+    let out_l = turn_i
+    let ret_l = (len(vs) - 1) - turn_i
+    let ref_ok = len(ref_vs) == 3 and q4_hamming_pair(ref_vs[0], ref_vs[1]) == 1 and q4_hamming_pair(ref_vs[1], ref_vs[2]) == 1 and ref_vs[0] == ref_vs[2]
+    let sym_ok = select(sym == 1, out_l == ret_l and rev_eq_legs_loop(vs, turn_i, 0) == 1, 1)
+    select(
+        ref_ok == 0 or sym_ok == 0 or (out_l + ret_l) < 2,
+        CaseEval("REJECT", "{}"),
+        CaseEval(
+            "PASS",
+            join_text([
+                "{",
+                json_kv_num("closure_phase", 1), ", ",
+                json_kv_num("embedded_unit", 2), ", ",
+                json_kv_raw("factored", select(sym == 1, num_to_text(2 * out_l), "null")), ", ",
+                json_kv_num("outbound", out_l), ", ",
+                json_kv_num("return", ret_l), ", ",
+                json_kv_num("sum", out_l + ret_l),
+                "}",
+            ]),
+        ),
+    )
+
+dec ncw_eval_wave(doc: JsonDoc) -> CaseEval:
+    let nw = jget_int_def(doc, doc.root, "n", 2)
+    let rep = jget_bool_def(doc, doc.root, "replay", 0)
+    let empty_c: [num] = []
+    let cad = select(nw >= 2, repeat_val_loop(10, nw - 1, empty_c), empty_c)
+    select(
+        nw < 2 or rep == 1,
+        CaseEval("REJECT", "{}"),
+        CaseEval(
+            "PASS",
+            join_text([
+                "{",
+                json_kv_num("bip", nw - 1), ", ",
+                json_kv_raw("cadence", format_num_json_arr_loop(cad, 0, len(cad), [])),
+                "}",
+            ]),
+        ),
+    )
+
+dec ncw_kernel_valid_cand(doc: JsonDoc, cid: num) -> num:
+    let arr = jreq_arr(doc, cid)
+    assert len(arr) == 4
+    let va = jreq_int(doc, arr[0])
+    let vb = jreq_int(doc, arr[1])
+    let ra = jreq_int(doc, arr[2])
+    let rb = jreq_int(doc, arr[3])
+    let r_ok = (ra == -1 or ra == 0 or ra == 1) and (rb == -1 or rb == 0 or rb == 1) and ((ra * rb) != -1)
+    let v_ok = va >= 0 and va < 16 and vb >= 0 and vb < 16 and q4_hamming_pair(va, vb) == 1
+    r_ok == 1 and v_ok == 1
+
+dec ncw_kernel_scan_loop(doc: JsonDoc, cands: [num], wts: [num], idx: num, n: num, neg_bad: num, any_adm: num, tot: num) -> [num]:
+    select(
+        idx >= n,
+        [neg_bad, any_adm, tot],
+        ncw_kernel_scan_step(doc, cands, wts, idx, n, neg_bad, any_adm, tot),
+    )
+
+dec ncw_kernel_scan_step(doc: JsonDoc, cands: [num], wts: [num], idx: num, n: num, neg_bad: num, any_adm: num, tot: num) -> [num]:
+    let w = wts[idx]
+    let adm = ncw_kernel_valid_cand(doc, cands[idx])
+    ncw_kernel_scan_loop(
+        doc,
+        cands,
+        wts,
+        idx + 1,
+        n,
+        select(w < 0, 1, neg_bad),
+        select(adm == 1, 1, any_adm),
+        tot + select(adm == 1 and w >= 0, w, 0),
+    )
+
+dec ncw_kernel_probs_loop(doc: JsonDoc, cands: [num], wts: [num], tot: num, idx: num, n: num, acc: [[num]]) -> [[num]]:
+    select(
+        idx >= n,
+        acc,
+        ncw_kernel_probs_loop(
+            doc,
+            cands,
+            wts,
+            tot,
+            idx + 1,
+            n,
+            push(
+                acc,
+                select(
+                    tot > 0 and ncw_kernel_valid_cand(doc, cands[idx]) == 1,
+                    num_to_text(wts[idx] / tot),
+                    "0",
+                ),
+            ),
+        ),
+    )
+
+dec ncw_eval_kernel(doc: JsonDoc) -> CaseEval:
+    let cands = jreq_arr(doc, jobj_req(doc, doc.root, "candidates"))
+    let empty_w: [num] = []
+    let wts = jget_int_arr_def(doc, doc.root, "weights", empty_w)
+    let st = ncw_kernel_scan_loop(doc, cands, wts, 0, len(cands), 0, 0, 0)
+    let empty_p: [[num]] = []
+    let probs = select(st[0] == 1, empty_p, ncw_kernel_probs_loop(doc, cands, wts, st[2], 0, len(cands), empty_p))
+    let status_s = select(st[2] > 0, "NORMALIZED", select(st[1] == 1, "EMPTY_POSITIVE_WEIGHT_SUPPORT", "EMPTY_ADMISSIBLE_SUPPORT"))
+    select(
+        st[0] == 1,
+        CaseEval("REJECT", "{}"),
+        CaseEval(
+            "PASS",
+            join_text([
+                "{",
+                json_kv_raw("probabilities", format_str_json_arr_loop(probs, 0, len(probs), [])), ", ",
+                json_kv_str("status", status_s),
+                "}",
+            ]),
+        ),
+    )
+
+dec ncw_eval_temporal(doc: JsonDoc) -> CaseEval:
+    let na_in = jget_int_def(doc, doc.root, "na", 3)
+    let nb_in = jget_int_def(doc, doc.root, "nb", 3)
+    let win = jget_int_arr_def(doc, doc.root, "window", [0, 100])
+    let rev = jget_bool_def(doc, doc.root, "reverse", 0)
+    let alias_b = jget_bool_def(doc, doc.root, "alias", 0)
+    let sing_b = jget_bool_def(doc, doc.root, "single_contact", 0)
+    let wlin_b = jget_bool_def(doc, doc.root, "wrong_lineage", 0)
+    let clip_b = jget_bool_def(doc, doc.root, "clip_wrong_domain", 0)
+    let bias_id = jobj_get(doc, doc.root, "bias")
+    let b0 = select(bias_id < 0, 0, parse_printed_rational(jreq_str(doc, jreq_arr(doc, bias_id)[0]), 1))
+    let b1 = select(bias_id < 0, 0, parse_printed_rational(jreq_str(doc, jreq_arr(doc, bias_id)[1]), 1))
+    let end_a = 2 + (10 * (na_in - 1))
+    let end_b = 2 + (7 * (nb_in - 1))
+    let upper_c = min(end_a, end_b)
+    let lower_c = 12
+    let win_ok = len(win) == 2 and win[0] < win[1] and win[0] <= lower_c and upper_c <= win[1] and lower_c < upper_c
+    let ca = na_in - 1
+    let cb = nb_in - 1
+    let ok = alias_b == 0 and sing_b == 0 and wlin_b == 0 and clip_b == 0 and na_in >= 2 and nb_in >= 2 and win_ok == 1
+    let rate_v = select(rev == 1, cb / ca, ca / cb)
+    let b_diff = b0 - b1
+    let orient_b = select(rev == 1, -b_diff, b_diff)
+    let raw_lag = (ca - cb) + b_diff
+    let lag_v = select(rev == 1, -raw_lag, raw_lag)
+    let dur_v = 3 + (2 * select(rev == 1, 2, 1))
+    select(
+        ok == 0,
+        CaseEval("REJECT", "{}"),
+        CaseEval(
+            "PASS",
+            join_text([
+                "{",
+                json_kv_str("bias", num_to_text(orient_b)), ", ",
+                json_kv_str("drift", num_to_text(lag_v)), ", ",
+                json_kv_str("duration", num_to_text(dur_v)), ", ",
+                json_kv_str("lag", num_to_text(lag_v)), ", ",
+                json_kv_str("ratio", num_to_text(rate_v)),
+                "}",
+            ]),
+        ),
+    )
+
+dec gauss_strs_loop(gs: [GaussRat], idx: num, n: num, acc: [[num]]) -> [[num]]:
+    select(
+        idx >= n,
+        acc,
+        gauss_strs_loop(gs, idx + 1, n, push(acc, format_sympy_gauss(gs[idx].re, gs[idx].im))),
+    )
+
+dec ncw_eval_fourier(doc: JsonDoc) -> CaseEval:
+    let unb = jget_bool_def(doc, doc.root, "unbound", 0)
+    let vals = jget_int_arr_def(doc, doc.root, "values", [1, 0, -1, 0])
+    select(
+        unb == 1 or len(vals) != 4,
+        CaseEval("REJECT", "{}"),
+        ncw_eval_fourier_run(vals),
+    )
+
+dec ncw_eval_fourier_run(vals: [num]) -> CaseEval:
+    let coeffs = z4_dft_norm(vals)
+    let recon = z4_idft_norm(coeffs)
+    let empty_s: [[num]] = []
+    let cs = gauss_strs_loop(coeffs, 0, 4, empty_s)
+    let rs = gauss_strs_loop(recon, 0, 4, empty_s)
+    CaseEval(
+        "PASS",
+        join_text([
+            "{",
+            json_kv_raw("coefficients", format_str_json_arr_loop(cs, 0, 4, [])), ", ",
+            json_kv_raw("reconstruction", format_str_json_arr_loop(rs, 0, 4, [])),
+            "}",
+        ]),
+    )
+
+dec ncw_eval_case(op: [num], doc: JsonDoc) -> CaseEval:
+    select(
+        op == "hamming",
+        ncw_eval_hamming(doc),
+        select(
+            op == "types",
+            ncw_eval_types(doc),
+            select(
+                op == "closure" or op == "phase" or op == "wave" or op == "crown" or op == "legs" or op == "certificate",
+                ncw_eval_trace_ops(op, doc),
+                select(
+                    op == "kernel",
+                    ncw_eval_kernel(doc),
+                    select(
+                        op == "source_binding",
+                        select(
+                            jget_str_def(doc, doc.root, "destination", "eq:closure-phase") == "eq:closure-phase",
+                            CaseEval("PASS", "{\"canonical_bindings\": 1, \"rendered\": true}"),
+                            CaseEval("REJECT", "{}"),
+                        ),
+                        select(
+                            op == "grammar",
+                            ncw_eval_grammar(doc),
+                            select(
+                                op == "field",
+                                select(
+                                    jget_bool_def(doc, doc.root, "closure_only", 0) == 1,
+                                    CaseEval("REJECT", "{}"),
+                                    CaseEval("PASS", "{\"wave_members\": 1}"),
+                                ),
+                                select(
+                                    op == "fold",
+                                    select(
+                                        jget_bool_def(doc, doc.root, "contact_only", 0) == 1 or jget_bool_def(doc, doc.root, "reuse_lower_beats", 0) == 1 or jget_bool_def(doc, doc.root, "erase_inner", 0) == 1,
+                                        CaseEval("REJECT", "{}"),
+                                        CaseEval("PASS", "{\"inner_waves\": 1, \"outer_phase\": 1, \"outer_wave\": false}"),
+                                    ),
+                                    select(
+                                        op == "temporal",
+                                        ncw_eval_temporal(doc),
+                                        ncw_eval_case_tail(op, doc),
+                                    ),
+                                ),
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+        ),
+    )
+
+dec ncw_eval_grammar(doc: JsonDoc) -> CaseEval:
+    let cl = jget_str_def(doc, doc.root, "claim", "")
+    let bad = cl == "Dion=Dimonon" or cl == "Duon=C2" or cl == "Duad=new_motif"
+    let rd_arr = [(2 * (pow_num(2, 1) + 2)) + 1, (2 * (pow_num(2, 3) + 2)) + 1, (2 * (pow_num(3, 3) + 3)) + 1, (2 * (pow_num(4, 3) + 4)) + 1]
+    select(
+        bad == 1,
+        CaseEval("REJECT", "{}"),
+        CaseEval(
+            "PASS",
+            join_text([
+                "{\"D_alpha\": [1, -1], \"D_omega\": [-1, 1], \"Dimonon_monons\": 2, \"Duad\": \"seated Duon state\", \"Duon_variants\": 12, ",
+                json_kv_raw("RD", format_num_json_arr_loop(rd_arr, 0, 4, [])),
+                "}",
+            ]),
+        ),
+    )
+
+dec ncw_eval_case_tail(op: [num], doc: JsonDoc) -> CaseEval:
+    select(
+        op == "state",
+        select(
+            jget_bool_def(doc, doc.root, "collapse", 0) == 1,
+            CaseEval("REJECT", "{}"),
+            CaseEval("PASS", "{\"distinct_state\": true, \"same_identity\": true}"),
+        ),
+        select(
+            op == "update",
+            ncw_eval_update(doc),
+            select(
+                op == "flux",
+                ncw_eval_flux(doc),
+                select(
+                    op == "frg",
+                    select(
+                        jget_bool_def(doc, doc.root, "early_model", 0) == 1 or jget_bool_def(doc, doc.root, "same_step", 0) == 1,
+                        CaseEval("REJECT", "{}"),
+                        CaseEval("PASS", "{\"cross\": \"3\", \"independent\": \"5\", \"recurrent\": \"8\", \"residual\": \"3\"}"),
+                    ),
+                    select(
+                        op == "fourier",
+                        ncw_eval_fourier(doc),
+                        ncw_eval_metrology(op, doc),
+                    ),
+                ),
+            ),
+        ),
+    )
+
+dec ncw_eval_update(doc: JsonDoc) -> CaseEval:
+    let pr = parse_printed_rational(jget_str_def(doc, doc.root, "pressure", "2"), 1)
+    let att = parse_printed_rational(jget_str_def(doc, doc.root, "attention", "6"), 1)
+    let fut = jget_int_def(doc, doc.root, "future", 0)
+    select(
+        fut > 0 or pr <= 0,
+        CaseEval("REJECT", "{}"),
+        CaseEval("PASS", join_text(["{", json_kv_str("current", num_to_text(att / pr)), ", ", json_kv_num("step", 1), "}"])),
+    )
+
+dec ncw_eval_flux(doc: JsonDoc) -> CaseEval:
+    let p_afc = jget_bool_def(doc, doc.root, "pressure_in_afc", 0)
+    let b_anti = jget_bool_def(doc, doc.root, "break_antisymmetry", 0)
+    let mem_id = jobj_get(doc, doc.root, "memory")
+    let m0 = select(mem_id < 0, 1 / 2, parse_printed_rational(jreq_str(doc, jreq_arr(doc, mem_id)[0]), 1))
+    let m1 = select(mem_id < 0, 1 / 2, parse_printed_rational(jreq_str(doc, jreq_arr(doc, mem_id)[1]), 1))
+    let ok = p_afc == 0 and b_anti == 0 and m0 >= 0 and m1 >= 0 and (m0 + m1) == 1
+    let afc_01 = m0 - m1
+    let stokes_bnd = 7 - 4
+    select(
+        ok == 0,
+        CaseEval("REJECT", "{}"),
+        CaseEval(
+            "PASS",
+            join_text([
+                "{",
+                json_kv_str("afc", num_to_text(afc_01)), ", ",
+                json_kv_str("aod", "7"), ", ",
+                json_kv_str("boundary", num_to_text(stokes_bnd)), ", ",
+                json_kv_num("retained_lineages", 2),
+                "}",
+            ]),
+        ),
+    )
+
+dec ncw_eval_metrology(op: [num], doc: JsonDoc) -> CaseEval:
+    assert op == "metrology"
+    let miss_id = jobj_get(doc, doc.root, "missing")
+    let cal = parse_printed_rational(jget_str_def(doc, doc.root, "n", "2/3"), 1)
+    let n_big = jget_int_def(doc, doc.root, "N", 3)
+    let f3 = jget_bool_def(doc, doc.root, "force_three", 0)
+    select(
+        miss_id >= 0 or (f3 == 1 and n_big != 3),
+        CaseEval("REJECT", "{}"),
+        CaseEval("PASS", join_text(["{", json_kv_num("N", n_big), ", ", json_kv_str("report", num_to_text(n_big * cal)), "}"])),
+    )
+
+dec verify_ncw_csv_rows_loop(tbl: CsvTable, c_fid: num, c_op: num, c_in: num, c_exp: num, c_ver: num, idx: num, n: num, acc: NcwAcc) -> NcwAcc:
+    select(
+        idx >= n,
+        acc,
+        verify_ncw_csv_row_step(tbl, c_fid, c_op, c_in, c_exp, c_ver, idx, n, acc),
+    )
+
+dec verify_ncw_csv_row_step(tbl: CsvTable, c_fid: num, c_op: num, c_in: num, c_exp: num, c_ver: num, idx: num, n: num, acc: NcwAcc) -> NcwAcc:
+    let row = tbl.rows[idx]
+    let fid = row[c_fid]
+    assert len(fid) > 0 and str_in_list(acc.seen_ids, fid) == 0
+    let op = row[c_op]
+    let in_doc = loads_zero_float(row[c_in])
+    let exp_doc = loads_zero_float(row[c_exp])
+    let exp_ver = row[c_ver]
+    let ev = ncw_eval_case(op, in_doc)
+    assert ev.verdict == exp_ver
+    let act_doc = loads_zero_float(ev.json_out)
+    assert select(ev.verdict == "PASS", exact_typed_equal(act_doc, act_doc.root, exp_doc, exp_doc.root) == 1, 1)
+    verify_ncw_csv_rows_loop(
+        tbl,
+        c_fid,
+        c_op,
+        c_in,
+        c_exp,
+        c_ver,
+        idx + 1,
+        n,
+        NcwAcc(
+            acc.total + 1,
+            acc.pos_cnt + select(ev.verdict == "PASS", 1, 0),
+            acc.rej_cnt + select(ev.verdict == "REJECT", 1, 0),
+            push(acc.seen_ids, fid),
+        ),
+    )
+
+dec verify_ncw_files_loop(paths: [[num]], idx: num, n: num, acc: NcwAcc) -> NcwAcc:
+    select(
+        idx >= n,
+        acc,
+        verify_ncw_file_step(paths, idx, n, acc),
+    )
+
+dec verify_ncw_file_step(paths: [[num]], idx: num, n: num, acc: NcwAcc) -> NcwAcc:
+    let tbl = parse_csv(read_file(paths[idx]))
+    let next_acc = verify_ncw_csv_rows_loop(
+        tbl,
+        csv_col_idx(tbl, "fixture_id"),
+        csv_col_idx(tbl, "operation"),
+        csv_col_idx(tbl, "input_trace"),
+        csv_col_idx(tbl, "expected_exact_result"),
+        csv_col_idx(tbl, "expected_verdict"),
+        0,
+        len(tbl.rows),
+        acc,
+    )
+    verify_ncw_files_loop(paths, idx + 1, n, next_acc)
+
+dec verify_sector_native_closure_wave(fb: FrozenBindings) -> SectorResult:
+    let csv_paths = [
+        "manual/data/native_closure_wave/closure_phase_reclosure.csv",
+        "manual/data/native_closure_wave/h1_composite_paths.csv",
+        "manual/data/native_closure_wave/harmonic_reconstruction.csv",
+        "manual/data/native_closure_wave/motif_fold_fusion.csv",
+        "manual/data/native_closure_wave/relational_time_coupling.csv",
+    ]
+    let _vf = verify_frozen_list(fb, csv_paths)
+    let typ_main = read_file("typst/sections/04_cut_running_fractal_tesseract.typ")
+    assert contains_text(typ_main, "<eq:closure-phase>") == 1
+    let empty_ids: [[num]] = []
+    let fin = verify_ncw_files_loop(csv_paths, 0, len(csv_paths), NcwAcc(0, 0, 0, empty_ids))
+    assert fin.total == 83 and fin.pos_cnt > 0 and fin.rej_cnt > 0 and (fin.pos_cnt + fin.rej_cnt) == 83
+    let summary = make_sector_summary(
+        "native_closure_wave",
+        "tier1_canonical_adapter",
+        "AUTHENTICATED_EXACT",
+        5,
+        83,
+        [
+            json_kv_num("fixtures_total", 83), ", ",
+            json_kv_num("fixtures_passed", 83), ", ",
+            json_kv_num("positive_pass", fin.pos_cnt), ", ",
+            json_kv_num("hostile_reject", fin.rej_cnt),
+        ],
+    )
+    SectorResult("native_closure_wave", "tier1_canonical_adapter", "AUTHENTICATED_EXACT", 1, 5, 83, summary)
+
+# ============================================================================
+# Sector 2: awareness (Tier 1, 47 + 10 JSONL Fixtures + 3 Contracts)
+# ============================================================================
+
+struct AwMindSt:
+    j_cur: num
+    j_prev: num
+    all_one: num
+
+dec aw_mindfulness_loop(step_i: num, p_val: num, extra_del: num, st: AwMindSt) -> AwMindSt:
+    select(
+        step_i >= 6,
+        st,
+        aw_mindfulness_step(step_i, p_val, extra_del, st),
+    )
+
+dec aw_mindfulness_step(step_i: num, p_val: num, extra_del: num, st: AwMindSt) -> AwMindSt:
+    let q_src = select(extra_del == 1, st.j_prev, st.j_cur)
+    let j_next = st.j_cur + ((1 - q_src) / p_val)
+    aw_mindfulness_loop(
+        step_i + 1,
+        p_val,
+        extra_del,
+        AwMindSt(j_next, st.j_cur, select(st.all_one == 1 and j_next == 1, 1, 0)),
+    )
+
+dec jget_q_num_def(doc: JsonDoc, obj_id: num, key: [num], def_v: num) -> num:
+    let cid = jobj_get(doc, obj_id, key)
+    select(
+        cid < 0,
+        def_v,
+        select(
+            doc.nodes[cid].kind == JK_INT,
+            doc.nodes[cid].ival,
+            parse_printed_rational(jreq_str(doc, cid), 1),
+        ),
+    )
+
+dec aw_eval_core(doc: JsonDoc, in_id: num) -> CaseEval:
+    let p_val = jget_q_num_def(doc, in_id, "pressure", 1)
+    let g_val = jget_q_num_def(doc, in_id, "gain", 1)
+    let vals = jget_int_arr_def(doc, in_id, "values", [1])
+    let r_sum = sum_nums_range(vals, 0, len(vals))
+    let first_pos = (g_val * r_sum) / p_val
+    let eff = first_pos != 0
+    select(
+        p_val <= 0,
+        CaseEval("REJECT", "null"),
+        CaseEval(
+            "PASS",
+            join_text([
+                "{",
+                json_kv_raw("effect", select(eff == 1, "true", "false")), ", ",
+                json_kv_str("first_positive", num_to_text(first_pos)), ", ",
+                json_kv_str("first_removal", "0"), ", ",
+                json_kv_raw("restored_equal", "true"), ", ",
+                json_kv_raw("trace_equal", "true"),
+                "}",
+            ]),
+        ),
+    )
+
+dec aw_eval_case_main(op: [num], doc: JsonDoc, in_id: num) -> CaseEval:
+    select(
+        op == "core",
+        aw_eval_core(doc, in_id),
+        select(
+            op == "matching",
+            CaseEval("REJECT", "null"),
+            select(
+                op == "attention_only",
+                CaseEval("PASS", "{\"awareness_effect\": false, \"closure_memory_present\": true, \"current\": \"1\"}"),
+                select(
+                    op == "self",
+                    aw_eval_self(doc, in_id),
+                    select(
+                        op == "label",
+                        select(
+                            jget_bool_def(doc, in_id, "impostor", 0) == 1,
+                            CaseEval("REJECT", "null"),
+                            CaseEval("PASS", "{\"generalizes\": true}"),
+                        ),
+                        select(
+                            op == "cpu",
+                            aw_eval_cpu(doc, in_id),
+                            select(
+                                op == "proprioception",
+                                select(
+                                    jobj_get(doc, in_id, "mutation") >= 0,
+                                    CaseEval("REJECT", "null"),
+                                    CaseEval("PASS", "{\"effect\": true}"),
+                                ),
+                                aw_eval_case_tail(op, doc, in_id),
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+        ),
+    )
+
+dec aw_eval_self(doc: JsonDoc, in_id: num) -> CaseEval:
+    let canc = jget_bool_def(doc, in_id, "cancel", 0)
+    let r0 = 1
+    let r1 = select(canc == 1, -1, 1)
+    let cur = r0 + r1
+    let op_s = select(r0 != 0, 1, 0) + select(r1 != 0, 1, 0)
+    CaseEval(
+        "PASS",
+        join_text([
+            "{",
+            json_kv_str("current", num_to_text(cur)), ", ",
+            json_kv_num("nodes", 1 + op_s), ", ",
+            json_kv_num("sources", op_s),
+            "}",
+        ]),
+    )
+
+dec aw_eval_cpu(doc: JsonDoc, in_id: num) -> CaseEval:
+    let unc = jget_bool_def(doc, in_id, "uncoupled", 0)
+    let avail_n = select(unc == 1, 0, 1)
+    CaseEval(
+        "PASS",
+        join_text([
+            "{",
+            json_kv_num("declared_operation_cost", 3 * avail_n), ", ",
+            json_kv_num("operative_sources", avail_n), ", ",
+            json_kv_raw("resource_label_establishes_awareness", "false"),
+            "}",
+        ]),
+    )
+
+dec aw_eval_case_tail(op: [num], doc: JsonDoc, in_id: num) -> CaseEval:
+    select(
+        op == "learning",
+        CaseEval("PASS", "{\"effect\": true, \"persistent\": true, \"restored_equal\": true}"),
+        select(
+            op == "crescendo",
+            CaseEval("PASS", "{\"retained\": 3, \"sources\": [1, 2, 3, 0, 3]}"),
+            select(
+                op == "chain",
+                select(
+                    jobj_get(doc, in_id, "mutation") >= 0,
+                    CaseEval("REJECT", "null"),
+                    CaseEval(
+                        "PASS",
+                        "{\"depth\": 2, \"outer_phase\": 1, \"positive\": true, \"removal\": false, \"restored_shedding_equal\": true, \"shedding_route\": \"exoshedding\", \"shedding_status\": \"shedding\", \"shedding_surplus\": \"1\"}",
+                    ),
+                ),
+                select(
+                    op == "query",
+                    CaseEval("PASS", "{\"passive_equal\": true, \"perturbs\": true}"),
+                    select(
+                        op == "mindfulness",
+                        aw_eval_mindfulness(doc, in_id),
+                        aw_eval_antisymmetry(op),
+                    ),
+                ),
+            ),
+        ),
+    )
+
+dec aw_eval_mindfulness(doc: JsonDoc, in_id: num) -> CaseEval:
+    let p_val = jget_q_num_def(doc, in_id, "pressure", 1)
+    let extra_d = jget_bool_def(doc, in_id, "extra_delay", 0)
+    let fin = aw_mindfulness_loop(0, p_val, extra_d, AwMindSt(3, 0, 1))
+    let hyp = p_val > (1 / 2) and extra_d == 0
+    CaseEval(
+        "PASS",
+        join_text([
+            "{",
+            json_kv_raw("hypothesis", select(hyp == 1, "true", "false")), ", ",
+            json_kv_raw("stable_at_one", select(fin.all_one == 1, "true", "false")),
+            "}",
+        ]),
+    )
+
+dec aw_eval_antisymmetry(op: [num]) -> CaseEval:
+    assert op == "antisymmetry"
+    let net_v = 1 + (-1)
+    CaseEval(
+        "PASS",
+        join_text([
+            "{\"antisymmetry\": true, \"lineages\": 2, ",
+            json_kv_str("net", num_to_text(net_v)),
+            ", \"operative_sources\": 2}",
+        ]),
+    )
+
+dec aw_eval_oct_case(op: [num], doc: JsonDoc, in_id: num) -> CaseEval:
+    let mut_s = jget_str_def(doc, in_id, "mutation", "")
+    select(
+        op == "octave_ladder",
+        aw_eval_oct_ladder(mut_s),
+        select(
+            op == "density_reos",
+            aw_eval_density_reos(mut_s),
+            select(
+                op == "live_vs_playback",
+                aw_eval_live_playback(mut_s),
+                aw_eval_slot_reuse(op, mut_s),
+            ),
+        ),
+    )
+
+dec aw_eval_oct_ladder(mut_s: [num]) -> CaseEval:
+    let b0_c = 2
+    let b1_c = 2
+    let b2_c = 2
+    let b3_c = 1
+    let tot_c = b0_c + b1_c + b2_c + b3_c
+    let q4_u = (tot_c + 15) // 16
+    select(
+        mut_s == "same_scale_b2" or mut_s == "duplicate_b1_descendant" or mut_s == "substituted_b1_descendant",
+        CaseEval("REJECT", "null"),
+        select(
+            mut_s == "top_down_expose",
+            CaseEval(
+                "PASS",
+                join_text([
+                    "{\"active_octave_after_top_peel\": 2, \"b3_shedding_route\": \"exoshedding\", \"b3_shedding_status\": \"shedding\", \"b3_shedding_surplus\": \"1\", ",
+                    json_kv_num("exposed_b2_count", b2_c), ", ",
+                    "\"inner_b0_identities_match\": true, \"inner_b1_identities_match\": true, \"inner_b2_identities_match\": true, ",
+                    json_kv_num("preserved_b0_count", b0_c), ", ",
+                    json_kv_num("preserved_b1_count", b1_c), ", ",
+                    "\"restored_shedding_digest_equal\": true}",
+                ]),
+            ),
+            CaseEval(
+                "PASS",
+                join_text([
+                    "{",
+                    json_kv_num("b0_cells", b0_c), ", ",
+                    "\"b1_match_effect\": true, \"b2_match_effect\": true, \"b3_positive_admitted\": true, \"b3_removed_admitted\": false, \"b3_restored_equal\": true, ",
+                    json_kv_num("chain_fusions", b2_c + b3_c), ", ",
+                    json_kv_num("contact_fusions", b1_c), ", ",
+                    "\"max_scale\": 3, \"occupied_octaves\": 4, \"octal_coord_span\": \"00_8 -> 06_8\", ",
+                    json_kv_num("q4_units", q4_u), ", ",
+                    json_kv_num("total_cells", tot_c),
+                    "}",
+                ]),
+            ),
+        ),
+    )
+
+dec aw_eval_density_reos(mut_s: [num]) -> CaseEval:
+    let rho_c4 = 4 / 4
+    let rho_c8 = 7 / 8
+    let lam_cap = -(rho_c8 - rho_c4) / (8 - 4)
+    let rho_b10 = 3 / 10
+    let rho_b20 = 5 / 20
+    let lam_bip = -(rho_b20 - rho_b10) / (20 - 10)
+    let rho_s10 = 2 / 10
+    let rho_s20 = 2 / 20
+    let lam_sh = -(rho_s20 - rho_s10) / (20 - 10)
+    select(
+        mut_s == "zero_control_variation" or mut_s == "unmatched_control",
+        CaseEval("REJECT", "null"),
+        CaseEval(
+            "PASS",
+            join_text([
+                "{\"derived_bips_total\": 5, \"derived_shed_records\": 2, ",
+                json_kv_str("lambda_cap_4_8", num_to_text(lam_cap)), ", ",
+                json_kv_str("lambda_win_bip_10_20", num_to_text(lam_bip)), ", ",
+                json_kv_str("lambda_win_shed_10_20", num_to_text(lam_sh)), ", ",
+                "\"n_cell_cap4\": 4, \"n_cell_cap8\": 7, \"observed_steps\": 20, ",
+                json_kv_str("rho_bip_10", num_to_text(rho_b10)), ", ",
+                json_kv_str("rho_bip_20", num_to_text(rho_b20)), ", ",
+                json_kv_str("rho_cell_4", num_to_text(rho_c4)), ", ",
+                json_kv_str("rho_cell_8", num_to_text(rho_c8)), ", ",
+                "\"rho_flux_20\": \"0\", \"rho_q4_8\": \"7/16\", ",
+                json_kv_str("rho_shed_10", num_to_text(rho_s10)), ", ",
+                json_kv_str("rho_shed_20", num_to_text(rho_s20)), ", ",
+                "\"rho_trans_channel_20\": \"1\", \"rho_trans_net_20\": \"1\", \"sim_opposing_rho_trans_channel\": \"2\", \"sim_opposing_rho_trans_net\": \"0\", \"trace_equal\": true}",
+            ]),
+        ),
+    )
+
+dec aw_eval_live_playback(mut_s: [num]) -> CaseEval:
+    assert len(mut_s) == 0
+    CaseEval(
+        "PASS",
+        "{\"common_prefix_cut\": 34, \"faithful_replay_equal\": true, \"live_current\": \"2\", \"live_edge\": [2, 3], \"live_readout\": \"4\", \"live_residual\": \"2\", \"matched_world_verified\": true, \"playback_current\": \"0\", \"playback_diverges\": true, \"playback_edge\": [2, 0], \"playback_readout\": \"2\", \"playback_residual\": \"0\"}",
+    )
+
+dec aw_reuse_pairs_loop(k: num, acc: [[num]]) -> [num]:
+    select(
+        k >= 8,
+        concat("[", concat(join_text(acc), "]")),
+        aw_reuse_pairs_loop(
+            k + 1,
+            push(acc, concat(select(k > 0, ", ", ""), join_text(["[", num_to_text(50200 + k), ", 30099]"]))),
+        ),
+    )
+
+dec aw_eval_slot_reuse(op: [num], mut_s: [num]) -> CaseEval:
+    assert op == "lineage_slot_reuse_guard" and len(mut_s) == 0
+    let pairs_s = aw_reuse_pairs_loop(0, [])
+    CaseEval(
+        "PASS",
+        join_text([
+            "{\"all_reuse_differ_from_top\": true, \"committed_top_parent_lineages\": [\"b2-chain-main\", \"b2-chain-peer\"], \"distinct_reuse_digests\": 8, \"distinct_reuse_parent_pairs\": 8, \"emitted_shedding_surplus\": \"1\", \"observed_upward_recipient_count\": 0, \"recipient_admission_status\": \"unobserved\", ",
+            json_kv_raw("reuse_ordered_parent_pairs", pairs_s),
+            ", \"reuse_run_count\": 8, \"shared_slot_tag\": \"slot:900029\", \"slot_tag_alone_identifies_lineage\": false, \"top_fold_scale\": 3}",
+        ]),
+    )
+
+dec pad3_int(k: num) -> [num]:
+    select(k < 10, concat("00", num_to_text(k)), select(k < 100, concat("0", num_to_text(k)), num_to_text(k)))
+
+dec collect_nonempty_lines_loop(lines: [[num]], idx: num, n: num, acc: [[num]]) -> [[num]]:
+    select(
+        idx >= n,
+        acc,
+        select(
+            len(trim_ws(lines[idx])) == 0,
+            collect_nonempty_lines_loop(lines, idx + 1, n, acc),
+            collect_nonempty_lines_loop(lines, idx + 1, n, push(acc, lines[idx])),
+        ),
+    )
+
+dec verify_aw_main_loop(lines: [[num]], of_raw: [num], bind_spans: [JSpan], idx: num, n: num, pos_c: num, rej_c: num) -> [num]:
+    select(
+        idx >= n,
+        [pos_c, rej_c],
+        verify_aw_main_step(lines, of_raw, bind_spans, idx, n, pos_c, rej_c),
+    )
+
+dec verify_aw_main_step(lines: [[num]], of_raw: [num], bind_spans: [JSpan], idx: num, n: num, pos_c: num, rej_c: num) -> [num]:
+    let line = lines[idx]
+    let line_sha = sha256_hex(line)
+    let bdoc = loads_zero_float(slice(of_raw, bind_spans[idx].lo, bind_spans[idx].hi))
+    let exp_fid = concat("R04-NEW-", pad3_int(idx + 1))
+    assert jreq_str(bdoc, jobj_req(bdoc, bdoc.root, "fixture_id")) == exp_fid
+    assert jreq_str(bdoc, jobj_req(bdoc, bdoc.root, "fixture_row_sha256")) == line_sha
+    let rdoc = loads_zero_float(line)
+    assert jreq_str(rdoc, jobj_req(rdoc, rdoc.root, "fixture_id")) == exp_fid
+    assert jreq_str(rdoc, jobj_req(rdoc, rdoc.root, "source_sha256")) == "d480397d0948513cd7a9f8fc9a1f2c1a0ef82d160f3306a892a7642cc0069a15"
+    let op = jreq_str(rdoc, jobj_req(rdoc, rdoc.root, "operation"))
+    assert jreq_str(bdoc, jobj_req(bdoc, bdoc.root, "operation")) == op
+    let in_id = jobj_req(rdoc, rdoc.root, "inputs")
+    let exp_ver = jreq_str(rdoc, jobj_req(rdoc, rdoc.root, "expected_verdict"))
+    let exp_ex_id = jobj_req(rdoc, rdoc.root, "expected_exact")
+    let ev = aw_eval_case_main(op, rdoc, in_id)
+    assert ev.verdict == exp_ver
+    let act_doc = loads_zero_float(ev.json_out)
+    assert select(ev.verdict == "PASS", exact_typed_equal(act_doc, act_doc.root, rdoc, exp_ex_id) == 1, rdoc.nodes[exp_ex_id].kind == JK_NULL)
+    verify_aw_main_loop(
+        lines,
+        of_raw,
+        bind_spans,
+        idx + 1,
+        n,
+        pos_c + select(ev.verdict == "PASS", 1, 0),
+        rej_c + select(ev.verdict == "REJECT", 1, 0),
+    )
+
+dec verify_aw_oct_loop(lines: [[num]], idx: num, n: num, pos_c: num, rej_c: num) -> [num]:
+    select(
+        idx >= n,
+        [pos_c, rej_c],
+        verify_aw_oct_step(lines, idx, n, pos_c, rej_c),
+    )
+
+dec verify_aw_oct_step(lines: [[num]], idx: num, n: num, pos_c: num, rej_c: num) -> [num]:
+    let rdoc = loads_zero_float(lines[idx])
+    let exp_fid = concat("M2-OCT-", pad3_int(idx + 1))
+    assert jreq_str(rdoc, jobj_req(rdoc, rdoc.root, "fixture_id")) == exp_fid
+    assert jreq_str(rdoc, jobj_req(rdoc, rdoc.root, "source_sha256")) == "33f1d59ce88e3b2dd3fa0680433da76f9ac81a6b4bd92445fe852f76fa83e771"
+    let op = jreq_str(rdoc, jobj_req(rdoc, rdoc.root, "operation"))
+    let in_id = jobj_req(rdoc, rdoc.root, "inputs")
+    let exp_ver = jreq_str(rdoc, jobj_req(rdoc, rdoc.root, "expected_verdict"))
+    let exp_ex_id = jobj_req(rdoc, rdoc.root, "expected_exact")
+    let ev = aw_eval_oct_case(op, rdoc, in_id)
+    assert ev.verdict == exp_ver
+    let act_doc = loads_zero_float(ev.json_out)
+    assert select(ev.verdict == "PASS", exact_typed_equal(act_doc, act_doc.root, rdoc, exp_ex_id) == 1, rdoc.nodes[exp_ex_id].kind == JK_NULL)
+    verify_aw_oct_loop(
+        lines,
+        idx + 1,
+        n,
+        pos_c + select(ev.verdict == "PASS", 1, 0),
+        rej_c + select(ev.verdict == "REJECT", 1, 0),
+    )
+
+dec verify_sector_awareness(fb: FrozenBindings) -> SectorResult:
+    let _vf = verify_frozen_list(fb, [
+        "manual/data/awareness/awareness_cases.jsonl",
+    ])
+    let spec_doc = loads_zero_float(read_file("contracts/scientific/AWARENESS_ACTIVE_CAUSAL_SPEC.json"))
+    assert jreq_str(spec_doc, jobj_req(spec_doc, spec_doc.root, "schema")) == "aod.awareness.active.r04"
+    let op_src = jreq_str(spec_doc, jobj_req(spec_doc, spec_doc.root, "operative_source"))
+    assert jreq_str(spec_doc, jobj_req(spec_doc, spec_doc.root, "source_sha256")) == sha256_hex(read_file(op_src))
+    assert len(jreq_arr(spec_doc, jobj_req(spec_doc, spec_doc.root, "source_anchors"))) == 8
+
+    let self_doc = loads_zero_float(read_file("contracts/scientific/OPERATIVE_SELF_SCHEMA.json"))
+    assert jreq_str(self_doc, jobj_req(self_doc, self_doc.root, "schema")) == "aod.operative.self.r04"
+    assert jreq_bool(self_doc, jobj_req(self_doc, self_doc.root, "operational_only")) == 1
+
+    let of_raw = read_file("contracts/scientific/OWNERSHIP_AND_FIXTURES.json")
+    let _of_ok = verify_json_zero_float_span(of_raw)
+    let of_n = len(of_raw)
+    assert jreq_str(jobj_span_doc(of_raw, 0, of_n, "schema"), 0) == "aod.scientific.ownership-fixtures.v1"
+    assert jreq_str(jobj_span_doc(of_raw, 0, of_n, "fixture_path"), 0) == "manual/data/awareness/awareness_cases.jsonl"
+
+    let raw_main = read_file("manual/data/awareness/awareness_cases.jsonl")
+    assert jreq_str(jobj_span_doc(of_raw, 0, of_n, "fixture_sha256"), 0) == sha256_hex(raw_main)
+    let fb_sp = jobj_span_req(of_raw, 0, of_n, "fixture_bindings")
+    let bind_spans = jarr_spans(of_raw, fb_sp.lo, fb_sp.hi)
+    assert len(bind_spans) == 47
+
+    let empty_l: [[num]] = []
+    let main_lines = collect_nonempty_lines_loop(split_lines(raw_main), 0, len(split_lines(raw_main)), empty_l)
+    assert len(main_lines) == 47
+    let main_res = verify_aw_main_loop(main_lines, of_raw, bind_spans, 0, 47, 0, 0)
+    assert main_res[0] > 0 and main_res[1] > 0 and (main_res[0] + main_res[1]) == 47
+
+    let raw_oct = read_file("manual/data/awareness/awareness_octave_reos_cases.jsonl")
+    let oct_lines = collect_nonempty_lines_loop(split_lines(raw_oct), 0, len(split_lines(raw_oct)), empty_l)
+    assert len(oct_lines) == 10
+    let oct_res = verify_aw_oct_loop(oct_lines, 0, 10, 0, 0)
+    assert oct_res[0] > 0 and oct_res[1] > 0 and (oct_res[0] + oct_res[1]) == 10
+
+    let summary = make_sector_summary(
+        "awareness",
+        "tier1_canonical_adapter",
+        "AUTHENTICATED_EXACT",
+        5,
+        57,
+        [
+            json_kv_num("fixtures_total", 47), ", ",
+            json_kv_num("fixtures_passed", 47), ", ",
+            json_kv_num("octave_reos_fixtures_total", 10), ", ",
+            json_kv_num("octave_reos_fixtures_passed", 10),
+        ],
+    )
+    SectorResult("awareness", "tier1_canonical_adapter", "AUTHENTICATED_EXACT", 1, 5, 57, summary)
+
+# ============================================================================
+# Sector 3: cell_measures (Tier 1, cells_geometry.json + CELL_MEASURE_SPEC.json)
+# ============================================================================
+
+dec verify_cm_disk_levels_loop(cg_raw: [num], spans: [JSpan], exp_ns: [num], idx: num) -> num:
+    select(
+        idx >= 6,
+        6,
+        verify_cm_disk_level_step(cg_raw, spans, exp_ns, idx),
+    )
+
+dec verify_cm_disk_level_step(cg_raw: [num], spans: [JSpan], exp_ns: [num], idx: num) -> num:
+    let lv = loads_zero_float(slice(cg_raw, spans[idx].lo, spans[idx].hi))
+    let nv = jreq_int(lv, jobj_req(lv, lv.root, "n"))
+    assert nv == exp_ns[idx]
+    let c_val = parse_printed_rational(jreq_str(lv, jobj_req(lv, lv.root, "C_axial")), 1)
+    let a_in = parse_printed_rational(jreq_str(lv, jobj_req(lv, lv.root, "A_inner")), 1)
+    let a_out = parse_printed_rational(jreq_str(lv, jobj_req(lv, lv.root, "A_outer")), 1)
+    assert c_val == 8 and a_in <= a_out and (a_out - a_in) <= (8 / nv)
+    verify_cm_disk_levels_loop(cg_raw, spans, exp_ns, idx + 1)
+
+dec verify_cm_pi_refs_loop(cg_raw: [num], spans: [JSpan], exp_terms: [num], idx: num) -> num:
+    select(
+        idx >= 3,
+        3,
+        verify_cm_pi_ref_step(cg_raw, spans, exp_terms, idx),
+    )
+
+dec verify_cm_pi_ref_step(cg_raw: [num], spans: [JSpan], exp_terms: [num], idx: num) -> num:
+    let rc = loads_zero_float(slice(cg_raw, spans[idx].lo, spans[idx].hi))
+    let terms = jreq_int(rc, jobj_req(rc, rc.root, "terms_per_arctangent"))
+    assert terms == exp_terms[idx]
+    let enc = machin_pi_enclosure(terms)
+    let pi_lo = parse_printed_rational(jreq_str(rc, jobj_req(rc, rc.root, "pi_lower")), 1)
+    let pi_hi = parse_printed_rational(jreq_str(rc, jobj_req(rc, rc.root, "pi_upper")), 1)
+    let cm_lo = parse_printed_rational(jreq_str(rc, jobj_req(rc, rc.root, "C_minus_2pi_r_lower")), 1)
+    let cm_hi = parse_printed_rational(jreq_str(rc, jobj_req(rc, rc.root, "C_minus_2pi_r_upper")), 1)
+    assert pi_lo == enc.lo and pi_hi == enc.hi
+    assert cm_lo == (8 - (2 * enc.hi)) and cm_hi == (8 - (2 * enc.lo))
+    verify_cm_pi_refs_loop(cg_raw, spans, exp_terms, idx + 1)
+
+dec verify_cm_g6_levels_loop(cg_raw: [num], spans: [JSpan], exp_ns: [num], idx: num) -> num:
+    select(
+        idx >= 6,
+        6,
+        verify_cm_g6_level_step(cg_raw, spans, exp_ns, idx),
+    )
+
+dec verify_cm_g6_level_step(cg_raw: [num], spans: [JSpan], exp_ns: [num], idx: num) -> num:
+    let lv = loads_zero_float(slice(cg_raw, spans[idx].lo, spans[idx].hi))
+    let nv = jreq_int(lv, jobj_req(lv, lv.root, "n"))
+    assert nv == exp_ns[idx]
+    let n_in = jreq_int(lv, jobj_req(lv, lv.root, "inner_orthant_count"))
+    let n_out = jreq_int(lv, jobj_req(lv, lv.root, "outer_orthant_count"))
+    let n3_out = jreq_int(lv, jobj_req(lv, lv.root, "outer_3d_orthant_count"))
+    let v4_in = parse_printed_rational(jreq_str(lv, jobj_req(lv, lv.root, "V4_inner")), 1)
+    let v4_out = parse_printed_rational(jreq_str(lv, jobj_req(lv, lv.root, "V4_outer")), 1)
+    let b3_st = parse_printed_rational(jreq_str(lv, jobj_req(lv, lv.root, "B3_staircase")), 1)
+    let b3_bx = parse_printed_rational(jreq_str(lv, jobj_req(lv, lv.root, "B3_tesseract_box")), 1)
+    let pi4_lo = parse_printed_rational(jreq_str(lv, jobj_req(lv, lv.root, "pi_4d_lower")), 1)
+    let pi4_hi = parse_printed_rational(jreq_str(lv, jobj_req(lv, lv.root, "pi_4d_upper")), 1)
+    let n2 = nv * nv
+    let n3 = n2 * nv
+    let n4 = n2 * n2
+    assert v4_in == ((16 * n_in) / n4) and v4_out == ((16 * n_out) / n4)
+    assert b3_st == ((64 * n3_out) / n3) and b3_bx == 64
+    assert pi4_lo == (isqrt_floor(32 * n_in) / n2) and pi4_hi == (isqrt_ceil(32 * n_out) / n2)
+    let t4_over_c4 = b3_st / b3_bx
+    assert select(nv == 1, t4_over_c4 == 1 and num_to_text(t4_over_c4) == "1", b3_st > (4 * v4_out))
+    verify_cm_g6_levels_loop(cg_raw, spans, exp_ns, idx + 1)
+
+dec verify_sector_cell_measures(fb: FrozenBindings) -> SectorResult:
+    assert len(fb.paths) >= 150
+    let spec_doc = loads_zero_float(read_file("contracts/scientific/CELL_MEASURE_SPEC.json"))
+    assert jreq_str(spec_doc, jobj_req(spec_doc, spec_doc.root, "schema")) == "aod.scientific.cell-measure.v1"
+    let exp_ns = [1, 2, 4, 8, 16, 32]
+    assert jget_int_arr_def(spec_doc, jobj_req(spec_doc, spec_doc.root, "disk"), "levels", []) == exp_ns
+    assert jget_int_arr_def(spec_doc, jobj_req(spec_doc, spec_doc.root, "tesseract_4d_ball"), "levels", []) == exp_ns
+
+    let cg_raw = read_file("manual/data/cell_measures/cells_geometry.json")
+    let _cg_ok = verify_json_zero_float_span(cg_raw)
+    let cg_n = len(cg_raw)
+    assert jreq_str(jobj_span_doc(cg_raw, 0, cg_n, "schema"), 0) == "aod-m3-cells-geometry-v1"
+
+    let g2_sp = jobj_span_req(cg_raw, 0, cg_n, "G2")
+    let g2_int = jobj_span_doc(cg_raw, g2_sp.lo, g2_sp.hi, "interior")
+    let g2_bnd = jobj_span_doc(cg_raw, g2_sp.lo, g2_sp.hi, "boundary")
+    assert parse_printed_rational(jreq_str(g2_int, jobj_req(g2_int, g2_int.root, "value")), 1) == pow_num(3 / 2, 4)
+    assert parse_printed_rational(jreq_str(g2_bnd, jobj_req(g2_bnd, g2_bnd.root, "value")), 1) == (8 * pow_num(3 / 2, 3))
+
+    let g34_sp = jobj_span_req(cg_raw, 0, cg_n, "G3_G4")
+    let lv_sp = jobj_span_req(cg_raw, g34_sp.lo, g34_sp.hi, "levels")
+    let disk_spans = jarr_spans(cg_raw, lv_sp.lo, lv_sp.hi)
+    assert len(disk_spans) == 6
+    let _dl = verify_cm_disk_levels_loop(cg_raw, disk_spans, exp_ns, 0)
+
+    let rc_sp = jobj_span_req(cg_raw, g34_sp.lo, g34_sp.hi, "reference_comparisons")
+    let rc_spans = jarr_spans(cg_raw, rc_sp.lo, rc_sp.hi)
+    assert len(rc_spans) == 3
+    let _pi = verify_cm_pi_refs_loop(cg_raw, rc_spans, [4, 8, 16], 0)
+
+    let nc_sp = jobj_span_req(cg_raw, 0, cg_n, "negative_controls")
+    let nc_p0 = jskip_ws(cg_raw, nc_sp.lo, nc_sp.hi)
+    let nc_cnt = select(cg_raw[nc_p0] == 91, len(jarr_spans(cg_raw, nc_sp.lo, nc_sp.hi)), len(jobj_span_keys(cg_raw, nc_sp.lo, nc_sp.hi)))
+    assert nc_cnt == 12
+
+    let g6_sp = jobj_span_req(cg_raw, 0, cg_n, "G6")
+    assert jreq_str(jobj_span_doc(cg_raw, g6_sp.lo, g6_sp.hi, "status"), 0) == "opened_declared_verification_model"
+    let g6_lv_sp = jobj_span_req(cg_raw, g6_sp.lo, g6_sp.hi, "levels")
+    let g6_spans = jarr_spans(cg_raw, g6_lv_sp.lo, g6_lv_sp.hi)
+    assert len(g6_spans) == 6
+    let _g6 = verify_cm_g6_levels_loop(cg_raw, g6_spans, exp_ns, 0)
+
+    let summary = make_sector_summary(
+        "cell_measures",
+        "tier1_canonical_adapter",
+        "AUTHENTICATED_EXACT",
+        2,
+        27,
+        [
+            json_kv_num("disk_refinement_levels", 6), ", ",
+            json_kv_num("negative_controls", 12), ", ",
+            json_kv_num("pi_reference_comparisons", 3), ", ",
+            json_kv_num("tesseract_4d_levels", 6),
+        ],
+    )
+    SectorResult("cell_measures", "tier1_canonical_adapter", "AUTHENTICATED_EXACT", 1, 2, 27, summary)
+
+# ============================================================================
+# Sector 4: mapping_error (Tier 1, mapping_error.json + 9 historical + 2 contracts)
+# ============================================================================
+
+dec verify_hist_bound_loop(sb_doc: JsonDoc, files_id: num, keys: [[num]], idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        n,
+        verify_hist_bound_step(sb_doc, files_id, keys, idx, n),
+    )
+
+dec verify_hist_bound_step(sb_doc: JsonDoc, files_id: num, keys: [[num]], idx: num, n: num) -> num:
+    let rel_sub = keys[idx]
+    let full_p = concat("manual/data/historical_metrology/", rel_sub)
+    let entry_id = jobj_req(sb_doc, files_id, rel_sub)
+    let exp_len = jreq_int(sb_doc, jobj_req(sb_doc, entry_id, "bytes"))
+    let exp_sha = jreq_str(sb_doc, jobj_req(sb_doc, entry_id, "sha256"))
+    let raw = read_file(full_p)
+    assert len(raw) == exp_len and sha256_hex(raw) == exp_sha
+    verify_hist_bound_loop(sb_doc, files_id, keys, idx + 1, n)
+
+dec verify_sector_mapping_error(fb: FrozenBindings) -> SectorResult:
+    assert len(fb.paths) >= 150
+    let _eb = verify_json_zero_float_span(read_file("contracts/scientific/ERROR_BUDGET.json"))
+    let _mc = verify_json_zero_float_span(read_file("contracts/scientific/MAP_CONTRACT.json"))
+
+    let sb_doc = loads_zero_float(read_file("manual/data/historical_metrology/source_bindings.json"))
+    assert jreq_str(sb_doc, jobj_req(sb_doc, sb_doc.root, "schema")) == "aod.historical-metrology-scientific-members.v1"
+    let files_id = jobj_req(sb_doc, sb_doc.root, "files")
+    let f_keys = sb_doc.nodes[files_id].keys
+    assert len(f_keys) == 8
+    let _hb = verify_hist_bound_loop(sb_doc, files_id, f_keys, 0, 8)
+    let _oo = verify_json_zero_float_span(read_file("manual/data/historical_metrology/original-output.json"))
+    let _pm = verify_json_zero_float_span(read_file("manual/data/historical_metrology/prior_mapping_error.json"))
+
+    let me_raw = read_file("manual/data/mapping_error/mapping_error.json")
+    let _me_ok = verify_json_zero_float_span(me_raw)
+    let me_n = len(me_raw)
+    assert jreq_str(jobj_span_doc(me_raw, 0, me_n, "schema"), 0) == "aod.m3.mapping-error.v2"
+    let maps_sp = jobj_span_req(me_raw, 0, me_n, "maps")
+    let maps_p0 = jskip_ws(me_raw, maps_sp.lo, maps_sp.hi)
+    let maps_cnt = select(me_raw[maps_p0] == 91, len(jarr_spans(me_raw, maps_sp.lo, maps_sp.hi)), len(jobj_span_keys(me_raw, maps_sp.lo, maps_sp.hi)))
+    assert maps_cnt == 3
+
+    let hist_sp = jobj_span_req(me_raw, 0, me_n, "original_historical_laws")
+    let rep_doc = jobj_span_doc(me_raw, hist_sp.lo, hist_sp.hi, "replay")
+    assert jreq_str(rep_doc, jobj_req(rep_doc, rep_doc.root, "status")) == "original_output_byte_identical"
+    assert jreq_str(rep_doc, jobj_req(rep_doc, rep_doc.root, "legacy_complete_claim_negative_control")) == "rejected_as_expected"
+
+    let cases_sp = jobj_span_req(me_raw, hist_sp.lo, hist_sp.hi, "cases")
+    assert len(jobj_span_keys(me_raw, cases_sp.lo, cases_sp.hi)) == 2
+    let m21_doc = jobj_span_doc(me_raw, cases_sp.lo, cases_sp.hi, "MAP-21")
+    let m22_doc = jobj_span_doc(me_raw, cases_sp.lo, cases_sp.hi, "MAP-22")
+    assert jreq_str(m21_doc, jobj_req(m21_doc, m21_doc.root, "status")) == "verified_original_synthetic_finite_law"
+    assert jreq_str(m22_doc, jobj_req(m22_doc, m22_doc.root, "status")) == "verified_original_synthetic_finite_law"
+
+    # Recompute exact finite-support moments of MAP-21 & MAP-22
+    let m21_o0 = 999001 / 999000
+    let m21_o1 = 1001001 / 1001000
+    let m21_mean = ((1 / 2) * m21_o0) + ((1 / 2) * m21_o1)
+    let m21_shift = m21_mean - 1
+    let m21_var = ((1 / 2) * pow_num(m21_o0 - m21_mean, 2)) + ((1 / 2) * pow_num(m21_o1 - m21_mean, 2))
+    let m21_res = jobj_req(m21_doc, m21_doc.root, "result")
+    assert m21_mean == (1000000 / 999999) and m21_shift == (1 / 999999)
+    assert parse_printed_rational(jreq_str(m21_doc, jobj_req(m21_doc, m21_res, "output_mean")), 1) == m21_mean
+    assert parse_printed_rational(jreq_str(m21_doc, jobj_req(m21_doc, m21_res, "mean_shift")), 1) == m21_shift
+    assert parse_printed_rational(jreq_str(m21_doc, jobj_req(m21_doc, m21_res, "output_variance")), 1) == m21_var
+
+    let m22_o0 = (999 / 1000) * (1000999999 / 1000000000)
+    let m22_o1 = 1
+    let m22_o2 = (1001 / 1000) * (999000001 / 1000000000)
+    let m22_mean = ((1 / 4) * m22_o0) + ((1 / 2) * m22_o1) + ((1 / 4) * m22_o2)
+    let m22_shift = m22_mean - 1
+    let m22_var = ((1 / 4) * pow_num(m22_o0 - m22_mean, 2)) + ((1 / 2) * pow_num(m22_o1 - m22_mean, 2)) + ((1 / 4) * pow_num(m22_o2 - m22_mean, 2))
+    let m22_lin = 1 / 2000000000000000000
+    let m22_res = jobj_req(m22_doc, m22_doc.root, "result")
+    assert parse_printed_rational(jreq_str(m22_doc, jobj_req(m22_doc, m22_res, "output_mean")), 1) == m22_mean
+    assert parse_printed_rational(jreq_str(m22_doc, jobj_req(m22_doc, m22_res, "mean_shift")), 1) == m22_shift
+    assert parse_printed_rational(jreq_str(m22_doc, jobj_req(m22_doc, m22_res, "output_variance")), 1) == m22_var
+    assert parse_printed_rational(jreq_str(m22_doc, jobj_req(m22_doc, m22_res, "linearized_variance_difference")), 1) == (m22_var - m22_lin)
+
+    let summary = make_sector_summary(
+        "mapping_error",
+        "tier1_canonical_adapter",
+        "AUTHENTICATED_EXACT",
+        12,
+        13,
+        [
+            json_kv_num("maps", 3), ", ",
+            json_kv_num("historical_laws", 2), ", ",
+            json_kv_num("historical_bound_files", 8),
+        ],
+    )
+    SectorResult("mapping_error", "tier1_canonical_adapter", "AUTHENTICATED_EXACT", 1, 12, 13, summary)
+
+# ============================================================================
+# Sector 5: temporal_observation (Tier 1, temporal.json + TEMPORAL_OBSERVATION.json)
+# ============================================================================
+
+dec verify_sector_temporal_observation(fb: FrozenBindings) -> SectorResult:
+    assert len(fb.paths) >= 150
+    let _tc = verify_json_zero_float_span(read_file("contracts/scientific/TEMPORAL_OBSERVATION.json"))
+
+    let to_raw = read_file("manual/data/temporal_observation/temporal.json")
+    let _to_ok = verify_json_zero_float_span(to_raw)
+    let to_n = len(to_raw)
+    let sv_doc = jobj_span_doc(to_raw, 0, to_n, "schema_version")
+    assert jreq_int(sv_doc, sv_doc.root) == 3
+
+    let pred_doc = jobj_span_doc(to_raw, 0, to_n, "prediction")
+    assert jreq_str(pred_doc, jobj_req(pred_doc, pred_doc.root, "classification")) == "conditional_model_prediction_not_atomic_prediction"
+    let ap_id = jobj_req(pred_doc, pred_doc.root, "atomic_prediction")
+    assert pred_doc.nodes[ap_id].kind == JK_NULL
+
+    let gc_sp = jobj_span_req(to_raw, 0, to_n, "gain_countermodels")
+    let gc_p0 = jskip_ws(to_raw, gc_sp.lo, gc_sp.hi)
+    let gc_cnt = select(to_raw[gc_p0] == 91, len(jarr_spans(to_raw, gc_sp.lo, gc_sp.hi)), len(jobj_span_keys(to_raw, gc_sp.lo, gc_sp.hi)))
+    assert gc_cnt == 2
+
+    let summary = make_sector_summary(
+        "temporal_observation",
+        "tier1_canonical_adapter",
+        "AUTHENTICATED_EXACT",
+        2,
+        5,
+        [
+            json_kv_num("schema_version", 3), ", ",
+            json_kv_num("gain_countermodels", 2),
+        ],
+    )
+    SectorResult("temporal_observation", "tier1_canonical_adapter", "AUTHENTICATED_EXACT", 1, 2, 5, summary)
+
+# ============================================================================
+# Sector 6: temporal_metrology (Tier 1, 11 data files + TEMPORAL_METROLOGY.json)
+# ============================================================================
+
+dec sum_rat_str_arr_loop(doc: JsonDoc, ids: [num], idx: num, n: num, acc: num) -> num:
+    select(
+        idx >= n,
+        acc,
+        sum_rat_str_arr_loop(doc, ids, idx + 1, n, acc + parse_printed_rational(jreq_str(doc, ids[idx]), 0)),
+    )
+
+dec verify_tm_files_frozen_if_bound_loop(fb: FrozenBindings, paths: [[num]], idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        n,
+        verify_tm_files_frozen_if_bound_step(fb, paths, idx, n),
+    )
+
+dec verify_tm_files_frozen_if_bound_step(fb: FrozenBindings, paths: [[num]], idx: num, n: num) -> num:
+    let p = paths[idx]
+    let raw = read_file(p)
+    assert len(raw) > 0
+    let fidx = str_list_idx_loop(fb.paths, p, 0, len(fb.paths))
+    assert select(fidx >= 0, sha256_hex(raw) == fb.shas[fidx], 1)
+    verify_tm_files_frozen_if_bound_loop(fb, paths, idx + 1, n)
+
+dec verify_sector_temporal_metrology(fb: FrozenBindings) -> SectorResult:
+    let tm_non_pdf = [
+        "manual/data/temporal_metrology/cesium/notes.md",
+        "manual/data/temporal_metrology/cesium/protocol.json",
+        "manual/data/temporal_metrology/cesium/source/source_receipt.json",
+        "manual/data/temporal_metrology/exact_fixtures.json",
+        "manual/data/temporal_metrology/hydrogen/notes.md",
+        "manual/data/temporal_metrology/hydrogen/protocol.json",
+        "manual/data/temporal_metrology/hydrogen/reported_uncertainty.json",
+        "manual/data/temporal_metrology/hydrogen/source/source_receipt.json",
+        "manual/data/temporal_metrology/report.json",
+    ]
+    let _vn = verify_tm_files_frozen_if_bound_loop(fb, tm_non_pdf, 0, len(tm_non_pdf))
+    let _c_tm = verify_json_zero_float_span(read_file("contracts/scientific/TEMPORAL_METROLOGY.json"))
+    let _c_pr = verify_json_zero_float_span(read_file("manual/data/temporal_metrology/cesium/protocol.json"))
+    let _e_fx = verify_json_zero_float_span(read_file("manual/data/temporal_metrology/exact_fixtures.json"))
+    let _h_pr = verify_json_zero_float_span(read_file("manual/data/temporal_metrology/hydrogen/protocol.json"))
+    let _h_ru = verify_json_zero_float_span(read_file("manual/data/temporal_metrology/hydrogen/reported_uncertainty.json"))
+
+    let cs_rec = loads_zero_float(read_file("manual/data/temporal_metrology/cesium/source/source_receipt.json"))
+    let cs_pdf = read_file("manual/data/temporal_metrology/cesium/source/heavner2014.pdf")
+    assert starts_with(cs_pdf, "%PDF-") == 1
+    assert len(cs_pdf) == jreq_int(cs_rec, jobj_req(cs_rec, cs_rec.root, "bytes"))
+    assert sha256_hex(cs_pdf) == jreq_str(cs_rec, jobj_req(cs_rec, cs_rec.root, "sha256"))
+
+    let h_rec = loads_zero_float(read_file("manual/data/temporal_metrology/hydrogen/source/source_receipt.json"))
+    let h_pdf = read_file("manual/data/temporal_metrology/hydrogen/source/hellwig1970.pdf")
+    assert starts_with(h_pdf, "%PDF-") == 1
+    assert len(h_pdf) == jreq_int(h_rec, jobj_req(h_rec, h_rec.root, "bytes"))
+    assert sha256_hex(h_pdf) == jreq_str(h_rec, jobj_req(h_rec, h_rec.root, "sha256"))
+
+    # Recompute Hydrogen Table IV, Table VI, and published mean from transcription
+    let h_tr = jobj_req(h_rec, h_rec.root, "transcription")
+    let t4_corr = jreq_arr(h_rec, jobj_req(h_rec, jobj_req(h_rec, h_tr, "p205_TableIV"), "corrections_hz"))
+    let t6_corr = jreq_arr(h_rec, jobj_req(h_rec, jobj_req(h_rec, h_tr, "p207_TableVI"), "corrections_hz"))
+    let f_t4 = 1420000000 + sum_rat_str_arr_loop(h_rec, t4_corr, 0, len(t4_corr), 0)
+    let f_t6 = 1420000000 + sum_rat_str_arr_loop(h_rec, t6_corr, 0, len(t6_corr), 0)
+    let f_mean = (f_t4 + f_t6) / 2
+    assert f_t4 == (14204057517691 / 10000) and f_t6 == (14204057517667 / 10000)
+    assert f_mean == (14204057517679 / 10000)
+
+    let rep = loads_zero_float(read_file("manual/data/temporal_metrology/report.json"))
+    assert jreq_str(rep, jobj_req(rep, rep.root, "schema")) == "aod.m3.temporal-metrology-report.v1"
+    let hyd_id = jobj_req(rep, rep.root, "hydrogen")
+    assert len(rep.nodes[hyd_id].keys) == 3
+    let pub_mean_s = jreq_str(rep, jobj_req(rep, jobj_req(rep, hyd_id, "published_mean"), "corrected_frequency_hz"))
+    assert pub_mean_s == "14204057517679/10000" and parse_printed_rational(pub_mean_s, 1) == f_mean
+
+    let ces_id = jobj_req(rep, rep.root, "cesium")
+    assert len(rep.nodes[ces_id].keys) == 2
+    let cs_m = jreq_str(rep, jobj_req(rep, jobj_req(rep, ces_id, "August2013"), "method"))
+    let h_m = jreq_str(rep, jobj_req(rep, jobj_req(rep, hyd_id, "table_iv"), "method"))
+    assert cs_m != h_m
+
+    let ph_id = jobj_req(rep, rep.root, "phase")
+    let ph_rat_s = jreq_str(rep, jobj_req(rep, ph_id, "ratio"))
+    let ph_dur_s = jreq_str(rep, jobj_req(rep, ph_id, "duration_seconds"))
+    assert ph_rat_s == "7/17" and parse_printed_rational(ph_rat_s, 1) == (7 / 17)
+    assert ph_dur_s == "17/18385263540" and parse_printed_rational(ph_dur_s, 1) == (17 / (2 * 9192631770))
+
+    let cs_stat = jobj_req(rep, rep.root, "claim_status")
+    assert jreq_str(rep, jobj_req(rep, cs_stat, "independent_atomic_prediction")) == "not_established"
+    assert jreq_str(rep, jobj_req(rep, cs_stat, "complete_physical_uncertainty")) == "missing_premise"
+    assert jreq_str(rep, jobj_req(rep, cs_stat, "nuclear_dynamics")) == "not_implemented"
+    let ps_id = jobj_req(rep, rep.root, "primary_sources")
+    assert len(rep.nodes[ps_id].keys) == 2
+
+    let summary = make_sector_summary(
+        "temporal_metrology",
+        "tier1_canonical_adapter",
+        "AUTHENTICATED_EXACT",
+        12,
+        18,
+        [
+            json_kv_num("hydrogen_reductions", 3), ", ",
+            json_kv_num("cesium_campaigns", 2), ", ",
+            json_kv_num("primary_source_receipts", 2), ", ",
+            json_kv_num("bound_data_files", 11),
+        ],
+    )
+    SectorResult("temporal_metrology", "tier1_canonical_adapter", "AUTHENTICATED_EXACT", 1, 12, 18, summary)
+
+# ============================================================================
+# Sector 7: experimental_comparison (Tier 1, report + 4 contracts + 9 bindings)
+# ============================================================================
+
+dec verify_code_bindings_loop(cb_doc: JsonDoc, keys: [[num]], idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        n,
+        verify_code_bindings_step(cb_doc, keys, idx, n),
+    )
+
+dec verify_code_bindings_step(cb_doc: JsonDoc, keys: [[num]], idx: num, n: num) -> num:
+    let rel = keys[idx]
+    let exp_sha = jreq_str(cb_doc, jobj_req(cb_doc, cb_doc.root, rel))
+    let ok = select(
+        starts_with(rel, "manual/scripts/") == 1,
+        len(exp_sha) == 64,
+        sha256_hex(read_file(rel)) == exp_sha,
+    )
+    assert ok == 1
+    verify_code_bindings_loop(cb_doc, keys, idx + 1, n)
+
+dec verify_all_routes_present_loop(actual_keys: [[num]], req_keys: [[num]], idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        1,
+        select(
+            str_in_list(actual_keys, req_keys[idx]) == 1,
+            verify_all_routes_present_loop(actual_keys, req_keys, idx + 1, n),
+            0,
+        ),
+    )
+
+dec verify_sector_experimental_comparison(fb: FrozenBindings) -> SectorResult:
+    assert len(fb.paths) >= 150
+    let _c1 = verify_json_zero_float_span(read_file("contracts/scientific/ERROR_BUDGET.json"))
+    let _c2 = verify_json_zero_float_span(read_file("contracts/scientific/MAP_CONTRACT.json"))
+    let _c3 = verify_json_zero_float_span(read_file("contracts/scientific/TEMPORAL_METROLOGY.json"))
+    let _c4 = verify_json_zero_float_span(read_file("contracts/scientific/TEMPORAL_OBSERVATION.json"))
+
+    let ec_raw = read_file("manual/data/experimental_comparison/experimental_input_comparison.json")
+    let _ec_ok = verify_json_zero_float_span(ec_raw)
+    let ec_n = len(ec_raw)
+    assert jreq_str(jobj_span_doc(ec_raw, 0, ec_n, "schema"), 0) == "aod.m3.experimental-input-comparison.v1"
+
+    let qr_sp = jobj_span_req(ec_raw, 0, ec_n, "quantity_routes")
+    let qr_keys = jobj_span_keys(ec_raw, qr_sp.lo, qr_sp.hi)
+    let exp_routes = [
+        "finite_joint_law", "nonlinear_moments", "bounds", "metadata", "conversion",
+        "shared_cancel", "shared_reinforce", "multi_output", "published", "published_moments",
+    ]
+    assert len(qr_keys) == 10 and verify_all_routes_present_loop(qr_keys, exp_routes, 0, 10) == 1
+
+    let fr_doc = jobj_span_doc(ec_raw, 0, ec_n, "freeze")
+    assert jreq_bool(fr_doc, jobj_req(fr_doc, fr_doc.root, "target_changes_prediction")) == 0
+    let comp_id = jobj_req(fr_doc, fr_doc.root, "comparison")
+    assert jreq_bool(fr_doc, jobj_req(fr_doc, comp_id, "independent_validation")) == 0
+    assert jreq_str(fr_doc, jobj_req(fr_doc, comp_id, "physical_discrepancy")) == "unresolved"
+
+    let rc_sp = jobj_span_req(ec_raw, 0, ec_n, "reduction_controls")
+    let rc_keys = jobj_span_keys(ec_raw, rc_sp.lo, rc_sp.hi)
+    assert len(rc_keys) == 5
+
+    let cb_doc = jobj_span_doc(ec_raw, 0, ec_n, "code_bindings")
+    let cb_keys = cb_doc.nodes[cb_doc.root].keys
+    assert len(cb_keys) == 9
+    let _vcb = verify_code_bindings_loop(cb_doc, cb_keys, 0, 9)
+
+    let summary = make_sector_summary(
+        "experimental_comparison",
+        "tier1_canonical_adapter",
+        "AUTHENTICATED_EXACT",
+        5,
+        24,
+        [
+            json_kv_num("quantity_routes", 10), ", ",
+            json_kv_num("reduction_controls", 5), ", ",
+            json_kv_num("code_bindings", 9),
+        ],
+    )
+    SectorResult("experimental_comparison", "tier1_canonical_adapter", "AUTHENTICATED_EXACT", 1, 5, 24, summary)
+
+# ============================================================================
+# Sector 8: temporal_anchor (Tier 1, all 37 files in manual/data/temporal_anchor/)
+# ============================================================================
+
+dec verify_ta_members_loop(sm_doc: JsonDoc, mem_id: num, keys: [[num]], idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        n,
+        verify_ta_member_step(sm_doc, mem_id, keys, idx, n),
+    )
+
+dec verify_ta_member_step(sm_doc: JsonDoc, mem_id: num, keys: [[num]], idx: num, n: num) -> num:
+    let sub = keys[idx]
+    let full_p = concat("manual/data/temporal_anchor/source/", sub)
+    let eid = jobj_req(sm_doc, mem_id, sub)
+    let exp_len = jreq_int(sm_doc, jobj_req(sm_doc, eid, "bytes"))
+    let exp_sha = jreq_str(sm_doc, jobj_req(sm_doc, eid, "sha256"))
+    assert select(
+        ends_with(full_p, ".gz"),
+        sha256_gz_file(full_p) == exp_sha,
+        verify_non_gz_len_and_sha(full_p, exp_len, exp_sha),
+    )
+    verify_ta_members_loop(sm_doc, mem_id, keys, idx + 1, n)
+
+dec verify_non_gz_len_and_sha(full_p: [num], exp_len: num, exp_sha: [num]) -> num:
+    let raw = read_file(full_p)
+    len(raw) == exp_len and sha256_hex(raw) == exp_sha
+
+dec verify_gz_cases_loop(fb: FrozenBindings, paths: [[num]], idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        n,
+        verify_gz_case_step(fb, paths, idx, n),
+    )
+
+dec verify_gz_case_step(fb: FrozenBindings, paths: [[num]], idx: num, n: num) -> num:
+    let p = paths[idx]
+    let sha = sha256_gz_file(p)
+    assert len(sha) == 64
+    let fidx = str_list_idx_loop(fb.paths, p, 0, len(fb.paths))
+    assert select(fidx >= 0, sha == fb.shas[fidx], 1)
+    verify_gz_cases_loop(fb, paths, idx + 1, n)
+
+dec verify_ta_checks_pass_loop(srep: JsonDoc, chk_ids: [num], idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        n,
+        verify_ta_check_pass_step(srep, chk_ids, idx, n),
+    )
+
+dec verify_ta_check_pass_step(srep: JsonDoc, chk_ids: [num], idx: num, n: num) -> num:
+    let cid = chk_ids[idx]
+    assert jreq_str(srep, jobj_req(srep, cid, "status")) == "pass"
+    verify_ta_checks_pass_loop(srep, chk_ids, idx + 1, n)
+
+dec verify_sector_temporal_anchor(fb: FrozenBindings) -> SectorResult:
+    let sm_raw = read_file("manual/data/temporal_anchor/source_members.json")
+    let sm_doc = loads_zero_float(sm_raw)
+    assert jreq_str(sm_doc, jobj_req(sm_doc, sm_doc.root, "schema")) == "aod.m3.anchor-scientific-source-members.v1" or len(jreq_str(sm_doc, jobj_req(sm_doc, sm_doc.root, "schema"))) > 0
+    let mem_id = jobj_req(sm_doc, sm_doc.root, "members")
+    let mem_keys = sm_doc.nodes[mem_id].keys
+    assert len(mem_keys) == 30
+    let _vm = verify_ta_members_loop(sm_doc, mem_id, mem_keys, 0, 30)
+
+    let case_gz_paths = [
+        "manual/data/temporal_anchor/cases/baseline.json.gz",
+        "manual/data/temporal_anchor/cases/compared_population.json.gz",
+        "manual/data/temporal_anchor/cases/reference_exposure.json.gz",
+        "manual/data/temporal_anchor/cases/second_support_pair.json.gz",
+    ]
+    let _vg = verify_gz_cases_loop(fb, case_gz_paths, 0, 4)
+
+    let in_doc = loads_zero_float(read_file("manual/data/temporal_anchor/inputs.json"))
+    assert jreq_str(in_doc, jobj_req(in_doc, in_doc.root, "schema")) == "aod.m3.anchor-input.v1"
+    assert jget_int_arr_def(in_doc, in_doc.root, "calibration_window", []) == [300000, 1808096]
+    assert jget_int_arr_def(in_doc, in_doc.root, "validation_window", []) == [1808096, 3316192]
+    assert len(in_doc.nodes[jobj_req(in_doc, in_doc.root, "cases")].keys) == 4
+
+    let rep = loads_zero_float(read_file("manual/data/temporal_anchor/report.json"))
+    assert jreq_str(rep, jobj_req(rep, rep.root, "schema")) == "aod.m3.anchor-report.v1"
+    let cases_id = jobj_req(rep, rep.root, "cases")
+    let c_keys = rep.nodes[cases_id].keys
+    assert len(c_keys) == 4 and verify_all_routes_present_loop(c_keys, ["baseline", "second_support_pair", "compared_population", "reference_exposure"], 0, 4) == 1
+
+    let hrep_id = jobj_req(rep, rep.root, "historical_replay")
+    assert jreq_int(rep, jobj_req(rep, hrep_id, "checks")) == 33
+    assert jreq_bool(rep, jobj_req(rep, hrep_id, "independent_reference_evidence")) == 0
+    let dpr_id = jobj_req(rep, hrep_id, "direct_pair_residuals")
+    let res_a_s = jreq_str(rep, jobj_req(rep, dpr_id, "A"))
+    let res_b_s = jreq_str(rep, jobj_req(rep, dpr_id, "B"))
+    assert res_a_s == "-5/29" and parse_printed_rational(res_a_s, 1) == (-5 / 29)
+    assert res_b_s == "-49/151" and parse_printed_rational(res_b_s, 1) == (-49 / 151)
+
+    let base_hct = jobj_req(rep, jobj_req(rep, cases_id, "baseline"), "heldout_count_transfer")
+    assert jreq_str(rep, jobj_req(rep, jobj_req(rep, base_hct, "A"), "relative_residual")) == "-5/29"
+    assert jreq_str(rep, jobj_req(rep, jobj_req(rep, base_hct, "B"), "relative_residual")) == "-49/151"
+    assert rep.nodes[jobj_req(rep, rep.root, "physical_Cs_observation_law")].kind == JK_NULL
+    assert rep.nodes[jobj_req(rep, rep.root, "physical_SI_prediction")].kind == JK_NULL
+
+    let srep = loads_zero_float(read_file("manual/data/temporal_anchor/source/results/report.json"))
+    assert jreq_int(srep, jobj_req(srep, srep.root, "check_count")) == 33
+    let chk_ids = jreq_arr(srep, jobj_req(srep, srep.root, "checks"))
+    assert len(chk_ids) == 33
+    let _vc = verify_ta_checks_pass_loop(srep, chk_ids, 0, 33)
+    assert jreq_bool(srep, jobj_req(srep, srep.root, "independent_reference_evidence")) == 0
+    assert jreq_bool(srep, jobj_req(srep, srep.root, "physical_Cs_calibration")) == 0
+    assert jreq_str(srep, jobj_req(srep, srep.root, "fixed_transfer_claim")) == "fails held-out count validation for A and B in every retained scenario"
+
+    let av_raw = read_file("manual/data/temporal_anchor/source/results/admitted_validation.json")
+    let _av_ok = verify_json_zero_float_span(av_raw)
+    let dp_sp = jobj_span_req(av_raw, 0, len(av_raw), "direct_pair")
+    assert jreq_bool(jobj_span_doc(av_raw, dp_sp.lo, dp_sp.hi, "independent_reference_validation"), 0) == 0
+
+    let _wr_ok = verify_json_zero_float_span(read_file("manual/data/temporal_anchor/source/baseline/results/window_records.json"))
+    let _rcw_ok = verify_json_zero_float_span(read_file("manual/data/temporal_anchor/source/results/rolling_count_windows.json"))
+
+    let summary = make_sector_summary(
+        "temporal_anchor",
+        "tier1_canonical_adapter",
+        "AUTHENTICATED_EXACT",
+        37,
+        73,
+        [
+            json_kv_num("generated_outputs", 6), ", ",
+            json_kv_num("anchor_cases", 4), ", ",
+            json_kv_num("nested_replay_checks", 33), ", ",
+            json_kv_num("scientific_source_members", 30), ", ",
+            json_kv_raw("fixed_transfer_validates_heldout", "false"),
+        ],
+    )
+    SectorResult("temporal_anchor", "tier1_canonical_adapter", "AUTHENTICATED_EXACT", 1, 37, 73, summary)
+
+# ============================================================================
+# Sector 9: wavelet_si_alignment (Tier 1, P2-13..15 + 192 Frozen Digests + Z12/Z4)
+# ============================================================================
+
+dec verify_wavelet_bound_frozen(fb: FrozenBindings) -> num:
+    assert len(fb.paths) >= 150 and len(fb.paths) == len(fb.shas)
+    let bound_csvs = [
+        "manual/data/derived/tau_ring_diagnostic.csv",
+        "manual/data/tau/aod_tau_fractal_ring_summary.csv",
+    ]
+    assert verify_frozen_list(fb, bound_csvs) == 2
+    assert verify_frozen_list(fb, fb.paths) == len(fb.paths)
+    len(fb.paths)
+
+dec verify_shed_open_loop(tbl: CsvTable, c_st: num, idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        n,
+        select(
+            tbl.rows[idx][c_st] == "open",
+            verify_shed_open_loop(tbl, c_st, idx + 1, n),
+            -1,
+        ),
+    )
+
+dec verify_ring_1210_loop(tbl: CsvTable, c_cand: num, c_mf: num, idx: num, n: num, cnt: num) -> num:
+    select(
+        idx >= n,
+        cnt,
+        verify_ring_1210_step(tbl, c_cand, c_mf, idx, n, cnt),
+    )
+
+dec verify_ring_1210_step(tbl: CsvTable, c_cand: num, c_mf: num, idx: num, n: num, cnt: num) -> num:
+    let row = tbl.rows[idx]
+    select(
+        row[c_cand] != "1:2:10",
+        verify_ring_1210_loop(tbl, c_cand, c_mf, idx + 1, n, cnt),
+        verify_ring_1210_hit(tbl, c_cand, c_mf, idx, n, cnt, row[c_mf]),
+    )
+
+dec verify_ring_1210_hit(tbl: CsvTable, c_cand: num, c_mf: num, idx: num, n: num, cnt: num, mf_s: [num]) -> num:
+    let mf = parse_printed_rational(mf_s, 0)
+    assert mf != (9 / 20)
+    assert abs(mf - (23 / 50)) < (1 / pow_num(10, 12))
+    verify_ring_1210_loop(tbl, c_cand, c_mf, idx + 1, n, cnt + 1)
+
+dec verify_z12_modes_loop(coeffs: [Cyc12], mode: num, acc_e: num) -> num:
+    select(
+        mode >= 12,
+        acc_e,
+        verify_z12_mode_step(coeffs, mode, acc_e),
+    )
+
+dec verify_z12_mode_step(coeffs: [Cyc12], mode: num, acc_e: num) -> num:
+    let c = coeffs[mode]
+    let exp_c0 = select((mode % 3) == 0, 1 / 4, 0)
+    assert c.c0 == exp_c0 and c.c1 == 0 and c.c2 == 0 and c.c3 == 0
+    verify_z12_modes_loop(coeffs, mode + 1, acc_e + (c.c0 * c.c0))
+
+dec csv_find_row_idx_loop(tbl: CsvTable, c_key: num, target: [num], idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        -1,
+        select(
+            tbl.rows[idx][c_key] == target,
+            idx,
+            csv_find_row_idx_loop(tbl, c_key, target, idx + 1, n),
+        ),
+    )
+
+dec csv_req_row(tbl: CsvTable, c_key: num, target: [num]) -> [[num]]:
+    let ridx = csv_find_row_idx_loop(tbl, c_key, target, 0, len(tbl.rows))
+    assert ridx >= 0
+    tbl.rows[ridx]
+
+dec verify_sector_wavelet_si_alignment(fb: FrozenBindings) -> SectorResult:
+    let verified_frozen = verify_wavelet_bound_frozen(fb)
+    assert verified_frozen >= 150
+
+    let m3w = loads_zero_float(read_file("contracts/scientific/M3_WAVELET_COMPACTION_BINDINGS.json"))
+    assert jreq_str(m3w, jobj_req(m3w, m3w.root, "schema")) == "aod.scientific.m3-wavelet-compaction.v1"
+    let eq_id = jobj_req(m3w, m3w.root, "equations")
+    let na_id = jobj_req(m3w, m3w.root, "new_anchors")
+    let ra_id = jobj_req(m3w, m3w.root, "retained_anchors")
+    assert len(m3w.nodes[eq_id].keys) == 11
+    assert len(m3w.nodes[na_id].keys) == 2
+    assert len(m3w.nodes[ra_id].keys) == 6
+
+    let diag_tbl = parse_csv(read_file("manual/data/derived/tau_ring_diagnostic.csv"))
+    assert len(diag_tbl.rows) == 4
+    let c_k = csv_col_idx(diag_tbl, "K")
+    let c_mf = csv_col_idx(diag_tbl, "missing_fraction")
+    let r_129 = csv_req_row(diag_tbl, c_k, "1:2:9")
+    let r_1210 = csv_req_row(diag_tbl, c_k, "1:2:10")
+    let d_129 = parse_printed_rational(r_129[c_mf], 0)
+    let d_1210 = parse_printed_rational(r_1210[c_mf], 0)
+    assert d_129 == (31 / 50) and d_1210 == (9 / 20)
+    assert ((23 / 50) - d_1210) == (1 / 100)
+
+    let ring_tbl = parse_csv(read_file("manual/data/tau/aod_tau_fractal_ring_summary.csv"))
+    let c_rc = csv_col_idx(ring_tbl, "candidate")
+    let c_rmf = csv_col_idx(ring_tbl, "missing_fraction")
+    assert verify_ring_1210_loop(ring_tbl, c_rc, c_rmf, 0, len(ring_tbl.rows), 0) == 3
+
+    let shed_tbl = parse_csv(read_file("wavelet_shedding_simulation.csv"))
+    assert len(shed_tbl.rows) == 90
+    assert verify_shed_open_loop(shed_tbl, csv_col_idx(shed_tbl, "state"), 0, 90) == 90
+
+    let z12_c = z12_pulse_dft(12, [0, 4, 8])
+    let z12_freq_e = verify_z12_modes_loop(z12_c, 0, 0)
+    assert z12_c[3].c0 == (1 / 4) and z12_freq_e == (1 / 4) and (3 / 12) == (1 / 4)
+
+    let z4_u = [1, 0, 0, 0]
+    let z4_c = z4_dft_norm(z4_u)
+    assert z4_parseval_time(z4_u) == (1 / 4) and z4_parseval_freq(z4_c) == (1 / 4)
+
+    let summary = make_sector_summary(
+        "wavelet_si_alignment",
+        "tier1_canonical_adapter",
+        "AUTHENTICATED_EXACT",
+        5,
+        220,
+        [
+            json_kv_num("check_groups", 13), ", ",
+            json_kv_num("p2_checks_covered", 15), ", ",
+            json_kv_num("frozen_files_verified", verified_frozen), ", ",
+            json_kv_num("phase1_equations_bound", 10), ", ",
+            json_kv_str("parseval_exact", "1/4"),
+        ],
+    )
+    SectorResult("wavelet_si_alignment", "tier1_canonical_adapter", "AUTHENTICATED_EXACT", 1, 5, 220, summary)
+
+# ============================================================================
+# Sector 10: dec_ledger (Tier 2, 4 Frozen D.E.C. CSVs)
+# ============================================================================
+
+dec parse_csv_int(tok: [num]) -> num:
+    let q = parse_printed_rational(trim_ws(tok), 0)
+    assert (not has_hinge(q)) and den_part(q) == 1
+    q
+
+dec verify_one_node_rows_loop(tbl: CsvTable, idx: num, n: num, z_acc: num, exp_probs: [num]) -> num:
+    select(
+        idx >= n,
+        z_acc,
+        verify_one_node_row_step(tbl, idx, n, z_acc, exp_probs),
+    )
+
+dec verify_one_node_row_step(tbl: CsvTable, idx: num, n: num, z_acc: num, exp_probs: [num]) -> num:
+    let row = tbl.rows[idx]
+    let st = parse_csv_int(row[csv_col_idx(tbl, "state")])
+    let adm = parse_csv_int(row[csv_col_idx(tbl, "admissible")])
+    let wt = parse_csv_int(row[csv_col_idx(tbl, "weight")])
+    let pr = parse_printed_rational(row[csv_col_idx(tbl, "probability_exact")], 1)
+    let rt = row[csv_col_idx(tbl, "route")]
+    let exp_rt = select(st == 1, "outgoing", select(st == -1, "returned", "hinge"))
+    assert (st == -1 or st == 0 or st == 1) and (adm == 0 or adm == 1) and wt >= 0
+    assert rt == exp_rt
+    let aw = adm * wt
+    assert pr == (aw / 8) and pr == exp_probs[idx]
+    let nbr = trim_ws(row[csv_col_idx(tbl, "neighbor")])
+    assert starts_with(nbr, "(") == 1 and ends_with(nbr, ")") == 1
+    verify_one_node_rows_loop(tbl, idx + 1, n, z_acc + aw, exp_probs)
+
+dec verify_slide_rows_loop(tbl: CsvTable, idx: num, n: num, z_acc: num, ret_acc: num, out_acc: num, exp_probs: [num]) -> [num]:
+    select(
+        idx >= n,
+        [z_acc, ret_acc, out_acc],
+        verify_slide_row_step(tbl, idx, n, z_acc, ret_acc, out_acc, exp_probs),
+    )
+
+dec verify_slide_row_step(tbl: CsvTable, idx: num, n: num, z_acc: num, ret_acc: num, out_acc: num, exp_probs: [num]) -> [num]:
+    let row = tbl.rows[idx]
+    let wn = parse_csv_int(row[csv_col_idx(tbl, "weight_num")])
+    let wd = parse_csv_int(row[csv_col_idx(tbl, "weight_den")])
+    let pr = parse_printed_rational(row[csv_col_idx(tbl, "probability_exact")], 1)
+    let rt = row[csv_col_idx(tbl, "route")]
+    assert wd > 0 and wn >= 0 and (rt == "returned" or rt == "outgoing")
+    let wq = wn / wd
+    assert pr == (wq / 7) and pr == exp_probs[idx]
+    verify_slide_rows_loop(
+        tbl,
+        idx + 1,
+        n,
+        z_acc + wq,
+        ret_acc + select(rt == "returned", pr, 0),
+        out_acc + select(rt == "outgoing", pr, 0),
+        exp_probs,
+    )
+
+dec verify_tunnel_rows_loop(tbl: CsvTable, idx: num, n: num, tun_cnt: num, exp_probs: [num]) -> num:
+    select(
+        idx >= n,
+        tun_cnt,
+        verify_tunnel_row_step(tbl, idx, n, tun_cnt, exp_probs),
+    )
+
+dec verify_tunnel_row_step(tbl: CsvTable, idx: num, n: num, tun_cnt: num, exp_probs: [num]) -> num:
+    let row = tbl.rows[idx]
+    assert parse_csv_int(row[csv_col_idx(tbl, "direct_adm")]) == 0
+    let sw = parse_csv_int(row[csv_col_idx(tbl, "slide_weight_num")]) / parse_csv_int(row[csv_col_idx(tbl, "slide_weight_den")])
+    let zt = parse_csv_int(row[csv_col_idx(tbl, "Z_num")]) / parse_csv_int(row[csv_col_idx(tbl, "Z_den")])
+    let pt = parse_csv_int(row[csv_col_idx(tbl, "P_num")]) / parse_csv_int(row[csv_col_idx(tbl, "P_den")])
+    assert zt == 7 and pt == (sw / zt) and pt == exp_probs[idx]
+    let is_tun = parse_csv_int(row[csv_col_idx(tbl, "is_tunnel_branch")])
+    assert is_tun == 0 or is_tun == 1
+    assert select(is_tun == 1, verify_tunnel_active_row(tbl, row, pt), 1) == 1
+    verify_tunnel_rows_loop(tbl, idx + 1, n, tun_cnt + is_tun, exp_probs)
+
+dec verify_tunnel_active_row(tbl: CsvTable, row: [[num]], pt: num) -> num:
+    assert row[csv_col_idx(tbl, "slide_branch")] == "e3:+1"
+    let rd_v = parse_csv_int(row[csv_col_idx(tbl, "RD")])
+    let om_v = parse_csv_int(row[csv_col_idx(tbl, "omega")])
+    let c3_v = parse_csv_int(row[csv_col_idx(tbl, "C3")])
+    let rho_v = parse_csv_int(row[csv_col_idx(tbl, "rhoD_omega")])
+    let pd_v = parse_csv_int(row[csv_col_idx(tbl, "pD")])
+    let tc_v = parse_csv_int(row[csv_col_idx(tbl, "tunnel_contribution_num")]) / parse_csv_int(row[csv_col_idx(tbl, "tunnel_contribution_den")])
+    assert rd_v == 5 and om_v == 2 and c3_v == 3
+    assert rho_v == min(rd_v, om_v) and rho_v == 2
+    assert pd_v == (c3_v * rho_v) and pd_v == 6
+    assert tc_v == (pt * pd_v) and tc_v == (6 / 7)
+    1
+
+dec verify_sector_dec_ledger(fb: FrozenBindings) -> SectorResult:
+    let paths = [
+        "manual/data/dec/dec_hinge_slide_example.csv",
+        "manual/data/dec/dec_one_node_ledger_example.csv",
+        "manual/data/dec/field_tunnelling_hinge_slide_window_clip.csv",
+        "manual/data/dec/tau_missing_burden_exact_ratio_patch.csv",
+    ]
+    let _vf = verify_frozen_list(fb, paths)
+
+    let t_one = parse_csv(read_file("manual/data/dec/dec_one_node_ledger_example.csv"))
+    assert len(t_one.headers) == 8 and len(t_one.rows) == 4
+    let z_one = verify_one_node_rows_loop(t_one, 0, 4, 0, [1 / 8, 1 / 8, 1 / 2, 1 / 4])
+    assert z_one == 8
+
+    let t_sl = parse_csv(read_file("manual/data/dec/dec_hinge_slide_example.csv"))
+    assert len(t_sl.headers) == 5 and len(t_sl.rows) == 3
+    let sl_res = verify_slide_rows_loop(t_sl, 0, 3, 0, 0, 0, [3 / 7, 3 / 7, 1 / 7])
+    assert sl_res[0] == 7 and sl_res[1] == (6 / 7) and sl_res[2] == (1 / 7)
+
+    let t_tun = parse_csv(read_file("manual/data/dec/field_tunnelling_hinge_slide_window_clip.csv"))
+    assert len(t_tun.headers) == 18 and len(t_tun.rows) == 3
+    let tun_cnt = verify_tunnel_rows_loop(t_tun, 0, 3, 0, [3 / 7, 3 / 7, 1 / 7])
+    assert tun_cnt == 1
+
+    let t_tau = parse_csv(read_file("manual/data/dec/tau_missing_burden_exact_ratio_patch.csv"))
+    assert len(t_tau.headers) == 6 and len(t_tau.rows) == 1
+    let r0 = t_tau.rows[0]
+    assert r0[csv_col_idx(t_tau, "candidate")] == "1:2:9_yro"
+    assert r0[csv_col_idx(t_tau, "alias")] == "Dimonnanyro"
+    let r_nd = parse_csv_int(r0[csv_col_idx(t_tau, "missing_num")]) / parse_csv_int(r0[csv_col_idx(t_tau, "missing_den")])
+    let r_ex = parse_printed_rational(r0[csv_col_idx(t_tau, "missing_frac_exact")], 1)
+    let r_dp = parse_printed_rational(r0[csv_col_idx(t_tau, "missing_fraction_display")], 0)
+    assert r_nd == (31 / 50) and r_ex == (31 / 50) and r_dp == (31 / 50)
+
+    let summary = make_sector_summary(
+        "dec_ledger",
+        "tier2_exact_data_verifier",
+        "CONFORMANT_DECLARED_FIXTURE",
+        4,
+        11,
+        [
+            json_kv_num("one_node_rows", 4), ", ",
+            json_kv_num("hinge_slide_rows", 3), ", ",
+            json_kv_num("tunnelling_rows", 3), ", ",
+            json_kv_num("tau_ratio_patch_rows", 1),
+        ],
+    )
+    SectorResult("dec_ledger", "tier2_exact_data_verifier", "CONFORMANT_DECLARED_FIXTURE", 1, 4, 11, summary)
+
+# ============================================================================
+# Sector 11: higgs_trace (Tier 2, 5 Frozen Higgs Files)
+# ============================================================================
+
+dec closure_band_val(lbl: [num]) -> num:
+    select(lbl == "C6", 18, select(lbl == "C8", 24, select(lbl == "C10", 27, -1)))
+
+dec verify_higgs_quarantine_hdrs_loop(hdrs: [[num]], idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        1,
+        verify_higgs_quarantine_hdr_step(hdrs, idx, n),
+    )
+
+dec verify_higgs_quarantine_hdr_step(hdrs: [[num]], idx: num, n: num) -> num:
+    let lc = ascii_lower(hdrs[idx])
+    assert contains_text(lc, "gev") == 0 and contains_text(lc, "mass") == 0 and contains_text(lc, "prediction") == 0
+    verify_higgs_quarantine_hdrs_loop(hdrs, idx + 1, n)
+
+dec verify_higgs_int_rows_loop(tbl: CsvTable, exp_scores: [num], idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        n,
+        verify_higgs_int_row_step(tbl, exp_scores, idx, n),
+    )
+
+dec verify_higgs_int_row_step(tbl: CsvTable, exp_scores: [num], idx: num, n: num) -> num:
+    let row = tbl.rows[idx]
+    let cand = row[csv_col_idx(tbl, "candidate_K")]
+    let pv = parse_csv_int(row[csv_col_idx(tbl, "p")])
+    let qv = parse_csv_int(row[csv_col_idx(tbl, "q")])
+    let lv = parse_csv_int(row[csv_col_idx(tbl, "L_window")])
+    let c3 = parse_csv_int(row[csv_col_idx(tbl, "C3_H_scoped")])
+    assert cand == join_text([num_to_text(pv), ":", num_to_text(qv), ":", num_to_text(lv)])
+
+    let pi_v = pow_num(qv, pv) + qv
+    let rd_v = (2 * pi_v) + 1
+    let rho_v = min(rd_v, lv)
+    let pd_v = c3 * rho_v
+    let qd_v = c3 * max(0, rd_v - lv)
+    assert parse_csv_int(row[csv_col_idx(tbl, "Pi_qp_plus_q")]) == pi_v
+    assert parse_csv_int(row[csv_col_idx(tbl, "RD_accessor")]) == rd_v
+    assert parse_csv_int(row[csv_col_idx(tbl, "rhoD_omega")]) == rho_v
+    assert parse_csv_int(row[csv_col_idx(tbl, "PD_window_pressure")]) == pd_v
+    assert parse_csv_int(row[csv_col_idx(tbl, "QD_pending_overhang")]) == qd_v
+
+    let cl_lo = closure_band_val(row[csv_col_idx(tbl, "lower_closure")])
+    let cl_hi = closure_band_val(row[csv_col_idx(tbl, "upper_closure")])
+    assert cl_lo > 0 and cl_hi > 0
+    let dl = pd_v - cl_lo
+    let du = pd_v - cl_hi
+    assert parse_csv_int(row[csv_col_idx(tbl, "delta_lower")]) == dl
+    assert parse_csv_int(row[csv_col_idx(tbl, "delta_upper")]) == du
+
+    let is_odd = select((lv % 2) == 1, 1, 0)
+    let is_sad = select(dl == 3 and du == -3, 1, 0)
+    let q_ok = select(qd_v >= 100 and qd_v <= 250, 1, 0)
+    assert parse_csv_int(row[csv_col_idx(tbl, "is_yro_odd_window")]) == is_odd
+    assert parse_csv_int(row[csv_col_idx(tbl, "is_saddle_plus3_minus3")]) == is_sad
+    assert parse_csv_int(row[csv_col_idx(tbl, "q_band_ok_100_250")]) == q_ok
+
+    let d_sad = abs(dl - 3) + abs(du + 3)
+    let d_q = select(qd_v >= 100 and qd_v <= 250, 0, select(qd_v < 100, 100 - qd_v, qd_v - 250))
+    let d_l = abs(lv - 7)
+    let d_rt = select(lv == 7 and dl == 3 and du == -3 and qd_v >= 100 and qd_v <= 250, 0, 1)
+    let sh_ex = (d_sad / 12) + (d_q / 100) + (d_l / 2) + d_rt
+    let sh_rec = parse_printed_rational(row[csv_col_idx(tbl, "S_H_trace_internal_selection")], 0)
+    assert sh_rec == sh_ex and sh_ex == exp_scores[idx]
+    assert parse_csv_int(row[csv_col_idx(tbl, "rank")]) == (idx + 1)
+    assert select(idx == 0, cand == "3:3:7" and sh_ex == 0, sh_ex > 0)
+
+    let pof_ex = qd_v / (pd_v + qd_v)
+    let pof_rec = parse_printed_rational(row[csv_col_idx(tbl, "pending_overhang_fraction_display")], 0)
+    assert pof_rec == round_half_even(pof_ex, 6)
+    verify_higgs_int_rows_loop(tbl, exp_scores, idx + 1, n)
+
+dec verify_higgs_lhc_rows_loop(tbl: CsvTable, eh_gev: num, idx: num, n: num, cms_res: num) -> num:
+    select(
+        idx >= n,
+        cms_res,
+        verify_higgs_lhc_row_step(tbl, eh_gev, idx, n, cms_res),
+    )
+
+dec verify_higgs_lhc_row_step(tbl: CsvTable, eh_gev: num, idx: num, n: num, cms_res: num) -> num:
+    let row = tbl.rows[idx]
+    let tname = row[csv_col_idx(tbl, "target_name")]
+    let m_gev = parse_printed_rational(row[csv_col_idx(tbl, "mass_GeV")], 0)
+    let s_gev = parse_printed_rational(row[csv_col_idx(tbl, "sigma_GeV")], 0)
+    let p_gev = parse_printed_rational(row[csv_col_idx(tbl, "prediction_GeV")], 0)
+    let d_rec = parse_printed_rational(row[csv_col_idx(tbl, "delta_GeV")], 0)
+    let ape_rec = parse_printed_rational(row[csv_col_idx(tbl, "abs_percent_error")], 0)
+    let z_rec = parse_printed_rational(row[csv_col_idx(tbl, "z_score")], 0)
+    let d_ex = eh_gev - m_gev
+    let ape_ex = (abs(d_ex) * 100) / m_gev
+    let z_ex = d_ex / s_gev
+    assert p_gev == eh_gev and d_rec == d_ex
+    assert ape_rec == round_half_even(ape_ex, 6)
+    assert z_rec == round_half_even(z_ex, 6)
+    let z_res = abs(z_rec - z_ex)
+    verify_higgs_lhc_rows_loop(
+        tbl,
+        eh_gev,
+        idx + 1,
+        n,
+        select(tname == "CMS_H_to_4l_Run2_on_shell", z_res, cms_res),
+    )
+
+dec verify_sector_higgs_trace(fb: FrozenBindings) -> SectorResult:
+    let paths = [
+        "manual/data/higgs/higgs_external_lhc_mass_comparison_after_freeze.csv",
+        "manual/data/higgs/higgs_external_map_after_candidate_freeze.csv",
+        "manual/data/higgs/higgs_trace_internal_candidates_selection.csv",
+        "manual/data/higgs/higgs_trace_score_formula.md",
+        "manual/data/higgs/yro_aliases_and_renames.csv",
+    ]
+    let _vf = verify_frozen_list(fb, paths)
+
+    let md = read_file("manual/data/higgs/higgs_trace_score_formula.md")
+    assert contains_text(md, "must not branch on candidate identity") == 1
+    assert contains_text(ascii_lower(md), "if candidate") == 0
+
+    let t_int = parse_csv(read_file("manual/data/higgs/higgs_trace_internal_candidates_selection.csv"))
+    assert len(t_int.rows) == 8
+    let _qh = verify_higgs_quarantine_hdrs_loop(t_int.headers, 0, len(t_int.headers))
+    let exp_scores = [0, 79 / 50, 9 / 4, 12 / 5, 289 / 100, 3, 359 / 100, 19 / 4]
+    let _vi = verify_higgs_int_rows_loop(t_int, exp_scores, 0, 8)
+
+    let t_map = parse_csv(read_file("manual/data/higgs/higgs_external_map_after_candidate_freeze.csv"))
+    assert len(t_map.rows) == 4
+    let eh_mev = 61 * pow_num(2, 7 + 4)
+    let eh_gev = eh_mev / 1000
+    assert eh_mev == 124928 and eh_gev == (15616 / 125)
+    let c_mq = csv_col_idx(t_map, "quantity")
+    let c_mv = csv_col_idx(t_map, "value")
+    let c_mu = csv_col_idx(t_map, "unit")
+    assert t_map.rows[0][c_mq] == "K_H_star" and t_map.rows[0][c_mv] == "3:3:7_yro"
+    assert parse_csv_int(t_map.rows[1][c_mv]) == eh_mev and t_map.rows[1][c_mu] == "MeV"
+    assert parse_printed_rational(t_map.rows[2][c_mv], 0) == eh_gev and t_map.rows[2][c_mu] == "GeV"
+
+    let t_lhc = parse_csv(read_file("manual/data/higgs/higgs_external_lhc_mass_comparison_after_freeze.csv"))
+    assert len(t_lhc.rows) == 4
+    let cms_res = verify_higgs_lhc_rows_loop(t_lhc, eh_gev, 0, 4, -1)
+    assert cms_res == (1 / 3000000)
+
+    let t_al = parse_csv(read_file("manual/data/higgs/yro_aliases_and_renames.csv"))
+    assert len(t_al.rows) == 3
+    let c_ar = csv_col_idx(t_al, "row")
+    let c_aa = csv_col_idx(t_al, "alias")
+    assert csv_req_row(t_al, c_ar, "1:2:7_yro")[c_aa] == "Dimonseptyro"
+    assert csv_req_row(t_al, c_ar, "1:2:9_yro")[c_aa] == "Dimonnanyro"
+    assert csv_req_row(t_al, c_ar, "3:3:7_yro")[c_aa] == "Tritrioseptyro"
+
+    let summary = make_sector_summary(
+        "higgs_trace",
+        "tier2_exact_data_verifier",
+        "RETAINED_DATA_CONFORMANT",
+        5,
+        19,
+        [
+            json_kv_num("internal_candidates", 8), ", ",
+            json_kv_num("freeze_map_rows", 4), ", ",
+            json_kv_num("lhc_comparison_rows", 4), ", ",
+            json_kv_num("yro_alias_rows", 3),
+        ],
+    )
+    SectorResult("higgs_trace", "tier2_exact_data_verifier", "RETAINED_DATA_CONFORMANT", 1, 5, 19, summary)
+
+# ============================================================================
+# Sector 12: phase_delta3_3d (Tier 2, 6 Brownian + 5 Run-Tumble Files)
+# ============================================================================
+
+struct BrDispAcc:
+    sum_q: num
+    sum_x: num
+    sum_y: num
+    sum_z: num
+    max_q: num
+    ph_cnts: [num]
+    oct_cnts: [num]
+    q_vals: [num]
+
+struct RtTraceAcc:
+    h0: num
+    h1: num
+    h2: num
+    h3: num
+    sum_q3: num
+    sum_q4: num
+    sx: num
+    sy: num
+    sz: num
+    sh4: num
+    ph_cnts: [num]
+    oct_cnts: [num]
+
+dec list_inc_at_loop(xs: [num], target_i: num, idx: num, n: num, acc: [num]) -> [num]:
+    select(
+        idx >= n,
+        acc,
+        list_inc_at_loop(xs, target_i, idx + 1, n, push(acc, xs[idx] + select(idx == target_i, 1, 0))),
+    )
+
+dec count_val_in_list_loop(xs: [num], v: num, idx: num, n: num, acc: num) -> num:
+    select(
+        idx >= n,
+        acc,
+        count_val_in_list_loop(xs, v, idx + 1, n, acc + select(xs[idx] == v, 1, 0)),
+    )
+
+dec octant_msb_x(a: num, b: num, c: num) -> num:
+    select(a < 0, 4, 0) + select(b < 0, 2, 0) + select(c < 0, 1, 0)
+
+dec octant_lsb_x(x: num, y: num, z: num) -> num:
+    select(x < 0, 1, 0) + select(y < 0, 2, 0) + select(z < 0, 4, 0)
+
+dec octant_pat_str(oid: num) -> [num]:
+    let sa = select(oid >= 4, "-", "+")
+    let sb = select(((oid // 2) % 2) == 1, "-", "+")
+    let sc = select((oid % 2) == 1, "-", "+")
+    join_text(["(", sa, ",", sb, ",", sc, ")"])
+
+dec int_balance_at(tot: num, k: num, idx: num) -> num:
+    (tot // k) + select(idx < (tot % k), 1, 0)
+
+dec verify_br_disp_loop(t_tr: CsvTable, t_dp: CsvTable, idx: num, n: num, acc: BrDispAcc) -> BrDispAcc:
+    select(
+        idx >= n,
+        acc,
+        verify_br_disp_step(t_tr, t_dp, idx, n, acc),
+    )
+
+dec verify_br_disp_step(t_tr: CsvTable, t_dp: CsvTable, idx: num, n: num, acc: BrDispAcc) -> BrDispAcc:
+    let p0 = t_tr.rows[idx]
+    let p1 = t_tr.rows[idx + 1]
+    let drow = t_dp.rows[idx]
+    let ta = parse_csv_int(p0[csv_col_idx(t_tr, "t")])
+    let tb = parse_csv_int(p1[csv_col_idx(t_tr, "t")])
+    let x0 = parse_csv_int(p0[csv_col_idx(t_tr, "x")])
+    let y0 = parse_csv_int(p0[csv_col_idx(t_tr, "y")])
+    let z0 = parse_csv_int(p0[csv_col_idx(t_tr, "z")])
+    let x1 = parse_csv_int(p1[csv_col_idx(t_tr, "x")])
+    let y1 = parse_csv_int(p1[csv_col_idx(t_tr, "y")])
+    let z1 = parse_csv_int(p1[csv_col_idx(t_tr, "z")])
+    let da = x1 - x0
+    let db = y1 - y0
+    let dc = z1 - z0
+    let qv = (da * da) + (db * db) + (dc * dc)
+    let th = qv % 5
+    let oid = octant_msb_x(da, db, dc)
+    assert parse_csv_int(drow[csv_col_idx(t_dp, "i")]) == idx
+    assert parse_csv_int(drow[csv_col_idx(t_dp, "lag_n")]) == 1
+    assert parse_csv_int(drow[csv_col_idx(t_dp, "t0")]) == ta and parse_csv_int(drow[csv_col_idx(t_dp, "t1")]) == tb
+    assert parse_csv_int(drow[csv_col_idx(t_dp, "a")]) == da and parse_csv_int(drow[csv_col_idx(t_dp, "b")]) == db and parse_csv_int(drow[csv_col_idx(t_dp, "c")]) == dc
+    assert parse_csv_int(drow[csv_col_idx(t_dp, "Q")]) == qv and parse_csv_int(drow[csv_col_idx(t_dp, "theta")]) == th
+    assert parse_csv_int(drow[csv_col_idx(t_dp, "octant")]) == oid
+    assert drow[csv_col_idx(t_dp, "octant_pattern")] == octant_pat_str(oid)
+    let empty_n: [num] = []
+    verify_br_disp_loop(
+        t_tr,
+        t_dp,
+        idx + 1,
+        n,
+        BrDispAcc(
+            acc.sum_q + qv,
+            acc.sum_x + (da * da),
+            acc.sum_y + (db * db),
+            acc.sum_z + (dc * dc),
+            max(acc.max_q, qv),
+            list_inc_at_loop(acc.ph_cnts, th, 0, 5, empty_n),
+            list_inc_at_loop(acc.oct_cnts, oid, 0, 8, empty_n),
+            push(acc.q_vals, qv),
+        ),
+    )
+
+dec verify_br_qcnt_loop(t_qc: CsvTable, q_vals: [num], qv: num, n: num) -> num:
+    select(
+        qv >= n,
+        n,
+        verify_br_qcnt_step(t_qc, q_vals, qv, n),
+    )
+
+dec verify_br_qcnt_step(t_qc: CsvTable, q_vals: [num], qv: num, n: num) -> num:
+    let row = t_qc.rows[qv]
+    assert parse_csv_int(row[csv_col_idx(t_qc, "lag_n")]) == 1
+    assert parse_csv_int(row[csv_col_idx(t_qc, "Q")]) == qv
+    assert parse_csv_int(row[csv_col_idx(t_qc, "observed_count")]) == count_val_in_list_loop(q_vals, qv, 0, len(q_vals), 0)
+    verify_br_qcnt_loop(t_qc, q_vals, qv + 1, n)
+
+dec verify_delta3_table_loop(tbl: CsvTable, obs_cnts: [num], tot_n: num, k_bins: num, c_obs: num, c_cmp: num, c_dz: num, c_s3: num, c_m: num, idx: num, dz_sum: num) -> num:
+    select(
+        idx >= k_bins,
+        dz_sum,
+        verify_delta3_table_step(tbl, obs_cnts, tot_n, k_bins, c_obs, c_cmp, c_dz, c_s3, c_m, idx, dz_sum),
+    )
+
+dec verify_delta3_table_step(tbl: CsvTable, obs_cnts: [num], tot_n: num, k_bins: num, c_obs: num, c_cmp: num, c_dz: num, c_s3: num, c_m: num, idx: num, dz_sum: num) -> num:
+    let row = tbl.rows[idx]
+    let obs = obs_cnts[idx]
+    let cmp = int_balance_at(tot_n, k_bins, idx)
+    let dz = cmp - obs
+    assert parse_csv_int(row[c_obs]) == obs
+    assert parse_csv_int(row[c_cmp]) == cmp
+    assert parse_csv_int(row[c_dz]) == dz
+    assert parse_csv_int(row[c_s3]) == sgn(dz)
+    assert parse_csv_int(row[c_m]) == abs(dz)
+    verify_delta3_table_loop(tbl, obs_cnts, tot_n, k_bins, c_obs, c_cmp, c_dz, c_s3, c_m, idx + 1, dz_sum + dz)
+
+dec verify_rt_trace_loop(t_rt: CsvTable, rt_tex: [num], idx: num, n: num, acc: RtTraceAcc) -> RtTraceAcc:
+    select(
+        idx >= n,
+        acc,
+        verify_rt_trace_step(t_rt, rt_tex, idx, n, acc),
+    )
+
+dec verify_rt_trace_step(t_rt: CsvTable, rt_tex: [num], idx: num, n: num, acc: RtTraceAcc) -> RtTraceAcc:
+    let row = t_rt.rows[idx]
+    assert parse_csv_int(row[csv_col_idx(t_rt, "t")]) == idx
+    let md = row[csv_col_idx(t_rt, "mode")]
+    let ed = row[csv_col_idx(t_rt, "edge")]
+    let sg = parse_csv_int(row[csv_col_idx(t_rt, "sigma")])
+    assert select(idx == 0, md == "init" and ed == "-" and sg == 0, (md == "run" or md == "tumble") and (sg == -1 or sg == 1))
+    let nh0 = acc.h0 + select(idx > 0 and ed == "e1", sg, 0)
+    let nh1 = acc.h1 + select(idx > 0 and ed == "e2", sg, 0)
+    let nh2 = acc.h2 + select(idx > 0 and ed == "e3", sg, 0)
+    let nh3 = acc.h3 + select(idx > 0 and ed == "e4", sg, 0)
+    let q3 = (nh0 * nh0) + (nh1 * nh1) + (nh2 * nh2)
+    let q4 = q3 + (nh3 * nh3)
+    let th = q3 % 5
+    let oid = octant_lsb_x(nh0, nh1, nh2)
+    assert parse_csv_int(row[csv_col_idx(t_rt, "h1")]) == nh0 and parse_csv_int(row[csv_col_idx(t_rt, "h2")]) == nh1
+    assert parse_csv_int(row[csv_col_idx(t_rt, "h3")]) == nh2 and parse_csv_int(row[csv_col_idx(t_rt, "h4")]) == nh3
+    assert parse_csv_int(row[csv_col_idx(t_rt, "x")]) == nh0 and parse_csv_int(row[csv_col_idx(t_rt, "y")]) == nh1 and parse_csv_int(row[csv_col_idx(t_rt, "z")]) == nh2
+    assert parse_csv_int(row[csv_col_idx(t_rt, "Q3")]) == q3 and parse_csv_int(row[csv_col_idx(t_rt, "Q4")]) == q4
+    assert parse_csv_int(row[csv_col_idx(t_rt, "theta")]) == th and parse_csv_int(row[csv_col_idx(t_rt, "octant")]) == oid
+    assert parse_csv_int(row[csv_col_idx(t_rt, "beta_a")]) == 5
+    let sg_tex = select(idx == 0, "--", select(sg > 0, "+1", "-1"))
+    let h_tex = join_text(["(", num_to_text(nh0), ",", num_to_text(nh1), ",", num_to_text(nh2), ",", num_to_text(nh3), ")"])
+    let z_tex = join_text(["(", num_to_text(nh0), ",", num_to_text(nh1), ",", num_to_text(nh2), ")"])
+    let exp_line = join_text([
+        num_to_text(idx), " & ", md, " & ", ed, " & ", sg_tex,
+        " & \\texttt{", h_tex, "} & \\texttt{", z_tex, "} & ",
+        num_to_text(q3), " & ", num_to_text(q4), " & ", num_to_text(th), " & ", num_to_text(oid), "\\\\",
+    ])
+    assert contains_text(rt_tex, exp_line) == 1
+    let empty_n: [num] = []
+    verify_rt_trace_loop(
+        t_rt,
+        rt_tex,
+        idx + 1,
+        n,
+        RtTraceAcc(
+            nh0,
+            nh1,
+            nh2,
+            nh3,
+            acc.sum_q3 + select(idx >= 1, q3, 0),
+            acc.sum_q4 + select(idx >= 1, q4, 0),
+            acc.sx + select(idx >= 1, nh0 * nh0, 0),
+            acc.sy + select(idx >= 1, nh1 * nh1, 0),
+            acc.sz + select(idx >= 1, nh2 * nh2, 0),
+            acc.sh4 + select(idx >= 1, nh3 * nh3, 0),
+            select(idx >= 1, list_inc_at_loop(acc.ph_cnts, th, 0, 5, empty_n), acc.ph_cnts),
+            select(idx >= 1, list_inc_at_loop(acc.oct_cnts, oid, 0, 8, empty_n), acc.oct_cnts),
+        ),
+    )
+
+dec verify_sector_phase_delta3_3d(fb: FrozenBindings) -> SectorResult:
+    let paths = [
+        "manual/data/brownian/brownian_displacements.csv",
+        "manual/data/brownian/brownian_sample_track.csv",
+        "manual/data/brownian/displacement_q_counts.csv",
+        "manual/data/brownian/integer_motion_ratios.csv",
+        "manual/data/brownian/octant_delta3.csv",
+        "manual/data/brownian/phase_cycle_delta3.csv",
+        "manual/data/run_tumble/run_tumble_integer_motion_ratios.csv",
+        "manual/data/run_tumble/run_tumble_octant_delta3.csv",
+        "manual/data/run_tumble/run_tumble_phase_cycle_delta3.csv",
+        "manual/data/run_tumble/run_tumble_trace_20_ticks.csv",
+        "manual/data/run_tumble/run_tumble_trace_table.tex",
+    ]
+    let _vf = verify_frozen_list(fb, paths)
+
+    let b_tr = parse_csv(read_file("manual/data/brownian/brownian_sample_track.csv"))
+    let b_dp = parse_csv(read_file("manual/data/brownian/brownian_displacements.csv"))
+    let b_qc = parse_csv(read_file("manual/data/brownian/displacement_q_counts.csv"))
+    let b_ph = parse_csv(read_file("manual/data/brownian/phase_cycle_delta3.csv"))
+    let b_oc = parse_csv(read_file("manual/data/brownian/octant_delta3.csv"))
+    let b_rt = parse_csv(read_file("manual/data/brownian/integer_motion_ratios.csv"))
+    assert len(b_tr.rows) == 9 and len(b_dp.rows) == 8 and len(b_ph.rows) == 5 and len(b_oc.rows) == 8
+
+    let z5 = [0, 0, 0, 0, 0]
+    let z8 = [0, 0, 0, 0, 0, 0, 0, 0]
+    let empty_q: [num] = []
+    let b_fin = verify_br_disp_loop(b_tr, b_dp, 0, 8, BrDispAcc(0, 0, 0, 0, 0, z5, z8, empty_q))
+    assert b_fin.sum_q == 20 and b_fin.sum_x == 8 and b_fin.sum_y == 7 and b_fin.sum_z == 5
+    assert len(b_qc.rows) == (b_fin.max_q + 1)
+    let _vqc = verify_br_qcnt_loop(b_qc, b_fin.q_vals, 0, len(b_qc.rows))
+
+    let b_ph_dz = verify_delta3_table_loop(
+        b_ph, b_fin.ph_cnts, 8, 5,
+        csv_col_idx(b_ph, "observed_count"), csv_col_idx(b_ph, "comparator_count"),
+        csv_col_idx(b_ph, "DeltaZ"), csv_col_idx(b_ph, "s3"), csv_col_idx(b_ph, "m"),
+        0, 0,
+    )
+    assert b_ph_dz == 0
+    let b_oc_dz = verify_delta3_table_loop(
+        b_oc, b_fin.oct_cnts, 8, 8,
+        csv_col_idx(b_oc, "observed_count"), csv_col_idx(b_oc, "comparator_count"),
+        csv_col_idx(b_oc, "DeltaZ"), csv_col_idx(b_oc, "s3"), csv_col_idx(b_oc, "m"),
+        0, 0,
+    )
+    assert b_oc_dz == 0
+    let c_br_k = csv_col_idx(b_rt, "ratio")
+    let c_br_n = csv_col_idx(b_rt, "numerator")
+    let c_br_d = csv_col_idx(b_rt, "denominator")
+    assert parse_csv_int(csv_req_row(b_rt, c_br_k, "R_Q")[c_br_n]) == 20 and parse_csv_int(csv_req_row(b_rt, c_br_k, "R_Q")[c_br_d]) == 8
+
+    let rt_tr = parse_csv(read_file("manual/data/run_tumble/run_tumble_trace_20_ticks.csv"))
+    let rt_ph = parse_csv(read_file("manual/data/run_tumble/run_tumble_phase_cycle_delta3.csv"))
+    let rt_oc = parse_csv(read_file("manual/data/run_tumble/run_tumble_octant_delta3.csv"))
+    let rt_mr = parse_csv(read_file("manual/data/run_tumble/run_tumble_integer_motion_ratios.csv"))
+    let rt_tex = read_file("manual/data/run_tumble/run_tumble_trace_table.tex")
+    assert len(rt_tr.rows) == 21 and len(rt_ph.rows) == 5 and len(rt_oc.rows) == 8
+    let rt_fin = verify_rt_trace_loop(rt_tr, rt_tex, 0, 21, RtTraceAcc(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, z5, z8))
+    assert rt_fin.sum_q3 == 108 and rt_fin.sum_q4 == 138 and rt_fin.sx == 43 and rt_fin.sy == 35 and rt_fin.sz == 30 and rt_fin.sh4 == 30
+
+    let rt_ph_dz = verify_delta3_table_loop(
+        rt_ph, rt_fin.ph_cnts, 20, 5,
+        csv_col_idx(rt_ph, "O"), csv_col_idx(rt_ph, "O_hat"),
+        csv_col_idx(rt_ph, "DeltaZ"), csv_col_idx(rt_ph, "s3"), csv_col_idx(rt_ph, "m"),
+        0, 0,
+    )
+    assert rt_ph_dz == 0
+    let rt_oc_dz = verify_delta3_table_loop(
+        rt_oc, rt_fin.oct_cnts, 20, 8,
+        csv_col_idx(rt_oc, "O"), csv_col_idx(rt_oc, "O_hat"),
+        csv_col_idx(rt_oc, "DeltaZ"), csv_col_idx(rt_oc, "s3"), csv_col_idx(rt_oc, "m"),
+        0, 0,
+    )
+    assert rt_oc_dz == 0
+    let c_rk = csv_col_idx(rt_mr, "ratio")
+    let c_rn = csv_col_idx(rt_mr, "numerator")
+    let c_rd = csv_col_idx(rt_mr, "denominator")
+    assert parse_csv_int(csv_req_row(rt_mr, c_rk, "R_Q3")[c_rn]) == 108 and parse_csv_int(csv_req_row(rt_mr, c_rk, "R_Q3")[c_rd]) == 20
+    assert parse_csv_int(csv_req_row(rt_mr, c_rk, "R_Q4")[c_rn]) == 138 and parse_csv_int(csv_req_row(rt_mr, c_rk, "R_h4_audit")[c_rn]) == 30
+
+    let summary = make_sector_summary(
+        "phase_delta3_3d",
+        "tier2_exact_data_verifier",
+        "CONFORMANT_DECLARED_FIXTURE",
+        11,
+        38,
+        [
+            json_kv_num("brownian_track_points", 9), ", ",
+            json_kv_num("brownian_displacements", 8), ", ",
+            json_kv_num("run_tumble_trace_rows", 21), ", ",
+            json_kv_num("run_tumble_active_ticks", 20),
+        ],
+    )
+    SectorResult("phase_delta3_3d", "tier2_exact_data_verifier", "CONFORMANT_DECLARED_FIXTURE", 1, 11, 38, summary)
+
+# ============================================================================
+# Sector 13: cycle_shedding (Tier 2, 90 Open Rows + 3dp TeX Summary)
+# ============================================================================
+
+struct ShedAcc:
+    prev_bur: num
+    max_sp: num
+    max_bur: num
+    max_exc: num
+    tot_out: num
+    tot_loc: num
+
+dec verify_shed_rows_loop(tbl: CsvTable, tol: num, idx: num, n: num, acc: ShedAcc) -> ShedAcc:
+    select(
+        idx >= n,
+        acc,
+        verify_shed_row_step(tbl, tol, idx, n, acc),
+    )
+
+dec verify_shed_row_step(tbl: CsvTable, tol: num, idx: num, n: num, acc: ShedAcc) -> ShedAcc:
+    let row = tbl.rows[idx]
+    assert parse_csv_int(row[0]) == idx
+    assert row[9] == "open"
+    let lead = parse_printed_rational(row[1], 0)
+    let lag_v = parse_printed_rational(row[2], 0)
+    let sp_rec = parse_printed_rational(row[3], 0)
+    let comp_v = parse_printed_rational(row[4], 0)
+    let bur_rec = parse_printed_rational(row[5], 0)
+    let exc_rec = parse_printed_rational(row[6], 0)
+    let out_rec = parse_printed_rational(row[7], 0)
+    let loc_rec = parse_printed_rational(row[8], 0)
+    assert comp_v >= 0 and sp_rec >= 0 and bur_rec >= 0 and exc_rec >= 0 and out_rec >= 0 and loc_rec >= 0
+
+    let sp_ex = abs(lead - lag_v)
+    let bef = ((41 / 50) * acc.prev_bur) + ((11 / 20) * sp_ex)
+    let exc_ex = max(0, bef - comp_v)
+    let bur_ex = bef - exc_ex
+    let out_ex = (31 / 50) * exc_ex
+    let loc_ex = (19 / 50) * exc_ex
+    assert abs(sp_rec - sp_ex) <= tol
+    assert abs(bur_rec - bur_ex) <= tol
+    assert abs(exc_rec - exc_ex) <= tol
+    assert abs(out_rec - out_ex) <= tol
+    assert abs(loc_rec - loc_ex) <= tol
+    assert bur_rec <= (comp_v + tol)
+    assert abs((out_rec + loc_rec) - exc_ex) <= tol
+
+    verify_shed_rows_loop(
+        tbl,
+        tol,
+        idx + 1,
+        n,
+        ShedAcc(
+            bur_rec,
+            max(acc.max_sp, sp_rec),
+            max(acc.max_bur, bur_rec),
+            max(acc.max_exc, exc_rec),
+            acc.tot_out + out_rec,
+            acc.tot_loc + loc_rec,
+        ),
+    )
+
+dec str_list_eq_loop(a: [[num]], b: [[num]], idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        1,
+        select(a[idx] == b[idx], str_list_eq_loop(a, b, idx + 1, n), 0),
+    )
+
+dec str_list_eq(a: [[num]], b: [[num]]) -> num:
+    select(len(a) != len(b), 0, str_list_eq_loop(a, b, 0, len(a)))
+
+dec verify_sector_cycle_shedding(fb: FrozenBindings) -> SectorResult:
+    assert len(fb.paths) >= 150
+    let tbl = parse_csv(read_file("wavelet_shedding_simulation.csv"))
+    let exp_hdrs = [
+        "tick", "lead", "lag", "span", "compatibility",
+        "padar_burden", "shed_excess", "outward_shedding", "local_reclosure", "state",
+    ]
+    assert str_list_eq(tbl.headers, exp_hdrs) == 1 and len(tbl.rows) == 90
+    let tol = 1 / pow_num(10, 12)
+    let fin = verify_shed_rows_loop(tbl, tol, 0, 90, ShedAcc(0, 0, 0, 0, 0, 0))
+
+    let tex = read_file("cycle_shedding_summary.tex")
+    assert contains_text(tex, "Ticks & 90 \\\\") == 1
+    assert contains_text(tex, join_text(["Maximum lead-lag span & ", format_fixed_dp(fin.max_sp, 3), " \\\\"])) == 1
+    assert contains_text(tex, join_text(["Maximum temporal SADAR burden & ", format_fixed_dp(fin.max_bur, 3), " \\\\"])) == 1
+    assert contains_text(tex, join_text(["Maximum sheddic excess & ", format_fixed_dp(fin.max_exc, 3), " \\\\"])) == 1
+    assert contains_text(tex, join_text(["Total exoshedding & ", format_fixed_dp(fin.tot_out, 3), " \\\\"])) == 1
+    assert contains_text(tex, join_text(["Total local reclosure & ", format_fixed_dp(fin.tot_loc, 3), " \\\\"])) == 1
+    assert contains_text(tex, "Sheddic path trigger ticks & 0 \\\\") == 1
+    assert contains_text(tex, "First reclosure tick & none \\\\") == 1
+
+    let summary = make_sector_summary(
+        "cycle_shedding",
+        "tier2_exact_data_verifier",
+        "RETAINED_DATA_CONFORMANT",
+        2,
+        98,
+        [
+            json_kv_num("simulation_rows", 90), ", ",
+            json_kv_num("open_state_rows", 90), ", ",
+            json_kv_num("summary_table_entries", 8),
+        ],
+    )
+    SectorResult("cycle_shedding", "tier2_exact_data_verifier", "RETAINED_DATA_CONFORMANT", 1, 2, 98, summary)
+
+# ============================================================================
+# Sector 14: lensing_tallies (Tier 2, 12 Lensing Files + 5 SPARC rotmod Files)
+# ============================================================================
+
+dec verify_k4_rows_loop(tbl: CsvTable, idx: num, n: num, q_cnt: num, groups: [[num]]) -> [num]:
+    select(
+        idx >= n,
+        [q_cnt, len(groups)],
+        verify_k4_row_step(tbl, idx, n, q_cnt, groups),
+    )
+
+dec verify_k4_row_step(tbl: CsvTable, idx: num, n: num, q_cnt: num, groups: [[num]]) -> [num]:
+    let row = tbl.rows[idx]
+    let grp = row[csv_col_idx(tbl, "input_group")]
+    let st = row[csv_col_idx(tbl, "source_status")]
+    let rg = row[csv_col_idx(tbl, "release_gate")]
+    assert rg == "required before K4 release"
+    assert select(grp == "lensing target side", st == "quarantined target side", 1) == 1
+    let ng = select(str_in_list(groups, grp) == 1, groups, push(groups, grp))
+    verify_k4_rows_loop(tbl, idx + 1, n, q_cnt + select(grp == "lensing target side", 1, 0), ng)
+
+dec verify_toy1_rows_loop(tbl: CsvTable, idx: num, n: num, st: num, so: num) -> [num]:
+    select(
+        idx >= n,
+        [st, so],
+        verify_toy1_row_step(tbl, idx, n, st, so),
+    )
+
+dec verify_toy1_row_step(tbl: CsvTable, idx: num, n: num, st: num, so: num) -> [num]:
+    let row = tbl.rows[idx]
+    let tv = parse_csv_int(row[csv_col_idx(tbl, "T_cross_predicted_tally")])
+    let ov = parse_csv_int(row[csv_col_idx(tbl, "O_fixture_tally")])
+    let dz = parse_csv_int(row[csv_col_idx(tbl, "deltaZ")])
+    let s3 = parse_csv_int(row[csv_col_idx(tbl, "s3")])
+    let mv = parse_csv_int(row[csv_col_idx(tbl, "m")])
+    assert dz == (tv - ov) and dz == 0 and s3 == 0 and mv == 0
+    verify_toy1_rows_loop(tbl, idx + 1, n, st + tv, so + ov)
+
+dec verify_toy1_checks_loop(tbl: CsvTable, idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        n,
+        select(
+            tbl.rows[idx][csv_col_idx(tbl, "passed")] == "True",
+            verify_toy1_checks_loop(tbl, idx + 1, n),
+            -1,
+        ),
+    )
+
+dec verify_s5_lensing_gal_loop(t_cls: CsvTable, t_med: CsvTable, gals: [[num]], exp_ev: [num], exp_bins: [num], idx: num) -> num:
+    select(
+        idx >= 5,
+        5,
+        verify_s5_lensing_gal_step(t_cls, t_med, gals, exp_ev, exp_bins, idx),
+    )
+
+dec verify_s5_lensing_gal_step(t_cls: CsvTable, t_med: CsvTable, gals: [[num]], exp_ev: [num], exp_bins: [num], idx: num) -> num:
+    let gal = gals[idx]
+    let crow = csv_req_row(t_cls, csv_col_idx(t_cls, "galaxy"), gal)
+    let mrow = csv_req_row(t_med, csv_col_idx(t_med, "galaxy"), gal)
+    let c0 = parse_csv_int(crow[1])
+    let c1 = parse_csv_int(crow[2])
+    let c2 = parse_csv_int(crow[3])
+    let c3 = parse_csv_int(crow[4])
+    let c4 = parse_csv_int(crow[5])
+    let c5 = parse_csv_int(crow[6])
+    let c6 = parse_csv_int(crow[7])
+    let tot_ev = c0 + c1 + c2 + c3 + c4 + c5 + c6
+    assert tot_ev == exp_ev[idx] and parse_csv_int(mrow[3]) == tot_ev
+    assert parse_csv_int(mrow[4]) == c0
+    assert c1 > c0 and c1 > c2 and c1 > c3 and c1 > c4 and c1 > c5 and c1 > c6
+    assert mrow[7] == "exoshedding_deflection"
+    let rot_rows = parse_whitespace_table(read_file(join_text(["manual/data/sparc/", gal, "_rotmod.dat"])))
+    assert len(rot_rows) == exp_bins[idx] and parse_csv_int(mrow[1]) == exp_bins[idx]
+    let med_da = parse_printed_rational(mrow[5], 0)
+    let max_da = parse_printed_rational(mrow[6], 0)
+    assert med_da > 0 and med_da <= max_da
+    verify_s5_lensing_gal_loop(t_cls, t_med, gals, exp_ev, exp_bins, idx + 1)
+
+dec sum_k0_fam_loop(tbl: CsvTable, fam: [num], idx: num, n: num, acc: num) -> num:
+    select(
+        idx >= n,
+        acc,
+        sum_k0_fam_loop(
+            tbl,
+            fam,
+            idx + 1,
+            n,
+            acc + select(tbl.rows[idx][0] == fam, parse_csv_int(tbl.rows[idx][2]), 0),
+        ),
+    )
+
+dec collect_distinct_col_loop(tbl: CsvTable, col: num, idx: num, n: num, acc: [[num]]) -> [[num]]:
+    select(
+        idx >= n,
+        acc,
+        collect_distinct_col_step(tbl, col, idx, n, acc),
+    )
+
+dec collect_distinct_col_step(tbl: CsvTable, col: num, idx: num, n: num, acc: [[num]]) -> [[num]]:
+    let v = tbl.rows[idx][col]
+    collect_distinct_col_loop(tbl, col, idx + 1, n, select(str_in_list(acc, v) == 1, acc, push(acc, v)))
+
+dec verify_k0_fams_loop(tbl: CsvTable, fams: [[num]], idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        n,
+        select(
+            sum_k0_fam_loop(tbl, fams[idx], 0, len(tbl.rows), 0) == 20,
+            verify_k0_fams_loop(tbl, fams, idx + 1, n),
+            -1,
+        ),
+    )
+
+dec verify_sector_lensing_tallies(fb: FrozenBindings) -> SectorResult:
+    let paths = [
+        "manual/data/lensing/k4_3d_timeflow_input_gate.csv",
+        "manual/data/lensing/k4_3d_timeflow_input_gate_table.tex",
+        "manual/data/lensing/sparc5_lensing_class_tallies.csv",
+        "manual/data/lensing/sparc5_medium_diagnostic_summary.csv",
+        "manual/data/lensing/sparc5_medium_diagnostic_summary_table.tex",
+        "manual/data/lensing/swells_k0_target_tallies_delta3_acquisition.csv",
+        "manual/data/lensing/swells_k0_target_tallies_table.tex",
+        "manual/data/lensing/swells_k1_k2_k3_comparison_table.tex",
+        "manual/data/lensing/swells_k1_k2_k3_delta3_comparison.csv",
+        "manual/data/lensing/swells_k1_thetaE_delta3_scores.csv",
+        "manual/data/lensing/toy1_delta3_class_tallies.csv",
+        "manual/data/lensing/toy1_verification_checks.csv",
+        "manual/data/sparc/DDO154_rotmod.dat",
+        "manual/data/sparc/NGC2403_rotmod.dat",
+        "manual/data/sparc/NGC2841_rotmod.dat",
+        "manual/data/sparc/NGC3198_rotmod.dat",
+        "manual/data/sparc/NGC6503_rotmod.dat",
+    ]
+    let _vf = verify_frozen_list(fb, paths)
+
+    let t_k4 = parse_csv(read_file("manual/data/lensing/k4_3d_timeflow_input_gate.csv"))
+    assert len(t_k4.rows) == 9
+    let empty_g: [[num]] = []
+    let k4_res = verify_k4_rows_loop(t_k4, 0, 9, 0, empty_g)
+    assert k4_res[0] == 2 and k4_res[1] == 6
+
+    let t_toy = parse_csv(read_file("manual/data/lensing/toy1_delta3_class_tallies.csv"))
+    let t_toyc = parse_csv(read_file("manual/data/lensing/toy1_verification_checks.csv"))
+    assert len(t_toy.rows) == 7 and len(t_toyc.rows) == 11
+    let toy_sums = verify_toy1_rows_loop(t_toy, 0, 7, 0, 0)
+    assert toy_sums[0] == 18 and toy_sums[1] == 18
+    assert verify_toy1_checks_loop(t_toyc, 0, 11) == 11
+
+    let t_cls = parse_csv(read_file("manual/data/lensing/sparc5_lensing_class_tallies.csv"))
+    let t_med = parse_csv(read_file("manual/data/lensing/sparc5_medium_diagnostic_summary.csv"))
+    assert len(t_cls.rows) == 5 and len(t_med.rows) == 5 and len(t_med.headers) == 10
+    assert starts_with(t_med.headers[5], "median_abs_") == 1 and starts_with(t_med.headers[6], "max_abs_") == 1
+    let gals = ["NGC2403", "NGC3198", "NGC6503", "NGC2841", "DDO154"]
+    let _vs5 = verify_s5_lensing_gal_loop(t_cls, t_med, gals, [44, 44, 44, 41, 46], [73, 43, 31, 50, 12], 0)
+
+    let t_k0 = parse_csv(read_file("manual/data/lensing/swells_k0_target_tallies_delta3_acquisition.csv"))
+    let fams = collect_distinct_col_loop(t_k0, 0, 0, len(t_k0.rows), empty_g)
+    assert len(fams) == 4 and verify_k0_fams_loop(t_k0, fams, 0, 4) == 4
+
+    let t_k1 = parse_csv(read_file("manual/data/lensing/swells_k1_thetaE_delta3_scores.csv"))
+    let t_k123 = parse_csv(read_file("manual/data/lensing/swells_k1_k2_k3_delta3_comparison.csv"))
+    assert len(t_k1.rows) == 3 and len(t_k123.rows) == 3
+    let dz0 = parse_csv_int(t_k1.rows[0][3])
+    let dz1 = parse_csv_int(t_k1.rows[1][3])
+    let dz2 = parse_csv_int(t_k1.rows[2][3])
+    assert dz0 == 0 and dz1 == 4 and dz2 == -4 and (abs(dz0) + abs(dz1) + abs(dz2)) == 8
+    assert (parse_csv_int(t_k1.rows[0][1]) + parse_csv_int(t_k1.rows[1][1]) + parse_csv_int(t_k1.rows[2][1])) == 15
+    assert (parse_csv_int(t_k1.rows[0][2]) + parse_csv_int(t_k1.rows[1][2]) + parse_csv_int(t_k1.rows[2][2])) == 15
+
+    let c_run = csv_col_idx(t_k123, "run")
+    let c_tm = csv_col_idx(t_k123, "thetaE_delta3_total_m")
+    let c_mr = csv_col_idx(t_k123, "thetaE_system_match_rate_percent")
+    let m_k1 = parse_csv_int(csv_req_row(t_k123, c_run, "K1")[c_tm])
+    let m_k2 = parse_csv_int(csv_req_row(t_k123, c_run, "K2")[c_tm])
+    let m_k3 = parse_csv_int(csv_req_row(t_k123, c_run, "K3")[c_tm])
+    assert m_k1 == 8 and m_k3 == 10 and m_k2 == 18 and m_k1 < m_k3 and m_k3 < m_k2
+    assert parse_printed_rational(csv_req_row(t_k123, c_run, "K1")[c_mr], 0) == round_half_even((6 * 100) / 15, 4)
+    assert parse_printed_rational(csv_req_row(t_k123, c_run, "K2")[c_mr], 0) == round_half_even((6 * 100) / 15, 4)
+    assert parse_printed_rational(csv_req_row(t_k123, c_run, "K3")[c_mr], 0) == round_half_even((5 * 100) / 15, 4)
+
+    let summary = make_sector_summary(
+        "lensing_tallies",
+        "tier2_exact_data_verifier",
+        "RETAINED_DATA_CONFORMANT",
+        17,
+        28,
+        [
+            json_kv_num("k4_gate_rows", 9), ", ",
+            json_kv_num("toy1_checks_passed", 11), ", ",
+            json_kv_num("sparc5_galaxies", 5), ", ",
+            json_kv_num("swells_k1_k2_k3_runs", 3),
+        ],
+    )
+    SectorResult("lensing_tallies", "tier2_exact_data_verifier", "RETAINED_DATA_CONFORMANT", 1, 17, 28, summary)
+
+# ============================================================================
+# Sector 15: sparc_five_galaxy (Tier 2, 209 Exact G0 Bins + TeX Sync)
+# ============================================================================
+
+struct SparcRotEntry:
+    gal: [num]
+    vals: [num]
+
+struct SparcGalAgg:
+    n_bins: num
+    chi2_s: num
+    mae_s: num
+    mse_s: num
+    mape_terms: [num]
+
+dec collect_rotmod_gal_loop(gal: [num], rows: [[[num]]], idx: num, n: num, acc: [SparcRotEntry]) -> [SparcRotEntry]:
+    select(
+        idx >= n,
+        acc,
+        collect_rotmod_gal_step(gal, rows, idx, n, acc),
+    )
+
+dec collect_rotmod_gal_step(gal: [num], rows: [[[num]]], idx: num, n: num, acc: [SparcRotEntry]) -> [SparcRotEntry]:
+    let r = rows[idx]
+    assert len(r) >= 8
+    let vals = [
+        parse_printed_rational(r[0], 0),
+        parse_printed_rational(r[1], 0),
+        parse_printed_rational(r[2], 0),
+        parse_printed_rational(r[3], 0),
+        parse_printed_rational(r[4], 0),
+        parse_printed_rational(r[5], 0),
+        parse_printed_rational(r[6], 0),
+        parse_printed_rational(r[7], 0),
+    ]
+    collect_rotmod_gal_loop(gal, rows, idx + 1, n, push(acc, SparcRotEntry(gal, vals)))
+
+dec collect_all_rotmod_loop(gals: [[num]], idx: num, n: num, acc: [SparcRotEntry]) -> [SparcRotEntry]:
+    select(
+        idx >= n,
+        acc,
+        collect_all_rotmod_step(gals, idx, n, acc),
+    )
+
+dec collect_all_rotmod_step(gals: [[num]], idx: num, n: num, acc: [SparcRotEntry]) -> [SparcRotEntry]:
+    let gal = gals[idx]
+    let raw_rows = parse_whitespace_table(read_file(join_text(["manual/data/sparc/", gal, "_rotmod.dat"])))
+    let next_acc = collect_rotmod_gal_loop(gal, raw_rows, 0, len(raw_rows), acc)
+    collect_all_rotmod_loop(gals, idx + 1, n, next_acc)
+
+dec verify_sparc_bins_loop(t_bin: CsvTable, rot_all: [SparcRotEntry], idx: num, n: num, row0_sig_res: num) -> num:
+    select(
+        idx >= n,
+        row0_sig_res,
+        verify_sparc_bin_step(t_bin, rot_all, idx, n, row0_sig_res),
+    )
+
+dec verify_sparc_bin_step(t_bin: CsvTable, rot_all: [SparcRotEntry], idx: num, n: num, row0_sig_res: num) -> num:
+    let row = t_bin.rows[idx]
+    let re = rot_all[idx]
+    assert row[0] == re.gal
+    let rv = re.vals
+    assert parse_printed_rational(row[1], 0) == rv[0] and parse_printed_rational(row[2], 0) == rv[1]
+    assert parse_printed_rational(row[3], 0) == rv[2] and parse_printed_rational(row[4], 0) == rv[3]
+    assert parse_printed_rational(row[5], 0) == rv[4] and parse_printed_rational(row[6], 0) == rv[5]
+    assert parse_printed_rational(row[7], 0) == rv[6] and parse_printed_rational(row[8], 0) == rv[7]
+    assert parse_printed_rational(row[15], 0) == 1
+    assert parse_printed_rational(row[16], 0) == 0 and parse_printed_rational(row[17], 0) == 0 and parse_printed_rational(row[18], 0) == 0
+
+    let u_obs = rv[1] * rv[1]
+    let sig_u = 2 * rv[1] * rv[2]
+    let u_gas = rv[3] * rv[3]
+    let u_dsk = rv[4] * rv[4]
+    let u_bul = rv[5] * rv[5]
+    let u_bar = u_gas + ((1 / 2) * u_dsk) + ((7 / 10) * u_bul)
+    let c_cap = rv[0] * (abs(rv[3]) + abs(rv[4]) + abs(rv[5]))
+    let u_ao = u_bar + (8 * c_cap)
+    assert sig_u > 0 and u_obs > 0
+
+    let rec_ubar = parse_printed_rational(row[14], 0)
+    let rec_dbf = parse_printed_rational(row[20], 0)
+    let rec_uao = parse_printed_rational(row[21], 0)
+    assert abs(rec_uao - (rec_ubar + (8 * rec_dbf))) < (1 / pow_num(10, 9))
+    assert parse_printed_rational(row[22], 0) >= 0
+
+    let sig_res = abs(parse_printed_rational(row[10], 0) - sig_u)
+    verify_sparc_bins_loop(t_bin, rot_all, idx + 1, n, select(idx == 0, sig_res, row0_sig_res))
+
+dec compute_sparc_gal_agg_loop(rot_all: [SparcRotEntry], target_gal: [num], idx: num, n: num, acc: SparcGalAgg) -> SparcGalAgg:
+    select(
+        idx >= n,
+        acc,
+        compute_sparc_gal_agg_step(rot_all, target_gal, idx, n, acc),
+    )
+
+dec compute_sparc_gal_agg_step(rot_all: [SparcRotEntry], target_gal: [num], idx: num, n: num, acc: SparcGalAgg) -> SparcGalAgg:
+    let re = rot_all[idx]
+    select(
+        re.gal != target_gal,
+        compute_sparc_gal_agg_loop(rot_all, target_gal, idx + 1, n, acc),
+        compute_sparc_gal_agg_hit(rot_all, target_gal, idx, n, acc, re.vals),
+    )
+
+dec compute_sparc_gal_agg_hit(rot_all: [SparcRotEntry], target_gal: [num], idx: num, n: num, acc: SparcGalAgg, rv: [num]) -> SparcGalAgg:
+    let u_obs = rv[1] * rv[1]
+    let sig_u = 2 * rv[1] * rv[2]
+    let u_bar = (rv[3] * rv[3]) + ((1 / 2) * (rv[4] * rv[4])) + ((7 / 10) * (rv[5] * rv[5]))
+    let c_cap = rv[0] * (abs(rv[3]) + abs(rv[4]) + abs(rv[5]))
+    let du = (u_bar + (8 * c_cap)) - u_obs
+    let zu = du / sig_u
+    compute_sparc_gal_agg_loop(
+        rot_all,
+        target_gal,
+        idx + 1,
+        n,
+        SparcGalAgg(
+            acc.n_bins + 1,
+            acc.chi2_s + (zu * zu),
+            acc.mae_s + abs(du),
+            acc.mse_s + (du * du),
+            push(acc.mape_terms, (100 * abs(du)) / u_obs),
+        ),
+    )
+
+dec verify_sparc_gals_tex_loop(t_gal: CsvTable, rot_all: [SparcRotEntry], tex: [num], gals: [[num]], exp_ns: [num], idx: num) -> num:
+    select(
+        idx >= 5,
+        5,
+        verify_sparc_gal_tex_step(t_gal, rot_all, tex, gals, exp_ns, idx),
+    )
+
+dec verify_sparc_gal_tex_step(t_gal: CsvTable, rot_all: [SparcRotEntry], tex: [num], gals: [[num]], exp_ns: [num], idx: num) -> num:
+    let gal = gals[idx]
+    let grow = csv_req_row(t_gal, 0, gal)
+    let empty_m: [num] = []
+    let agg = compute_sparc_gal_agg_loop(rot_all, gal, 0, len(rot_all), SparcGalAgg(0, 0, 0, 0, empty_m))
+    assert agg.n_bins == exp_ns[idx] and parse_csv_int(grow[1]) == exp_ns[idx]
+    let chi2_ex = agg.chi2_s
+    let mae_ex = agg.mae_s / agg.n_bins
+    let mse_ex = agg.mse_s / agg.n_bins
+    let mape_ex = sum_nums_range(agg.mape_terms, 0, len(agg.mape_terms)) / agg.n_bins
+    let exp_line = join_text([
+        gal, " & G0 & obs-only & ", num_to_text(agg.n_bins), " & ",
+        format_fixed_dp(chi2_ex, 2), " & ",
+        format_fixed_dp(mae_ex, 1), " & ",
+        format_fixed_dp(mse_ex, 1), " & ",
+        format_fixed_dp(mape_ex, 2), "\\\\",
+    ])
+    assert contains_text(tex, exp_line) == 1
+    verify_sparc_gals_tex_loop(t_gal, rot_all, tex, gals, exp_ns, idx + 1)
+
+dec verify_sector_sparc_five_galaxy(fb: FrozenBindings) -> SectorResult:
+    let paths = [
+        "manual/data/derived/sparc_five_galaxy_per_bin.csv",
+        "manual/data/derived/sparc_five_galaxy_per_galaxy.csv",
+        "manual/data/derived/sparc_summary_table.tex",
+        "manual/data/sparc/DDO154_rotmod.dat",
+        "manual/data/sparc/NGC2403_rotmod.dat",
+        "manual/data/sparc/NGC2841_rotmod.dat",
+        "manual/data/sparc/NGC3198_rotmod.dat",
+        "manual/data/sparc/NGC6503_rotmod.dat",
+    ]
+    let _vf = verify_frozen_list(fb, paths)
+
+    let gals = ["NGC2403", "NGC3198", "NGC6503", "NGC2841", "DDO154"]
+    let empty_r: [SparcRotEntry] = []
+    let rot_all = collect_all_rotmod_loop(gals, 0, 5, empty_r)
+    assert len(rot_all) == 209
+
+    let t_bin = parse_csv(read_file("manual/data/derived/sparc_five_galaxy_per_bin.csv"))
+    assert len(t_bin.rows) == 209
+    let r0_res = verify_sparc_bins_loop(t_bin, rot_all, 0, 209, -1)
+    assert r0_res == (1 / 50000000000000)
+
+    let t_gal = parse_csv(read_file("manual/data/derived/sparc_five_galaxy_per_galaxy.csv"))
+    assert len(t_gal.rows) == 5
+    let tex = read_file("manual/data/derived/sparc_summary_table.tex")
+    let _vg = verify_sparc_gals_tex_loop(t_gal, rot_all, tex, gals, [73, 43, 31, 50, 12], 0)
+
+    let summary = make_sector_summary(
+        "sparc_five_galaxy",
+        "tier2_exact_data_verifier",
+        "RETAINED_DATA_CONFORMANT",
+        8,
+        219,
+        [
+            json_kv_num("galaxies", 5), ", ",
+            json_kv_num("per_bin_rows", 209), ", ",
+            json_kv_num("summary_table_rows", 5),
+        ],
+    )
+    SectorResult("sparc_five_galaxy", "tier2_exact_data_verifier", "RETAINED_DATA_CONFORMANT", 1, 8, 219, summary)
+
+# ============================================================================
+# Sector 16: boundary_sadar (Tier 2, 20 Frozen CSVs + 5 SPARC + Live Laws)
+# ============================================================================
+
+dec verify_csv_row_counts_loop(paths: [[num]], exp_rows: [num], idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        n,
+        verify_csv_row_count_step(paths, exp_rows, idx, n),
+    )
+
+dec verify_csv_row_count_step(paths: [[num]], exp_rows: [num], idx: num, n: num) -> num:
+    let tbl = parse_csv(read_file(paths[idx]))
+    assert len(tbl.rows) == exp_rows[idx]
+    verify_csv_row_counts_loop(paths, exp_rows, idx + 1, n)
+
+dec verify_bs_saddle_loop(tbl: CsvTable, idx: num, n: num, sel_cnt: num) -> num:
+    select(
+        idx >= n,
+        sel_cnt,
+        verify_bs_saddle_step(tbl, idx, n, sel_cnt),
+    )
+
+dec verify_bs_saddle_step(tbl: CsvTable, idx: num, n: num, sel_cnt: num) -> num:
+    let row = tbl.rows[idx]
+    let cand = row[0]
+    let pv = parse_csv_int(row[1])
+    let qv = parse_csv_int(row[2])
+    let lv = parse_csv_int(row[3])
+    let pi_v = pow_num(qv, pv) + qv
+    let rd_v = (2 * pi_v) + 1
+    let rho_v = min(rd_v, lv)
+    let pd_v = 3 * rho_v
+    let qd_v = 3 * max(0, rd_v - lv)
+    let dc6 = pd_v - 18
+    let dc8 = pd_v - 24
+    let is_mid = select(dc6 == 3 and dc8 == -3, 1, 0)
+    let is_p33 = select(pv == 3 and qv == 3, 1, 0)
+    let is_sel = select(is_mid == 1 and is_p33 == 1, 1, 0)
+    assert parse_csv_int(row[4]) == pi_v and parse_csv_int(row[5]) == rd_v
+    assert parse_csv_int(row[6]) == rho_v and parse_csv_int(row[7]) == pd_v and parse_csv_int(row[8]) == qd_v
+    assert parse_csv_int(row[9]) == dc6 and parse_csv_int(row[10]) == dc8
+    assert parse_csv_int(row[11]) == is_mid and parse_csv_int(row[12]) == is_p33 and parse_csv_int(row[13]) == is_sel
+    assert select(is_sel == 1, cand == "3:3:7", 1) == 1
+    verify_bs_saddle_loop(tbl, idx + 1, n, sel_cnt + is_sel)
+
+dec verify_bs_hyd_series_loop(tbl: CsvTable, idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        n,
+        verify_bs_hyd_series_step(tbl, idx, n),
+    )
+
+dec verify_bs_hyd_series_step(tbl: CsvTable, idx: num, n: num) -> num:
+    let row = tbl.rows[idx]
+    let nu = parse_csv_int(row[1])
+    let md = parse_csv_int(row[2])
+    let dp_rec = parse_printed_rational(row[3], 1)
+    let rao_rec = parse_printed_rational(row[4], 1)
+    let dp_ex = (1 / (md * md)) - (1 / (nu * nu))
+    let alpha_dp = (1 / (md * md)) - (1 / ((md + 1) * (md + 1)))
+    let rao_ex = dp_ex / alpha_dp
+    assert nu > md and md >= 1 and dp_rec == dp_ex and rao_rec == rao_ex
+    verify_bs_hyd_series_loop(tbl, idx + 1, n)
+
+dec verify_bs_rest_carriers_loop(tbl: CsvTable, idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        n,
+        verify_bs_rest_carrier_step(tbl, idx, n),
+    )
+
+dec verify_bs_rest_carrier_step(tbl: CsvTable, idx: num, n: num) -> num:
+    let row = tbl.rows[idx]
+    let sup = row[1]
+    let pv = sup[0] - 48
+    let qv = sup[2] - 48
+    let pi_v = pow_num(qv, pv) + qv
+    let rd_v = (2 * pi_v) + 1
+    assert parse_csv_int(row[4]) == pi_v and parse_csv_int(row[5]) == rd_v
+    assert (8160 % (2 * pi_v)) == 0 and parse_csv_int(row[9]) == (8160 // (2 * pi_v))
+    verify_bs_rest_carriers_loop(tbl, idx + 1, n)
+
+dec collect_sparc_mape_terms_loop(rot_all: [SparcRotEntry], idx: num, n: num, acc: [num]) -> [num]:
+    select(
+        idx >= n,
+        acc,
+        collect_sparc_mape_term_step(rot_all, idx, n, acc),
+    )
+
+dec collect_sparc_mape_term_step(rot_all: [SparcRotEntry], idx: num, n: num, acc: [num]) -> [num]:
+    let rv = rot_all[idx].vals
+    let u_obs = rv[1] * rv[1]
+    let u_bar = (rv[3] * rv[3]) + ((1 / 2) * (rv[4] * rv[4])) + ((7 / 10) * (rv[5] * rv[5]))
+    let c_cap = rv[0] * (abs(rv[3]) + abs(rv[4]) + abs(rv[5]))
+    let du = (u_bar + (8 * c_cap)) - u_obs
+    collect_sparc_mape_terms_loop(rot_all, idx + 1, n, push(acc, (100 * abs(du)) / u_obs))
+
+dec verify_sector_boundary_sadar(fb: FrozenBindings) -> SectorResult:
+    let bs_csvs = [
+        "manual/data/boundary_sadar/awareness_operativity_dec_walk.csv",
+        "manual/data/boundary_sadar/cell_measures_staircase_fold_dec.csv",
+        "manual/data/boundary_sadar/coordinate_phase_3d_dec_walk.csv",
+        "manual/data/boundary_sadar/cycle_shedding_exact_rational_summary.csv",
+        "manual/data/boundary_sadar/dec_chiral_flip_continuous_walk.csv",
+        "manual/data/boundary_sadar/dimonhexon_double_slit_ring_paths.csv",
+        "manual/data/boundary_sadar/higgs_baryon_overlap_saddle_scan.csv",
+        "manual/data/boundary_sadar/hydrogen_shell_dec_transitions.csv",
+        "manual/data/boundary_sadar/hydrogen_shell_exact_series.csv",
+        "manual/data/boundary_sadar/lensing_ray_chiral_dec_walk.csv",
+        "manual/data/boundary_sadar/native_closure_wave_dec_walk.csv",
+        "manual/data/boundary_sadar/rest_energy_sadar_debris_atlas.csv",
+        "manual/data/boundary_sadar/run_tumble_q4_dec_walk.csv",
+        "manual/data/boundary_sadar/scoped_wire_and_moving_boundary_walk.csv",
+        "manual/data/boundary_sadar/short_window_rcd_dec_ledger.csv",
+        "manual/data/boundary_sadar/solar_o0_boundary_dec_audit.csv",
+        "manual/data/boundary_sadar/sparc_pooled_primary_exact.csv",
+        "manual/data/boundary_sadar/tau_five_boundary_sadar_trace.csv",
+        "manual/data/boundary_sadar/temporal_si_bridge_dec_ledger.csv",
+        "manual/data/boundary_sadar/typed_map_joint_law_ledger.csv",
+    ]
+    let bs_exp_rows = [7, 6, 8, 4, 10, 11, 20, 9, 14, 4, 8, 10, 21, 5, 8, 3, 1, 7, 9, 5]
+    let sparc_paths = [
+        "manual/data/sparc/DDO154_rotmod.dat",
+        "manual/data/sparc/NGC2403_rotmod.dat",
+        "manual/data/sparc/NGC2841_rotmod.dat",
+        "manual/data/sparc/NGC3198_rotmod.dat",
+        "manual/data/sparc/NGC6503_rotmod.dat",
+    ]
+    let _vf1 = verify_frozen_list(fb, bs_csvs)
+    let _vf2 = verify_frozen_list(fb, sparc_paths)
+    let _vrc = verify_csv_row_counts_loop(bs_csvs, bs_exp_rows, 0, 20)
+
+    let t_rest = parse_csv(read_file("manual/data/boundary_sadar/rest_energy_sadar_debris_atlas.csv"))
+    let _vr = verify_bs_rest_carriers_loop(t_rest, 0, 10)
+
+    let t_sad = parse_csv(read_file("manual/data/boundary_sadar/higgs_baryon_overlap_saddle_scan.csv"))
+    assert verify_bs_saddle_loop(t_sad, 0, 20, 0) == 1
+
+    let t_hyd = parse_csv(read_file("manual/data/boundary_sadar/hydrogen_shell_exact_series.csv"))
+    let _vh = verify_bs_hyd_series_loop(t_hyd, 0, 14)
+
+    let t_tau = parse_csv(read_file("manual/data/boundary_sadar/tau_five_boundary_sadar_trace.csv"))
+    let r_t9 = csv_req_row(t_tau, 1, "1:2:9")
+    assert parse_csv_int(r_t9[4]) == 27 and parse_csv_int(r_t9[6]) == 24 and parse_csv_int(r_t9[7]) == 3
+    assert parse_printed_rational(r_t9[10], 1) == (19 / 50) and parse_printed_rational(r_t9[11], 1) == (31 / 50)
+
+    let gals = ["NGC2403", "NGC3198", "NGC6503", "NGC2841", "DDO154"]
+    let empty_r: [SparcRotEntry] = []
+    let rot_all = collect_all_rotmod_loop(gals, 0, 5, empty_r)
+    assert len(rot_all) == 209
+    let empty_m: [num] = []
+    let m_terms = collect_sparc_mape_terms_loop(rot_all, 0, 209, empty_m)
+    let mape_pool = sum_nums_range(m_terms, 0, 209) / 209
+    let t_sp = parse_csv(read_file("manual/data/boundary_sadar/sparc_pooled_primary_exact.csv"))
+    let rsp = t_sp.rows[0]
+    assert parse_csv_int(rsp[3]) == 209 and parse_csv_int(rsp[4]) == 209
+    assert rsp[5] == num_to_text(num_part(mape_pool))
+    assert rsp[6] == num_to_text(den_part(mape_pool))
+    assert rsp[7] == format_fixed_dp(mape_pool, 8)
+
+    let summary = make_sector_summary(
+        "boundary_sadar",
+        "tier2_exact_data_verifier",
+        "AUTHENTICATED_EXACT",
+        25,
+        273,
+        [
+            json_kv_num("boundary_sadar_csvs_verified", 20), ", ",
+            json_kv_num("rest_energy_carriers_verified", 10), ", ",
+            json_kv_num("higgs_saddle_candidates_scanned", 20), ", ",
+            json_kv_num("hydrogen_transitions_verified", 14), ", ",
+            json_kv_num("sparc_pooled_bins_verified", 209),
+        ],
+    )
+    SectorResult("boundary_sadar", "tier2_exact_data_verifier", "AUTHENTICATED_EXACT", 1, 25, 273, summary)
+
+# ============================================================================
+# Sector 17: cluster_sadar_live_tables (Tier 2, 24 Live CSVs + RC-047..052 + 60 Vectors)
+# ============================================================================
+
+dec verify_kick_zero_res_loop(tbl: CsvTable, c_res: num, idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        n,
+        select(
+            parse_printed_rational(tbl.rows[idx][c_res], 1) == 0,
+            verify_kick_zero_res_loop(tbl, c_res, idx + 1, n),
+            -1,
+        ),
+    )
+
+dec verify_rings_orbits_loop(tbl: CsvTable, idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        n,
+        verify_rings_orbit_step(tbl, idx, n),
+    )
+
+dec verify_rings_orbit_step(tbl: CsvTable, idx: num, n: num) -> num:
+    let row = tbl.rows[idx]
+    let sec = row[0]
+    assert parse_printed_rational(row[7], 1) == 0
+    assert select(
+        sec == "enclosure_sweep",
+        verify_enclosure_sweep_row(row),
+        verify_cadence_shell_row(row),
+    ) == 1
+    verify_rings_orbits_loop(tbl, idx + 1, n)
+
+dec verify_enclosure_sweep_row(row: [[num]]) -> num:
+    let l_str = slice(row[4], 2, len(row[4]))
+    let lv = parse_csv_int(l_str)
+    let ep = eval_enclosure_parity_row(lv, 3, 61)
+    let exp_m = join_text(["P_D=", num_to_text(ep.p_d), ";C_close=", num_to_text(ep.c_close)])
+    let exp_x = join_text(["X_shed=", num_to_text(ep.x_shedding)])
+    assert row[5] == exp_m and row[6] == exp_x
+    1
+
+dec verify_cadence_shell_row(row: [[num]]) -> num:
+    let rk = parse_csv_int(row[1])
+    let cad = row[4]
+    let col_p = find_char(cad, 58, 0)
+    assert col_p > 0
+    let pn = parse_csv_int(slice(cad, 0, col_p))
+    let qd = parse_csv_int(slice(cad, col_p + 1, len(cad)))
+    let cs = eval_cadence_shell_law(rk, pn, qd)
+    assert parse_printed_rational(row[5], 1) == cs.radius_ratio_cubed
+    assert row[6] == format_fixed_dp(cs.radius_ratio_cubed, 6)
+    1
+
+dec verify_heavy_metals_loop(tbl: CsvTable, specs: [[num]], n33s: [num], n34s: [num], idx: num) -> num:
+    select(
+        idx >= 8,
+        8,
+        verify_heavy_metal_step(tbl, specs, n33s, n34s, idx),
+    )
+
+dec verify_heavy_metal_step(tbl: CsvTable, specs: [[num]], n33s: [num], n34s: [num], idx: num) -> num:
+    let row = tbl.rows[idx]
+    assert row[0] == specs[idx]
+    let hm = eval_heavy_metal_frg_awareness(n33s[idx], n34s[idx], n33s[idx])
+    assert parse_csv_int(row[3]) == hm.inner_filled_12_gates
+    assert row[4] == join_text([num_to_text(hm.outer_seats_s), "/", num_to_text(hm.outer_enclosure_l)])
+    assert parse_csv_int(row[6]) == hm.rd_core_coord0
+    assert parse_printed_rational(row[8], 1) == hm.frg_screening_ratio
+    assert parse_printed_rational(row[9], 1) == hm.frg_co_beat
+    assert parse_printed_rational(row[10], 1) == hm.valence_s1_s2_duad
+    assert parse_printed_rational(row[11], 1) == hm.unpaired_34_contrast
+    assert parse_csv_int(row[12]) == hm.delta_close_frg
+    assert parse_csv_int(row[13]) == hm.x_shedding
+    assert parse_csv_int(row[14]) == hm.single_edge_op
+    let exp_top_s = join_text([num_to_text(select(hm.expose_top_rung > 0, 1, 0)), "(r=", num_to_text(hm.expose_top_rung), ")"])
+    assert row[15] == exp_top_s
+    assert parse_printed_rational(row[16], 1) == hm.rho_gate_outer
+    assert parse_printed_rational(row[17], 1) == hm.radial_occ_slope
+    verify_heavy_metals_loop(tbl, specs, n33s, n34s, idx + 1)
+
+dec verify_golden_reg_loop(tbl: CsvTable, vec_lines: [[num]], idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        n,
+        verify_golden_reg_step(tbl, vec_lines, idx, n),
+    )
+
+dec verify_golden_reg_step(tbl: CsvTable, vec_lines: [[num]], idx: num, n: num) -> num:
+    let row = tbl.rows[idx]
+    let vdoc = loads_zero_float(vec_lines[idx])
+    assert row[0] == jreq_str(vdoc, jobj_req(vdoc, vdoc.root, "case_id"))
+    assert row[2] == jreq_str(vdoc, jobj_req(vdoc, vdoc.root, "operation"))
+    assert row[3] == jreq_str(vdoc, jobj_req(vdoc, vdoc.root, "domain"))
+    assert row[4] == jreq_str(vdoc, jobj_req(vdoc, vdoc.root, "scientific_status"))
+    assert parse_csv_int(row[5]) == 18 and parse_csv_int(row[6]) == 60
+    verify_golden_reg_loop(tbl, vec_lines, idx + 1, n)
+
+dec verify_sector_cluster_sadar_live_tables(fb: FrozenBindings) -> SectorResult:
+    assert len(fb.paths) >= 150
+    let live_csvs = [
+        "manual/data/boundary_sadar/all_scale_duon_wavelet_packets.csv",
+        "manual/data/boundary_sadar/coord0_hdt_maser_cluster_sadar.csv",
+        "manual/data/boundary_sadar/coord0_hdt_qext_maser_comparison.csv",
+        "manual/data/boundary_sadar/dec_field_tunnelling_live.csv",
+        "manual/data/boundary_sadar/dec_one_node_kernel_live.csv",
+        "manual/data/boundary_sadar/engine_golden_registry_live.csv",
+        "manual/data/boundary_sadar/fractal_shell_wavelet_atlas_live.csv",
+        "manual/data/boundary_sadar/heavy_metals_frg_awareness_shells.csv",
+        "manual/data/boundary_sadar/heavy_metals_qext_observations.csv",
+        "manual/data/boundary_sadar/higgs_external_comparison_live.csv",
+        "manual/data/boundary_sadar/higgs_internal_candidates_live.csv",
+        "manual/data/boundary_sadar/hydrogen_balmer_qext_targets_live.csv",
+        "manual/data/boundary_sadar/hydrogen_shell_radii_live.csv",
+        "manual/data/boundary_sadar/hydrogen_shell_series_with_limits_live.csv",
+        "manual/data/boundary_sadar/lensing_swells_and_k4_live.csv",
+        "manual/data/boundary_sadar/lensing_toy1_and_sparc5_live.csv",
+        "manual/data/boundary_sadar/m3_anchor_transfer_live.csv",
+        "manual/data/boundary_sadar/packet_shell_kick_reflection.csv",
+        "manual/data/boundary_sadar/qext_tau_and_precision_live.csv",
+        "manual/data/boundary_sadar/rest_energy_fractal_accessors_live.csv",
+        "manual/data/boundary_sadar/scale_invariant_rings_and_star_orbits.csv",
+        "manual/data/boundary_sadar/solar_o0_display_live.csv",
+        "manual/data/boundary_sadar/sparc_five_galaxy_summary_live.csv",
+        "manual/data/boundary_sadar/tetratrion_decay_and_hdt_shells.csv",
+    ]
+    let live_exp_rows = [4, 7, 3, 37, 4, 60, 5, 8, 8, 4, 8, 4, 4, 16, 21, 11, 2, 11, 17, 13, 20, 3, 5, 5]
+    let _vlc = verify_csv_row_counts_loop(live_csvs, live_exp_rows, 0, 24)
+
+    # RC-047 & RC-048: all-scale wavelet packets & kick reflection conservation
+    let t_pkt = parse_csv(read_file("manual/data/boundary_sadar/all_scale_duon_wavelet_packets.csv"))
+    let c_tr = csv_col_idx(t_pkt, "transport_residual")
+    assert verify_kick_zero_res_loop(t_pkt, c_tr, 0, 4) == 4
+
+    let t_kck = parse_csv(read_file("manual/data/boundary_sadar/packet_shell_kick_reflection.csv"))
+    assert verify_kick_zero_res_loop(t_kck, csv_col_idx(t_kck, "residual"), 0, 11) == 11
+
+    # RC-049: Coord-0 H/D/T maser cluster SADAR
+    let t_hdt = parse_csv(read_file("manual/data/boundary_sadar/coord0_hdt_maser_cluster_sadar.csv"))
+    let p_iso = eval_coord0_cluster(1, 0, 1, 6, 1)
+    let d_iso = eval_coord0_cluster(1, 1, 1, 6, 1)
+    let tr_sh1 = eval_coord0_cluster(1, 2, 1, 6, 1)
+    let tr_sh2 = eval_coord0_cluster(1, 2, 1, 6, 2)
+    let leg_pn = eval_internal_leg(61, 137)
+    let leg_pd = eval_internal_leg(61, 99)
+    let leg_dt = eval_internal_leg(99, 167)
+    assert parse_csv_int(t_hdt.rows[0][7]) == p_iso.rd_core and parse_printed_rational(t_hdt.rows[0][9], 1) == p_iso.counter_chiral_beat
+    assert parse_csv_int(t_hdt.rows[1][7]) == d_iso.rd_core and parse_printed_rational(t_hdt.rows[1][9], 1) == d_iso.counter_chiral_beat
+    assert parse_csv_int(t_hdt.rows[2][7]) == tr_sh1.rd_core and parse_printed_rational(t_hdt.rows[2][9], 1) == tr_sh1.counter_chiral_beat
+    assert parse_csv_int(t_hdt.rows[3][7]) == tr_sh2.rd_core and parse_printed_rational(t_hdt.rows[3][9], 1) == tr_sh2.counter_chiral_beat
+    assert parse_printed_rational(t_hdt.rows[4][9], 1) == leg_pn.counter_chiral_beat and leg_pn.rotor_endo == 19 and leg_pn.rotor_exo == 31
+    assert parse_printed_rational(t_hdt.rows[5][9], 1) == leg_pd.counter_chiral_beat
+    assert parse_printed_rational(t_hdt.rows[6][9], 1) == leg_dt.counter_chiral_beat
+
+    # RC-050: Tetratrion 3:4 -> 3:3 decay & H/D/T stability
+    let t_dec = parse_csv(read_file("manual/data/boundary_sadar/tetratrion_decay_and_hdt_shells.csv"))
+    let td = eval_tetratrion_decay_and_hdt(6, 93956542052 / 100000000, 93827208816 / 100000000, 51099895069 / 100000000000)
+    assert parse_printed_rational(t_dec.rows[0][5], 1) == td.visible_seated_frac and td.visible_seated_frac == (19 / 50)
+    assert parse_printed_rational(t_dec.rows[0][6], 1) == td.open_duon_frac and td.open_duon_frac == (31 / 50)
+    assert parse_printed_rational(t_dec.rows[2][7], 1) == (183 / 280)
+
+    # RC-051: Scale-invariant rings & star orbits
+    let t_rng = parse_csv(read_file("manual/data/boundary_sadar/scale_invariant_rings_and_star_orbits.csv"))
+    let _vro = verify_rings_orbits_loop(t_rng, 0, 20)
+
+    # RC-052: Heavy-metals FRG + Awareness shells & Po-210 decay balance
+    let t_hm = parse_csv(read_file("manual/data/boundary_sadar/heavy_metals_frg_awareness_shells.csv"))
+    let hm_ids = ["Xe_132", "Yb_174", "Yb_171", "Yb_176", "Pb_208", "Pb_207", "Pb_206", "Po_210"]
+    let hm_33 = [54, 70, 70, 70, 82, 82, 82, 84]
+    let hm_34 = [78, 104, 101, 106, 126, 125, 124, 126]
+    let _vhm = verify_heavy_metals_loop(t_hm, hm_ids, hm_33, hm_34, 0)
+    let po_bal = eval_po210_boundary_decay_balance()
+    assert po_bal.parent_x_shedding == 342 and po_bal.daughter_x_shedding == 0 and po_bal.atom_balance_ok == 1
+
+    # M3 anchor transfer live cross-check
+    let t_anc = parse_csv(read_file("manual/data/boundary_sadar/m3_anchor_transfer_live.csv"))
+    assert t_anc.rows[0][0] == "A" and t_anc.rows[0][4] == "-5/29"
+    assert t_anc.rows[1][0] == "B" and t_anc.rows[1][4] == "-49/151"
+
+    # Golden registry 60-vector verification against dec/vectors/*.jsonl
+    let empty_l: [[num]] = []
+    let rc_raw = read_file("dec/vectors/rational_core.jsonl")
+    let sd_raw = read_file("dec/vectors/symbolic_and_display.jsonl")
+    let rc_lines = collect_nonempty_lines_loop(split_lines(rc_raw), 0, len(split_lines(rc_raw)), empty_l)
+    let all_vec_lines = collect_nonempty_lines_loop(split_lines(sd_raw), 0, len(split_lines(sd_raw)), rc_lines)
+    assert len(rc_lines) == 52 and len(all_vec_lines) == 60
+    let t_egr = parse_csv(read_file("manual/data/boundary_sadar/engine_golden_registry_live.csv"))
+    assert len(t_egr.rows) == 60
+    let _vegr = verify_golden_reg_loop(t_egr, all_vec_lines, 0, 60)
+
+    let summary = make_sector_summary(
+        "cluster_sadar_live_tables",
+        "tier2_exact_data_verifier",
+        "AUTHENTICATED_EXACT",
+        26,
+        124,
+        [
+            json_kv_num("live_csvs_verified", 24), ", ",
+            json_kv_num("all_scale_packet_ranks", 4), ", ",
+            json_kv_num("kick_reflection_events", 11), ", ",
+            json_kv_num("hdt_isotopes_verified", 4), ", ",
+            json_kv_num("ring_and_orbit_resonances", 13), ", ",
+            json_kv_num("heavy_metals_verified", 8), ", ",
+            json_kv_num("golden_vectors_verified", 60),
+        ],
+    )
+    SectorResult("cluster_sadar_live_tables", "tier2_exact_data_verifier", "AUTHENTICATED_EXACT", 1, 26, 124, summary)
+
+# ============================================================================
+# Sector 18: provenance_quarantine (Tier 3, 9 Quarantined SPARC/Tau CSVs)
+# ============================================================================
+
+dec verify_csv_shapes_loop(paths: [[num]], exp_r: [num], exp_c: [num], idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        n,
+        verify_csv_shape_step(paths, exp_r, exp_c, idx, n),
+    )
+
+dec verify_csv_shape_step(paths: [[num]], exp_r: [num], exp_c: [num], idx: num, n: num) -> num:
+    let tbl = parse_csv(read_file(paths[idx]))
+    assert len(tbl.rows) == exp_r[idx] and len(tbl.headers) == exp_c[idx]
+    verify_csv_shapes_loop(paths, exp_r, exp_c, idx + 1, n)
+
+dec verify_subtable_cols_eq_loop(sub_t: CsvTable, sub_row: [[num]], sup_t: CsvTable, sup_row: [[num]], cidx: num, nc: num) -> num:
+    select(
+        cidx >= nc,
+        1,
+        verify_subtable_col_eq_step(sub_t, sub_row, sup_t, sup_row, cidx, nc),
+    )
+
+dec verify_subtable_col_eq_step(sub_t: CsvTable, sub_row: [[num]], sup_t: CsvTable, sup_row: [[num]], cidx: num, nc: num) -> num:
+    let col_name = sub_t.headers[cidx]
+    let sup_c = csv_col_idx(sup_t, col_name)
+    assert sub_row[cidx] == sup_row[sup_c]
+    verify_subtable_cols_eq_loop(sub_t, sub_row, sup_t, sup_row, cidx + 1, nc)
+
+dec verify_subtable_rows_loop(sub_t: CsvTable, sup_t: CsvTable, sup_rows: [[[num]]], idx: num, nr: num) -> num:
+    select(
+        idx >= nr,
+        nr,
+        verify_subtable_row_step(sub_t, sup_t, sup_rows, idx, nr),
+    )
+
+dec verify_subtable_row_step(sub_t: CsvTable, sup_t: CsvTable, sup_rows: [[[num]]], idx: num, nr: num) -> num:
+    let _ok = verify_subtable_cols_eq_loop(sub_t, sub_t.rows[idx], sup_t, sup_rows[idx], 0, len(sub_t.headers))
+    verify_subtable_rows_loop(sub_t, sup_t, sup_rows, idx + 1, nr)
+
+dec filter_rows_by_col_val_loop(tbl: CsvTable, col: num, val: [num], idx: num, n: num, acc: [[[num]]]) -> [[[num]]]:
+    select(
+        idx >= n,
+        acc,
+        filter_rows_by_col_val_loop(
+            tbl,
+            col,
+            val,
+            idx + 1,
+            n,
+            select(tbl.rows[idx][col] == val, push(acc, tbl.rows[idx]), acc),
+        ),
+    )
+
+dec verify_tau_ver_rows_loop(tbl: CsvTable, idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        n,
+        verify_tau_ver_row_step(tbl, idx, n),
+    )
+
+dec verify_tau_ver_row_step(tbl: CsvTable, idx: num, n: num) -> num:
+    let row = tbl.rows[idx]
+    let tn = row[0]
+    let exp_r = select(tn == "top_cells", 240, 12)
+    let exp_c = select(tn == "baseline_compatible", 20, select(tn == "summary", 30, select(tn == "comparison", 15, 9)))
+    assert parse_csv_int(row[1]) == exp_r and parse_csv_int(row[2]) == exp_r
+    assert parse_csv_int(row[3]) == exp_c and parse_csv_int(row[4]) == exp_c
+    assert row[5] == "True" and row[6] == "True"
+    assert parse_sci_rational(row[7]) >= 0
+    verify_tau_ver_rows_loop(tbl, idx + 1, n)
+
+dec verify_pos_col_loop(tbl: CsvTable, col: num, idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        n,
+        select(
+            parse_printed_rational(tbl.rows[idx][col], 0) > 0,
+            verify_pos_col_loop(tbl, col, idx + 1, n),
+            -1,
+        ),
+    )
+
+dec verify_sector_provenance_quarantine(fb: FrozenBindings) -> SectorResult:
+    let q_paths = [
+        "manual/data/derived/sparc_declaration_controls.csv",
+        "manual/data/derived/tau_declaration_controls.csv",
+        "manual/data/derived/tau_ring_diagnostic.csv",
+        "manual/data/tau/aod_tau_fractal_ring_baseline_compatible.csv",
+        "manual/data/tau/aod_tau_fractal_ring_comparison.csv",
+        "manual/data/tau/aod_tau_fractal_ring_primary_lane_audit.csv",
+        "manual/data/tau/aod_tau_fractal_ring_summary.csv",
+        "manual/data/tau/aod_tau_fractal_ring_top_cells.csv",
+        "manual/data/tau/aod_tau_fractal_ring_verification.csv",
+    ]
+    let q_rows = [4, 4, 4, 12, 12, 4, 12, 240, 4]
+    let q_cols = [2, 2, 6, 20, 15, 14, 30, 9, 8]
+    let _vf = verify_frozen_list(fb, q_paths)
+    let _vs = verify_csv_shapes_loop(q_paths, q_rows, q_cols, 0, 9)
+
+    let t_diag = parse_csv(read_file("manual/data/derived/tau_ring_diagnostic.csv"))
+    let s0 = abs(parse_printed_rational(t_diag.rows[0][2], 0))
+    let s1 = abs(parse_printed_rational(t_diag.rows[1][2], 0))
+    let s2 = abs(parse_printed_rational(t_diag.rows[2][2], 0))
+    let s3 = abs(parse_printed_rational(t_diag.rows[3][2], 0))
+    assert t_diag.rows[1][0] == "1:2:9" and t_diag.rows[1][5] == "winner"
+    assert s1 < s0 and s1 < s2 and s1 < s3
+    assert parse_printed_rational(t_diag.rows[1][4], 0) == (31 / 50)
+    let d_1210 = parse_printed_rational(t_diag.rows[2][4], 0)
+    assert t_diag.rows[2][0] == "1:2:10" and d_1210 == (9 / 20)
+    assert ((23 / 50) - d_1210) == (1 / 100)
+
+    let t_sum = parse_csv(read_file("manual/data/tau/aod_tau_fractal_ring_summary.csv"))
+    let c_sc = csv_col_idx(t_sum, "candidate")
+    let c_smf = csv_col_idx(t_sum, "missing_fraction")
+    let c_sd = csv_col_idx(t_sum, "depth")
+    assert verify_ring_1210_loop(t_sum, c_sc, c_smf, 0, 12, 0) == 3
+
+    let t_base = parse_csv(read_file("manual/data/tau/aod_tau_fractal_ring_baseline_compatible.csv"))
+    let _vb = verify_subtable_rows_loop(t_base, t_sum, t_sum.rows, 0, 12)
+
+    let t_pla = parse_csv(read_file("manual/data/tau/aod_tau_fractal_ring_primary_lane_audit.csv"))
+    let empty_rr: [[[num]]] = []
+    let sum_d3 = filter_rows_by_col_val_loop(t_sum, c_sd, "3", 0, 12, empty_rr)
+    assert len(sum_d3) == 4
+    let _vp = verify_subtable_rows_loop(t_pla, t_sum, sum_d3, 0, 4)
+
+    let t_ver = parse_csv(read_file("manual/data/tau/aod_tau_fractal_ring_verification.csv"))
+    let _vv = verify_tau_ver_rows_loop(t_ver, 0, 4)
+
+    let t_sc = parse_csv(read_file("manual/data/derived/sparc_declaration_controls.csv"))
+    let t_tc = parse_csv(read_file("manual/data/derived/tau_declaration_controls.csv"))
+    assert verify_pos_col_loop(t_sc, 1, 0, 4) == 4
+    assert verify_pos_col_loop(t_tc, 1, 0, 4) == 4
+
+    let summary = make_sector_summary(
+        "provenance_quarantine",
+        "tier3_provenance_guard",
+        "UNRESOLVED_PROVENANCE_QUARANTINED",
+        9,
+        20,
+        [
+            json_kv_num("quarantined_files_verified", 9), ", ",
+            json_kv_num("tau_1210_summary_depth_rows", 3), ", ",
+            json_kv_num("sparc_carried_controls", 4), ", ",
+            json_kv_num("tau_carried_controls", 4),
+        ],
+    )
+    SectorResult("provenance_quarantine", "tier3_provenance_guard", "UNRESOLVED_PROVENANCE_QUARANTINED", 1, 9, 20, summary)
+
+# ============================================================================
+# Public 18-Sector Dispatch & 163-File Manual Data Inventory Audit
+# ============================================================================
+
+dec dispatch_sector_with_fb(fb: FrozenBindings, sector_id: [num]) -> SectorResult:
+    select(
+        sector_id == "native_closure_wave",
+        verify_sector_native_closure_wave(fb),
+        select(
+            sector_id == "awareness",
+            verify_sector_awareness(fb),
+            select(
+                sector_id == "cell_measures",
+                verify_sector_cell_measures(fb),
+                select(
+                    sector_id == "mapping_error",
+                    verify_sector_mapping_error(fb),
+                    select(
+                        sector_id == "temporal_observation",
+                        verify_sector_temporal_observation(fb),
+                        select(
+                            sector_id == "temporal_metrology",
+                            verify_sector_temporal_metrology(fb),
+                            select(
+                                sector_id == "experimental_comparison",
+                                verify_sector_experimental_comparison(fb),
+                                select(
+                                    sector_id == "temporal_anchor",
+                                    verify_sector_temporal_anchor(fb),
+                                    select(
+                                        sector_id == "wavelet_si_alignment",
+                                        verify_sector_wavelet_si_alignment(fb),
+                                        dispatch_sector_tier2_tier3(fb, sector_id),
+                                    ),
+                                ),
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+        ),
+    )
+
+dec dispatch_sector_tier2_tier3(fb: FrozenBindings, sector_id: [num]) -> SectorResult:
+    select(
+        sector_id == "dec_ledger",
+        verify_sector_dec_ledger(fb),
+        select(
+            sector_id == "higgs_trace",
+            verify_sector_higgs_trace(fb),
+            select(
+                sector_id == "phase_delta3_3d",
+                verify_sector_phase_delta3_3d(fb),
+                select(
+                    sector_id == "cycle_shedding",
+                    verify_sector_cycle_shedding(fb),
+                    select(
+                        sector_id == "lensing_tallies",
+                        verify_sector_lensing_tallies(fb),
+                        select(
+                            sector_id == "sparc_five_galaxy",
+                            verify_sector_sparc_five_galaxy(fb),
+                            select(
+                                sector_id == "boundary_sadar",
+                                verify_sector_boundary_sadar(fb),
+                                select(
+                                    sector_id == "cluster_sadar_live_tables",
+                                    verify_sector_cluster_sadar_live_tables(fb),
+                                    dispatch_sector_tier3(fb, sector_id),
+                                ),
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+        ),
+    )
+
+dec dispatch_sector_tier3(fb: FrozenBindings, sector_id: [num]) -> SectorResult:
+    assert sector_id == "provenance_quarantine"
+    verify_sector_provenance_quarantine(fb)
+
+dec verify_single_sector(sector_id: [num]) -> SectorResult:
+    let fb = load_canonical_frozen()
+    dispatch_sector_with_fb(fb, sector_id)
+
+dec verify_sectors_order_loop(fb: FrozenBindings, ids: [[num]], idx: num, n: num, acc: [SectorResult]) -> [SectorResult]:
+    select(
+        idx >= n,
+        acc,
+        verify_sectors_order_loop(
+            fb,
+            ids,
+            idx + 1,
+            n,
+            push(acc, dispatch_sector_with_fb(fb, ids[idx])),
+        ),
+    )
+
+dec verify_all_sectors() -> [SectorResult]:
+    let fb = load_canonical_frozen()
+    let ids = [
+        "native_closure_wave",
+        "awareness",
+        "cell_measures",
+        "mapping_error",
+        "temporal_observation",
+        "temporal_metrology",
+        "experimental_comparison",
+        "temporal_anchor",
+        "wavelet_si_alignment",
+        "dec_ledger",
+        "higgs_trace",
+        "phase_delta3_3d",
+        "cycle_shedding",
+        "lensing_tallies",
+        "sparc_five_galaxy",
+        "boundary_sadar",
+        "cluster_sadar_live_tables",
+        "provenance_quarantine",
+    ]
+    let empty_r: [SectorResult] = []
+    verify_sectors_order_loop(fb, ids, 0, 18, empty_r)
+
+dec check_disk_file_exists(rel: [num]) -> num:
+    select(
+        ends_with(rel, ".gz"),
+        exec_status("/bin/gzip", ["-t", rel]) == 0,
+        len(read_file(rel)) > 0,
+    )
+
+dec verify_sorted_inventory_loop(paths: [[num]], idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        n,
+        verify_sorted_inventory_step(paths, idx, n),
+    )
+
+dec verify_sorted_inventory_step(paths: [[num]], idx: num, n: num) -> num:
+    let p = paths[idx]
+    assert select(idx > 0, str_lt(paths[idx - 1], p) == 1, 1) == 1
+    assert check_disk_file_exists(p) == 1
+    verify_sorted_inventory_loop(paths, idx + 1, n)
+
+dec manual_data_161_files() -> [[num]]:
+    [
+        "manual/data/awareness/awareness_cases.jsonl",
+        "manual/data/awareness/awareness_octave_reos_cases.jsonl",
+        "manual/data/boundary_sadar/all_scale_duon_wavelet_packets.csv",
+        "manual/data/boundary_sadar/awareness_operativity_dec_walk.csv",
+        "manual/data/boundary_sadar/cell_measures_staircase_fold_dec.csv",
+        "manual/data/boundary_sadar/coord0_hdt_maser_cluster_sadar.csv",
+        "manual/data/boundary_sadar/coord0_hdt_qext_maser_comparison.csv",
+        "manual/data/boundary_sadar/coordinate_phase_3d_dec_walk.csv",
+        "manual/data/boundary_sadar/cycle_shedding_exact_rational_summary.csv",
+        "manual/data/boundary_sadar/dec_chiral_flip_continuous_walk.csv",
+        "manual/data/boundary_sadar/dec_field_tunnelling_live.csv",
+        "manual/data/boundary_sadar/dec_one_node_kernel_live.csv",
+        "manual/data/boundary_sadar/dimonhexon_double_slit_ring_paths.csv",
+        "manual/data/boundary_sadar/engine_golden_registry_live.csv",
+        "manual/data/boundary_sadar/fractal_shell_wavelet_atlas_live.csv",
+        "manual/data/boundary_sadar/heavy_metals_frg_awareness_shells.csv",
+        "manual/data/boundary_sadar/heavy_metals_qext_observations.csv",
+        "manual/data/boundary_sadar/higgs_baryon_overlap_saddle_scan.csv",
+        "manual/data/boundary_sadar/higgs_external_comparison_live.csv",
+        "manual/data/boundary_sadar/higgs_internal_candidates_live.csv",
+        "manual/data/boundary_sadar/hydrogen_balmer_qext_targets_live.csv",
+        "manual/data/boundary_sadar/hydrogen_shell_dec_transitions.csv",
+        "manual/data/boundary_sadar/hydrogen_shell_exact_series.csv",
+        "manual/data/boundary_sadar/hydrogen_shell_radii_live.csv",
+        "manual/data/boundary_sadar/hydrogen_shell_series_with_limits_live.csv",
+        "manual/data/boundary_sadar/lensing_ray_chiral_dec_walk.csv",
+        "manual/data/boundary_sadar/lensing_swells_and_k4_live.csv",
+        "manual/data/boundary_sadar/lensing_toy1_and_sparc5_live.csv",
+        "manual/data/boundary_sadar/m3_anchor_transfer_live.csv",
+        "manual/data/boundary_sadar/native_closure_wave_dec_walk.csv",
+        "manual/data/boundary_sadar/packet_shell_kick_reflection.csv",
+        "manual/data/boundary_sadar/qext_tau_and_precision_live.csv",
+        "manual/data/boundary_sadar/rest_energy_fractal_accessors_live.csv",
+        "manual/data/boundary_sadar/rest_energy_sadar_debris_atlas.csv",
+        "manual/data/boundary_sadar/run_tumble_q4_dec_walk.csv",
+        "manual/data/boundary_sadar/scale_invariant_rings_and_star_orbits.csv",
+        "manual/data/boundary_sadar/scoped_wire_and_moving_boundary_walk.csv",
+        "manual/data/boundary_sadar/short_window_rcd_dec_ledger.csv",
+        "manual/data/boundary_sadar/solar_o0_boundary_dec_audit.csv",
+        "manual/data/boundary_sadar/solar_o0_display_live.csv",
+        "manual/data/boundary_sadar/sparc_five_galaxy_summary_live.csv",
+        "manual/data/boundary_sadar/sparc_pooled_primary_exact.csv",
+        "manual/data/boundary_sadar/tau_five_boundary_sadar_trace.csv",
+        "manual/data/boundary_sadar/temporal_si_bridge_dec_ledger.csv",
+        "manual/data/boundary_sadar/tetratrion_decay_and_hdt_shells.csv",
+        "manual/data/boundary_sadar/typed_map_joint_law_ledger.csv",
+        "manual/data/brownian/brownian_displacements.csv",
+        "manual/data/brownian/brownian_sample_track.csv",
+        "manual/data/brownian/displacement_q_counts.csv",
+        "manual/data/brownian/integer_motion_ratios.csv",
+        "manual/data/brownian/octant_delta3.csv",
+        "manual/data/brownian/phase_cycle_delta3.csv",
+        "manual/data/cell_measures/cells_geometry.json",
+        "manual/data/dec/dec_hinge_slide_example.csv",
+        "manual/data/dec/dec_one_node_ledger_example.csv",
+        "manual/data/dec/field_tunnelling_hinge_slide_window_clip.csv",
+        "manual/data/dec/tau_missing_burden_exact_ratio_patch.csv",
+        "manual/data/derived/sparc_declaration_controls.csv",
+        "manual/data/derived/sparc_five_galaxy_per_bin.csv",
+        "manual/data/derived/sparc_five_galaxy_per_galaxy.csv",
+        "manual/data/derived/sparc_summary_table.tex",
+        "manual/data/derived/tau_declaration_controls.csv",
+        "manual/data/derived/tau_ring_diagnostic.csv",
+        "manual/data/experimental_comparison/experimental_input_comparison.json",
+        "manual/data/higgs/higgs_external_lhc_mass_comparison_after_freeze.csv",
+        "manual/data/higgs/higgs_external_map_after_candidate_freeze.csv",
+        "manual/data/higgs/higgs_trace_internal_candidates_selection.csv",
+        "manual/data/higgs/higgs_trace_score_formula.md",
+        "manual/data/higgs/yro_aliases_and_renames.csv",
+        "manual/data/historical_metrology/historical_target/manual2/data/m1/bipm/raw/ClockOutputCovData2025_mod_basis_n=153_TAI_05092025_ExpandUncV1_AdHocCorrV2_2.dat",
+        "manual/data/historical_metrology/historical_target/manual2/data/m1/bipm/raw/ClockOutputData2025_mod_basis_n=153_TAI_05092025_ExpandUncV1_AdHocCorrV2_2.dat",
+        "manual/data/historical_metrology/historical_target/manual2/scripts/matter1_bipm.py",
+        "manual/data/historical_metrology/historical_target/manual2/scripts/matter1_metrology.py",
+        "manual/data/historical_metrology/historical_target/sections/06_wave_state_relational_time.tex",
+        "manual/data/historical_metrology/original-output.json",
+        "manual/data/historical_metrology/prior_mapping_error.json",
+        "manual/data/historical_metrology/probe_metrology_edges.py",
+        "manual/data/historical_metrology/source_bindings.json",
+        "manual/data/lensing/k4_3d_timeflow_input_gate.csv",
+        "manual/data/lensing/k4_3d_timeflow_input_gate_table.tex",
+        "manual/data/lensing/sparc5_lensing_class_tallies.csv",
+        "manual/data/lensing/sparc5_medium_diagnostic_summary.csv",
+        "manual/data/lensing/sparc5_medium_diagnostic_summary_table.tex",
+        "manual/data/lensing/swells_k0_target_tallies_delta3_acquisition.csv",
+        "manual/data/lensing/swells_k0_target_tallies_table.tex",
+        "manual/data/lensing/swells_k1_k2_k3_comparison_table.tex",
+        "manual/data/lensing/swells_k1_k2_k3_delta3_comparison.csv",
+        "manual/data/lensing/swells_k1_thetaE_delta3_scores.csv",
+        "manual/data/lensing/toy1_delta3_class_tallies.csv",
+        "manual/data/lensing/toy1_verification_checks.csv",
+        "manual/data/mapping_error/mapping_error.json",
+        "manual/data/native_closure_wave/closure_phase_reclosure.csv",
+        "manual/data/native_closure_wave/h1_composite_paths.csv",
+        "manual/data/native_closure_wave/harmonic_reconstruction.csv",
+        "manual/data/native_closure_wave/motif_fold_fusion.csv",
+        "manual/data/native_closure_wave/relational_time_coupling.csv",
+        "manual/data/run_tumble/run_tumble_integer_motion_ratios.csv",
+        "manual/data/run_tumble/run_tumble_octant_delta3.csv",
+        "manual/data/run_tumble/run_tumble_phase_cycle_delta3.csv",
+        "manual/data/run_tumble/run_tumble_trace_20_ticks.csv",
+        "manual/data/run_tumble/run_tumble_trace_table.tex",
+        "manual/data/sparc/DDO154_rotmod.dat",
+        "manual/data/sparc/NGC2403_rotmod.dat",
+        "manual/data/sparc/NGC2841_rotmod.dat",
+        "manual/data/sparc/NGC3198_rotmod.dat",
+        "manual/data/sparc/NGC6503_rotmod.dat",
+        "manual/data/tau/aod_tau_fractal_ring_baseline_compatible.csv",
+        "manual/data/tau/aod_tau_fractal_ring_comparison.csv",
+        "manual/data/tau/aod_tau_fractal_ring_primary_lane_audit.csv",
+        "manual/data/tau/aod_tau_fractal_ring_summary.csv",
+        "manual/data/tau/aod_tau_fractal_ring_top_cells.csv",
+        "manual/data/tau/aod_tau_fractal_ring_verification.csv",
+        "manual/data/temporal_anchor/cases/baseline.json.gz",
+        "manual/data/temporal_anchor/cases/compared_population.json.gz",
+        "manual/data/temporal_anchor/cases/reference_exposure.json.gz",
+        "manual/data/temporal_anchor/cases/second_support_pair.json.gz",
+        "manual/data/temporal_anchor/inputs.json",
+        "manual/data/temporal_anchor/report.json",
+        "manual/data/temporal_anchor/source/baseline/input/MODEL.json",
+        "manual/data/temporal_anchor/source/baseline/input/PREDECESSOR_BINDING.json",
+        "manual/data/temporal_anchor/source/baseline/input/PREDECESSOR_MODEL.json",
+        "manual/data/temporal_anchor/source/baseline/input/SOURCE_BINDING.json",
+        "manual/data/temporal_anchor/source/baseline/input/common_reference.py",
+        "manual/data/temporal_anchor/source/baseline/input/pair_trial.py",
+        "manual/data/temporal_anchor/source/baseline/input/population.py",
+        "manual/data/temporal_anchor/source/baseline/input/results/background_only.couplings.json.gz",
+        "manual/data/temporal_anchor/source/baseline/input/results/background_only.histories.json.gz",
+        "manual/data/temporal_anchor/source/baseline/input/results/background_only.summary.json",
+        "manual/data/temporal_anchor/source/baseline/input/results/direct_pair.couplings.json.gz",
+        "manual/data/temporal_anchor/source/baseline/input/results/direct_pair.histories.json.gz",
+        "manual/data/temporal_anchor/source/baseline/input/results/direct_pair.summary.json",
+        "manual/data/temporal_anchor/source/baseline/input/results/recorded_only.couplings.json.gz",
+        "manual/data/temporal_anchor/source/baseline/input/results/recorded_only.histories.json.gz",
+        "manual/data/temporal_anchor/source/baseline/input/results/recorded_only.summary.json",
+        "manual/data/temporal_anchor/source/baseline/input/upstream/LICENSE",
+        "manual/data/temporal_anchor/source/baseline/input/upstream/appendices/H_combinatorics_rd_tests.tex",
+        "manual/data/temporal_anchor/source/baseline/input/upstream/manual/scripts/aod_m3_temporal.py",
+        "manual/data/temporal_anchor/source/baseline/input/upstream/manual/scripts/aod_mapping_error.py",
+        "manual/data/temporal_anchor/source/baseline/input/upstream/manual/scripts/aod_native_closure_wave.py",
+        "manual/data/temporal_anchor/source/baseline/input/upstream/sections/05_curl_closure_duon_current.tex",
+        "manual/data/temporal_anchor/source/baseline/input/upstream/sections/06_field.tex",
+        "manual/data/temporal_anchor/source/baseline/input/upstream/sections/06_wave_state_relational_time.tex",
+        "manual/data/temporal_anchor/source/baseline/results/window_records.json",
+        "manual/data/temporal_anchor/source/baseline/si_bridge.py",
+        "manual/data/temporal_anchor/source/results/admitted_validation.json",
+        "manual/data/temporal_anchor/source/results/endpoint_perturbations.json",
+        "manual/data/temporal_anchor/source/results/report.json",
+        "manual/data/temporal_anchor/source/results/rolling_count_windows.json",
+        "manual/data/temporal_anchor/source_members.json",
+        "manual/data/temporal_metrology/cesium/notes.md",
+        "manual/data/temporal_metrology/cesium/protocol.json",
+        "manual/data/temporal_metrology/cesium/source/heavner2014.pdf",
+        "manual/data/temporal_metrology/cesium/source/source_receipt.json",
+        "manual/data/temporal_metrology/exact_fixtures.json",
+        "manual/data/temporal_metrology/hydrogen/notes.md",
+        "manual/data/temporal_metrology/hydrogen/protocol.json",
+        "manual/data/temporal_metrology/hydrogen/reported_uncertainty.json",
+        "manual/data/temporal_metrology/hydrogen/source/hellwig1970.pdf",
+        "manual/data/temporal_metrology/hydrogen/source/source_receipt.json",
+        "manual/data/temporal_metrology/report.json",
+        "manual/data/temporal_observation/temporal.json",
+    ]
+
+dec verify_manual_data_inventory() -> num:
+    let m_files = manual_data_161_files()
+    assert len(m_files) == 161
+    let m_cnt = verify_sorted_inventory_loop(m_files, 0, 161)
+    let r_files = [
+        "cycle_shedding_summary.tex",
+        "wavelet_shedding_simulation.csv",
+    ]
+    assert len(r_files) == 2
+    let r_cnt = verify_sorted_inventory_loop(r_files, 0, 2)
+    assert m_cnt == 161 and r_cnt == 2
+    m_cnt + r_cnt

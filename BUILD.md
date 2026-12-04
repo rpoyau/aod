@@ -24,16 +24,17 @@ Editable manuscript sources live under `typst/` (`typst/main.typ`, `typst/sectio
 Default local build (pure Typst → PDF, matching `.github/workflows/build.yml`; no TeXLive, no `typ2tex`, and no generated `latex/` required):
 
 ```bash
-# Build canonical Typst primary PDFs (_build/pub/main.pdf, _build/pub/manual.pdf):
+# Build canonical Typst primary PDFs (_build/pub/main.pdf, _build/pub/manual.pdf) and self-hosted dec manual (dec.pdf):
 python3 scripts/build_publication.py --outdir _build/pub --check-registry
 cp _build/pub/main.pdf main.pdf
 cp _build/pub/manual.pdf manual.pdf
+typst compile --root . --creation-timestamp 0 dec/docs/manual/main.typ dec.pdf
 
 # Audit canonical Typst authority and scientific contracts (without requiring latex/):
 python3 scripts/audit_scientific_sources.py .
 set -o pipefail
 python3 -m pytest -q --durations=30 | tee tests.txt
-python3 scripts/build_release_bundle.py --outdir dist --main main.pdf --manual manual.pdf --tests tests.txt
+python3 scripts/build_release_bundle.py --outdir dist --main main.pdf --manual manual.pdf --dec dec.pdf --tests tests.txt
 ```
 
 Optional LaTeX export, compatibility tests, and XeLaTeX build (explicit manual opt-in; requires TeXLive; in CI, run only on demand via `.github/workflows/latex.yml` using `workflow_dispatch`):
@@ -54,11 +55,11 @@ The generated release files use stable names; source-internal paths also remain 
 
 Always build Main before Manual in both representations:
 
-- **Canonical Typst (`dist/main.pdf`, `dist/manual.pdf`):** `scripts/build_typst.py` compiles deterministic PDFs (`--creation-timestamp`, honoring `SOURCE_DATE_EPOCH` and defaulting to `0`), exports `typst/lib/main_registry.json` with `main_sources_sha256` and `main_pdf_filename: "main.pdf"`, and passes `--input expected_main_digest=...` and `--input expected_main_pdf_filename=main.pdf` when compiling `typst/manual/main.typ`. Stale registries, companion filename mismatches, unknown labels, and wrong reference types fail closed.
+- **Canonical Typst (`dist/main.pdf`, `dist/manual.pdf`, `dist/dec.pdf`):** `scripts/build_typst.py` compiles deterministic PDFs (`--creation-timestamp`, honoring `SOURCE_DATE_EPOCH` and defaulting to `0`), exports `typst/lib/main_registry.json` with `main_sources_sha256` and `main_pdf_filename: "main.pdf"`, and passes `--input expected_main_digest=...` and `--input expected_main_pdf_filename=main.pdf` when compiling `typst/manual/main.typ`. `dec/docs/manual/main.typ` imports the same live `/typst/lib/aod_schema.typ` and `/typst/lib/main_registry.json` to emit `dec.pdf`. Stale registries, companion filename mismatches, unknown labels, and wrong reference types fail closed.
 - **Optional generated LaTeX (`dist_latex/latex/main.pdf`, `dist_latex/latex/manual.pdf`):** `latex/manual/preamble.tex` imports generated Main's published equation, section, appendix and table numbers from `../main.aux`, using `../main.fls` to reject missing or stale Main inputs, and targets sibling `main.pdf`. Copy `latex/manual/main.pdf` to `dist_latex/latex/manual.pdf` alongside `dist_latex/latex/main.pdf` so sibling links resolve within the generated pair.
 - **Native diagrams (`latex/manual/figures/generated/*.pdf`):** `scripts/export_typst_figures.py` compiles the shared native diagrams and vector figures under `typst/lib/` into tightly bounded 1-page vector PDFs (zero raster XObjects, extractable text; optional `--format png --ppi 300|600` fallback) when exporting optional LaTeX compatibility trees, while captions and labels remain real LaTeX. Existing PNG/JPEG rasters are staged unchanged without resampling.
 
-Before packaging publication artifacts, `.github/workflows/build.yml` runs parallel jobs for canonical Typst publication + `scripts/audit_scientific_sources.py .`, the S2 zero-float reference engine (normal and `-O` concurrently with per-sector timing diagnostics outside deterministic report JSON), the optional std-only Rust exact core (S4), and the canonical `pytest` suite (`@pytest.mark.latex_export` tests are deselected by default and run only when explicitly requested via `--with-latex` or `-m latex_export`). The release tests artifact is `tests.txt`, produced by the canonical pytest suite (including SymPy exact-arithmetic checks).
+Before packaging publication artifacts, `.github/workflows/build.yml` runs parallel jobs for canonical Typst publication + `scripts/audit_scientific_sources.py .`, the self-hosted `dec` compiler & canonical reference engine (`dec/bootstrap.sh` 3-stage fixed point `stage2 == stage3`, `dec-engine --verify-all --verify-vectors --check-zero-float`, `dec_manual_verify`, and deterministic zero-raster `dec.pdf` verification), and the canonical `pytest` suite (`@pytest.mark.latex_export` tests are deselected by default and run only when explicitly requested via `--with-latex` or `-m latex_export`). The release tests artifact is `tests.txt`, produced by the canonical pytest suite.
 
 ## Optional parity verification against the preserved 98ddfa0 baseline
 
@@ -125,22 +126,28 @@ To refresh `.zenodo.json` after editing bibliography files, run:
 python3 scripts/sync_zenodo_references.py
 ```
 
-## Reproducibility checks
+## Reproducibility checks (Self-Hosted `dec` Reference Engine)
+
+`dec/` contains the pure self-hosted `dec` compiler (`dec/src/dec.dec`), eleven pure-`num` standard library modules (`dec/stdlib/*.dec`), and the sole canonical executable reference engine (`dec/engine/*.dec`), with zero Rust and zero Python inside `dec/` or `manual/`. Bootstrap `dec` from the external Stage-0 seed pinned in `dec/BOOTSTRAP_SEED.json` (`rpoyau/aod-dec`), proving the self-hosted fixed point `SHA256(stage2) == SHA256(stage3)`, then verify all `18` Manual I sectors (`163` data/trace files) and all `60` golden vectors (`RC-001..RC-052` and `SD-001..SD-008`):
 
 ```bash
-python3 manual/scripts/aod_native_closure_wave.py --check-data
-python3 manual/scripts/aod_awareness.py --check-data
-python3 manual/scripts/aod_cell_measures.py --check-data
-python3 manual/scripts/aod_mapping_error.py --check
-python3 manual/scripts/aod_temporal_observation.py --check
-python3 manual/scripts/aod_temporal_anchor.py --check-data
-python3 manual/scripts/aod_temporal_metrology.py --check
+./dec/bootstrap.sh /path/to/dec-seed-linux-x86_64 _build/bin/dec
+_build/bin/dec build dec/engine/cli.dec -o _build/bin/dec-engine
+_build/bin/dec-engine --sector native_closure_wave --check-zero-float
+_build/bin/dec-engine --sector awareness --check-zero-float
+_build/bin/dec-engine --sector cell_measures --check-zero-float
+_build/bin/dec-engine --sector mapping_error --check-zero-float
+_build/bin/dec-engine --sector temporal_observation --check-zero-float
+_build/bin/dec-engine --sector temporal_anchor --check-zero-float
+_build/bin/dec-engine --sector temporal_metrology --check-zero-float
+_build/bin/dec-engine --verify-all --verify-vectors --check-zero-float --report _build/dec/engine_report.json
+_build/bin/dec run dec/tools/dec_manual_verify.dec -- _build/bin/dec _build/dec/mv_work
 python3 scripts/sync_zenodo_references.py --check
 ```
 
 Generated fixture results are run reports. They are validated against the unchanged runner and canonical inputs; they are not scientific specifications. The registered current scientific contracts remain in `contracts/scientific/`.
 
-The source packager uses the complete tracked source in a Git checkout and the documented source surfaces in an unpacked archive. Both paths include the tests and scientific contracts, preserve executable file modes, and omit generated build products and temporary output. Place detached logs and release bundles outside the source tree when comparing independent builds.
+The source packager uses the complete tracked source in a Git checkout and the documented source surfaces in an unpacked archive. Both paths include `dec/`, the tests, and the scientific contracts, preserve executable file modes, and omit generated build products and temporary output. Place detached logs and release bundles outside the source tree when comparing independent builds.
 
 The mapping report includes authenticated original MAP-21/22 finite laws.
 Its exact probe, historical scientific dependencies and expected output are
@@ -168,33 +175,9 @@ contracts remain version 2. Recreate callers from their original complete histor
 and preparation; a scalar-count record cannot be migrated into native admission.
 
 The additive metrology companion uses `contracts/scientific/TEMPORAL_METROLOGY.json`
-and frozen profiles in `manual/data/temporal_metrology/`. Its `--check` command
-is read-only; `--write-data` intentionally regenerates only its new report.
-Run `tests/test_metrology.py` normally and under `python3 -O -m pytest` when
-changing that interface, together with the inherited scientific and consumer
-checks. Phase fixtures, historical input reductions and source-reported
-uncertainties retain distinct evidence classes; their replay is not a physical
-frequency or lifetime prediction.
-
-The same companion also validates the additive comparison assessment. Run
-`tests/test_comparison.py` in both interpreter modes when changing its
-influence, interval, environment or reference-dependency checks. The existing
-observation interface and historical source profiles remain valid. Downstream
-consumers pinned to an earlier producer identity require an explicit source
-rebind before their strict integration command can accept this candidate.
-
-## Optional Rust exact core (S4)
-
-An optional, strictly `std`-only, zero-float, zero-`unsafe` Rust exact-arithmetic core lives under `crates/aod-core/`. It is not required for canonical Typst publication builds, scientific source audits, or the Stage 2 Python reference engine (`manual/engine/`), which remains 100% independent of Rust.
-
-When a Rust toolchain is installed, run offline/locked verification with Cargo build output directed under `_build/cargo-target` so `crates/aod-core/target/` is never created in the source tree:
-
-```bash
-CARGO_TARGET_DIR=_build/cargo-target cargo test --manifest-path crates/aod-core/Cargo.toml --offline --locked
-mkdir -p _build/s4
-CARGO_TARGET_DIR=_build/cargo-target cargo run --manifest-path crates/aod-core/Cargo.toml --offline --locked -- \
-  --verify-vectors --check-zero-float --report _build/s4/rust_report_debug.json
-CARGO_TARGET_DIR=_build/cargo-target cargo run --manifest-path crates/aod-core/Cargo.toml --offline --locked --release -- \
-  --verify-vectors --check-zero-float --report _build/s4/rust_report_release.json
-cmp _build/s4/rust_report_debug.json _build/s4/rust_report_release.json
-```
+and frozen profiles in `manual/data/temporal_metrology/`. Phase fixtures,
+historical input reductions and source-reported uncertainties retain distinct
+evidence classes; their replay is not a physical frequency or lifetime
+prediction. Downstream consumers pinned to an earlier producer identity require
+an explicit source rebind before their strict integration command can accept
+this candidate.

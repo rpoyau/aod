@@ -83,20 +83,23 @@ Tracing a cut closely enough to set up a larger relational system as a finite sc
 
 ## Source layout
 
-`typst/` is the editable publication source authority (`typst/main.typ`, `typst/sections/`, `typst/appendices/`, and `typst/manual/`), producing the canonical `main.pdf` and `manual.pdf` publications. `latex/` is the reproducible generated LaTeX compatibility tree emitted from `typst/` by `scripts/typ2tex.py` (do not hand-edit files under `latex/`). `archive/latex_baseline_98ddfa0/` preserves the immutable historical scientific LaTeX baseline snapshot (`98ddfa0ebb38`). `refs.bib`, `manual/refs.bib`, `figures_jpg/`, `manual/figures/`, `manual/data/`, and `manual/scripts/` retain the canonical bibliographies, figures, datasets, and executable models. `contracts/scientific/` binds current formulas, ownership, fixture provenance and scientific scope; `tests/` and `scripts/` validate and package this source.
+`typst/` is the editable publication source authority (`typst/main.typ`, `typst/sections/`, `typst/appendices/`, and `typst/manual/`), producing the canonical `main.pdf` and `manual.pdf` publications, while `dec/docs/manual/main.typ` produces the self-hosted compiler and reference engine manual `dec.pdf`. `latex/` is the reproducible generated LaTeX compatibility tree emitted from `typst/` by `scripts/typ2tex.py` (do not hand-edit files under `latex/`). `archive/latex_baseline_98ddfa0/` preserves the immutable historical scientific LaTeX baseline snapshot (`98ddfa0ebb38`). `dec/` contains the pure self-hosted `dec` compiler (`dec/src/dec.dec`), ten pure-`num` standard library modules (`dec/stdlib/*.dec`), and the sole canonical executable reference engine (`dec/engine/*.dec`, `dec/vectors/*.jsonl`), bootstrapped from the external Stage-0 seed pinned in `dec/BOOTSTRAP_SEED.json` (`rpoyau/aod-dec`). `refs.bib`, `manual/refs.bib`, `figures_jpg/`, `manual/figures/`, and `manual/data/` retain the canonical bibliographies, figures, and datasets (with zero Python or Rust inside `dec/` or `manual/`). `contracts/scientific/` binds current formulas, ownership, fixture provenance and scientific scope; `tests/` and `scripts/` validate and package this source.
 
 A checkout or extracted source archive contains everything needed for the documented builds and tests. See [BUILD.md](BUILD.md) for dependencies and commands, [scientific contracts](contracts/scientific/README.md) for their scope, and [CHANGELOG.md](CHANGELOG.md) for source changes.
 
 ## Run the reference fixtures
 
-Use the dependencies and publication-build instructions in [BUILD.md](BUILD.md). From the repository root:
+Use the dependencies and bootstrap instructions in [BUILD.md](BUILD.md). From the repository root:
 
 ```bash
-python3 manual/scripts/aod_native_closure_wave.py --check-data
-python3 manual/scripts/aod_awareness.py --check-data
+./dec/bootstrap.sh /path/to/dec-seed-linux-x86_64 _build/bin/dec
+_build/bin/dec build dec/engine/cli.dec -o _build/bin/dec-engine
+_build/bin/dec-engine --sector native_closure_wave --check-zero-float
+_build/bin/dec-engine --sector awareness --check-zero-float
+_build/bin/dec-engine --verify-all --verify-vectors --check-zero-float --report _build/dec/engine_report.json
 ```
 
-The datasets contain 83 native closure/wave fixtures and 47 awareness-model fixtures.
+The datasets contain 83 native closure/wave fixtures, 47 awareness-model fixtures, 18 Manual I sectors (163 data/trace files), and 60 golden vectors (`RC-001..RC-052` and `SD-001..SD-008`).
 
 ## Keywords and subject areas
 

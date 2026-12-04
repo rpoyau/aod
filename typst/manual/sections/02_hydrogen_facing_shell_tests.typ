@@ -312,8 +312,7 @@ ratios from quarantined NIST-ASD wavelength targets:
 #math.equation(block: true, numbering: none, $ B_(upright("core")) arrow.r B_(S_n) arrow.r B_(S_m) arrow.r B_(upright("sensor")) arrow.r B_(upright("ext")) = sans("Q")_(upright("ext")). $)
 
 Vector #raw("RC-039") (#raw("dec_hydrogen_shell_wavelet_step")) is verified alongside
-#raw("RC-031") by #raw("python3 -B -m manual.engine --sector boundary_sadar") and
-#raw("aod-core --verify-vectors --check-zero-float") against
+#raw("RC-031") by #raw("dec-engine --sector boundary_sadar --verify-vectors --check-zero-float") against
 #raw("manual/data/boundary_sadar/hydrogen_shell_dec_transitions.csv"). It evaluates exact
 dimensionless shell-step pressure differences $Delta hat(P)_(n arrow.r m) = 1 slash m^2 - 1 slash n^2$,
 baseline-normalized series ratios

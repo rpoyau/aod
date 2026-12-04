@@ -332,8 +332,7 @@ and reversing orientation yields exact antisymmetry:
 == Multi-cut $Q_4$ chiral-flip walk and Disoma Stokes balance <manual:dec-ledger:chiral-flips>
 
 #aod-paragraph[Setup and engine verification.]
-The reference engine (#raw("python3 -B -m manual.engine --sector boundary_sadar")
-and #raw("aod-core --verify-vectors --check-zero-float")) executes the
+The reference engine (#raw("dec-engine --sector boundary_sadar --verify-vectors --check-zero-float")) executes the
 single-carrier boundary chiral flip via vector #raw("RC-025")
 (#raw("dec_chiral_flip_walk"), cuts $1$–$2$: #raw("B_flip|1"), #raw("B_flip|2"))
 and the two-carrier Disoma Stokes encounter via vector #raw("RC-026")
@@ -499,7 +498,7 @@ witnesses establish wave admission.
 
 == All-scale shed duon wavelet packets, boundary-crossing history, and 1:2 recipient shell-kick ledger <manual:dec-ledger:packet-kick-reflection>
 
-#aod-noteblock("Data-support class")[All-scale two-channel shed duad/duon wavelet packets with ordered boundary-crossing & certified-return history (#raw("RC-047")) and the eleven-event outward-normal $1":"2$ recipient boundary ledger plus witnessed walk transitions (#raw("RC-048")) are D0 exact zero-float fixtures computed live by Tier-2 Sector 18 (#raw("cluster_sadar_live_tables")) and audited identically in Python (#raw("python3 -B -m manual.engine --sector cluster_sadar_live_tables --check-zero-float --verify-vectors")) and Rust (#raw("aod-core --verify-vectors --check-zero-float")).]
+#aod-noteblock("Data-support class")[All-scale two-channel shed duad/duon wavelet packets with ordered boundary-crossing & certified-return history (#raw("RC-047")) and the eleven-event outward-normal $1":"2$ recipient boundary ledger plus witnessed walk transitions (#raw("RC-048")) are D0 exact zero-float fixtures computed live by Tier-2 Sector 18 (#raw("cluster_sadar_live_tables")) and audited in self-hosted #raw("dec") (#raw("dec-engine --sector cluster_sadar_live_tables --verify-vectors --check-zero-float")).]
 
 #aod-paragraph[Setup, two-channel seat typing, orthogonal $chi_(mu)$ versus observer normal, and evidence behind "trits per bip" (#raw("RC-047")).]
 Instantiating #mainsection("main:subsec:all-scale-duon-wavelet-packets"),

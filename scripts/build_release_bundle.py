@@ -103,7 +103,7 @@ def declared_generated_figure_assets(root: Path | None = None) -> set[str]:
 INCLUDE_TOP_LEVEL = [
     ".github", ".zenodo.json", ".zenodo_doi", "BUILD.md", "CHANGELOG.md",
     "CANONICAL_VERSION.txt", "LICENSE", "README.md", "archive", "contracts",
-    "crates", "cycle_shedding_summary.tex", "figures_jpg", "latex", "manual",
+    "cycle_shedding_summary.tex", "dec", "figures_jpg", "latex", "manual",
     "refs.bib", "requirements-ci.txt", "scripts", "tests", "typst",
     "wavelet_shedding_simulation.csv", "wavelet_shedding_summary.tex",
 ]
@@ -239,6 +239,7 @@ def main() -> int:
     ap.add_argument("--outdir", default="dist")
     ap.add_argument("--main", default="main.pdf")
     ap.add_argument("--manual", default="manual.pdf")
+    ap.add_argument("--dec", default=None)
     ap.add_argument("--tests", default="tests.txt")
     ap.add_argument("--patch-summary", default="PATCH_SUMMARY.txt")
     args = ap.parse_args()
@@ -256,7 +257,9 @@ def main() -> int:
     main_pdf = (ROOT / args.main).resolve()
     manual_pdf = (ROOT / args.manual).resolve()
     tests_txt = (ROOT / args.tests).resolve()
-    for required in [main_pdf, manual_pdf, tests_txt]:
+    dec_pdf = (ROOT / args.dec).resolve() if args.dec else None
+    required_list = [main_pdf, manual_pdf, tests_txt] + ([dec_pdf] if dec_pdf is not None else [])
+    for required in required_list:
         if not required.exists():
             print(f"required artifact missing: {required}", file=sys.stderr)
             return 2
@@ -273,9 +276,12 @@ def main() -> int:
 
     main_out = outdir / "main.pdf"
     manual_out = outdir / "manual.pdf"
+    dec_out = (outdir / "dec.pdf") if dec_pdf is not None else None
     tests_out = outdir / "tests.txt"
     shutil.copy2(main_pdf, main_out)
     shutil.copy2(manual_pdf, manual_out)
+    if dec_pdf is not None and dec_out is not None:
+        shutil.copy2(dec_pdf, dec_out)
     shutil.copy2(tests_txt, tests_out)
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -290,6 +296,8 @@ def main() -> int:
     bundle_tmp.mkdir(parents=True, exist_ok=True)
     shutil.copy2(main_out, bundle_tmp / "main.pdf")
     shutil.copy2(manual_out, bundle_tmp / "manual.pdf")
+    if dec_out is not None:
+        shutil.copy2(dec_out, bundle_tmp / "dec.pdf")
     shutil.copy2(source_zip, bundle_tmp / "source.zip")
     shutil.copy2(tests_out, bundle_tmp / "tests.txt")
     shutil.copy2(patch_summary, bundle_tmp / "patch_summary.txt")
@@ -301,6 +309,7 @@ def main() -> int:
     bundle_order = [
         "main.pdf",
         "manual.pdf",
+        "dec.pdf",
         "source.zip",
         "tests.txt",
         "patch_summary.txt",
@@ -316,7 +325,9 @@ def main() -> int:
     shutil.copy2(bundle_contents, bundle_contents_out)
 
     sha_out = outdir / "SHA256.txt"
-    top_files = [main_out, manual_out, source_zip, tests_out, patch_summary, bundle_contents_out, bundle_zip]
+    top_files = [main_out, manual_out] + ([dec_out] if dec_out is not None else []) + [
+        source_zip, tests_out, patch_summary, bundle_contents_out, bundle_zip
+    ]
     write_sha_manifest(sha_out, top_files)
     shutil.rmtree(bundle_tmp)
 

@@ -1,0 +1,754 @@
+# Pure `num`-Only Zero-Float Tagged JSON / JSONL Parser, Typed Equality, & Canonical Serializer (`dec::stdlib::json`).
+# Tags JSON booleans (`JK_BOOL`) distinctly from JSON integers (`JK_INT`) and rejects unquoted float/NaN/Inf literals (`JK_FLOAT_TOK`).
+
+use aod::sys:
+    num_to_text
+use dec::stdlib::text:
+    join_text, split_lines, trim_ws, json_quote
+
+const JK_NULL: num = 0
+const JK_BOOL: num = 1
+const JK_INT: num = 2
+const JK_FLOAT_TOK: num = 3
+const JK_STR: num = 4
+const JK_ARR: num = 5
+const JK_OBJ: num = 6
+
+const JERR_NONE: num = 0
+const JERR_FLOAT: num = 1
+const JERR_SYNTAX: num = 2
+const JERR_DUP_KEY: num = 3
+
+struct JsonNode:
+    kind: num
+    ival: num
+    sval: [num]
+    children: [num]
+    keys: [[num]]
+
+struct JsonDoc:
+    ok: num
+    err_kind: num
+    root: num
+    nodes: [JsonNode]
+
+struct JParseSt:
+    ok: num
+    err_kind: num
+    pos: num
+    node_id: num
+    nodes: [JsonNode]
+
+struct JStrRes:
+    ok: num
+    pos: num
+    val: [num]
+
+struct JNumRes:
+    ok: num
+    is_flt: num
+    pos: num
+    ival: num
+    raw: [num]
+
+dec empty_jnode(kind: num, ival: num, sval: [num]) -> JsonNode:
+    let ec: [num] = []
+    let ek: [[num]] = []
+    JsonNode(kind, ival, sval, ec, ek)
+
+dec jst_fail(pos: num, err_k: num, nodes: [JsonNode]) -> JParseSt:
+    JParseSt(0, err_k, pos, -1, nodes)
+
+dec jskip_ws(s: [num], pos: num, n: num) -> num:
+    select(
+        pos >= n,
+        n,
+        select(
+            s[pos] == 32 or s[pos] == 9 or s[pos] == 10 or s[pos] == 13,
+            jskip_ws(s, pos + 1, n),
+            pos,
+        ),
+    )
+
+dec hex_digit_val(c: num) -> num:
+    select(
+        c >= 48 and c <= 57,
+        c - 48,
+        select(
+            c >= 65 and c <= 70,
+            c - 55,
+            select(c >= 97 and c <= 102, c - 87, -1),
+        ),
+    )
+
+dec encode_utf8_cp(cp: num) -> [num]:
+    select(
+        cp < 128,
+        [cp],
+        select(
+            cp < 2048,
+            [192 + (cp // 64), 128 + (cp % 64)],
+            [224 + (cp // 4096), 128 + ((cp // 64) % 64), 128 + (cp % 64)],
+        ),
+    )
+
+dec jparse_u4_escape(s: [num], pos: num, n: num, acc: [[num]]) -> JStrRes:
+    select(
+        pos + 4 > n,
+        JStrRes(0, pos, ""),
+        jparse_u4_digits(s, pos, n, acc),
+    )
+
+dec jparse_u4_digits(s: [num], pos: num, n: num, acc: [[num]]) -> JStrRes:
+    let d0 = hex_digit_val(s[pos])
+    let d1 = hex_digit_val(s[pos + 1])
+    let d2 = hex_digit_val(s[pos + 2])
+    let d3 = hex_digit_val(s[pos + 3])
+    select(
+        d0 < 0 or d1 < 0 or d2 < 0 or d3 < 0,
+        JStrRes(0, pos, ""),
+        jparse_str_loop(s, pos + 4, n, push(acc, encode_utf8_cp((d0 * 4096) + (d1 * 256) + (d2 * 16) + d3))),
+    )
+
+dec jparse_escape(s: [num], pos: num, n: num, acc: [[num]]) -> JStrRes:
+    select(
+        pos >= n,
+        JStrRes(0, pos, ""),
+        select(
+            s[pos] == 117,
+            jparse_u4_escape(s, pos + 1, n, acc),
+            jparse_simple_escape(s, pos, n, acc),
+        ),
+    )
+
+dec jparse_simple_escape(s: [num], pos: num, n: num, acc: [[num]]) -> JStrRes:
+    let c = s[pos]
+    let mapped = select(
+        c == 34,
+        "\"",
+        select(
+            c == 92,
+            "\\",
+            select(
+                c == 47,
+                "/",
+                select(
+                    c == 98,
+                    [8],
+                    select(
+                        c == 102,
+                        [12],
+                        select(
+                            c == 110,
+                            "\n",
+                            select(c == 114, "\r", select(c == 116, "\t", "")),
+                        ),
+                    ),
+                ),
+            ),
+        ),
+    )
+    select(
+        len(mapped) == 0,
+        JStrRes(0, pos, ""),
+        jparse_str_loop(s, pos + 1, n, push(acc, mapped)),
+    )
+
+dec jscan_plain_str_end(s: [num], pos: num, n: num) -> num:
+    select(
+        pos >= n,
+        pos,
+        select(
+            s[pos] == 34 or s[pos] == 92 or s[pos] < 32,
+            pos,
+            jscan_plain_str_end(s, pos + 1, n),
+        ),
+    )
+
+dec jparse_str_loop(s: [num], pos: num, n: num, acc: [[num]]) -> JStrRes:
+    select(
+        pos >= n,
+        JStrRes(0, pos, ""),
+        select(
+            s[pos] == 34,
+            JStrRes(1, pos + 1, join_text(acc)),
+            select(
+                s[pos] == 92,
+                jparse_escape(s, pos + 1, n, acc),
+                select(
+                    s[pos] < 32,
+                    JStrRes(0, pos, ""),
+                    jparse_str_plain_chunk(s, pos, n, acc),
+                ),
+            ),
+        ),
+    )
+
+dec jparse_str_plain_chunk(s: [num], pos: num, n: num, acc: [[num]]) -> JStrRes:
+    let ep = jscan_plain_str_end(s, pos + 1, n)
+    jparse_str_loop(s, ep, n, push(acc, slice(s, pos, ep)))
+
+dec jparse_str_lit(s: [num], pos: num, n: num) -> JStrRes:
+    select(
+        pos >= n or s[pos] != 34,
+        JStrRes(0, pos, ""),
+        jparse_str_start(s, pos + 1, n),
+    )
+
+dec jparse_str_start(s: [num], pos: num, n: num) -> JStrRes:
+    let empty_a: [[num]] = []
+    jparse_str_loop(s, pos, n, empty_a)
+
+dec jscan_digits_end(s: [num], pos: num, n: num) -> num:
+    select(
+        pos >= n,
+        pos,
+        select(s[pos] >= 48 and s[pos] <= 57, jscan_digits_end(s, pos + 1, n), pos),
+    )
+
+dec jparse_uint_slice(s: [num], pos: num, hi: num, acc: num) -> num:
+    select(
+        pos >= hi,
+        acc,
+        jparse_uint_slice(s, pos + 1, hi, (acc * 10) + (s[pos] - 48)),
+    )
+
+dec jscan_float_tail(s: [num], pos: num, n: num) -> num:
+    let after_dot = select(
+        pos < n and s[pos] == 46,
+        jscan_digits_end(s, pos + 1, n),
+        pos,
+    )
+    select(
+        after_dot < n and (s[after_dot] == 101 or s[after_dot] == 69),
+        jscan_exp_tail(s, after_dot + 1, n),
+        after_dot,
+    )
+
+dec jscan_exp_tail(s: [num], pos: num, n: num) -> num:
+    let p1 = select(pos < n and (s[pos] == 43 or s[pos] == 45), pos + 1, pos)
+    jscan_digits_end(s, p1, n)
+
+dec jparse_number_tok(s: [num], pos: num, n: num) -> JNumRes:
+    let is_neg = pos < n and s[pos] == 45
+    let p0 = select(is_neg, pos + 1, pos)
+    select(
+        p0 >= n or s[p0] < 48 or s[p0] > 57,
+        JNumRes(0, 0, pos, 0, ""),
+        jparse_number_digits(s, pos, p0, is_neg, n),
+    )
+
+dec jparse_number_digits(s: [num], start_pos: num, p0: num, is_neg: num, n: num) -> JNumRes:
+    let d_end = jscan_digits_end(s, p0, n)
+    let lead_zero_bad = (d_end - p0 > 1) and s[p0] == 48
+    select(
+        lead_zero_bad,
+        JNumRes(0, 0, start_pos, 0, ""),
+        select(
+            d_end < n and (s[d_end] == 46 or s[d_end] == 101 or s[d_end] == 69),
+            jparse_float_token_check(s, start_pos, d_end, n),
+            jparse_exact_integer_fin(s, start_pos, p0, d_end, is_neg),
+        ),
+    )
+
+dec jparse_float_token_check(s: [num], start_pos: num, d_end: num, n: num) -> JNumRes:
+    let dot_ok = select(
+        s[d_end] == 46,
+        d_end + 1 < n and s[d_end + 1] >= 48 and s[d_end + 1] <= 57,
+        1,
+    )
+    let tail_end = jscan_float_tail(s, d_end, n)
+    select(
+        not dot_ok or tail_end <= d_end,
+        JNumRes(0, 0, start_pos, 0, ""),
+        JNumRes(1, 1, tail_end, 0, slice(s, start_pos, tail_end)),
+    )
+
+dec jparse_exact_integer_fin(s: [num], start_pos: num, p0: num, d_end: num, is_neg: num) -> JNumRes:
+    let mag = jparse_uint_slice(s, p0, d_end, 0)
+    let signed_v = select(is_neg, -mag, mag)
+    JNumRes(1, 0, d_end, signed_v, slice(s, start_pos, d_end))
+
+dec jhas_kw_at(s: [num], pos: num, n: num, kw: [num]) -> num:
+    let kn = len(kw)
+    select(pos + kn > n, 0, slice(s, pos, pos + kn) == kw)
+
+dec jkey_exists_loop(keys: [[num]], target: [num], idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        0,
+        select(keys[idx] == target, 1, jkey_exists_loop(keys, target, idx + 1, n)),
+    )
+
+dec jparse_value(s: [num], pos: num, n: num, nodes: [JsonNode], allow_flt_tok: num) -> JParseSt:
+    let p = jskip_ws(s, pos, n)
+    select(
+        p >= n,
+        jst_fail(p, JERR_SYNTAX, nodes),
+        jparse_value_at(s, p, n, nodes, allow_flt_tok),
+    )
+
+dec jparse_value_at(s: [num], p: num, n: num, nodes: [JsonNode], allow_flt_tok: num) -> JParseSt:
+    let c = s[p]
+    select(
+        c == 34,
+        jparse_val_str(s, p, n, nodes),
+        select(
+            c == 91,
+            jparse_val_arr(s, p + 1, n, nodes, allow_flt_tok),
+            select(
+                c == 123,
+                jparse_val_obj(s, p + 1, n, nodes, allow_flt_tok),
+                select(
+                    jhas_kw_at(s, p, n, "null"),
+                    jpush_leaf(p + 4, empty_jnode(JK_NULL, 0, ""), nodes),
+                    select(
+                        jhas_kw_at(s, p, n, "true"),
+                        jpush_leaf(p + 4, empty_jnode(JK_BOOL, 1, ""), nodes),
+                        select(
+                            jhas_kw_at(s, p, n, "false"),
+                            jpush_leaf(p + 5, empty_jnode(JK_BOOL, 0, ""), nodes),
+                            select(
+                                jhas_kw_at(s, p, n, "NaN") or jhas_kw_at(s, p, n, "Infinity") or jhas_kw_at(s, p, n, "-Infinity"),
+                                jst_fail(p, JERR_FLOAT, nodes),
+                                jparse_val_num(s, p, n, nodes, allow_flt_tok),
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+        ),
+    )
+
+dec jpush_leaf(next_pos: num, nd: JsonNode, nodes: [JsonNode]) -> JParseSt:
+    let id = len(nodes)
+    JParseSt(1, JERR_NONE, next_pos, id, push(nodes, nd))
+
+dec jparse_val_str(s: [num], p: num, n: num, nodes: [JsonNode]) -> JParseSt:
+    let sr = jparse_str_lit(s, p, n)
+    select(
+        not sr.ok,
+        jst_fail(p, JERR_SYNTAX, nodes),
+        jpush_leaf(sr.pos, empty_jnode(JK_STR, 0, sr.val), nodes),
+    )
+
+dec jparse_val_num(s: [num], p: num, n: num, nodes: [JsonNode], allow_flt_tok: num) -> JParseSt:
+    let nr = jparse_number_tok(s, p, n)
+    select(
+        not nr.ok,
+        jst_fail(p, JERR_SYNTAX, nodes),
+        select(
+            nr.is_flt,
+            select(
+                allow_flt_tok,
+                jpush_leaf(nr.pos, empty_jnode(JK_FLOAT_TOK, 0, nr.raw), nodes),
+                jst_fail(p, JERR_FLOAT, nodes),
+            ),
+            jpush_leaf(nr.pos, empty_jnode(JK_INT, nr.ival, ""), nodes),
+        ),
+    )
+
+dec jparse_val_arr(s: [num], pos: num, n: num, nodes: [JsonNode], allow_flt_tok: num) -> JParseSt:
+    let p = jskip_ws(s, pos, n)
+    let empty_c: [num] = []
+    let empty_k: [[num]] = []
+    select(
+        p >= n,
+        jst_fail(p, JERR_SYNTAX, nodes),
+        select(
+            s[p] == 93,
+            jpush_leaf(p + 1, JsonNode(JK_ARR, 0, "", empty_c, empty_k), nodes),
+            jparse_arr_items_loop(s, p, n, nodes, allow_flt_tok, empty_c),
+        ),
+    )
+
+dec jparse_arr_items_loop(s: [num], pos: num, n: num, nodes: [JsonNode], allow_flt_tok: num, items: [num]) -> JParseSt:
+    let st = jparse_value(s, pos, n, nodes, allow_flt_tok)
+    select(
+        not st.ok,
+        st,
+        jparse_arr_after_item(s, st.pos, n, st.nodes, allow_flt_tok, push(items, st.node_id)),
+    )
+
+dec jparse_arr_after_item(s: [num], pos: num, n: num, nodes: [JsonNode], allow_flt_tok: num, items: [num]) -> JParseSt:
+    let p = jskip_ws(s, pos, n)
+    let empty_k: [[num]] = []
+    select(
+        p >= n,
+        jst_fail(p, JERR_SYNTAX, nodes),
+        select(
+            s[p] == 93,
+            jpush_leaf(p + 1, JsonNode(JK_ARR, 0, "", items, empty_k), nodes),
+            select(
+                s[p] == 44,
+                jparse_arr_items_loop(s, p + 1, n, nodes, allow_flt_tok, items),
+                jst_fail(p, JERR_SYNTAX, nodes),
+            ),
+        ),
+    )
+
+dec jparse_val_obj(s: [num], pos: num, n: num, nodes: [JsonNode], allow_flt_tok: num) -> JParseSt:
+    let p = jskip_ws(s, pos, n)
+    let empty_c: [num] = []
+    let empty_k: [[num]] = []
+    select(
+        p >= n,
+        jst_fail(p, JERR_SYNTAX, nodes),
+        select(
+            s[p] == 125,
+            jpush_leaf(p + 1, JsonNode(JK_OBJ, 0, "", empty_c, empty_k), nodes),
+            jparse_obj_pairs_loop(s, p, n, nodes, allow_flt_tok, empty_k, empty_c),
+        ),
+    )
+
+dec jparse_obj_pairs_loop(s: [num], pos: num, n: num, nodes: [JsonNode], allow_flt_tok: num, keys: [[num]], vals: [num]) -> JParseSt:
+    let p = jskip_ws(s, pos, n)
+    let kr = jparse_str_lit(s, p, n)
+    select(
+        not kr.ok,
+        jst_fail(p, JERR_SYNTAX, nodes),
+        select(
+            jkey_exists_loop(keys, kr.val, 0, len(keys)),
+            jst_fail(p, JERR_DUP_KEY, nodes),
+            jparse_obj_colon(s, kr.pos, n, nodes, allow_flt_tok, push(keys, kr.val), vals),
+        ),
+    )
+
+dec jparse_obj_colon(s: [num], pos: num, n: num, nodes: [JsonNode], allow_flt_tok: num, keys: [[num]], vals: [num]) -> JParseSt:
+    let p = jskip_ws(s, pos, n)
+    select(
+        p >= n or s[p] != 58,
+        jst_fail(p, JERR_SYNTAX, nodes),
+        jparse_obj_val(s, p + 1, n, nodes, allow_flt_tok, keys, vals),
+    )
+
+dec jparse_obj_val(s: [num], pos: num, n: num, nodes: [JsonNode], allow_flt_tok: num, keys: [[num]], vals: [num]) -> JParseSt:
+    let st = jparse_value(s, pos, n, nodes, allow_flt_tok)
+    select(
+        not st.ok,
+        st,
+        jparse_obj_after_val(s, st.pos, n, st.nodes, allow_flt_tok, keys, push(vals, st.node_id)),
+    )
+
+dec jparse_obj_after_val(s: [num], pos: num, n: num, nodes: [JsonNode], allow_flt_tok: num, keys: [[num]], vals: [num]) -> JParseSt:
+    let p = jskip_ws(s, pos, n)
+    select(
+        p >= n,
+        jst_fail(p, JERR_SYNTAX, nodes),
+        select(
+            s[p] == 125,
+            jpush_leaf(p + 1, JsonNode(JK_OBJ, 0, "", vals, keys), nodes),
+            select(
+                s[p] == 44,
+                jparse_obj_pairs_loop(s, p + 1, n, nodes, allow_flt_tok, keys, vals),
+                jst_fail(p, JERR_SYNTAX, nodes),
+            ),
+        ),
+    )
+
+dec json_loads_mode(src: [num], allow_flt_tok: num) -> JsonDoc:
+    let empty_n: [JsonNode] = []
+    let n = len(src)
+    let st = jparse_value(src, 0, n, empty_n, allow_flt_tok)
+    select(
+        not st.ok,
+        JsonDoc(0, st.err_kind, -1, empty_n),
+        json_loads_finish(src, st, n),
+    )
+
+dec json_loads_finish(src: [num], st: JParseSt, n: num) -> JsonDoc:
+    let end_p = jskip_ws(src, st.pos, n)
+    let empty_n: [JsonNode] = []
+    select(
+        end_p != n,
+        JsonDoc(0, JERR_SYNTAX, -1, empty_n),
+        JsonDoc(1, JERR_NONE, st.node_id, st.nodes),
+    )
+
+dec loads_zero_float_checked(src: [num]) -> JsonDoc:
+    json_loads_mode(src, 0)
+
+dec loads_zero_float(src: [num]) -> JsonDoc:
+    let doc = loads_zero_float_checked(src)
+    assert doc.ok == 1
+    doc
+
+dec parse_jsonl_lines_loop(lines: [[num]], idx: num, n: num, acc: [JsonDoc]) -> [JsonDoc]:
+    select(
+        idx >= n,
+        acc,
+        parse_jsonl_line_step(lines, idx, n, acc),
+    )
+
+dec parse_jsonl_line_step(lines: [[num]], idx: num, n: num, acc: [JsonDoc]) -> [JsonDoc]:
+    let trimmed = trim_ws(lines[idx])
+    select(
+        len(trimmed) == 0,
+        parse_jsonl_lines_loop(lines, idx + 1, n, acc),
+        parse_jsonl_lines_loop(lines, idx + 1, n, push(acc, loads_zero_float(trimmed))),
+    )
+
+dec loads_jsonl_zero_float(src: [num]) -> [JsonDoc]:
+    let lines = split_lines(src)
+    let empty_d: [JsonDoc] = []
+    parse_jsonl_lines_loop(lines, 0, len(lines), empty_d)
+
+# --- Typed Object/Array Accessors & Strict Type-Sensitive Equality ---
+
+dec jobj_find_idx_loop(keys: [[num]], target: [num], idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        -1,
+        select(keys[idx] == target, idx, jobj_find_idx_loop(keys, target, idx + 1, n)),
+    )
+
+dec jobj_get(doc: JsonDoc, obj_id: num, key: [num]) -> num:
+    let nd = doc.nodes[obj_id]
+    assert nd.kind == JK_OBJ
+    let idx = jobj_find_idx_loop(nd.keys, key, 0, len(nd.keys))
+    select(idx < 0, -1, nd.children[idx])
+
+dec jobj_req(doc: JsonDoc, obj_id: num, key: [num]) -> num:
+    let cid = jobj_get(doc, obj_id, key)
+    assert cid >= 0
+    cid
+
+dec jreq_int(doc: JsonDoc, nid: num) -> num:
+    let nd = doc.nodes[nid]
+    assert nd.kind == JK_INT
+    nd.ival
+
+dec jreq_bool(doc: JsonDoc, nid: num) -> num:
+    let nd = doc.nodes[nid]
+    assert nd.kind == JK_BOOL
+    nd.ival
+
+dec jreq_str(doc: JsonDoc, nid: num) -> [num]:
+    let nd = doc.nodes[nid]
+    assert nd.kind == JK_STR
+    nd.sval
+
+dec jreq_arr(doc: JsonDoc, nid: num) -> [num]:
+    let nd = doc.nodes[nid]
+    assert nd.kind == JK_ARR
+    nd.children
+
+dec jreq_rat_pair(doc: JsonDoc, nid: num) -> num:
+    let items = jreq_arr(doc, nid)
+    assert len(items) == 2
+    let ns = jreq_str(doc, items[0])
+    let ds = jreq_str(doc, items[1])
+    let np = parse_strict_int_str(ns)
+    let dp = parse_strict_int_str(ds)
+    assert dp > 0
+    np / dp
+
+dec parse_strict_int_str(s: [num]) -> num:
+    let n = len(s)
+    assert n >= 1
+    let is_neg = s[0] == 45
+    let p0 = select(is_neg, 1, 0)
+    assert p0 < n
+    let end_p = jscan_digits_end(s, p0, n)
+    assert end_p == n
+    assert not ((n - p0 > 1) and s[p0] == 48)
+    let mag = jparse_uint_slice(s, p0, n, 0)
+    assert not (is_neg and mag == 0)
+    select(is_neg, -mag, mag)
+
+dec exact_typed_equal(da: JsonDoc, ia: num, db: JsonDoc, ib: num) -> num:
+    let na = da.nodes[ia]
+    let nb = db.nodes[ib]
+    select(
+        na.kind != nb.kind,
+        0,
+        select(
+            na.kind == JK_NULL,
+            1,
+            select(
+                na.kind == JK_BOOL or na.kind == JK_INT,
+                na.ival == nb.ival,
+                select(
+                    na.kind == JK_STR or na.kind == JK_FLOAT_TOK,
+                    na.sval == nb.sval,
+                    select(
+                        na.kind == JK_ARR,
+                        exact_typed_arr_eq(da, na.children, db, nb.children, 0),
+                        exact_typed_obj_eq(da, ia, na, db, ib, nb, 0),
+                    ),
+                ),
+            ),
+        ),
+    )
+
+dec exact_typed_arr_eq(da: JsonDoc, ca: [num], db: JsonDoc, cb: [num], idx: num) -> num:
+    select(
+        len(ca) != len(cb),
+        0,
+        select(
+            idx >= len(ca),
+            1,
+            select(
+                exact_typed_equal(da, ca[idx], db, cb[idx]),
+                exact_typed_arr_eq(da, ca, db, cb, idx + 1),
+                0,
+            ),
+        ),
+    )
+
+dec exact_typed_obj_eq(da: JsonDoc, ia: num, na: JsonNode, db: JsonDoc, ib: num, nb: JsonNode, idx: num) -> num:
+    select(
+        len(na.keys) != len(nb.keys),
+        0,
+        select(
+            idx >= len(na.keys),
+            1,
+            exact_typed_obj_step(da, ia, na, db, ib, nb, idx),
+        ),
+    )
+
+dec exact_typed_obj_step(da: JsonDoc, ia: num, na: JsonNode, db: JsonDoc, ib: num, nb: JsonNode, idx: num) -> num:
+    let k = na.keys[idx]
+    let cb_id = jobj_get(db, ib, k)
+    select(
+        cb_id < 0,
+        0,
+        select(
+            exact_typed_equal(da, na.children[idx], db, cb_id),
+            exact_typed_obj_eq(da, ia, na, db, ib, nb, idx + 1),
+            0,
+        ),
+    )
+
+# --- Lexicographical String Comparison & Canonical `sort_keys=True, indent=2` Serializer ---
+
+dec str_lt_loop(a: [num], b: [num], idx: num, na: num, nb: num) -> num:
+    select(
+        idx >= na or idx >= nb,
+        na < nb,
+        select(
+            a[idx] != b[idx],
+            a[idx] < b[idx],
+            str_lt_loop(a, b, idx + 1, na, nb),
+        ),
+    )
+
+dec str_lt(a: [num], b: [num]) -> num:
+    str_lt_loop(a, b, 0, len(a), len(b))
+
+dec insert_key_order_loop(keys: [[num]], order: [num], new_idx: num, pos: num, acc: [num], inserted: num) -> [num]:
+    select(
+        pos >= len(order),
+        select(inserted, acc, push(acc, new_idx)),
+        select(
+            (not inserted) and str_lt(keys[new_idx], keys[order[pos]]),
+            insert_key_order_loop(keys, order, new_idx, pos + 1, push(push(acc, new_idx), order[pos]), 1),
+            insert_key_order_loop(keys, order, new_idx, pos + 1, push(acc, order[pos]), inserted),
+        ),
+    )
+
+dec sort_key_indices_loop(keys: [[num]], idx: num, n: num, order: [num]) -> [num]:
+    select(
+        idx >= n,
+        order,
+        sort_key_indices_step(keys, idx, n, order),
+    )
+
+dec sort_key_indices_step(keys: [[num]], idx: num, n: num, order: [num]) -> [num]:
+    let empty_o: [num] = []
+    let next_order = insert_key_order_loop(keys, order, idx, 0, empty_o, 0)
+    sort_key_indices_loop(keys, idx + 1, n, next_order)
+
+dec repeat_spaces_loop(rem: num, acc: [[num]]) -> [num]:
+    select(rem <= 0, join_text(acc), repeat_spaces_loop(rem - 1, push(acc, " ")))
+
+dec indent_spaces(lvl: num) -> [num]:
+    let empty_s: [[num]] = []
+    repeat_spaces_loop(lvl * 2, empty_s)
+
+dec json_dumps_node(doc: JsonDoc, nid: num, lvl: num) -> [num]:
+    let nd = doc.nodes[nid]
+    select(
+        nd.kind == JK_NULL,
+        "null",
+        select(
+            nd.kind == JK_BOOL,
+            select(nd.ival == 1, "true", "false"),
+            select(
+                nd.kind == JK_INT,
+                num_to_text(nd.ival),
+                select(
+                    nd.kind == JK_STR,
+                    json_quote(nd.sval),
+                    select(
+                        nd.kind == JK_ARR,
+                        json_dumps_arr(doc, nd.children, lvl),
+                        json_dumps_obj(doc, nd.keys, nd.children, lvl),
+                    ),
+                ),
+            ),
+        ),
+    )
+
+dec json_dumps_arr_loop(doc: JsonDoc, items: [num], idx: num, n: num, lvl: num, pad: [num], acc: [[num]]) -> [num]:
+    select(
+        idx >= n,
+        join_text(acc),
+        json_dumps_arr_step(doc, items, idx, n, lvl, pad, acc),
+    )
+
+dec json_dumps_arr_step(doc: JsonDoc, items: [num], idx: num, n: num, lvl: num, pad: [num], acc: [[num]]) -> [num]:
+    let sep = select(idx + 1 < n, ",\n", "\n")
+    let piece = join_text([pad, json_dumps_node(doc, items[idx], lvl + 1), sep])
+    json_dumps_arr_loop(doc, items, idx + 1, n, lvl, pad, push(acc, piece))
+
+dec json_dumps_arr(doc: JsonDoc, items: [num], lvl: num) -> [num]:
+    select(
+        len(items) == 0,
+        "[]",
+        join_text([
+            "[\n",
+            json_dumps_arr_start(doc, items, lvl),
+            indent_spaces(lvl),
+            "]",
+        ]),
+    )
+
+dec json_dumps_arr_start(doc: JsonDoc, items: [num], lvl: num) -> [num]:
+    let empty_a: [[num]] = []
+    json_dumps_arr_loop(doc, items, 0, len(items), lvl, indent_spaces(lvl + 1), empty_a)
+
+dec json_dumps_obj_loop(doc: JsonDoc, keys: [[num]], vals: [num], order: [num], idx: num, n: num, lvl: num, pad: [num], acc: [[num]]) -> [num]:
+    select(
+        idx >= n,
+        join_text(acc),
+        json_dumps_obj_step(doc, keys, vals, order, idx, n, lvl, pad, acc),
+    )
+
+dec json_dumps_obj_step(doc: JsonDoc, keys: [[num]], vals: [num], order: [num], idx: num, n: num, lvl: num, pad: [num], acc: [[num]]) -> [num]:
+    let oi = order[idx]
+    let sep = select(idx + 1 < n, ",\n", "\n")
+    let piece = join_text([pad, json_quote(keys[oi]), ": ", json_dumps_node(doc, vals[oi], lvl + 1), sep])
+    json_dumps_obj_loop(doc, keys, vals, order, idx + 1, n, lvl, pad, push(acc, piece))
+
+dec json_dumps_obj(doc: JsonDoc, keys: [[num]], vals: [num], lvl: num) -> [num]:
+    select(
+        len(keys) == 0,
+        "{}",
+        join_text([
+            "{\n",
+            json_dumps_obj_start(doc, keys, vals, lvl),
+            indent_spaces(lvl),
+            "}",
+        ]),
+    )
+
+dec json_dumps_obj_start(doc: JsonDoc, keys: [[num]], vals: [num], lvl: num) -> [num]:
+    let empty_o: [num] = []
+    let empty_a: [[num]] = []
+    let order = sort_key_indices_loop(keys, 0, len(keys), empty_o)
+    json_dumps_obj_loop(doc, keys, vals, order, 0, len(order), lvl, indent_spaces(lvl + 1), empty_a)
+
+dec json_dumps_pretty(doc: JsonDoc) -> [num]:
+    assert doc.ok == 1
+    concat(json_dumps_node(doc, doc.root, 0), "\n")

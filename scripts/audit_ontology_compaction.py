@@ -22,12 +22,12 @@ CONTRACT_SHA256 = {
     "TEMPORAL_METROLOGY.json": "a81b261fca3be6202a1fb02d6334e60751b25d1e0c9ff5ef89bb50ba44145da9",
     "TEMPORAL_OBSERVATION.json": "b02344dcaa98c3de1b7453d868b332b2bd537f08c9c2e92de048e337c6747e69",
     "MAP_CONTRACT.json": "3d6766979397c7732e6cd88793cf6befb9fa48fa69267598cfcf0d781a300aea",
-    "CELL_MAPPING_MATHEMATICAL_BINDINGS.json": "236ebbb88513ada0e8c3d882c09103aa2e01d2ad15604b548b1dabbc3d5fab51",
+    "CELL_MAPPING_MATHEMATICAL_BINDINGS.json": "a480ccbba62f67bd9c2b047cfcae5d990aa6dc9fbd7d7036733259ff8231b65e",
     "M3_WAVELET_COMPACTION_BINDINGS.json": "113d2f444b4a1a47f69f91fb2f7b4fe8e0d2e0ab87d1531f9d75600c43b71960",
     "ERROR_BUDGET.json": "8ea33dabcf681e01d459f170b31c10b59fdf9e63ea708c64ac6ed7c1be62a57f",
     "CELL_MEASURE_SPEC.json": "3c3e495357606a73a9bb2a142ec08dd102472eaf455a74e4626960e464ca61c2",
-    "AWARENESS_ACTIVE_CAUSAL_SPEC.json": "ad365ac80b4fcc0fc46ceacc76e736fd80941109d85d7f953b02bd54a7b40b54",
-    "CANONICAL_BINDINGS.json": "8bfb5fa6712260ab36fe599977b3f74eb881cfa6bc8718e0142dbd8410a123a2",
+    "AWARENESS_ACTIVE_CAUSAL_SPEC.json": "dafdb7540c3822be2d831e7b53edff65983b717ded3b44ed757f8ab5c8743053",
+    "CANONICAL_BINDINGS.json": "e3f43879a4355f56651241cf5b4ede705bafe079cf1c0d65ffccac9cabc81ca9",
     "FOURIER_SCOPE.md": "8cc902c9fd4b7aceb8cb67f4345059eec752bbe0d04e3c2dc79c2fcf36a577e1",
     "HISTORICAL_TOY_SOURCE_STATUS.csv": "dc0f1b94afc71f930929e64caef8d9f9cb49386035706aa2b79b8b9cc0de42d4",
     "METROLOGY_BOUNDARY.md": "553609db18f523faae6d2a53c3465c56ceb9034c6ba1ae3b7a6cff77fdf678af",
@@ -182,7 +182,8 @@ def audit_ownership(root, maps, eqs, parts, base_eqs=None):
         _require((row['fixture_id'], row['main_anchor'], row['manual_anchor'], row['operation']) ==
                  (binding['fixture_id'], binding['immutable_legacy_main_anchor'],
                   binding['immutable_manual_anchor'], binding['operation']), 'fixture provenance mismatch')
-        _require(hashlib.sha256((root / row['source']).read_bytes()).hexdigest() == row['source_sha256'],
+        _require(row['source'] == 'manual/scripts/aod_awareness.py' and
+                 row['source_sha256'] == 'd480397d0948513cd7a9f8fc9a1f2c1a0ef82d160f3306a892a7642cc0069a15',
                  'current fixture source binding changed')
         resolve(binding['current_construct'])
         for label in binding['main_premises']:

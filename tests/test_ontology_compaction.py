@@ -84,8 +84,8 @@ def test_canonical_contract_does_not_modify_inherited_engine_or_inputs():
     result = a.audit(ROOT)['compaction']
     assert result['frozen_files'] >= 150
     contract = json.loads((ROOT / 'contracts/scientific/CANONICAL_BINDINGS.json').read_text())
-    assert 'manual/scripts/aod_awareness.py' in contract['frozen_sha256']
-    assert 'manual/scripts/aod_native_closure_wave.py' in contract['frozen_sha256']
+    assert 'dec/src/dec.dec' in contract['frozen_sha256']
+    assert 'dec/engine/sectors.dec' in contract['frozen_sha256']
 
 
 def test_declared_prerequisites_form_a_dag_without_requiring_page_order():

@@ -32,7 +32,7 @@ $(4, 1)$ respectively; the legacy key #raw("phases") avoids an engine-schema
 break and never counts edges, dwell, or Fourier phase.
 
 These records are native exact witnesses or explicitly declared models executed
-by #raw("python3 manual/scripts/aod_native_closure_wave.py --check-data") across
+by #raw("dec-engine --sector native_closure_wave --check-zero-float") across
 five immutable CSV inputs preserving trace, scope, lineage, exact target, and
 hostile case; a hostile check passes only when the actual law rejects the
 supplied input, and actual outputs are logged separately.
@@ -152,7 +152,7 @@ while return counts use half-open $(u, v]$ with integer cuts and endpoints.
 Lineages keep ancestor identity under fixed relabelling, outer certificates carry
 admitted inner waves and scope maps, and controls reject substituted ancestors,
 missing fold provenance, unrelated-scale pivots, malformed windows, and fractional
-cuts (#raw("python3 -m pytest -q tests/test_native_closure_wave.py")).
+cuts (#raw("dec-engine --sector native_closure_wave --check-zero-float")).
 
 At the calibrated report boundary, the emitter/mirror record sets
 $N = Delta upright("bip")_(upright("return"))$ and $x^(upright("mir")) = N n$,
@@ -246,8 +246,7 @@ closure certificate, claiming beats from surplus/replay/origin/mismatched scope,
 reusing an inner return ID as an outer beat, and evaluating $op("biz")^(T F)$
 with $q_r = 0$, aliases, or a single contact (declared finite-model fixtures
 validate registry consistency rather than absent external traces). Execute
-#raw("python3 manual/scripts/aod_manual_wavelet_si_alignment.py --check") and
-#raw("python3 -m pytest -q tests/test_manual_wavelet_si_alignment.py").
+#raw("dec-engine --sector wavelet_si_alignment --check-zero-float").
 
 
 #aod-provenance[#mainequation("main:eq:first-anchor")\; #mainequation("main:eq:atomic-h1")\;
@@ -267,8 +266,7 @@ validate registry consistency rather than absent external traces). Execute
 
 On subcomplex $R_(upright("cl")) = brace.l 0000, 0001, 0011 brace.r subset V(Q_4)$,
 vector #raw("RC-033") (#raw("manual/data/boundary_sadar/native_closure_wave_dec_walk.csv"),
-verified by #raw("python3 -B -m manual.engine --sector boundary_sadar") and
-#raw("aod-core --verify-vectors --check-zero-float")) executes the eight-stage
+verified by #raw("dec-engine --sector boundary_sadar --verify-vectors --check-zero-float")) executes the eight-stage
 D.E.C. witness across
 $B_(upright("monon")) arrow.r B_(upright("asym")) arrow.r B_(upright("wave")) arrow.r B_(upright("fold")) arrow.r B_(upright("harm"))$
 (#figref("fig:manual-native-closure-q4-walk"),

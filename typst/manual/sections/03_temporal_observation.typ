@@ -128,9 +128,8 @@ accounting, no isotope-retention absorption of residuals, and an eight-component
 uncertainty budget per seconds or hertz output.
 
 Causal intervention verification separates two distinct executable surfaces: (1) the
-self-contained #raw("RC-037") cut-by-cut causal simulator inside the canonical Python/Rust
-reference engine (#raw("manual.engine --sector boundary_sadar") and
-#raw("aod-core --verify-vectors --check-zero-float")), in which baseline and capacity-drop
+self-contained #raw("RC-037") cut-by-cut causal simulator inside the canonical #raw("dec")
+reference engine (#raw("dec-engine --sector boundary_sadar --verify-vectors --check-zero-float")), in which baseline and capacity-drop
 runs share an identical committed prefix through cut $39$ ($k lt.eq 39$), the intervention
 acts at cut $40$, and retention loss appears strictly later at cut $41$—changing observed
 increments from $(6, 5)$ to $(2, 5)$ and, at unit gain, keeping
@@ -144,10 +143,10 @@ Main amendments separately.
 
 
 #aod-paragraph[Falsification: execution scripts, mutation guards, and source precision.]
-Running #raw("manual/scripts/aod_temporal_observation.py --check") rebuilds the native
+Running #raw("dec-engine --sector temporal_observation --check-zero-float") verifies the native
 adapter and mapping report (with #raw("--consumer-root") selecting the separately bound
-Matter I replay); #raw("aod_temporal_anchor.py --check-data") replays the anchor transfer
-and four population controls; and #raw("aod_manual_wavelet_si_alignment.py --check")
+Matter I replay); #raw("dec-engine --sector temporal_anchor --check-zero-float") replays the anchor transfer
+and four population controls; and #raw("dec-engine --sector wavelet_si_alignment --check-zero-float")
 passively checks aligned wavelet, nonrecurrent localization, signed-advance, and
 $tau$-angular specializations without mutating native transitions. Mutation tests reject
 changed scopes, aliases, uncoupled records, invalid windows, scheduler substitutions,
@@ -310,8 +309,7 @@ reclosures.]
 == Five-boundary relational-time and conditional SI bridge D.E.C. ledger <manual:m3-temporal:dec-si-bridge>
 
 Vector #raw("RC-037") (#raw("manual/data/boundary_sadar/temporal_si_bridge_dec_ledger.csv"),
-verified via #raw("manual.engine --sector boundary_sadar") and
-#raw("aod-core --verify-vectors --check-zero-float")) compiles all nine exact rational
+verified via #raw("dec-engine --sector boundary_sadar --verify-vectors --check-zero-float")) compiles all nine exact rational
 stages #raw("T1")–#raw("T9") along
 $B_(upright("pair"))(0, 30] arrow.r B_(upright("lag")) arrow.r B_(upright("bridge")) arrow.r B_(upright("val")) arrow.r B_(upright("ext"))$
 without a background continuum clock $t$ (#figref("fig:manual-temporal-si-bridge-feynman"),

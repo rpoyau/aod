@@ -1,0 +1,13 @@
+{
+  "schema": "aod.dec.bootstrap_seed.v1",
+  "origin_repository": "https://github.com/rpoyau/aod-dec",
+  "origin_branch": "feat/stage0-bootstrap-seed-only",
+  "origin_commit": "539e4dce1eaa2cd974ec277a186f02bebf9ec4ee",
+  "seed_source_path": "self_host/dec_seed.dec",
+  "seed_source_sha256": "10a032e9fd97e7852c54987ef15bff45db53772a24fb9c1d2803aba972294585",
+  "seed_elf64_name": "dec-seed-linux-x86_64",
+  "seed_elf64_bytes": 398387,
+  "seed_elf64_sha256": "a99e48de53734c3b717fd1874718d422391bcb9512932083fb74a0329f2f3170",
+  "self_host_compiler_path": "dec/src/dec.dec",
+  "verification_contract": "Verify seed_elf64_sha256, compile dec/src/dec.dec -> stage1 -> stage2 -> stage3, and assert SHA256(stage2) == SHA256(stage3) before executing any .dec program."
+}

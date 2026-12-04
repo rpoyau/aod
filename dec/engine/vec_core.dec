@@ -1,0 +1,1531 @@
+# Pure `num`-Only Reference Vector Core Evaluator (`dec::engine::vec_core`).
+# Evaluates S4 golden vectors RC-001..RC-024 (`rational_core.jsonl`) and SD-001..SD-008 (`symbolic_and_display.jsonl`).
+
+use aod::sys:
+    num_to_text
+use dec::stdlib::text:
+    join_text, find_char, json_quote, json_kv_str, json_kv_num, json_kv_raw,
+    format_pair_json, format_fixed_dp, format_sympy_gauss,
+    parse_printed_rational_checked, parse_printed_rational
+use dec::stdlib::json:
+    JK_BOOL, JK_INT, JK_FLOAT_TOK, JK_STR, JK_ARR, JK_OBJ, JERR_FLOAT,
+    JsonDoc, json_loads_mode, loads_zero_float_checked,
+    jobj_req, jreq_int, jreq_str, jreq_arr, jreq_rat_pair,
+    jscan_digits_end
+use dec::stdlib::cyclotomic:
+    GaussRat, Cyc12, pow_num, round_half_even,
+    z4_dft_norm, z4_idft_norm, z4_parseval_time, z4_parseval_freq,
+    z12_pulse_dft
+
+# --- Module-Scoped JSON Formatting & Array/Math Combinators (`vc_*`) ---
+
+dec vc_bool_lit(flag: num) -> [num]:
+    select(flag != 0, "true", "false")
+
+dec vc_join_comma_range(xs: [[num]], lo: num, hi: num) -> [num]:
+    let cnt = hi - lo
+    select(
+        cnt <= 0,
+        "",
+        select(
+            cnt == 1,
+            xs[lo],
+            vc_join_comma_split(xs, lo, hi),
+        ),
+    )
+
+dec vc_join_comma_split(xs: [[num]], lo: num, hi: num) -> [num]:
+    let mid = lo + ((hi - lo) // 2)
+    join_text([vc_join_comma_range(xs, lo, mid), ", ", vc_join_comma_range(xs, mid, hi)])
+
+dec vc_arr_raw(items: [[num]]) -> [num]:
+    join_text(["[", vc_join_comma_range(items, 0, len(items)), "]"])
+
+dec vc_obj_fields(fields: [[num]]) -> [num]:
+    join_text(["{", vc_join_comma_range(fields, 0, len(fields)), "}"])
+
+dec vc_kv_bool(k: [num], flag: num) -> [num]:
+    json_kv_raw(k, vc_bool_lit(flag))
+
+dec vc_kv_pair(k: [num], q: num) -> [num]:
+    json_kv_raw(k, format_pair_json(q))
+
+dec vc_map_num_text_loop(xs: [num], idx: num, n: num, acc: [[num]]) -> [[num]]:
+    select(
+        idx >= n,
+        acc,
+        vc_map_num_text_loop(xs, idx + 1, n, push(acc, num_to_text(xs[idx]))),
+    )
+
+dec vc_arr_nums(xs: [num]) -> [num]:
+    let empty_s: [[num]] = []
+    vc_arr_raw(vc_map_num_text_loop(xs, 0, len(xs), empty_s))
+
+dec vc_map_quote_loop(xs: [[num]], idx: num, n: num, acc: [[num]]) -> [[num]]:
+    select(
+        idx >= n,
+        acc,
+        vc_map_quote_loop(xs, idx + 1, n, push(acc, json_quote(xs[idx]))),
+    )
+
+dec vc_arr_strs(xs: [[num]]) -> [num]:
+    let empty_s: [[num]] = []
+    vc_arr_raw(vc_map_quote_loop(xs, 0, len(xs), empty_s))
+
+dec vc_map_pair_json_loop(qs: [num], idx: num, n: num, acc: [[num]]) -> [[num]]:
+    select(
+        idx >= n,
+        acc,
+        vc_map_pair_json_loop(qs, idx + 1, n, push(acc, format_pair_json(qs[idx]))),
+    )
+
+dec vc_arr_pairs(qs: [num]) -> [num]:
+    let empty_s: [[num]] = []
+    vc_arr_raw(vc_map_pair_json_loop(qs, 0, len(qs), empty_s))
+
+dec vc_ok_wrap(exact_val_json: [num]) -> [num]:
+    vc_obj_fields([
+        json_kv_str("status", "OK"),
+        json_kv_raw("exact_value", exact_val_json),
+    ])
+
+dec vc_reject_wrap(err_cls: [num], exp_st: [num]) -> [num]:
+    vc_obj_fields([
+        json_kv_str("status", "REJECT"),
+        json_kv_str("expected_error_class", err_cls),
+        json_kv_str("expected_status", exp_st),
+    ])
+
+dec vc_sum_range(xs: [num], lo: num, hi: num) -> num:
+    let cnt = hi - lo
+    select(
+        cnt <= 0,
+        0,
+        select(
+            cnt == 1,
+            xs[lo],
+            vc_sum_split(xs, lo, hi),
+        ),
+    )
+
+dec vc_sum_split(xs: [num], lo: num, hi: num) -> num:
+    let mid = lo + ((hi - lo) // 2)
+    vc_sum_range(xs, lo, mid) + vc_sum_range(xs, mid, hi)
+
+dec vc_sum_nums(xs: [num]) -> num:
+    vc_sum_range(xs, 0, len(xs))
+
+dec vc_sum_abs_loop(xs: [num], idx: num, n: num, acc: num) -> num:
+    select(
+        idx >= n,
+        acc,
+        vc_sum_abs_loop(xs, idx + 1, n, acc + abs(xs[idx])),
+    )
+
+dec vc_parse_int_arr_loop(doc: JsonDoc, ids: [num], idx: num, n: num, acc: [num]) -> [num]:
+    select(
+        idx >= n,
+        acc,
+        vc_parse_int_arr_loop(doc, ids, idx + 1, n, push(acc, jreq_int(doc, ids[idx]))),
+    )
+
+dec vc_req_int_arr(doc: JsonDoc, nid: num) -> [num]:
+    let ids = jreq_arr(doc, nid)
+    let empty_n: [num] = []
+    vc_parse_int_arr_loop(doc, ids, 0, len(ids), empty_n)
+
+dec vc_parse_rat_arr_loop(doc: JsonDoc, ids: [num], idx: num, n: num, acc: [num]) -> [num]:
+    select(
+        idx >= n,
+        acc,
+        vc_parse_rat_arr_loop(doc, ids, idx + 1, n, push(acc, jreq_rat_pair(doc, ids[idx]))),
+    )
+
+dec vc_req_rat_arr(doc: JsonDoc, nid: num) -> [num]:
+    let ids = jreq_arr(doc, nid)
+    let empty_n: [num] = []
+    vc_parse_rat_arr_loop(doc, ids, 0, len(ids), empty_n)
+
+dec vc_num_in_list_loop(xs: [num], target: num, idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        0,
+        select(xs[idx] == target, 1, vc_num_in_list_loop(xs, target, idx + 1, n)),
+    )
+
+dec vc_num_in_list(xs: [num], target: num) -> num:
+    vc_num_in_list_loop(xs, target, 0, len(xs))
+
+dec vc_sign3(x: num) -> num:
+    select(x > 0, 1, select(x < 0, -1, 0))
+
+# --- RC-001: dec_normalize_one_node ---
+
+struct VcOneNodeAcc:
+    aws: [num]
+    routes: [[num]]
+    seen_masks: [num]
+
+dec vc_state_to_route(st: num) -> [num]:
+    assert st == 1 or st == -1 or st == 0
+    select(st == 1, "outgoing", select(st == -1, "returned", "hinge"))
+
+dec vc_q4_basis_mask(coords: [num]) -> num:
+    assert len(coords) == 4
+    let c0 = coords[0]
+    let c1 = coords[1]
+    let c2 = coords[2]
+    let c3 = coords[3]
+    assert (c0 == 0 or c0 == 1) and (c1 == 0 or c1 == 1) and (c2 == 0 or c2 == 1) and (c3 == 0 or c3 == 1)
+    assert (c0 + c1 + c2 + c3) == 1
+    c0 + (2 * c1) + (4 * c2) + (8 * c3)
+
+dec vc_one_node_rows_loop(doc: JsonDoc, row_ids: [num], idx: num, n: num, acc: VcOneNodeAcc) -> VcOneNodeAcc:
+    select(
+        idx >= n,
+        acc,
+        vc_one_node_rows_step(doc, row_ids, idx, n, acc),
+    )
+
+dec vc_one_node_rows_step(doc: JsonDoc, row_ids: [num], idx: num, n: num, acc: VcOneNodeAcc) -> VcOneNodeAcc:
+    let rid = row_ids[idx]
+    let adm = jreq_int(doc, jobj_req(doc, rid, "admissible"))
+    let wt = jreq_int(doc, jobj_req(doc, rid, "weight"))
+    let st = jreq_int(doc, jobj_req(doc, rid, "state"))
+    let coords = vc_req_int_arr(doc, jobj_req(doc, rid, "neighbor"))
+    let mask = vc_q4_basis_mask(coords)
+    assert not vc_num_in_list(acc.seen_masks, mask)
+    vc_one_node_rows_loop(
+        doc,
+        row_ids,
+        idx + 1,
+        n,
+        VcOneNodeAcc(
+            push(acc.aws, adm * wt),
+            push(acc.routes, vc_state_to_route(st)),
+            push(acc.seen_masks, mask),
+        ),
+    )
+
+dec vc_div_by_scalar_loop(xs: [num], denom: num, idx: num, n: num, acc: [num]) -> [num]:
+    select(
+        idx >= n,
+        acc,
+        vc_div_by_scalar_loop(xs, denom, idx + 1, n, push(acc, xs[idx] / denom)),
+    )
+
+dec vc_eval_rc001(doc: JsonDoc, inp_id: num) -> [num]:
+    let row_ids = jreq_arr(doc, jobj_req(doc, inp_id, "rows"))
+    assert len(row_ids) == 4
+    let empty_n: [num] = []
+    let empty_s: [[num]] = []
+    let empty_m: [num] = []
+    let parsed = vc_one_node_rows_loop(doc, row_ids, 0, 4, VcOneNodeAcc(empty_n, empty_s, empty_m))
+    assert len(parsed.seen_masks) == 4
+    let z_tot = vc_sum_nums(parsed.aws)
+    assert z_tot != 0
+    let empty_p: [num] = []
+    let probs = vc_div_by_scalar_loop(parsed.aws, z_tot, 0, 4, empty_p)
+    let p_sum = vc_sum_nums(probs)
+    vc_ok_wrap(vc_obj_fields([
+        json_kv_num("Z", z_tot),
+        json_kv_raw("probabilities", vc_arr_pairs(probs)),
+        vc_kv_pair("sum", p_sum),
+        json_kv_raw("routes", vc_arr_strs(parsed.routes)),
+    ]))
+
+# --- RC-002: dec_hinge_slide_normalize ---
+
+struct VcSlideBranchAcc:
+    weights: [num]
+    routes: [[num]]
+
+dec vc_slide_branches_loop(doc: JsonDoc, bids: [num], idx: num, n: num, acc: VcSlideBranchAcc) -> VcSlideBranchAcc:
+    select(
+        idx >= n,
+        acc,
+        vc_slide_branches_step(doc, bids, idx, n, acc),
+    )
+
+dec vc_slide_branches_step(doc: JsonDoc, bids: [num], idx: num, n: num, acc: VcSlideBranchAcc) -> VcSlideBranchAcc:
+    let bid = bids[idx]
+    let w = jreq_rat_pair(doc, jobj_req(doc, bid, "weight"))
+    let rt = jreq_str(doc, jobj_req(doc, bid, "route"))
+    vc_slide_branches_loop(doc, bids, idx + 1, n, VcSlideBranchAcc(push(acc.weights, w), push(acc.routes, rt)))
+
+dec vc_sum_probs_route_loop(routes: [[num]], probs: [num], target: [num], idx: num, n: num, acc: num) -> num:
+    select(
+        idx >= n,
+        acc,
+        vc_sum_probs_route_loop(
+            routes,
+            probs,
+            target,
+            idx + 1,
+            n,
+            acc + select(routes[idx] == target, probs[idx], 0),
+        ),
+    )
+
+dec vc_eval_rc002(doc: JsonDoc, inp_id: num) -> [num]:
+    let bids = jreq_arr(doc, jobj_req(doc, inp_id, "branches"))
+    let n = len(bids)
+    assert n > 0
+    let empty_w: [num] = []
+    let empty_r: [[num]] = []
+    let sb = vc_slide_branches_loop(doc, bids, 0, n, VcSlideBranchAcc(empty_w, empty_r))
+    let z_tot = vc_sum_nums(sb.weights)
+    assert z_tot != 0
+    let empty_p: [num] = []
+    let probs = vc_div_by_scalar_loop(sb.weights, z_tot, 0, n, empty_p)
+    let sum_ret = vc_sum_probs_route_loop(sb.routes, probs, "returned", 0, n, 0)
+    let sum_out = vc_sum_probs_route_loop(sb.routes, probs, "outgoing", 0, n, 0)
+    vc_ok_wrap(vc_obj_fields([
+        vc_kv_pair("Z", z_tot),
+        json_kv_raw("probabilities", vc_arr_pairs(probs)),
+        vc_kv_pair("sum_returned", sum_ret),
+        vc_kv_pair("sum_outgoing", sum_out),
+    ]))
+
+# --- RC-003: dec_field_tunnelling_window_clip ---
+
+dec vc_eval_rc003(doc: JsonDoc, inp_id: num) -> [num]:
+    assert jreq_int(doc, jobj_req(doc, inp_id, "direct_adm")) == 0
+    let sw = jreq_rat_pair(doc, jobj_req(doc, inp_id, "slide_weight"))
+    let z_val = jreq_rat_pair(doc, jobj_req(doc, inp_id, "Z"))
+    let rd_val = jreq_int(doc, jobj_req(doc, inp_id, "RD"))
+    let omega = jreq_int(doc, jobj_req(doc, inp_id, "omega"))
+    let c3 = jreq_int(doc, jobj_req(doc, inp_id, "C3"))
+    let p_val = sw / z_val
+    let rho = min(rd_val, omega)
+    let pd_val = c3 * rho
+    let tc = p_val * pd_val
+    vc_ok_wrap(vc_obj_fields([
+        vc_kv_pair("P", p_val),
+        json_kv_num("rhoD_omega", rho),
+        json_kv_num("pD", pd_val),
+        vc_kv_pair("tunnel_contribution", tc),
+    ]))
+
+# --- RC-004: sadar_afc_flux_antisymmetry ---
+
+dec vc_parse_rat_mat_loop(doc: JsonDoc, rids: [num], idx: num, n: num, acc: [[num]]) -> [[num]]:
+    select(
+        idx >= n,
+        acc,
+        vc_parse_rat_mat_step(doc, rids, idx, n, acc),
+    )
+
+dec vc_parse_rat_mat_step(doc: JsonDoc, rids: [num], idx: num, n: num, acc: [[num]]) -> [[num]]:
+    let row = vc_req_rat_arr(doc, rids[idx])
+    assert len(row) == n and vc_sum_nums(row) == 1
+    vc_parse_rat_mat_loop(doc, rids, idx + 1, n, push(acc, row))
+
+dec vc_flux_row_loop(mem: [num], mat: [[num]], i: num, j: num, n: num, acc: [num]) -> [num]:
+    select(
+        j >= n,
+        acc,
+        vc_flux_row_loop(
+            mem,
+            mat,
+            i,
+            j + 1,
+            n,
+            push(acc, (mem[i] * mat[i][j]) - (mem[j] * mat[j][i])),
+        ),
+    )
+
+dec vc_flux_mat_loop(mem: [num], mat: [[num]], i: num, n: num, acc: [[num]]) -> [[num]]:
+    let empty_r: [num] = []
+    select(
+        i >= n,
+        acc,
+        vc_flux_mat_loop(mem, mat, i + 1, n, push(acc, vc_flux_row_loop(mem, mat, i, 0, n, empty_r))),
+    )
+
+dec vc_check_antisym_col_loop(flux: [[num]], i: num, j: num, n: num) -> num:
+    select(
+        j >= n,
+        1,
+        select(
+            flux[i][j] == -flux[j][i],
+            vc_check_antisym_col_loop(flux, i, j + 1, n),
+            0,
+        ),
+    )
+
+dec vc_check_antisym_mat_loop(flux: [[num]], i: num, n: num) -> num:
+    select(
+        i >= n,
+        1,
+        select(
+            vc_check_antisym_col_loop(flux, i, 0, n),
+            vc_check_antisym_mat_loop(flux, i + 1, n),
+            0,
+        ),
+    )
+
+dec vc_format_flux_rows_loop(flux: [[num]], idx: num, n: num, acc: [[num]]) -> [[num]]:
+    select(
+        idx >= n,
+        acc,
+        vc_format_flux_rows_loop(flux, idx + 1, n, push(acc, vc_arr_pairs(flux[idx]))),
+    )
+
+dec vc_eval_rc004(doc: JsonDoc, inp_id: num) -> [num]:
+    let mem = vc_req_rat_arr(doc, jobj_req(doc, inp_id, "memory"))
+    let n = len(mem)
+    assert vc_sum_nums(mem) == 1
+    let rids = jreq_arr(doc, jobj_req(doc, inp_id, "matrix"))
+    assert len(rids) == n
+    let empty_m: [[num]] = []
+    let mat = vc_parse_rat_mat_loop(doc, rids, 0, n, empty_m)
+    let empty_f: [[num]] = []
+    let flux = vc_flux_mat_loop(mem, mat, 0, n, empty_f)
+    let antisym = vc_check_antisym_mat_loop(flux, 0, n)
+    let empty_s: [[num]] = []
+    let flux_json = vc_arr_raw(vc_format_flux_rows_loop(flux, 0, n, empty_s))
+    vc_ok_wrap(vc_obj_fields([
+        json_kv_raw("flux", flux_json),
+        vc_kv_bool("antisymmetric", antisym),
+    ]))
+
+# --- RC-005: q4_hamming_and_neighbors ---
+
+struct VcQwWalkAcc:
+    hd: num
+    nbrs: [num]
+
+dec vc_qw_scan_slots_loop(v: num, t: num, slot: num, w: num, pow2: num, acc: VcQwWalkAcc) -> VcQwWalkAcc:
+    select(
+        slot >= w,
+        acc,
+        vc_qw_scan_slots_step(v, t, slot, w, pow2, acc),
+    )
+
+dec vc_qw_scan_slots_step(v: num, t: num, slot: num, w: num, pow2: num, acc: VcQwWalkAcc) -> VcQwWalkAcc:
+    let bv = (v // pow2) % 2
+    let bt = (t // pow2) % 2
+    let diff = select(bv != bt, 1, 0)
+    let nbr = select(bv == 1, v - pow2, v + pow2)
+    vc_qw_scan_slots_loop(v, t, slot + 1, w, pow2 * 2, VcQwWalkAcc(acc.hd + diff, push(acc.nbrs, nbr)))
+
+dec vc_eval_rc005(doc: JsonDoc, inp_id: num) -> [num]:
+    let v = jreq_int(doc, jobj_req(doc, inp_id, "vertex"))
+    let t = jreq_int(doc, jobj_req(doc, inp_id, "target"))
+    let w = jreq_int(doc, jobj_req(doc, inp_id, "width"))
+    assert w >= 0
+    let lim = pow_num(2, w)
+    assert v >= 0 and v < lim and t >= 0 and t < lim
+    let empty_n: [num] = []
+    let res = vc_qw_scan_slots_loop(v, t, 0, w, 1, VcQwWalkAcc(0, empty_n))
+    vc_ok_wrap(vc_obj_fields([
+        json_kv_num("hamming_distance", res.hd),
+        vc_kv_bool("is_h1_edge", res.hd == 1),
+        json_kv_raw("neighbors", vc_arr_nums(res.nbrs)),
+    ]))
+
+# --- RC-006: closure_wave_rd_rcd ---
+
+dec vc_eval_rc006(doc: JsonDoc, inp_id: num) -> [num]:
+    let p = jreq_int(doc, jobj_req(doc, inp_id, "p"))
+    let q = jreq_int(doc, jobj_req(doc, inp_id, "q"))
+    let hinges = jreq_int(doc, jobj_req(doc, inp_id, "hinges"))
+    let refl = vc_req_int_arr(doc, jobj_req(doc, inp_id, "reflection_counts"))
+    let win = jreq_int(doc, jobj_req(doc, inp_id, "window"))
+    let pi_v = pow_num(q, p) + q
+    let rd_v = (2 * pi_v) + hinges
+    let dur = rd_v + vc_sum_nums(refl)
+    let part = min(dur, win)
+    vc_ok_wrap(vc_obj_fields([
+        json_kv_num("Pi", pi_v),
+        json_kv_num("RD", rd_v),
+        json_kv_num("rcd_duration", dur),
+        json_kv_num("participation", part),
+    ]))
+
+# --- RC-007: relational_cadence_and_lag ---
+
+dec vc_eval_rc007(doc: JsonDoc, inp_id: num) -> [num]:
+    let na = jreq_int(doc, jobj_req(doc, inp_id, "na"))
+    let nb = jreq_int(doc, jobj_req(doc, inp_id, "nb"))
+    let bias = vc_req_rat_arr(doc, jobj_req(doc, inp_id, "bias"))
+    assert len(bias) == 2
+    let prior_lag = jreq_rat_pair(doc, jobj_req(doc, inp_id, "prior_lag"))
+    let bias_diff = bias[0] - bias[1]
+    let fwd_rat = na / nb
+    let fwd_lag = (na - nb) + bias_diff
+    let fwd_drift = fwd_lag - prior_lag
+    let rev_rat = nb / na
+    let rev_bias = -bias_diff
+    let rev_lag = -fwd_lag
+    let rev_drift = rev_lag - (-prior_lag)
+    let fwd_obj = vc_obj_fields([
+        vc_kv_pair("ratio", fwd_rat),
+        vc_kv_pair("bias_diff", bias_diff),
+        vc_kv_pair("lag", fwd_lag),
+        vc_kv_pair("drift", fwd_drift),
+    ])
+    let rev_obj = vc_obj_fields([
+        vc_kv_pair("ratio", rev_rat),
+        vc_kv_pair("bias_diff", rev_bias),
+        vc_kv_pair("lag", rev_lag),
+        vc_kv_pair("drift", rev_drift),
+    ])
+    vc_ok_wrap(vc_obj_fields([
+        json_kv_raw("forward", fwd_obj),
+        json_kv_raw("reverse", rev_obj),
+    ]))
+
+# --- RC-008: finite_stokes_cut_balance ---
+
+struct VcStokesEntry:
+    u: num
+    v: num
+    lin: [num]
+    val: num
+
+struct VcStokesSums:
+    internal_s: num
+    boundary_s: num
+    divergence_s: num
+
+dec vc_upsert_stokes_loop(entries: [VcStokesEntry], u: num, v: num, lin: [num], val: num, idx: num, n: num) -> [VcStokesEntry]:
+    select(
+        idx >= n,
+        push(entries, VcStokesEntry(u, v, lin, val)),
+        select(
+            entries[idx].u == u and entries[idx].v == v and entries[idx].lin == lin,
+            set_at(entries, idx, VcStokesEntry(u, v, lin, val)),
+            vc_upsert_stokes_loop(entries, u, v, lin, val, idx + 1, n),
+        ),
+    )
+
+dec vc_upsert_stokes(entries: [VcStokesEntry], u: num, v: num, lin: [num], val: num) -> [VcStokesEntry]:
+    vc_upsert_stokes_loop(entries, u, v, lin, val, 0, len(entries))
+
+dec vc_stokes_ledger_loop(doc: JsonDoc, cids: [num], idx: num, n: num, ledger: [VcStokesEntry]) -> [VcStokesEntry]:
+    select(
+        idx >= n,
+        ledger,
+        vc_stokes_ledger_step(doc, cids, idx, n, ledger),
+    )
+
+dec vc_stokes_ledger_step(doc: JsonDoc, cids: [num], idx: num, n: num, ledger: [VcStokesEntry]) -> [VcStokesEntry]:
+    let cid = cids[idx]
+    let u = jreq_int(doc, jobj_req(doc, cid, "i"))
+    let v = jreq_int(doc, jobj_req(doc, cid, "j"))
+    let p_v = jreq_rat_pair(doc, jobj_req(doc, cid, "p"))
+    let a_v = jreq_rat_pair(doc, jobj_req(doc, cid, "a"))
+    let lin = jreq_str(doc, jobj_req(doc, cid, "lineage"))
+    assert u != v and p_v >= 0 and len(lin) > 0
+    let val = p_v * a_v
+    let l1 = vc_upsert_stokes(ledger, u, v, lin, val)
+    let l2 = vc_upsert_stokes(l1, v, u, lin, -val)
+    vc_stokes_ledger_loop(doc, cids, idx + 1, n, l2)
+
+dec vc_accum_stokes_loop(ledger: [VcStokesEntry], reg: [num], idx: num, n: num, acc: VcStokesSums) -> VcStokesSums:
+    select(
+        idx >= n,
+        acc,
+        vc_accum_stokes_step(ledger, reg, idx, n, acc),
+    )
+
+dec vc_accum_stokes_step(ledger: [VcStokesEntry], reg: [num], idx: num, n: num, acc: VcStokesSums) -> VcStokesSums:
+    let e = ledger[idx]
+    let u_in = vc_num_in_list(reg, e.u)
+    let v_in = vc_num_in_list(reg, e.v)
+    let add_int = select(u_in and v_in, e.val, 0)
+    let add_bnd = select(u_in and (not v_in), e.val, 0)
+    let add_div = select(u_in, e.val, 0)
+    vc_accum_stokes_loop(
+        ledger,
+        reg,
+        idx + 1,
+        n,
+        VcStokesSums(acc.internal_s + add_int, acc.boundary_s + add_bnd, acc.divergence_s + add_div),
+    )
+
+dec vc_eval_rc008(doc: JsonDoc, inp_id: num) -> [num]:
+    let reg = vc_req_int_arr(doc, jobj_req(doc, inp_id, "region"))
+    let cids = jreq_arr(doc, jobj_req(doc, inp_id, "channels"))
+    let empty_l: [VcStokesEntry] = []
+    let ledger = vc_stokes_ledger_loop(doc, cids, 0, len(cids), empty_l)
+    let sums = vc_accum_stokes_loop(ledger, reg, 0, len(ledger), VcStokesSums(0, 0, 0))
+    let eq_ok = (sums.divergence_s == sums.boundary_s) and (sums.internal_s == 0)
+    vc_ok_wrap(vc_obj_fields([
+        vc_kv_pair("internal", sums.internal_s),
+        vc_kv_pair("boundary", sums.boundary_s),
+        vc_kv_pair("divergence", sums.divergence_s),
+        vc_kv_bool("divergence_equals_boundary", eq_ok),
+    ]))
+
+# --- RC-009: awareness_current_update ---
+
+dec vc_eval_rc009(doc: JsonDoc, inp_id: num) -> [num]:
+    let cur = jreq_rat_pair(doc, jobj_req(doc, inp_id, "current"))
+    let pres = jreq_rat_pair(doc, jobj_req(doc, inp_id, "pressure"))
+    let att = jreq_rat_pair(doc, jobj_req(doc, inp_id, "attention"))
+    let qry = jreq_rat_pair(doc, jobj_req(doc, inp_id, "query"))
+    let gain = jreq_rat_pair(doc, jobj_req(doc, inp_id, "gain"))
+    let ret_vals = vc_req_rat_arr(doc, jobj_req(doc, inp_id, "available_retained_values"))
+    let thresh = jreq_rat_pair(doc, jobj_req(doc, inp_id, "selector_threshold"))
+    assert pres > 0
+    let carried = gain * vc_sum_nums(ret_vals)
+    let native_cur = cur + (att / pres)
+    let next_cur = native_cur + ((qry + carried) / pres)
+    let rem_cur = native_cur + (qry / pres)
+    let slot = select(next_cur > thresh, 0, 1)
+    vc_ok_wrap(vc_obj_fields([
+        vc_kv_pair("carried", carried),
+        vc_kv_pair("native_current", native_cur),
+        vc_kv_pair("next_current", next_cur),
+        json_kv_num("selected_slot", slot),
+        vc_kv_pair("removal_current", rem_cur),
+        vc_kv_bool("awareness_effect", next_cur != rem_cur),
+    ]))
+
+# --- RC-010: awareness_mindfulness_step ---
+
+dec vc_mindful_nodelay_loop(j_cur: num, forcing: num, pres: num, rem: num, acc: [num]) -> [num]:
+    select(
+        rem <= 0,
+        acc,
+        vc_mindful_nodelay_step(j_cur, forcing, pres, rem, acc),
+    )
+
+dec vc_mindful_nodelay_step(j_cur: num, forcing: num, pres: num, rem: num, acc: [num]) -> [num]:
+    let j_next = j_cur + ((forcing - j_cur) / pres)
+    vc_mindful_nodelay_loop(j_next, forcing, pres, rem - 1, push(acc, j_next))
+
+dec vc_mindful_delay_loop(j_cur: num, prev_obs: num, forcing: num, pres: num, rem: num, acc: [num]) -> [num]:
+    select(
+        rem <= 0,
+        acc,
+        vc_mindful_delay_step(j_cur, prev_obs, forcing, pres, rem, acc),
+    )
+
+dec vc_mindful_delay_step(j_cur: num, prev_obs: num, forcing: num, pres: num, rem: num, acc: [num]) -> [num]:
+    let j_next = j_cur + ((forcing - prev_obs) / pres)
+    vc_mindful_delay_loop(j_next, j_cur, forcing, pres, rem - 1, push(acc, j_next))
+
+dec vc_all_equal_one_loop(xs: [num], idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        1,
+        select(xs[idx] == 1, vc_all_equal_one_loop(xs, idx + 1, n), 0),
+    )
+
+dec vc_eval_rc010(doc: JsonDoc, inp_id: num) -> [num]:
+    let pres = jreq_rat_pair(doc, jobj_req(doc, inp_id, "pressure"))
+    let j0 = jreq_rat_pair(doc, jobj_req(doc, inp_id, "initial_current"))
+    let forcing = jreq_rat_pair(doc, jobj_req(doc, inp_id, "constant_forcing"))
+    let delay_init = jreq_rat_pair(doc, jobj_req(doc, inp_id, "delay_initial_history"))
+    let steps = jreq_int(doc, jobj_req(doc, inp_id, "steps"))
+    let empty_a: [num] = []
+    let empty_b: [num] = []
+    let no_delay = vc_mindful_nodelay_loop(j0, forcing, pres, steps, empty_a)
+    let extra_delay = vc_mindful_delay_loop(j0, delay_init, forcing, pres, steps, empty_b)
+    vc_ok_wrap(vc_obj_fields([
+        json_kv_raw("no_delay_currents", vc_arr_pairs(no_delay)),
+        vc_kv_bool("no_delay_stable_at_one", vc_all_equal_one_loop(no_delay, 0, len(no_delay))),
+        json_kv_raw("extra_delay_currents", vc_arr_pairs(extra_delay)),
+        vc_kv_bool("extra_delay_stable_at_one", vc_all_equal_one_loop(extra_delay, 0, len(extra_delay))),
+    ]))
+
+# --- RC-011: higgs_trace_score_and_freeze ---
+
+struct VcHiggsCandInfo:
+    score: num
+    pi_v: num
+    rd_v: num
+    pd_v: num
+    qd_v: num
+    win_l: num
+
+dec vc_eval_higgs_cand(doc: JsonDoc, cid: num) -> VcHiggsCandInfo:
+    let p = jreq_int(doc, jobj_req(doc, cid, "p"))
+    let q = jreq_int(doc, jobj_req(doc, cid, "q"))
+    let win_l = jreq_int(doc, jobj_req(doc, cid, "L"))
+    let c3 = jreq_int(doc, jobj_req(doc, cid, "C3"))
+    let ca = jreq_int(doc, jobj_req(doc, cid, "Ca"))
+    let cb = jreq_int(doc, jobj_req(doc, cid, "Cb"))
+    let pi_v = pow_num(q, p) + q
+    let rd_v = (2 * pi_v) + 1
+    let rho = min(rd_v, win_l)
+    let pd_v = c3 * rho
+    let qd_v = c3 * max(0, rd_v - win_l)
+    let dl = pd_v - ca
+    let du = pd_v - cb
+    let d_sad = abs(dl - 3) + abs(du + 3)
+    let in_q_band = qd_v >= 100 and qd_v <= 250
+    let d_q = select(in_q_band, 0, select(qd_v < 100, 100 - qd_v, qd_v - 250))
+    let d_route = select(win_l == 7 and dl == 3 and du == -3 and in_q_band, 0, 1)
+    let s_h = (d_sad / 12) + (d_q / 100) + (abs(win_l - 7) / 2) + d_route
+    VcHiggsCandInfo(s_h, pi_v, rd_v, pd_v, qd_v, win_l)
+
+dec vc_higgs_cands_loop(doc: JsonDoc, cids: [num], idx: num, n: num, infos: [VcHiggsCandInfo]) -> [VcHiggsCandInfo]:
+    select(
+        idx >= n,
+        infos,
+        vc_higgs_cands_loop(doc, cids, idx + 1, n, push(infos, vc_eval_higgs_cand(doc, cids[idx]))),
+    )
+
+dec vc_higgs_scores_loop(infos: [VcHiggsCandInfo], idx: num, n: num, acc: [num]) -> [num]:
+    select(
+        idx >= n,
+        acc,
+        vc_higgs_scores_loop(infos, idx + 1, n, push(acc, infos[idx].score)),
+    )
+
+dec vc_argmin_score_loop(scores: [num], idx: num, n: num, best_i: num, best_s: num) -> num:
+    select(
+        idx >= n,
+        best_i,
+        select(
+            scores[idx] < best_s,
+            vc_argmin_score_loop(scores, idx + 1, n, idx, scores[idx]),
+            vc_argmin_score_loop(scores, idx + 1, n, best_i, best_s),
+        ),
+    )
+
+dec vc_eval_rc011(doc: JsonDoc, inp_id: num) -> [num]:
+    let cids = jreq_arr(doc, jobj_req(doc, inp_id, "candidates"))
+    let n = len(cids)
+    assert n > 0
+    let empty_i: [VcHiggsCandInfo] = []
+    let infos = vc_higgs_cands_loop(doc, cids, 0, n, empty_i)
+    let empty_sc: [num] = []
+    let scores = vc_higgs_scores_loop(infos, 0, n, empty_sc)
+    let win_idx = vc_argmin_score_loop(scores, 1, n, 0, scores[0])
+    let wd = infos[win_idx]
+    let e_mev = wd.rd_v * pow_num(2, wd.win_l + 4)
+    let e_gev = e_mev / 1000
+    vc_ok_wrap(vc_obj_fields([
+        json_kv_raw("scores", vc_arr_pairs(scores)),
+        json_kv_num("winner_index", win_idx),
+        json_kv_num("winner_Pi", wd.pi_v),
+        json_kv_num("winner_RD", wd.rd_v),
+        json_kv_num("winner_PD", wd.pd_v),
+        json_kv_num("winner_QD", wd.qd_v),
+        json_kv_num("E_H_0_MeV", e_mev),
+        vc_kv_pair("E_H_0_GeV", e_gev),
+    ]))
+
+# --- RC-012: brownian_3d_delta3_msb_x ---
+
+struct VcBrownianAcc:
+    q_vals: [num]
+    octs: [num]
+    phase_cnt: [num]
+    oct_cnt: [num]
+    sx: num
+    sy: num
+    sz: num
+
+dec vc_zeros_loop(rem: num, acc: [num]) -> [num]:
+    select(rem <= 0, acc, vc_zeros_loop(rem - 1, push(acc, 0)))
+
+dec vc_int_balance_loop(base: num, rem: num, idx: num, k: num, acc: [num]) -> [num]:
+    select(
+        idx >= k,
+        acc,
+        vc_int_balance_loop(base, rem, idx + 1, k, push(acc, base + select(idx < rem, 1, 0))),
+    )
+
+dec vc_int_balance(n: num, k: num) -> [num]:
+    let empty_a: [num] = []
+    vc_int_balance_loop(n // k, n % k, 0, k, empty_a)
+
+dec vc_vec_sub_loop(a: [num], b: [num], idx: num, n: num, acc: [num]) -> [num]:
+    select(
+        idx >= n,
+        acc,
+        vc_vec_sub_loop(a, b, idx + 1, n, push(acc, a[idx] - b[idx])),
+    )
+
+dec vc_brownian_rows_loop(doc: JsonDoc, rids: [num], beta_a: num, idx: num, n: num, acc: VcBrownianAcc) -> VcBrownianAcc:
+    select(
+        idx >= n,
+        acc,
+        vc_brownian_rows_step(doc, rids, beta_a, idx, n, acc),
+    )
+
+dec vc_brownian_rows_step(doc: JsonDoc, rids: [num], beta_a: num, idx: num, n: num, acc: VcBrownianAcc) -> VcBrownianAcc:
+    let row = vc_req_int_arr(doc, rids[idx])
+    assert len(row) == 3
+    let a = row[0]
+    let b = row[1]
+    let c = row[2]
+    let qv = (a * a) + (b * b) + (c * c)
+    let oc = select(a < 0, 4, 0) + select(b < 0, 2, 0) + select(c < 0, 1, 0)
+    let pb = qv % beta_a
+    let next_pc = set_at(acc.phase_cnt, pb, acc.phase_cnt[pb] + 1)
+    let next_oc = set_at(acc.oct_cnt, oc, acc.oct_cnt[oc] + 1)
+    vc_brownian_rows_loop(
+        doc,
+        rids,
+        beta_a,
+        idx + 1,
+        n,
+        VcBrownianAcc(
+            push(acc.q_vals, qv),
+            push(acc.octs, oc),
+            next_pc,
+            next_oc,
+            acc.sx + (a * a),
+            acc.sy + (b * b),
+            acc.sz + (c * c),
+        ),
+    )
+
+dec vc_eval_rc012(doc: JsonDoc, inp_id: num) -> [num]:
+    let rids = jreq_arr(doc, jobj_req(doc, inp_id, "displacements"))
+    let beta_a = jreq_int(doc, jobj_req(doc, inp_id, "beta_a"))
+    let n = len(rids)
+    assert n > 0 and beta_a > 0
+    let z_a: [num] = []
+    let z_b: [num] = []
+    let z_pc = vc_zeros_loop(beta_a, z_a)
+    let z_oc = vc_zeros_loop(8, z_b)
+    let empty_q: [num] = []
+    let empty_o: [num] = []
+    let br = vc_brownian_rows_loop(doc, rids, beta_a, 0, n, VcBrownianAcc(empty_q, empty_o, z_pc, z_oc, 0, 0, 0))
+    let p_comp = vc_int_balance(n, beta_a)
+    let o_comp = vc_int_balance(n, 8)
+    let empty_d1: [num] = []
+    let empty_d2: [num] = []
+    let p_dz = vc_vec_sub_loop(p_comp, br.phase_cnt, 0, beta_a, empty_d1)
+    let o_dz = vc_vec_sub_loop(o_comp, br.oct_cnt, 0, 8, empty_d2)
+    let sum_q = vc_sum_nums(br.q_vals)
+    vc_ok_wrap(vc_obj_fields([
+        json_kv_raw("Q", vc_arr_nums(br.q_vals)),
+        json_kv_raw("octants_msb_x", vc_arr_nums(br.octs)),
+        json_kv_raw("phase_DeltaZ", vc_arr_nums(p_dz)),
+        json_kv_raw("octant_DeltaZ", vc_arr_nums(o_dz)),
+        json_kv_num("sum_phase_m", vc_sum_abs_loop(p_dz, 0, beta_a, 0)),
+        json_kv_num("sum_octant_m", vc_sum_abs_loop(o_dz, 0, 8, 0)),
+        vc_kv_pair("R_Q", sum_q / n),
+        vc_kv_pair("R_x", br.sx / sum_q),
+        vc_kv_pair("R_y", br.sy / sum_q),
+        vc_kv_pair("R_z", br.sz / sum_q),
+    ]))
+
+# --- RC-013: run_tumble_3d_delta3_lsb_x ---
+
+struct VcRunTumbleAcc:
+    lsb: [num]
+    msb: [num]
+    q3s: [num]
+    thetas: [num]
+
+dec vc_run_tumble_rows_loop(doc: JsonDoc, rids: [num], beta_a: num, idx: num, n: num, acc: VcRunTumbleAcc) -> VcRunTumbleAcc:
+    select(
+        idx >= n,
+        acc,
+        vc_run_tumble_rows_step(doc, rids, beta_a, idx, n, acc),
+    )
+
+dec vc_run_tumble_rows_step(doc: JsonDoc, rids: [num], beta_a: num, idx: num, n: num, acc: VcRunTumbleAcc) -> VcRunTumbleAcc:
+    let row = vc_req_int_arr(doc, rids[idx])
+    assert len(row) == 3
+    let x = row[0]
+    let y = row[1]
+    let z = row[2]
+    let lsb_v = select(x < 0, 1, 0) + select(y < 0, 2, 0) + select(z < 0, 4, 0)
+    let msb_v = select(x < 0, 4, 0) + select(y < 0, 2, 0) + select(z < 0, 1, 0)
+    let q3 = (x * x) + (y * y) + (z * z)
+    vc_run_tumble_rows_loop(
+        doc,
+        rids,
+        beta_a,
+        idx + 1,
+        n,
+        VcRunTumbleAcc(
+            push(acc.lsb, lsb_v),
+            push(acc.msb, msb_v),
+            push(acc.q3s, q3),
+            push(acc.thetas, q3 % beta_a),
+        ),
+    )
+
+dec vc_eval_rc013(doc: JsonDoc, inp_id: num) -> [num]:
+    let rids = jreq_arr(doc, jobj_req(doc, inp_id, "z_vectors"))
+    let beta_a = jreq_int(doc, jobj_req(doc, inp_id, "beta_a"))
+    assert beta_a > 0
+    let e1: [num] = []
+    let e2: [num] = []
+    let e3: [num] = []
+    let e4: [num] = []
+    let rt = vc_run_tumble_rows_loop(doc, rids, beta_a, 0, len(rids), VcRunTumbleAcc(e1, e2, e3, e4))
+    vc_ok_wrap(vc_obj_fields([
+        json_kv_raw("octants_lsb_x", vc_arr_nums(rt.lsb)),
+        json_kv_raw("octants_msb_x_contrast", vc_arr_nums(rt.msb)),
+        json_kv_raw("Q3", vc_arr_nums(rt.q3s)),
+        json_kv_raw("theta", vc_arr_nums(rt.thetas)),
+    ]))
+
+# --- RC-014: cycle_shedding_step ---
+
+dec vc_eval_rc014(doc: JsonDoc, inp_id: num) -> [num]:
+    let prev = jreq_rat_pair(doc, jobj_req(doc, inp_id, "prev_burden"))
+    let lead = jreq_rat_pair(doc, jobj_req(doc, inp_id, "lead"))
+    let lag = jreq_rat_pair(doc, jobj_req(doc, inp_id, "lag"))
+    let comp = jreq_rat_pair(doc, jobj_req(doc, inp_id, "compatibility"))
+    let eta = jreq_rat_pair(doc, jobj_req(doc, inp_id, "eta"))
+    let gamma = jreq_rat_pair(doc, jobj_req(doc, inp_id, "gamma"))
+    let lam = jreq_rat_pair(doc, jobj_req(doc, inp_id, "lambda_reclose"))
+    let span = abs(lead - lag)
+    let before = (eta * prev) + (gamma * span)
+    let exc = max(0, before - comp)
+    let bur = before - exc
+    let out_s = (1 - lam) * exc
+    let loc_s = lam * exc
+    vc_ok_wrap(vc_obj_fields([
+        vc_kv_pair("span", span),
+        vc_kv_pair("before_clipping", before),
+        vc_kv_pair("shed_excess", exc),
+        vc_kv_pair("padar_burden", bur),
+        vc_kv_pair("outward_shedding", out_s),
+        vc_kv_pair("local_reclosure", loc_s),
+        vc_kv_pair("remainder_sum", out_s + loc_s),
+    ]))
+
+# --- RC-015 & RC-016: sparc_exact_bin_eval ---
+
+dec vc_eval_rc015(doc: JsonDoc, inp_id: num) -> [num]:
+    let r_v = parse_printed_rational(jreq_str(doc, jobj_req(doc, inp_id, "R")), 0)
+    let v_obs = parse_printed_rational(jreq_str(doc, jobj_req(doc, inp_id, "Vobs")), 0)
+    let err_v = parse_printed_rational(jreq_str(doc, jobj_req(doc, inp_id, "errV")), 0)
+    let v_gas = parse_printed_rational(jreq_str(doc, jobj_req(doc, inp_id, "Vgas")), 0)
+    let v_disk = parse_printed_rational(jreq_str(doc, jobj_req(doc, inp_id, "Vdisk")), 0)
+    let v_bul = parse_printed_rational(jreq_str(doc, jobj_req(doc, inp_id, "Vbul")), 0)
+    let u_obs = v_obs * v_obs
+    let sigma_u = 2 * v_obs * err_v
+    let u_gas = v_gas * v_gas
+    let u_disk = v_disk * v_disk
+    let u_bul = v_bul * v_bul
+    let u_bar = u_gas + ((1 / 2) * u_disk) + ((7 / 10) * u_bul)
+    let c_cap = r_v * (abs(v_gas) + abs(v_disk) + abs(v_bul))
+    let d_bf = c_cap
+    let u_ao = u_bar + (8 * d_bf)
+    let delta_u = u_ao - u_obs
+    let z_u = delta_u / sigma_u
+    vc_ok_wrap(vc_obj_fields([
+        vc_kv_pair("U_obs", u_obs),
+        vc_kv_pair("sigma_U", sigma_u),
+        vc_kv_pair("U_gas", u_gas),
+        vc_kv_pair("U_disk", u_disk),
+        vc_kv_pair("U_bulge", u_bul),
+        vc_kv_pair("U_bar", u_bar),
+        vc_kv_pair("C_cap", c_cap),
+        vc_kv_pair("D_BF", d_bf),
+        vc_kv_pair("U_AO", u_ao),
+        vc_kv_pair("Delta_U", delta_u),
+        vc_kv_pair("z_U", z_u),
+    ]))
+
+# --- RC-017 & RC-018: temporal_metrology_phase_si & temporal_metrology_signed_advance ---
+
+dec vc_parse_phase_adv(doc: JsonDoc, rec_id: num) -> num:
+    let w = jreq_int(doc, jobj_req(doc, rec_id, "winding"))
+    let a = jreq_rat_pair(doc, jobj_req(doc, rec_id, "phase_start"))
+    let b = jreq_rat_pair(doc, jobj_req(doc, rec_id, "phase_end"))
+    assert a >= 0 and a < 1 and b >= 0 and b < 1
+    w + b - a
+
+dec vc_eval_rc017(doc: JsonDoc, inp_id: num) -> [num]:
+    let cs_hz = jreq_int(doc, jobj_req(doc, inp_id, "cs133_hz"))
+    let c_adv = vc_parse_phase_adv(doc, jobj_req(doc, inp_id, "compared"))
+    let r_adv = vc_parse_phase_adv(doc, jobj_req(doc, inp_id, "reference"))
+    let sl = vc_parse_phase_adv(doc, jobj_req(doc, inp_id, "split_left"))
+    let sr = vc_parse_phase_adv(doc, jobj_req(doc, inp_id, "split_right"))
+    assert r_adv > 0
+    vc_ok_wrap(vc_obj_fields([
+        vc_kv_pair("compared_advance", c_adv),
+        vc_kv_pair("reference_advance", r_adv),
+        vc_kv_pair("ratio", c_adv / r_adv),
+        vc_kv_pair("duration_seconds", r_adv / cs_hz),
+        vc_kv_pair("mean_frequency_hz", (cs_hz * c_adv) / r_adv),
+        vc_kv_pair("split_left_advance", sl),
+        vc_kv_pair("split_right_advance", sr),
+        vc_kv_bool("split_additivity_exact", (sl + sr) == c_adv),
+    ]))
+
+dec vc_eval_rc018(doc: JsonDoc, inp_id: num) -> [num]:
+    let cs_hz = jreq_int(doc, jobj_req(doc, inp_id, "cs133_hz"))
+    let c_adv = vc_parse_phase_adv(doc, jobj_req(doc, inp_id, "compared"))
+    let r_adv = vc_parse_phase_adv(doc, jobj_req(doc, inp_id, "reference"))
+    assert r_adv > 0
+    vc_ok_wrap(vc_obj_fields([
+        vc_kv_pair("compared_advance", c_adv),
+        vc_kv_pair("reference_advance", r_adv),
+        vc_kv_pair("duration_seconds", r_adv / cs_hz),
+        vc_kv_pair("signed_mean_frequency_hz", (cs_hz * c_adv) / r_adv),
+    ]))
+
+# --- RC-019: temporal_metrology_hellwig_mean ---
+
+dec vc_eval_rc019(doc: JsonDoc, inp_id: num) -> [num]:
+    let t4 = jreq_rat_pair(doc, jobj_req(doc, inp_id, "table_iv_hz"))
+    let t6 = jreq_rat_pair(doc, jobj_req(doc, inp_id, "table_vi_hz"))
+    vc_ok_wrap(vc_obj_fields([
+        vc_kv_pair("published_mean_hz", (t4 + t6) / 2),
+        vc_kv_pair("difference_hz", t4 - t6),
+    ]))
+
+# --- RC-020: lensing_swells_delta3_and_tau_discrepancy ---
+
+dec vc_map_sign3_loop(xs: [num], idx: num, n: num, acc: [num]) -> [num]:
+    select(idx >= n, acc, vc_map_sign3_loop(xs, idx + 1, n, push(acc, vc_sign3(xs[idx]))))
+
+dec vc_map_abs_loop(xs: [num], idx: num, n: num, acc: [num]) -> [num]:
+    select(idx >= n, acc, vc_map_abs_loop(xs, idx + 1, n, push(acc, abs(xs[idx]))))
+
+dec vc_eval_rc020(doc: JsonDoc, inp_id: num) -> [num]:
+    let pred = vc_req_int_arr(doc, jobj_req(doc, inp_id, "swells_predicted"))
+    let obs = vc_req_int_arr(doc, jobj_req(doc, inp_id, "swells_observed"))
+    let n = len(pred)
+    assert len(obs) == n
+    let e_dz: [num] = []
+    let e_s3: [num] = []
+    let e_mv: [num] = []
+    let dz = vc_vec_sub_loop(pred, obs, 0, n, e_dz)
+    let s3 = vc_map_sign3_loop(dz, 0, n, e_s3)
+    let m_vals = vc_map_abs_loop(dz, 0, n, e_mv)
+    let tau_d = jreq_rat_pair(doc, jobj_req(doc, inp_id, "tau_diagnostic_1210"))
+    let tau_s = jreq_rat_pair(doc, jobj_req(doc, inp_id, "tau_summary_nominal_1210"))
+    vc_ok_wrap(vc_obj_fields([
+        json_kv_raw("deltaZ", vc_arr_nums(dz)),
+        json_kv_raw("s3", vc_arr_nums(s3)),
+        json_kv_raw("m", vc_arr_nums(m_vals)),
+        json_kv_num("sum_deltaZ", vc_sum_nums(dz)),
+        json_kv_num("sum_m", vc_sum_nums(m_vals)),
+        vc_kv_pair("tau_difference", tau_s - tau_d),
+        vc_kv_bool("tau_distinct", tau_d != tau_s),
+    ]))
+
+# --- RC-021, RC-022, RC-023: Typed Public Boundary Negative Controls ---
+
+dec vc_check_exact_int_node(doc: JsonDoc, nid: num) -> num:
+    let nd = doc.nodes[nid]
+    nd.kind == JK_INT
+
+dec vc_check_strict_int_tok(s: [num]) -> num:
+    let n = len(s)
+    select(
+        n == 0,
+        0,
+        vc_check_strict_int_body(s, n),
+    )
+
+dec vc_check_strict_int_body(s: [num], n: num) -> num:
+    let is_neg = s[0] == 45
+    let p0 = select(is_neg, 1, 0)
+    select(
+        p0 >= n,
+        0,
+        select(
+            jscan_digits_end(s, p0, n) != n,
+            0,
+            select((n - p0 > 1) and s[p0] == 48, 0, select(is_neg and s[p0] == 48, 0, 1)),
+        ),
+    )
+
+dec vc_check_rat_pair_node(doc: JsonDoc, nid: num) -> num:
+    let nd = doc.nodes[nid]
+    select(
+        nd.kind != JK_ARR or len(nd.children) != 2,
+        0,
+        vc_check_rat_pair_elems(doc, nd.children[0], nd.children[1]),
+    )
+
+dec vc_check_rat_pair_elems(doc: JsonDoc, c0: num, c1: num) -> num:
+    let n0 = doc.nodes[c0]
+    let n1 = doc.nodes[c1]
+    select(
+        n0.kind != JK_STR or n1.kind != JK_STR,
+        0,
+        vc_check_strict_int_tok(n0.sval) and vc_check_strict_int_tok(n1.sval) and n1.sval != "0" and n1.sval[0] != 45,
+    )
+
+dec vc_check_no_float_nodes_loop(doc: JsonDoc, idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        1,
+        select(doc.nodes[idx].kind == JK_FLOAT_TOK, 0, vc_check_no_float_nodes_loop(doc, idx + 1, n)),
+    )
+
+dec vc_eval_rc021(doc: JsonDoc, inp_id: num) -> [num]:
+    let json_txt = jreq_str(doc, jobj_req(doc, inp_id, "json_float_text"))
+    let dec_tok = jreq_str(doc, jobj_req(doc, inp_id, "decimal_token_for_runtime_float"))
+    let d_zero_flt = loads_zero_float_checked(json_txt)
+    assert d_zero_flt.ok == 0 and d_zero_flt.err_kind == JERR_FLOAT
+    let d_tok_zero = loads_zero_float_checked(dec_tok)
+    assert d_tok_zero.ok == 0 and d_tok_zero.err_kind == JERR_FLOAT
+    let d_flt = json_loads_mode(dec_tok, 1)
+    assert d_flt.ok == 1 and d_flt.nodes[d_flt.root].kind == JK_FLOAT_TOK
+    assert vc_check_exact_int_node(d_flt, d_flt.root) == 0
+    assert vc_check_rat_pair_node(d_flt, d_flt.root) == 0
+    assert vc_check_no_float_nodes_loop(d_flt, 0, len(d_flt.nodes)) == 0
+    assert vc_check_strict_int_tok(dec_tok) == 0
+    vc_reject_wrap("TypeError", "REJECTED_FLOAT_OPERAND")
+
+dec vc_eval_rc022(doc: JsonDoc, inp_id: num) -> [num]:
+    let op_nid = jobj_req(doc, inp_id, "bool_operand")
+    let nd = doc.nodes[op_nid]
+    assert nd.kind == JK_BOOL
+    assert vc_check_exact_int_node(doc, op_nid) == 0
+    assert vc_check_rat_pair_node(doc, op_nid) == 0
+    assert nd.kind != JK_STR and nd.kind != JK_OBJ and nd.kind != JK_ARR
+    vc_reject_wrap("TypeError", "REJECTED_BOOL_AS_INT")
+
+dec vc_verify_bad_tokens_loop(doc: JsonDoc, tids: [num], idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        1,
+        vc_verify_bad_token_step(doc, tids, idx, n),
+    )
+
+dec vc_verify_bad_token_step(doc: JsonDoc, tids: [num], idx: num, n: num) -> num:
+    let tok = jreq_str(doc, tids[idx])
+    let pr = parse_printed_rational_checked(tok, 1)
+    select(pr.ok == 0, vc_verify_bad_tokens_loop(doc, tids, idx + 1, n), 0)
+
+dec vc_eval_rc023(doc: JsonDoc, inp_id: num) -> [num]:
+    let tids = jreq_arr(doc, jobj_req(doc, inp_id, "bad_tokens"))
+    assert len(tids) > 0
+    assert vc_verify_bad_tokens_loop(doc, tids, 0, len(tids)) == 1
+    vc_reject_wrap("ValueError", "REJECTED_MALFORMED_TOKEN")
+
+# --- RC-024: map21_nonlinear_finite_law_variance ---
+
+struct VcMap21Data:
+    probs: [num]
+    ys: [num]
+    ds: [num]
+    outs: [num]
+
+dec vc_parse_map21_loop(doc: JsonDoc, pids: [num], idx: num, n: num, acc: VcMap21Data) -> VcMap21Data:
+    select(
+        idx >= n,
+        acc,
+        vc_parse_map21_step(doc, pids, idx, n, acc),
+    )
+
+dec vc_parse_map21_step(doc: JsonDoc, pids: [num], idx: num, n: num, acc: VcMap21Data) -> VcMap21Data:
+    let pid = pids[idx]
+    let p_w = jreq_rat_pair(doc, jobj_req(doc, pid, "p"))
+    let y_v = jreq_rat_pair(doc, jobj_req(doc, pid, "y"))
+    let d_v = jreq_rat_pair(doc, jobj_req(doc, pid, "d"))
+    assert (1 + y_v) != 0
+    let out_v = (1 / (1 + y_v)) + d_v
+    vc_parse_map21_loop(
+        doc,
+        pids,
+        idx + 1,
+        n,
+        VcMap21Data(
+            push(acc.probs, p_w),
+            push(acc.ys, y_v),
+            push(acc.ds, d_v),
+            push(acc.outs, out_v),
+        ),
+    )
+
+dec vc_weighted_mean_loop(ps: [num], xs: [num], idx: num, n: num, acc: num) -> num:
+    select(
+        idx >= n,
+        acc,
+        vc_weighted_mean_loop(ps, xs, idx + 1, n, acc + (ps[idx] * xs[idx])),
+    )
+
+dec vc_weighted_cov_loop(ps: [num], xs: [num], mx: num, ys: [num], my: num, idx: num, n: num, acc: num) -> num:
+    select(
+        idx >= n,
+        acc,
+        vc_weighted_cov_loop(
+            ps,
+            xs,
+            mx,
+            ys,
+            my,
+            idx + 1,
+            n,
+            acc + (ps[idx] * (xs[idx] - mx) * (ys[idx] - my)),
+        ),
+    )
+
+dec vc_eval_rc024(doc: JsonDoc, inp_id: num) -> [num]:
+    let pids = jreq_arr(doc, jobj_req(doc, inp_id, "support"))
+    let n = len(pids)
+    assert n > 0
+    let e1: [num] = []
+    let e2: [num] = []
+    let e3: [num] = []
+    let e4: [num] = []
+    let md_pts = vc_parse_map21_loop(doc, pids, 0, n, VcMap21Data(e1, e2, e3, e4))
+    assert vc_sum_nums(md_pts.probs) == 1
+    let mean = vc_weighted_mean_loop(md_pts.probs, md_pts.outs, 0, n, 0)
+    let var_out = vc_weighted_cov_loop(md_pts.probs, md_pts.outs, mean, md_pts.outs, mean, 0, n, 0)
+    let my = vc_weighted_mean_loop(md_pts.probs, md_pts.ys, 0, n, 0)
+    let md = vc_weighted_mean_loop(md_pts.probs, md_pts.ds, 0, n, 0)
+    let cyy = vc_weighted_cov_loop(md_pts.probs, md_pts.ys, my, md_pts.ys, my, 0, n, 0)
+    let cdd = vc_weighted_cov_loop(md_pts.probs, md_pts.ds, md, md_pts.ds, md, 0, n, 0)
+    let cyd = vc_weighted_cov_loop(md_pts.probs, md_pts.ys, my, md_pts.ds, md, 0, n, 0)
+    let lin_var = cyy - (2 * cyd) + cdd
+    vc_ok_wrap(vc_obj_fields([
+        json_kv_raw("outputs", vc_arr_pairs(md_pts.outs)),
+        vc_kv_pair("output_mean", mean),
+        vc_kv_pair("mean_shift", mean - 1),
+        vc_kv_pair("output_variance", var_out),
+        vc_kv_pair("linearized_variance_diagnostic", lin_var),
+    ]))
+
+# --- SD-001 & SD-002: sympy_z4_dft ---
+
+dec vc_parse_printed_arr_loop(doc: JsonDoc, ids: [num], idx: num, n: num, acc: [num]) -> [num]:
+    select(
+        idx >= n,
+        acc,
+        vc_parse_printed_arr_loop(doc, ids, idx + 1, n, push(acc, parse_printed_rational(jreq_str(doc, ids[idx]), 1))),
+    )
+
+dec vc_format_gauss_arr_loop(gs: [GaussRat], idx: num, n: num, acc: [[num]]) -> [[num]]:
+    select(
+        idx >= n,
+        acc,
+        vc_format_gauss_arr_loop(gs, idx + 1, n, push(acc, format_sympy_gauss(gs[idx].re, gs[idx].im))),
+    )
+
+dec vc_eval_sd001(doc: JsonDoc, inp_id: num) -> [num]:
+    let vids = jreq_arr(doc, jobj_req(doc, inp_id, "values"))
+    assert len(vids) == 4
+    let empty_v: [num] = []
+    let vals = vc_parse_printed_arr_loop(doc, vids, 0, 4, empty_v)
+    let coeffs = z4_dft_norm(vals)
+    let recon = z4_idft_norm(coeffs)
+    let q_time = z4_parseval_time(vals)
+    let q_freq = z4_parseval_freq(coeffs)
+    assert q_time == q_freq
+    let ec: [[num]] = []
+    let er: [[num]] = []
+    let coeff_strs = vc_format_gauss_arr_loop(coeffs, 0, 4, ec)
+    let recon_strs = vc_format_gauss_arr_loop(recon, 0, 4, er)
+    vc_ok_wrap(vc_obj_fields([
+        json_kv_raw("coefficients", vc_arr_strs(coeff_strs)),
+        json_kv_raw("reconstruction", vc_arr_strs(recon_strs)),
+        vc_kv_pair("parseval_time", q_time),
+        vc_kv_pair("parseval_freq", q_freq),
+    ]))
+
+# --- SD-003: cyclotomic_z12_overtone ---
+
+struct VcZ12ScanAcc:
+    nonzero: [num]
+    freq_e: num
+
+dec vc_scan_z12_modes_loop(coeffs: [Cyc12], m: num, n_order: num, acc: VcZ12ScanAcc) -> VcZ12ScanAcc:
+    select(
+        m >= n_order,
+        acc,
+        vc_scan_z12_modes_step(coeffs, m, n_order, acc),
+    )
+
+dec vc_scan_z12_modes_step(coeffs: [Cyc12], m: num, n_order: num, acc: VcZ12ScanAcc) -> VcZ12ScanAcc:
+    let cm = coeffs[m]
+    assert cm.c1 == 0 and cm.c2 == 0 and cm.c3 == 0
+    let next_nz = select(cm.c0 != 0, push(acc.nonzero, m), acc.nonzero)
+    vc_scan_z12_modes_loop(coeffs, m + 1, n_order, VcZ12ScanAcc(next_nz, acc.freq_e + (cm.c0 * cm.c0)))
+
+dec vc_eval_sd003(doc: JsonDoc, inp_id: num) -> [num]:
+    let n_order = jreq_int(doc, jobj_req(doc, inp_id, "group_order"))
+    let pulses = vc_req_int_arr(doc, jobj_req(doc, inp_id, "pulses"))
+    let l_min = jreq_int(doc, jobj_req(doc, inp_id, "l_min"))
+    let m_mode = jreq_int(doc, jobj_req(doc, inp_id, "overtone_mode"))
+    let coeffs = z12_pulse_dft(n_order, pulses)
+    let empty_nz: [num] = []
+    let scan = vc_scan_z12_modes_loop(coeffs, 0, n_order, VcZ12ScanAcc(empty_nz, 0))
+    let time_e = len(pulses) / n_order
+    assert scan.freq_e == time_e
+    let v_hat_3 = coeffs[m_mode].c0
+    let exceeds = m_mode > (n_order / (2 * l_min))
+    vc_ok_wrap(vc_obj_fields([
+        vc_kv_pair("v_hat_3", v_hat_3),
+        json_kv_raw("nonzero_modes", vc_arr_nums(scan.nonzero)),
+        vc_kv_pair("parseval_exact", scan.freq_e),
+        vc_kv_bool("overtone_exceeds_nyquist_bound", exceeds),
+    ]))
+
+# --- SD-004 & SD-005: higgs_lhc_rounded_display ---
+
+dec vc_eval_sd004(doc: JsonDoc, inp_id: num) -> [num]:
+    let mass = parse_printed_rational(jreq_str(doc, jobj_req(doc, inp_id, "mass_GeV")), 0)
+    let sigma = parse_printed_rational(jreq_str(doc, jobj_req(doc, inp_id, "sigma_GeV")), 0)
+    let pred = parse_printed_rational(jreq_str(doc, jobj_req(doc, inp_id, "prediction_GeV")), 0)
+    let dp_cnt = jreq_int(doc, jobj_req(doc, inp_id, "decimals"))
+    let delta = pred - mass
+    let z_ex = delta / sigma
+    let z_rnd = round_half_even(z_ex, dp_cnt)
+    let ape_ex = (abs(delta) * 100) / mass
+    let ape_rnd = round_half_even(ape_ex, dp_cnt)
+    vc_ok_wrap(vc_obj_fields([
+        vc_kv_pair("delta_GeV", delta),
+        vc_kv_pair("z_score_exact", z_ex),
+        json_kv_str("z_score_rounded_6dp", format_fixed_dp(z_ex, dp_cnt)),
+        vc_kv_pair("z_score_rounding_residual", abs(z_rnd - z_ex)),
+        json_kv_str("abs_percent_error_rounded_6dp", format_fixed_dp(ape_ex, dp_cnt)),
+        vc_kv_pair("abs_percent_error_rounding_residual", abs(ape_rnd - ape_ex)),
+    ]))
+
+# --- SD-006: printed_token_half_ulp_enclosure ---
+
+dec vc_eval_sd006(doc: JsonDoc, inp_id: num) -> [num]:
+    let tok = jreq_str(doc, jobj_req(doc, inp_id, "printed_token"))
+    let dot_p = find_char(tok, 46, 0)
+    assert dot_p >= 0
+    let dec_places = len(tok) - (dot_p + 1)
+    let val = parse_printed_rational(tok, 0)
+    let half_ulp = 1 / (2 * pow_num(10, dec_places))
+    vc_ok_wrap(vc_obj_fields([
+        json_kv_num("decimal_places", dec_places),
+        vc_kv_pair("value", val),
+        vc_kv_pair("half_ulp_bound", half_ulp),
+        vc_kv_pair("enclosure_lower", val - half_ulp),
+        vc_kv_pair("enclosure_upper", val + half_ulp),
+    ]))
+
+# --- SD-007: sadar_rest_energy_qext ---
+
+struct VcQextAcc:
+    recs: [[num]]
+    all_zero: num
+
+dec vc_k_ext_mev_s() -> num:
+    let h_ext = 662607015 / pow_num(10, 42)
+    let e_ext = 1602176634 / pow_num(10, 28)
+    let eta_ext = 137035999177 / pow_num(10, 9)
+    (h_ext * eta_ext) / (1000000 * e_ext)
+
+dec vc_qext_targets_loop(doc: JsonDoc, tids: [num], k_ext: num, scale_1e21: num, idx: num, n: num, acc: VcQextAcc) -> VcQextAcc:
+    select(
+        idx >= n,
+        acc,
+        vc_qext_targets_step(doc, tids, k_ext, scale_1e21, idx, n, acc),
+    )
+
+dec vc_qext_targets_step(doc: JsonDoc, tids: [num], k_ext: num, scale_1e21: num, idx: num, n: num, acc: VcQextAcc) -> VcQextAcc:
+    let tid = tids[idx]
+    let species = jreq_str(doc, jobj_req(doc, tid, "species"))
+    let e_mev = parse_printed_rational(jreq_str(doc, jobj_req(doc, tid, "target_MeV")), 1)
+    let sig_mev = parse_printed_rational(jreq_str(doc, jobj_req(doc, tid, "sigma_MeV")), 1)
+    assert e_mev > 0 and sig_mev > 0
+    let nu_tar = e_mev / k_ext
+    let roundtrip_e = k_ext * nu_tar
+    let residual = roundtrip_e - e_mev
+    assert residual == 0
+    let nu_scaled = nu_tar / scale_1e21
+    let rec_json = vc_obj_fields([
+        json_kv_str("species", species),
+        json_kv_str("nu_tar_scaled_1e21_6dp", format_fixed_dp(nu_scaled, 6)),
+        vc_kv_pair("roundtrip_residual", residual),
+    ])
+    let next_az = select(acc.all_zero == 1 and residual == 0, 1, 0)
+    vc_qext_targets_loop(doc, tids, k_ext, scale_1e21, idx + 1, n, VcQextAcc(push(acc.recs, rec_json), next_az))
+
+dec vc_eval_sd007(doc: JsonDoc, inp_id: num) -> [num]:
+    let tids = jreq_arr(doc, jobj_req(doc, inp_id, "targets"))
+    assert len(tids) == 9
+    let k_ext = vc_k_ext_mev_s()
+    let scale_1e21 = pow_num(10, 21)
+    let empty_r: [[num]] = []
+    let qres = vc_qext_targets_loop(doc, tids, k_ext, scale_1e21, 0, 9, VcQextAcc(empty_r, 1))
+    assert qres.all_zero == 1
+    vc_ok_wrap(vc_obj_fields([
+        vc_kv_pair("K_ext_MeV_s", k_ext),
+        json_kv_raw("records", vc_arr_raw(qres.recs)),
+        vc_kv_bool("all_roundtrip_residuals_zero", qres.all_zero),
+    ]))
+
+# --- SD-008: sparc_pooled_primary_exact (Balanced Binary Tree Sum over 209 Bins) ---
+
+dec vc_sparc_rel_terms_loop(doc: JsonDoc, bids: [num], idx: num, n: num, acc: [num]) -> [num]:
+    select(
+        idx >= n,
+        acc,
+        vc_sparc_rel_terms_step(doc, bids, idx, n, acc),
+    )
+
+dec vc_sparc_rel_terms_step(doc: JsonDoc, bids: [num], idx: num, n: num, acc: [num]) -> [num]:
+    let bid = bids[idx]
+    let v_obs = parse_printed_rational(jreq_str(doc, jobj_req(doc, bid, "V_obs")), 1)
+    let v_gas = parse_printed_rational(jreq_str(doc, jobj_req(doc, bid, "V_gas")), 1)
+    let v_disk = parse_printed_rational(jreq_str(doc, jobj_req(doc, bid, "V_disk")), 1)
+    let v_bul = parse_printed_rational(jreq_str(doc, jobj_req(doc, bid, "V_bul")), 1)
+    let r_kpc = parse_printed_rational(jreq_str(doc, jobj_req(doc, bid, "r_kpc")), 1)
+    select(
+        v_obs == 0,
+        vc_sparc_rel_terms_loop(doc, bids, idx + 1, n, acc),
+        vc_sparc_rel_push(doc, bids, idx, n, v_obs, v_gas, v_disk, v_bul, r_kpc, acc),
+    )
+
+dec vc_sparc_rel_push(doc: JsonDoc, bids: [num], idx: num, n: num, v_obs: num, v_gas: num, v_disk: num, v_bul: num, r_kpc: num, acc: [num]) -> [num]:
+    let u_obs = v_obs * v_obs
+    let u_bar = (v_gas * v_gas) + ((1 / 2) * (v_disk * v_disk)) + ((7 / 10) * (v_bul * v_bul))
+    let c_cap = r_kpc * (abs(v_gas) + abs(v_disk) + abs(v_bul))
+    let u_ao = u_bar + (8 * c_cap)
+    let rel_err = abs(u_ao - u_obs) / u_obs
+    vc_sparc_rel_terms_loop(doc, bids, idx + 1, n, push(acc, rel_err))
+
+dec vc_eval_sd008(doc: JsonDoc, inp_id: num) -> [num]:
+    let bids = jreq_arr(doc, jobj_req(doc, inp_id, "bins"))
+    let n_total = len(bids)
+    assert n_total > 0
+    let empty_t: [num] = []
+    let terms = vc_sparc_rel_terms_loop(doc, bids, 0, n_total, empty_t)
+    let scored = len(terms)
+    assert scored > 0
+    let rel_sum = vc_sum_range(terms, 0, scored)
+    let mape_exact = rel_sum * (100 / scored)
+    vc_ok_wrap(vc_obj_fields([
+        json_kv_num("N_total", n_total),
+        json_kv_num("N_scored", scored),
+        vc_kv_pair("MAPE_U_exact", mape_exact),
+        json_kv_str("MAPE_U_8dp", format_fixed_dp(mape_exact, 8)),
+    ]))
+
+# --- Public Dispatch Entrypoint ---
+
+dec vc_dispatch_g6(op: [num], doc: JsonDoc, inp_id: num) -> [num]:
+    select(
+        op == "higgs_lhc_rounded_display",
+        vc_eval_sd004(doc, inp_id),
+        select(
+            op == "printed_token_half_ulp_enclosure",
+            vc_eval_sd006(doc, inp_id),
+            select(
+                op == "sadar_rest_energy_qext",
+                vc_eval_sd007(doc, inp_id),
+                select(
+                    op == "sparc_pooled_primary_exact",
+                    vc_eval_sd008(doc, inp_id),
+                    "",
+                ),
+            ),
+        ),
+    )
+
+dec vc_dispatch_g5(op: [num], doc: JsonDoc, inp_id: num) -> [num]:
+    select(
+        op == "typed_reject_bool_as_int",
+        vc_eval_rc022(doc, inp_id),
+        select(
+            op == "typed_reject_nonfinite_and_malformed_tokens",
+            vc_eval_rc023(doc, inp_id),
+            select(
+                op == "map21_nonlinear_finite_law_variance",
+                vc_eval_rc024(doc, inp_id),
+                select(
+                    op == "sympy_z4_dft",
+                    vc_eval_sd001(doc, inp_id),
+                    select(
+                        op == "cyclotomic_z12_overtone",
+                        vc_eval_sd003(doc, inp_id),
+                        vc_dispatch_g6(op, doc, inp_id),
+                    ),
+                ),
+            ),
+        ),
+    )
+
+dec vc_dispatch_g4(op: [num], doc: JsonDoc, inp_id: num) -> [num]:
+    select(
+        op == "temporal_metrology_phase_si",
+        vc_eval_rc017(doc, inp_id),
+        select(
+            op == "temporal_metrology_signed_advance",
+            vc_eval_rc018(doc, inp_id),
+            select(
+                op == "temporal_metrology_hellwig_mean",
+                vc_eval_rc019(doc, inp_id),
+                select(
+                    op == "lensing_swells_delta3_and_tau_discrepancy",
+                    vc_eval_rc020(doc, inp_id),
+                    select(
+                        op == "typed_reject_float_operand",
+                        vc_eval_rc021(doc, inp_id),
+                        vc_dispatch_g5(op, doc, inp_id),
+                    ),
+                ),
+            ),
+        ),
+    )
+
+dec vc_dispatch_g3(op: [num], doc: JsonDoc, inp_id: num) -> [num]:
+    select(
+        op == "higgs_trace_score_and_freeze",
+        vc_eval_rc011(doc, inp_id),
+        select(
+            op == "brownian_3d_delta3_msb_x",
+            vc_eval_rc012(doc, inp_id),
+            select(
+                op == "run_tumble_3d_delta3_lsb_x",
+                vc_eval_rc013(doc, inp_id),
+                select(
+                    op == "cycle_shedding_step",
+                    vc_eval_rc014(doc, inp_id),
+                    select(
+                        op == "sparc_exact_bin_eval",
+                        vc_eval_rc015(doc, inp_id),
+                        vc_dispatch_g4(op, doc, inp_id),
+                    ),
+                ),
+            ),
+        ),
+    )
+
+dec vc_dispatch_g2(op: [num], doc: JsonDoc, inp_id: num) -> [num]:
+    select(
+        op == "closure_wave_rd_rcd",
+        vc_eval_rc006(doc, inp_id),
+        select(
+            op == "relational_cadence_and_lag",
+            vc_eval_rc007(doc, inp_id),
+            select(
+                op == "finite_stokes_cut_balance",
+                vc_eval_rc008(doc, inp_id),
+                select(
+                    op == "awareness_current_update",
+                    vc_eval_rc009(doc, inp_id),
+                    select(
+                        op == "awareness_mindfulness_step",
+                        vc_eval_rc010(doc, inp_id),
+                        vc_dispatch_g3(op, doc, inp_id),
+                    ),
+                ),
+            ),
+        ),
+    )
+
+dec eval_vec_core(op: [num], doc: JsonDoc, inp_id: num) -> [num]:
+    select(
+        op == "dec_normalize_one_node",
+        vc_eval_rc001(doc, inp_id),
+        select(
+            op == "dec_hinge_slide_normalize",
+            vc_eval_rc002(doc, inp_id),
+            select(
+                op == "dec_field_tunnelling_window_clip",
+                vc_eval_rc003(doc, inp_id),
+                select(
+                    op == "sadar_afc_flux_antisymmetry",
+                    vc_eval_rc004(doc, inp_id),
+                    select(
+                        op == "q4_hamming_and_neighbors",
+                        vc_eval_rc005(doc, inp_id),
+                        vc_dispatch_g2(op, doc, inp_id),
+                    ),
+                ),
+            ),
+        ),
+    )

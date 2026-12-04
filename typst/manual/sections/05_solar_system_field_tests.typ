@@ -226,7 +226,7 @@ Declare the five-boundary solar observable-map stack separating the three distin
 
 #math.equation(block: true, numbering: none, $ B_(upright("Sun")) arrow.r (B_(upright("Hg")) , B_(upright("bend")) , B_(upright("red")) ) arrow.r B_(upright("gate")) arrow.r B_(upright("O0")) arrow.r B_(upright("ext")). $)
 
-Vector #raw("RC-040") (#raw("dec_solar_o0_boundary_audit"))—archived in #raw("manual/data/boundary_sadar/solar_o0_boundary_dec_audit.csv") and verified by #raw("python3 -B -m manual.engine --sector boundary_sadar") and #raw("aod-core --verify-vectors --check-zero-float")—audits the exact rational observable-map residuals across $B_(upright("Hg"))$ (closed orbital return shell), $B_(upright("bend"))$ (open grazing ray chord), and $B_(upright("red"))$ (radial potential climb window) while certifying #raw("native_sadar_evaluated = 0") and locking every row behind #raw("HOLD_MISSING_NATIVE_SOLAR_PRODUCER") so O0 observable-map arithmetic is never misrepresented as a native solar derivation.
+Vector #raw("RC-040") (#raw("dec_solar_o0_boundary_audit"))—archived in #raw("manual/data/boundary_sadar/solar_o0_boundary_dec_audit.csv") and verified by #raw("dec-engine --sector boundary_sadar --verify-vectors --check-zero-float")—audits the exact rational observable-map residuals across $B_(upright("Hg"))$ (closed orbital return shell), $B_(upright("bend"))$ (open grazing ray chord), and $B_(upright("red"))$ (radial potential climb window) while certifying #raw("native_sadar_evaluated = 0") and locking every row behind #raw("HOLD_MISSING_NATIVE_SOLAR_PRODUCER") so O0 observable-map arithmetic is never misrepresented as a native solar derivation.
 
 
 #figure(
@@ -276,7 +276,7 @@ Conditionally on two nested concentric shells $(r_(upright("in")), r_(upright("o
 
 #math.equation(block: true, numbering: none, $ (r_(upright("out")) / r_(upright("in")))^3 = (op("biz")^(T F)_(upright("in") bar.v upright("out")))^2 = p^2 / q^2, $)
 
-so zero floats and zero irrational radicals enter the native D.E.C. audit. Vector #raw("RC-051") (#raw("dec_scale_invariant_rings_and_star_orbits"))—materialized live in #raw("manual/data/boundary_sadar/scale_invariant_rings_and_star_orbits.csv") and verified identically by #raw("python3 -B -m manual.engine --sector cluster_sadar_live_tables") and #raw("aod-core --verify-vectors --check-zero-float")—evaluates the Ditrion ($R D = 21$) enclosure sweep $C_6 dots.h C_(12)$ alongside declared Rank $r = 1$ Saturnian ring / Galilean moon cadence ratios and Rank $r = 2$ Kirkwood gap ($3 : 1$, $5 : 2$, $7 : 3$, $2 : 1$) and planetary cadence ratios (Jupiter--Saturn $5 : 2$, Neptune--Pluto $3 : 2$, Earth--Venus $13 : 8$).
+so zero floats and zero irrational radicals enter the native D.E.C. audit. Vector #raw("RC-051") (#raw("dec_scale_invariant_rings_and_star_orbits"))—materialized live in #raw("manual/data/boundary_sadar/scale_invariant_rings_and_star_orbits.csv") and verified by #raw("dec-engine --sector cluster_sadar_live_tables --verify-vectors --check-zero-float")—evaluates the Ditrion ($R D = 21$) enclosure sweep $C_6 dots.h C_(12)$ alongside declared Rank $r = 1$ Saturnian ring / Galilean moon cadence ratios and Rank $r = 2$ Kirkwood gap ($3 : 1$, $5 : 2$, $7 : 3$, $2 : 1$) and planetary cadence ratios (Jupiter--Saturn $5 : 2$, Neptune--Pluto $3 : 2$, Earth--Venus $13 : 8$).
 
 
 #figure(

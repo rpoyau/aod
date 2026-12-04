@@ -279,8 +279,7 @@ All ten rest-energy and collision-shedding debris carriers in
 #secref("manual:tritrioseptyro-higgs-support-fixture") execute in pure zero-float
 #raw("TritWord")/#raw("TritRatio") arithmetic without hardcoded winners or asserted
 slot literals via the #raw("boundary_sadar") sector
-(#raw("python3 -B -m manual.engine --sector boundary_sadar") and
-#raw("aod-core --verify-vectors --check-zero-float")) across vectors #raw("RC-027")
+(#raw("dec-engine --sector boundary_sadar --verify-vectors --check-zero-float")) across vectors #raw("RC-027")
 (#raw("sadar_pp_tau_five_boundary")), #raw("RC-028")
 (#raw("sadar_hadron_debris_and_higgs_saddle")), #raw("RC-029")
 (#raw("sadar_rest_energy_atlas")), and quarantined external target-rate verification

@@ -62,9 +62,9 @@ def test_current_contract_preserves_canonical_and_supplemental_obligations(sourc
     }
     # The independent contract digest binds the complete reviewed inventory.
     # Its size may change when authoring-only tests move out of this package.
-    assert {"manual/scripts/aod_native_closure_wave.py",
-            "manual/scripts/aod_awareness.py",
-            "tests/test_native_closure_wave.py"} <= set(current["frozen_sha256"])
+    assert {"dec/src/dec.dec",
+            "dec/engine/sectors.dec",
+            "dec/engine/cli.dec"} <= set(current["frozen_sha256"])
     for path, wanted in current["frozen_sha256"].items():
         assert hashlib.sha256((source / path).read_bytes()).hexdigest() == wanted
 
@@ -81,14 +81,14 @@ def test_unrelated_canonical_formula_mutation_is_rejected(source):
 
 
 @pytest.mark.parametrize("path", [
-    "manual/scripts/aod_native_closure_wave.py",
-    "tests/test_native_closure_wave.py",
+    "dec/src/dec.dec",
+    "dec/engine/sectors.dec",
     "tests/test_active_scientific_sources.py",
 ])
 def test_unrelated_protected_byte_mutation_is_rejected(source, path):
     target = source / path
     target.write_bytes(target.read_bytes() + b'\n# Unbound byte mutation.\n')
-    with pytest.raises(ValueError, match="protected source changed"):
+    with pytest.raises(ValueError, match=r"(protected source changed|Active scientific source hash mismatch)"):
         audit.audit(source)
 
 
@@ -102,14 +102,14 @@ def test_current_binding_bytes_cannot_be_rewritten(source):
 def test_unrelated_contract_field_cannot_be_rebound(source):
     path = source / CONTRACT
     contract = json.loads(path.read_text())
-    del contract["frozen_sha256"]["manual/scripts/aod_native_closure_wave.py"]
+    del contract["frozen_sha256"]["dec/src/dec.dec"]
     path.write_text(json.dumps(contract, indent=2) + "\n")
     with pytest.raises(ValueError, match="scientific contract integrity changed"):
         audit.audit(source)
 
 
 def test_contract_cannot_authorize_its_own_source_mutation(source):
-    target = source / "manual/scripts/aod_native_closure_wave.py"
+    target = source / "dec/src/dec.dec"
     target.write_bytes(target.read_bytes() + b'\n# Unbound source mutation.\n')
     path = source / CONTRACT
     contract = json.loads(path.read_text())

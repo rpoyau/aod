@@ -27,9 +27,9 @@ record, and matched causal criterion in
 #mainequation("main:eq:retained-rebalancing"), and
 #mainequation("main:eq:awareness-active"). All inputs and exact expected results
 reside in #raw("manual/data/awareness/awareness_cases.jsonl") and execute through
-the shared runner #raw("manual/scripts/aod_awareness.py"):
+the shared runner #raw("dec/engine/sectors.dec"):
 
-#pad(left: 1.5em, right: 1.5em)[#set text(size: 9.5pt); #raw("python3 manual/scripts/aod_awareness.py --check-data")]
+#pad(left: 1.5em, right: 1.5em)[#set text(size: 9.5pt); #raw("dec-engine --sector awareness --check-zero-float")]
 
 Actual state and outcome traces constitute separate execution evidence; expected
 answers, row names, and passive observations never enter the response law.
@@ -395,7 +395,7 @@ $33$, retaining each consumed observation cut.
 
 The original A0–A18 examples share the constructors of
 #secref("sec:m2-awareness-ladder") and its shared runner
-#raw("manual/scripts/aod_awareness.py")\; their witness and control roles remain
+#raw("dec/engine/sectors.dec")\; their witness and control roles remain
 explicit below.
 
 #aod-uncaptioned-longtable[#{
@@ -448,13 +448,13 @@ historical rerun rows.
 
 #aod-paragraph[Setup.]
 To preserve the forty-seven frozen R04 witness rows byte-for-byte, the companion
-exact-rational runner #raw("manual/scripts/aod_awareness_octaves_reos.py")
-imports #raw("aod_awareness.py") and #raw("aod_native_closure_wave.py")
+exact-rational sector in #raw("dec/engine/sectors.dec")
+shares the native closure and awareness evaluators
 directly and executes ten additive witness and hostile-control rows
 (#raw("M2-OCT-001") through #raw("M2-OCT-010")) stored in
 #raw("manual/data/awareness/awareness_octave_reos_cases.jsonl"):
 
-#pad(left: 1.5em, right: 1.5em)[#set text(size: 9.5pt); #raw("python3 manual/scripts/aod_awareness_octaves_reos.py --check-data")]
+#pad(left: 1.5em, right: 1.5em)[#set text(size: 9.5pt); #raw("dec-engine --sector awareness_octaves_reos --check-zero-float")]
 
 These D0 exact internal fixtures instantiate
 #mainequation("main:eq:awareness-iterated-carriage"),
@@ -574,7 +574,7 @@ belongs to the separate #raw("AOD-Net") repository (#raw("kernel/sadar_chain_tra
 reported in #raw("AOD-Net") across VM, serialized IR, JIT, AOT, Stage 2 and Stage 3).
 Within this repository, that #raw("AOD-Net") trace is a carried external-repo
 provenance record and is not replayed locally by
-#raw("aod_awareness_octaves_reos.py --check-data") (which locally executes
+#raw("dec-engine --sector awareness_octaves_reos --check-zero-float") (which locally executes
 #raw("M2-OCT-001")–#raw("M2-OCT-010")). This Manual records how one single fold
 lineage distinguishes the constructions and marks exactly what remains open to
 observation.
@@ -664,8 +664,7 @@ Any non-rational approximation, trace-induced byte drift, prescribed non-event
 count, acceptance of a same-scale fold, duplicated or substituted descendant
 identity, conflation of sequential slot IDs with lineage provenance, claim of
 unobserved surplus admission or ring-return closure, or zero-variation REOS
-quotient fails #raw("--check-data") and
-#raw("tests/test_awareness_octaves_reos.py").
+quotient fails #raw("dec-engine --sector awareness_octaves_reos --check-zero-float").
 
 
 #aod-provenance[#mainequation("main:eq:awareness-state-factorization")\;
@@ -694,8 +693,7 @@ Declare the complete-state boundary stack across native integer cuts $23 arrow.r
 #math.equation(block: true, numbering: none, $ B_(upright("shared")) arrow.r B_(S^+) arrow.r B_(S^(- e)) arrow.r B_(upright("sensor")) arrow.r B_(upright("hold")). $)
 
 Vector #raw("RC-034") (#raw("dec_awareness_matched_operativity")), verified by
-#raw("python3 -B -m manual.engine --sector boundary_sadar") and
-#raw("aod-core --verify-vectors --check-zero-float") against
+#raw("dec-engine --sector boundary_sadar --verify-vectors --check-zero-float") against
 #raw("manual/data/boundary_sadar/awareness_operativity_dec_walk.csv"), executes the
 matched-state counterfactual walk in exact zero-float rational arithmetic without
 substituting a numeric zero for structural absence: at cut $23$

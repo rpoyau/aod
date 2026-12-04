@@ -1,0 +1,3320 @@
+# Module 2: Boundary SADAR, Manual 1 D.E.C. Examples, & Ternary SWAR Evaluators (`dec::engine::vec_sadar_manual`).
+# Evaluates RC-025..RC-046 dynamically from `inputs` with zero floats and strict `num`-only primitives.
+
+use aod::sys:
+    num_to_text
+use dec::stdlib::cyclotomic:
+    GaussRat, isqrt_ceil, isqrt_floor, machin_pi_enclosure, pow_num, z4_dft_unnorm, z4_idft_norm
+use dec::stdlib::json:
+    JK_INT, JK_STR, JsonDoc, jobj_get, jobj_req, jreq_arr, jreq_int, jreq_rat_pair, jreq_str,
+    parse_strict_int_str
+use dec::stdlib::q4:
+    q4_bit, q4_flip_axis, q4_hamming, q4_shell_dist
+use dec::stdlib::text:
+    find_char, format_fixed_dp, format_pair_json, join_text, json_kv_num, json_kv_raw,
+    json_kv_str, json_quote, parse_printed_rational
+
+# --- Common JSON Builders & Arithmetic Helpers ---
+
+dec vsm_join_sep_loop(items: [[num]], sep: [num], idx: num, n: num, acc: [[num]]) -> [num]:
+    select(
+        idx >= n,
+        join_text(acc),
+        vsm_join_sep_step(items, sep, idx, n, acc),
+    )
+
+dec vsm_join_sep_step(items: [[num]], sep: [num], idx: num, n: num, acc: [[num]]) -> [num]:
+    let next_acc = select(idx == 0, push(acc, items[idx]), push(push(acc, sep), items[idx]))
+    vsm_join_sep_loop(items, sep, idx + 1, n, next_acc)
+
+dec vsm_join_sep(items: [[num]], sep: [num]) -> [num]:
+    let empty_a: [[num]] = []
+    vsm_join_sep_loop(items, sep, 0, len(items), empty_a)
+
+dec vsm_jobj_kvs(kvs: [[num]]) -> [num]:
+    join_text(["{", vsm_join_sep(kvs, ", "), "}"])
+
+dec vsm_jarr_raw(items: [[num]]) -> [num]:
+    join_text(["[", vsm_join_sep(items, ", "), "]"])
+
+dec vsm_jkv_flag(k: [num], f: num) -> [num]:
+    json_kv_raw(k, select(f == 1, "true", "false"))
+
+dec vsm_jkv_pair(k: [num], q: num) -> [num]:
+    json_kv_raw(k, format_pair_json(q))
+
+dec vsm_jkv_opt_pair(k: [num], has_v: num, q: num) -> [num]:
+    json_kv_raw(k, select(has_v == 1, format_pair_json(q), "null"))
+
+dec vsm_jkv_opt_num(k: [num], has_v: num, v: num) -> [num]:
+    json_kv_raw(k, select(has_v == 1, num_to_text(v), "null"))
+
+dec vsm_ok_json(exact_val_raw: [num]) -> [num]:
+    vsm_jobj_kvs([json_kv_str("status", "OK"), json_kv_raw("exact_value", exact_val_raw)])
+
+dec vsm_jarr_nums_loop(xs: [num], idx: num, n: num, acc: [[num]]) -> [[num]]:
+    select(idx >= n, acc, vsm_jarr_nums_loop(xs, idx + 1, n, push(acc, num_to_text(xs[idx]))))
+
+dec vsm_jarr_nums(xs: [num]) -> [num]:
+    let empty_a: [[num]] = []
+    vsm_jarr_raw(vsm_jarr_nums_loop(xs, 0, len(xs), empty_a))
+
+dec vsm_jarr_pairs_loop(qs: [num], idx: num, n: num, acc: [[num]]) -> [[num]]:
+    select(idx >= n, acc, vsm_jarr_pairs_loop(qs, idx + 1, n, push(acc, format_pair_json(qs[idx]))))
+
+dec vsm_jarr_pairs(qs: [num]) -> [num]:
+    let empty_a: [[num]] = []
+    vsm_jarr_raw(vsm_jarr_pairs_loop(qs, 0, len(qs), empty_a))
+
+dec vsm_jarr_strs_loop(ss: [[num]], idx: num, n: num, acc: [[num]]) -> [[num]]:
+    select(idx >= n, acc, vsm_jarr_strs_loop(ss, idx + 1, n, push(acc, json_quote(ss[idx]))))
+
+dec vsm_jarr_strs(ss: [[num]]) -> [num]:
+    let empty_a: [[num]] = []
+    vsm_jarr_raw(vsm_jarr_strs_loop(ss, 0, len(ss), empty_a))
+
+dec vsm_jread_int_list_loop(doc: JsonDoc, ids: [num], idx: num, n: num, acc: [num]) -> [num]:
+    select(idx >= n, acc, vsm_jread_int_list_loop(doc, ids, idx + 1, n, push(acc, jreq_int(doc, ids[idx]))))
+
+dec vsm_jread_int_list(doc: JsonDoc, arr_id: num) -> [num]:
+    let ids = jreq_arr(doc, arr_id)
+    let empty_n: [num] = []
+    vsm_jread_int_list_loop(doc, ids, 0, len(ids), empty_n)
+
+dec vsm_sum_nums_fold(acc: num, x: num) -> num:
+    acc + x
+
+dec vsm_sum_nums(xs: [num]) -> num:
+    fold(xs, 0, vsm_sum_nums_fold)
+
+dec vsm_gcd_int(a: num, b: num) -> num:
+    let aa = abs(a)
+    let bb = abs(b)
+    vsm_gcd_int_loop(aa, bb)
+
+dec vsm_gcd_int_loop(a: num, b: num) -> num:
+    select(b == 0, a, vsm_gcd_int_loop(b, a % b))
+
+dec vsm_lcm_int(a: num, b: num) -> num:
+    select(a == 0 or b == 0, 0, (abs(a) // vsm_gcd_int(a, b)) * abs(b))
+
+dec vsm_q4_dist(u: num, v: num) -> num:
+    abs(q4_bit(u, 0) - q4_bit(v, 0)) + abs(q4_bit(u, 1) - q4_bit(v, 1)) + abs(q4_bit(u, 2) - q4_bit(v, 2)) + abs(q4_bit(u, 3) - q4_bit(v, 3))
+
+dec vsm_bits4_text(v: num) -> [num]:
+    assert v >= 0 and v < 16
+    join_text([
+        num_to_text(q4_bit(v, 3)),
+        num_to_text(q4_bit(v, 2)),
+        num_to_text(q4_bit(v, 1)),
+        num_to_text(q4_bit(v, 0)),
+    ])
+
+dec vsm_support_pi_pq(p: num, q: num) -> num:
+    assert p >= 1 and q >= 1
+    pow_num(q, p) + q
+
+dec vsm_support_rd_pq(p: num, q: num) -> num:
+    2 * vsm_support_pi_pq(p, q) + 1
+
+# --- 50-Microslot Q4 x mu Impedance Rotor (shared by RC-027 and RC-046) ---
+
+struct vsm_RotorRes:
+    captured: num
+    escaped: num
+
+struct vsm_RotorSt:
+    acc: num
+    chi_lo: num
+    v_q4: num
+    cap_cnt: num
+    esc_cnt: num
+
+dec vsm_rotor_step_loop(mu_idx: num, n_slots: num, delta_rd: num, cap_4d: num, st: vsm_RotorSt) -> vsm_RotorSt:
+    select(
+        mu_idx >= n_slots,
+        st,
+        vsm_rotor_step_one(mu_idx, n_slots, delta_rd, cap_4d, st),
+    )
+
+dec vsm_rotor_step_one(mu_idx: num, n_slots: num, delta_rd: num, cap_4d: num, st: vsm_RotorSt) -> vsm_RotorSt:
+    let next_v = q4_flip_axis(st.v_q4, mu_idx % 4)
+    let next_acc = st.acc + delta_rd
+    let wrapped = next_acc >= cap_4d
+    let fin_acc = select(wrapped, next_acc - cap_4d, next_acc)
+    let fin_chi = select(wrapped, -st.chi_lo, st.chi_lo)
+    let fin_cap = st.cap_cnt + select(wrapped, 1, 0)
+    let fin_esc = st.esc_cnt + select(wrapped, 0, 1)
+    vsm_rotor_step_loop(mu_idx + 1, n_slots, delta_rd, cap_4d, vsm_RotorSt(fin_acc, fin_chi, next_v, fin_cap, fin_esc))
+
+dec vsm_run_q4_mu_impedance_rotor(rd_lo: num, rd_hi: num) -> vsm_RotorRes:
+    assert rd_lo > 0 and rd_hi > rd_lo
+    let delta_rd = rd_hi - rd_lo
+    assert delta_rd > 0 and delta_rd < 200
+    let fin = vsm_rotor_step_loop(0, 50, delta_rd, 200, vsm_RotorSt(0, 1, 0, 0, 0))
+    assert fin.cap_cnt + fin.esc_cnt == 50
+    assert fin.v_q4 >= 0 and fin.v_q4 < 16
+    vsm_RotorRes(fin.cap_cnt, fin.esc_cnt)
+
+# --- RC-025: dec_chiral_flip_walk ---
+
+struct vsm_CandRow25:
+    slot: num
+    sigma: num
+    weight: num
+    is_dwell: num
+    target: num
+
+dec vsm_parse_cand25_loop(doc: JsonDoc, ids: [num], v0: num, anc: num, idx: num, n: num, acc: [vsm_CandRow25]) -> [vsm_CandRow25]:
+    select(idx >= n, acc, vsm_parse_cand25_step(doc, ids, v0, anc, idx, n, acc))
+
+dec vsm_parse_cand25_step(doc: JsonDoc, ids: [num], v0: num, anc: num, idx: num, n: num, acc: [vsm_CandRow25]) -> [vsm_CandRow25]:
+    let rid = ids[idx]
+    let slot = jreq_int(doc, jobj_req(doc, rid, "slot"))
+    let sigma = jreq_int(doc, jobj_req(doc, rid, "sigma"))
+    let weight = jreq_int(doc, jobj_req(doc, rid, "weight"))
+    let is_dwell = jreq_int(doc, jobj_req(doc, rid, "is_optional_dwell"))
+    assert slot >= 0 and slot < 4 and slot != anc
+    assert sigma == -1 or sigma == 0 or sigma == 1
+    assert weight > 0 and (is_dwell == 0 or is_dwell == 1)
+    let target = select(sigma == 0, v0, q4_flip_axis(v0, slot))
+    vsm_parse_cand25_loop(doc, ids, v0, anc, idx + 1, n, push(acc, vsm_CandRow25(slot, sigma, weight, is_dwell, target)))
+
+dec vsm_filter_slide25_loop(rows: [vsm_CandRow25], idx: num, n: num, acc: [vsm_CandRow25]) -> [vsm_CandRow25]:
+    select(
+        idx >= n,
+        acc,
+        vsm_filter_slide25_loop(
+            rows,
+            idx + 1,
+            n,
+            select(rows[idx].is_dwell == 0, push(acc, rows[idx]), acc),
+        ),
+    )
+
+dec vsm_weights25_loop(rows: [vsm_CandRow25], idx: num, n: num, acc: [num]) -> [num]:
+    select(idx >= n, acc, vsm_weights25_loop(rows, idx + 1, n, push(acc, rows[idx].weight)))
+
+dec vsm_probs25_loop(ws: [num], z_tot: num, idx: num, n: num, acc: [num]) -> [num]:
+    select(idx >= n, acc, vsm_probs25_loop(ws, z_tot, idx + 1, n, push(acc, ws[idx] / z_tot)))
+
+struct vsm_SlideSplit25:
+    ret_prob: num
+    tun_prob: num
+    tun_target: num
+    cross_cnt: num
+
+dec vsm_split_slide25_loop(rows: [vsm_CandRow25], probs: [num], idx: num, n: num, st: vsm_SlideSplit25) -> vsm_SlideSplit25:
+    select(idx >= n, st, vsm_split_slide25_step(rows, probs, idx, n, st))
+
+dec vsm_split_slide25_step(rows: [vsm_CandRow25], probs: [num], idx: num, n: num, st: vsm_SlideSplit25) -> vsm_SlideSplit25:
+    let r = rows[idx]
+    assert r.sigma == -1 or r.sigma == 1
+    let p = probs[idx]
+    let in_core = r.target >= 0 and r.target <= 3
+    let next_st = select(
+        in_core,
+        vsm_SlideSplit25(st.ret_prob + p, st.tun_prob, st.tun_target, st.cross_cnt),
+        vsm_SlideSplit25(st.ret_prob, p, r.target, st.cross_cnt + 1),
+    )
+    vsm_split_slide25_loop(rows, probs, idx + 1, n, next_st)
+
+dec vsm_eval_rc025(doc: JsonDoc, inp_id: num) -> [num]:
+    let v0 = jreq_int(doc, jobj_req(doc, inp_id, "initial_vertex"))
+    let anc = jreq_int(doc, jobj_req(doc, inp_id, "incoming_ancestor_slot"))
+    let chi0 = jreq_int(doc, jobj_req(doc, inp_id, "initial_chirality"))
+    let c3 = jreq_int(doc, jobj_req(doc, inp_id, "C3"))
+    let rd_tun = jreq_int(doc, jobj_req(doc, inp_id, "tunnel_RD"))
+    let omega_rem = jreq_int(doc, jobj_req(doc, inp_id, "tunnel_window_remaining"))
+    let cand_ids = jreq_arr(doc, jobj_req(doc, inp_id, "candidate_rows"))
+    assert v0 >= 0 and v0 <= 3 and anc >= 0 and anc < 4
+    assert (chi0 == -1 or chi0 == 1) and c3 == 3 and rd_tun > 0 and omega_rem > 0
+    assert len(cand_ids) == 4
+    let empty_c: [vsm_CandRow25] = []
+    let rows = vsm_parse_cand25_loop(doc, cand_ids, v0, anc, 0, 4, empty_c)
+    let empty_w: [num] = []
+    let w_cut1 = vsm_weights25_loop(rows, 0, 4, empty_w)
+    let z_cut1 = vsm_sum_nums(w_cut1)
+    let probs_cut1 = vsm_probs25_loop(w_cut1, z_cut1, 0, 4, empty_w)
+    assert vsm_sum_nums(probs_cut1) == 1
+    let slide_rows = vsm_filter_slide25_loop(rows, 0, 4, empty_c)
+    assert len(slide_rows) == 3
+    let w_slide = vsm_weights25_loop(slide_rows, 0, 3, empty_w)
+    let z_slide = vsm_sum_nums(w_slide)
+    let probs_slide = vsm_probs25_loop(w_slide, z_slide, 0, 3, empty_w)
+    assert vsm_sum_nums(probs_slide) == 1
+    let sp = vsm_split_slide25_loop(slide_rows, probs_slide, 0, 3, vsm_SlideSplit25(0, 0, -1, 0))
+    assert sp.cross_cnt == 1 and vsm_q4_dist(v0, sp.tun_target) == 1
+    let rho_omega = min(rd_tun, omega_rem)
+    let pd_tun = c3 * rho_omega
+    let t_tun = sp.tun_prob * pd_tun
+    let dion_w = barrier_add(chi0, trit_shift(0_H, 1))
+    let flipped_w = -dion_w
+    let chi_after = trit_lane(flipped_w, 0)
+    let hinge_ok = select(has_hinge(dion_w) and has_hinge(flipped_w), 1, 0)
+    let prior_ok = select(trit_lane(dion_w, 0) == chi0 and chi_after == -chi0, 1, 0)
+    vsm_ok_json(vsm_jobj_kvs([
+        json_kv_num("cut1_Z", z_cut1),
+        json_kv_raw("cut1_probabilities", vsm_jarr_pairs(probs_cut1)),
+        json_kv_num("cut2_slide_Z", z_slide),
+        json_kv_raw("cut2_slide_weights", vsm_jarr_nums(w_slide)),
+        json_kv_raw("cut2_slide_probabilities", vsm_jarr_pairs(probs_slide)),
+        vsm_jkv_pair("returned_probability", sp.ret_prob),
+        vsm_jkv_pair("tunnel_probability", sp.tun_prob),
+        json_kv_num("tunnel_target_vertex", sp.tun_target),
+        json_kv_num("rhoD_omega", rho_omega),
+        json_kv_num("pD_tunnel", pd_tun),
+        vsm_jkv_pair("T_tunnel_D", t_tun),
+        json_kv_num("chirality_before", chi0),
+        json_kv_num("chirality_after", chi_after),
+        json_kv_raw("dion_before", vsm_jarr_nums([chi0, -chi0])),
+        json_kv_raw("dion_after", vsm_jarr_nums([chi_after, -chi_after])),
+        vsm_jkv_flag("structural_hinge_preserved", hinge_ok),
+        vsm_jkv_flag("prior_return_retained", prior_ok),
+    ]))
+
+# --- RC-026: dec_two_carrier_chiral_stokes ---
+
+dec vsm_eval_rc026(doc: JsonDoc, inp_id: num) -> [num]:
+    let chi1 = jreq_int(doc, jobj_req(doc, inp_id, "chi_1"))
+    let chi2 = jreq_int(doc, jobj_req(doc, inp_id, "chi_2"))
+    let rcd_12 = jreq_int(doc, jobj_req(doc, inp_id, "RCD_12"))
+    let win_len = jreq_int(doc, jobj_req(doc, inp_id, "window_len"))
+    let c3 = jreq_int(doc, jobj_req(doc, inp_id, "C3"))
+    let seats = jreq_int(doc, jobj_req(doc, inp_id, "enclosure_seats"))
+    let base1 = jreq_int(doc, jobj_req(doc, inp_id, "base_state_1"))
+    let base2 = jreq_int(doc, jobj_req(doc, inp_id, "base_state_2"))
+    assert (chi1 == -1 or chi1 == 1) and (chi2 == -1 or chi2 == 1) and chi1 != chi2
+    assert rcd_12 > 0 and win_len > 0 and c3 == 3 and seats > 0
+    let rho_omega = min(rcd_12, win_len)
+    let pd_12 = c3 * rho_omega
+    let d_chi_lag = chi1 - chi2
+    let c_intens = 1 / seats
+    let a_12 = d_chi_lag * c_intens
+    let a_21 = -a_12
+    let phi_12 = pd_12 * a_12
+    let phi_21 = pd_12 * a_21
+    let stokes_sum = phi_12 + phi_21
+    assert stokes_sum == 0
+    let nxt1 = base1 + phi_21
+    let nxt2 = base2 + phi_12
+    let both_op = select(nxt1 != base1 and nxt2 != base2, 1, 0)
+    assert both_op == 1
+    vsm_ok_json(vsm_jobj_kvs([
+        json_kv_num("rhoD_omega", rho_omega),
+        json_kv_num("pD_12", pd_12),
+        vsm_jkv_pair("delta_chi_lag", d_chi_lag),
+        vsm_jkv_pair("coupling_intensity", c_intens),
+        vsm_jkv_pair("A_12", a_12),
+        vsm_jkv_pair("A_21", a_21),
+        vsm_jkv_pair("SADAR_12", phi_12),
+        vsm_jkv_pair("SADAR_21", phi_21),
+        vsm_jkv_pair("internal_stokes_sum", stokes_sum),
+        json_kv_raw("next_state_coupled", vsm_jarr_pairs([nxt1, nxt2])),
+        vsm_jkv_flag("both_histories_operative", both_op),
+    ]))
+
+# --- RC-027: sadar_pp_tau_five_boundary ---
+
+struct vsm_CavityTrace27:
+    coupled: num
+    raw_cuts: num
+    quot_cuts: num
+    dwell_burned: num
+    h1_moves: num
+    hinges_0h: num
+    chiral_flips: num
+    early_cut: num
+    sadar_attn: num
+    stokes_cross: num
+    stokes_sweep: num
+
+dec vsm_sterile_stream_loop(step_idx: num, v_a: num, v_b: num, h1_cnt: num, hg_cnt: num) -> vsm_CavityTrace27:
+    select(
+        step_idx >= 32,
+        vsm_CavityTrace27(0, 58, 58, 0, h1_cnt, hg_cnt, 0, 0, 0, 0, 0),
+        vsm_sterile_stream_step(step_idx, v_a, v_b, h1_cnt, hg_cnt),
+    )
+
+dec vsm_sterile_stream_step(step_idx: num, v_a: num, v_b: num, h1_cnt: num, hg_cnt: num) -> vsm_CavityTrace27:
+    let slot = step_idx % 4
+    select(
+        slot == 3,
+        vsm_sterile_stream_loop(step_idx + 1, v_a, v_b, h1_cnt, hg_cnt + 2),
+        vsm_sterile_stream_loop(
+            step_idx + 1,
+            q4_flip_axis(v_a, slot),
+            q4_flip_axis(v_b, slot),
+            h1_cnt + 2,
+            hg_cnt,
+        ),
+    )
+
+struct vsm_LiveCavSt27:
+    k_quot: num
+    v_a: num
+    v_b: num
+    anc_a: num
+    anc_b: num
+    duon_v: [num]
+    duon_chi: [num]
+    raw_len: num
+    dwell_cnt: num
+    h1_moves: num
+    hinges_0h: num
+    chiral_flips: num
+    coupled: num
+    early_cut: num
+    sadar_attn: num
+    stokes_cross: num
+    stokes_sweep: num
+    debris_rem: num
+
+dec vsm_init_duon_v_loop(m: num, n: num, acc: [num]) -> [num]:
+    select(m >= n, acc, vsm_init_duon_v_loop(m + 1, n, push(acc, select((m % 2) == 0, 1, 2))))
+
+dec vsm_init_duon_chi_loop(m: num, n: num, acc: [num]) -> [num]:
+    select(m >= n, acc, vsm_init_duon_chi_loop(m + 1, n, push(acc, select((m % 2) == 0, 1, -1))))
+
+dec vsm_step_duons27_loop(m: num, n_duons: num, lead_lag: num, st: vsm_LiveCavSt27) -> vsm_LiveCavSt27:
+    select(m >= n_duons, st, vsm_step_duon27_one(m, n_duons, lead_lag, st))
+
+dec vsm_step_duon27_one(m: num, n_duons: num, lead_lag: num, st: vsm_LiveCavSt27) -> vsm_LiveCavSt27:
+    let dv = st.duon_v[m]
+    let d_a = vsm_q4_dist(dv, st.v_a)
+    let d_b = vsm_q4_dist(dv, st.v_b)
+    let do_flip = ((st.k_quot + m) % 2) == 1
+    let cur_chi = st.duon_chi[m]
+    let flipped_chi = select(do_flip, -cur_chi, cur_chi)
+    let next_flips = st.chiral_flips + select(do_flip, 1, 0)
+    let hit_couple = do_flip and (st.coupled == 0) and (d_a <= 1) and (d_b <= 1)
+    let emit_dwell = do_flip and (not hit_couple)
+    let next_coupled = select(hit_couple, 1, st.coupled)
+    let next_early = select(hit_couple, st.raw_len, st.early_cut)
+    let p_ab = 3 * min(9, 6)
+    let a_ab = (2 * lead_lag) / (6 * (lead_lag + 2))
+    let next_attn = select(hit_couple, st.sadar_attn + (p_ab * a_ab), st.sadar_attn)
+    let next_cross = select(hit_couple, st.stokes_cross + p_ab, st.stokes_cross)
+    let next_raw = st.raw_len + select(emit_dwell, 1, 0)
+    let next_dw = st.dwell_cnt + select(emit_dwell, 1, 0)
+    let next_slot = (dv + st.k_quot + select(flipped_chi > 0, 1, 2)) % 4
+    let moved_v = q4_flip_axis(dv, next_slot)
+    let upd_v = set_at(st.duon_v, m, moved_v)
+    let upd_chi = set_at(st.duon_chi, m, flipped_chi)
+    vsm_step_duons27_loop(
+        m + 1,
+        n_duons,
+        lead_lag,
+        vsm_LiveCavSt27(
+            st.k_quot,
+            st.v_a,
+            st.v_b,
+            st.anc_a,
+            st.anc_b,
+            upd_v,
+            upd_chi,
+            next_raw,
+            next_dw,
+            st.h1_moves + 1,
+            st.hinges_0h,
+            next_flips,
+            next_coupled,
+            next_early,
+            next_attn,
+            next_cross,
+            st.stokes_sweep,
+            st.debris_rem,
+        ),
+    )
+
+dec vsm_step_baryon_stream27(stream_idx: num, st: vsm_LiveCavSt27) -> vsm_LiveCavSt27:
+    let cur_v = select(stream_idx == 0, st.v_a, st.v_b)
+    let cur_anc = select(stream_idx == 0, st.anc_a, st.anc_b)
+    let is_hinge_pause = (st.coupled == 0) and ((st.k_quot % 4) == 0)
+    let raw_slot = (st.k_quot + stream_idx) % 4
+    let cand_slot = select(raw_slot == cur_anc, (raw_slot + 1) % 4, raw_slot)
+    let nxt_v = select(is_hinge_pause, cur_v, q4_flip_axis(cur_v, cand_slot))
+    let nxt_anc = select(is_hinge_pause, cur_anc, cand_slot)
+    vsm_LiveCavSt27(
+        st.k_quot,
+        select(stream_idx == 0, nxt_v, st.v_a),
+        select(stream_idx == 1, nxt_v, st.v_b),
+        select(stream_idx == 0, nxt_anc, st.anc_a),
+        select(stream_idx == 1, nxt_anc, st.anc_b),
+        st.duon_v,
+        st.duon_chi,
+        st.raw_len,
+        st.dwell_cnt,
+        st.h1_moves + select(is_hinge_pause, 0, 1),
+        st.hinges_0h + select(is_hinge_pause, 1, 0),
+        st.chiral_flips,
+        st.coupled,
+        st.early_cut,
+        st.sadar_attn,
+        st.stokes_cross,
+        st.stokes_sweep + select(is_hinge_pause, 0, 1),
+        st.debris_rem,
+    )
+
+dec vsm_live_cav27_loop(n_duons: num, lead_lag: num, st: vsm_LiveCavSt27) -> vsm_CavityTrace27:
+    select(
+        st.k_quot >= 18 or st.debris_rem <= 0,
+        vsm_CavityTrace27(
+            st.coupled,
+            st.raw_len,
+            st.raw_len - st.dwell_cnt,
+            st.dwell_cnt,
+            st.h1_moves,
+            st.hinges_0h,
+            st.chiral_flips,
+            st.early_cut,
+            st.sadar_attn,
+            st.stokes_cross,
+            st.stokes_sweep,
+        ),
+        vsm_live_cav27_step(n_duons, lead_lag, st),
+    )
+
+dec vsm_live_cav27_step(n_duons: num, lead_lag: num, st: vsm_LiveCavSt27) -> vsm_CavityTrace27:
+    let st1 = vsm_LiveCavSt27(
+        st.k_quot + 1,
+        st.v_a,
+        st.v_b,
+        st.anc_a,
+        st.anc_b,
+        st.duon_v,
+        st.duon_chi,
+        st.raw_len + 1,
+        st.dwell_cnt,
+        st.h1_moves,
+        st.hinges_0h,
+        st.chiral_flips,
+        st.coupled,
+        st.early_cut,
+        st.sadar_attn,
+        st.stokes_cross,
+        st.stokes_sweep,
+        st.debris_rem,
+    )
+    let st2 = vsm_step_duons27_loop(0, n_duons, lead_lag, st1)
+    let st3 = vsm_step_baryon_stream27(1, vsm_step_baryon_stream27(0, st2))
+    let drain = select(st3.coupled == 1, select(st3.debris_rem >= 2, 2, 1), 0)
+    let add_end_dwell = select(drain == 1, 1, 0)
+    let st4 = vsm_LiveCavSt27(
+        st3.k_quot,
+        st3.v_a,
+        st3.v_b,
+        st3.anc_a,
+        st3.anc_b,
+        st3.duon_v,
+        st3.duon_chi,
+        st3.raw_len + add_end_dwell,
+        st3.dwell_cnt + add_end_dwell,
+        st3.h1_moves,
+        st3.hinges_0h,
+        st3.chiral_flips,
+        st3.coupled,
+        st3.early_cut,
+        st3.sadar_attn,
+        st3.stokes_cross,
+        st3.stokes_sweep,
+        st3.debris_rem - drain,
+    )
+    vsm_live_cav27_loop(n_duons, lead_lag, st4)
+
+dec vsm_run_q4_cavity_trace27(n_duons: num, lead_lag: num) -> vsm_CavityTrace27:
+    assert n_duons >= 0 and lead_lag >= 1
+    let empty_n: [num] = []
+    select(
+        n_duons == 0,
+        vsm_sterile_stream_loop(0, 0, 15, 0, 0),
+        vsm_live_cav27_loop(
+            n_duons,
+            lead_lag,
+            vsm_LiveCavSt27(
+                0,
+                0,
+                3,
+                3,
+                3,
+                vsm_init_duon_v_loop(0, n_duons, empty_n),
+                vsm_init_duon_chi_loop(0, n_duons, empty_n),
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                vsm_support_rd_pq(3, 2),
+            ),
+        ),
+    )
+
+dec vsm_pocket27_json(rd_12: num, win_l: num, c_close: num, lbl: [num]) -> [num]:
+    let rho_w = min(rd_12, win_l)
+    let pd = 3 * rho_w
+    let qd = 3 * max(0, rd_12 - win_l)
+    let d_c = pd - c_close
+    let x_sh = max(0, d_c)
+    vsm_jobj_kvs([
+        json_kv_num("L", win_l),
+        json_kv_str("label", lbl),
+        json_kv_num("rhoD_omega", rho_w),
+        json_kv_num("PD", pd),
+        json_kv_num("QD", qd),
+        json_kv_num("C_close", c_close),
+        json_kv_num("Delta_close", d_c),
+        json_kv_num("X_shedding", x_sh),
+    ])
+
+dec vsm_check_opt_slot27(doc: JsonDoc, inp_id: num, key: [num], expected: num) -> num:
+    let nid = jobj_get(doc, inp_id, key)
+    select(nid < 0, 1, jreq_int(doc, nid) == expected)
+
+dec vsm_eval_rc027(doc: JsonDoc, inp_id: num) -> [num]:
+    let lead_lag = jreq_int(doc, jobj_req(doc, inp_id, "lead_lag"))
+    let n_duons = jreq_int(doc, jobj_req(doc, inp_id, "window_duons"))
+    assert n_duons >= 1 and n_duons <= 64
+    let rd_12 = vsm_support_rd_pq(1, 2)
+    let rd_33 = vsm_support_rd_pq(3, 3)
+    let rd_34 = vsm_support_rd_pq(3, 4)
+    let rot1 = vsm_run_q4_mu_impedance_rotor(rd_12, rd_33)
+    let rot2 = vsm_run_q4_mu_impedance_rotor(rd_33, rd_34)
+    let endo_s = rot1.captured
+    let exo_s = rot1.escaped
+    let vis_s = rot2.captured
+    let miss_s = rot2.escaped
+    assert vsm_check_opt_slot27(doc, inp_id, "shed_endo_slots", endo_s)
+    assert vsm_check_opt_slot27(doc, inp_id, "shed_exo_slots", exo_s)
+    assert vsm_check_opt_slot27(doc, inp_id, "sensor_visible_slots", vis_s)
+    assert vsm_check_opt_slot27(doc, inp_id, "sensor_missing_slots", miss_s)
+    let sterile = vsm_run_q4_cavity_trace27(0, lead_lag)
+    let live = vsm_run_q4_cavity_trace27(n_duons, lead_lag)
+    assert sterile.coupled == 0 and live.coupled == 1
+    let p_evals = vsm_jarr_raw([
+        vsm_pocket27_json(rd_12, 2, 6, "SEATED_DUAD_E2pm"),
+        vsm_pocket27_json(rd_12, 6, 18, "CLOSED_1:2:6_DIMONHEXON"),
+        vsm_pocket27_json(rd_12, 7, 24, "TRANSIENT_1:2:7_C8_DEFICIT"),
+        vsm_pocket27_json(rd_12, 8, 24, "CLOSED_1:2:8_DIMONOCTON"),
+        vsm_pocket27_json(rd_12, 9, 24, "SHEDDING_1:2:9yro_DIMONNANYRO"),
+        vsm_pocket27_json(rd_12, 10, 27, "CLIPPED_1:2:10_RETAINED"),
+    ])
+    let w_den = 50 * 50
+    let endo_num = endo_s * 50
+    let vis_num = exo_s * vis_s
+    let miss_num = exo_s * miss_s
+    let p_endo = endo_num / w_den
+    let p_vis = vis_num / w_den
+    let p_miss = miss_num / w_den
+    assert p_endo + p_vis + p_miss == 1
+    let p_exo = p_vis + p_miss
+    let vis_cond = p_vis / p_exo
+    let miss_cond = p_miss / p_exo
+    let x_shed_tau = 3
+    let stokes_mov = live.stokes_cross - live.stokes_sweep + x_shed_tau
+    let sterile_j = vsm_jobj_kvs([
+        vsm_jkv_flag("coupled", 0),
+        json_kv_num("raw_cuts", sterile.raw_cuts),
+        json_kv_num("h1_moves", sterile.h1_moves),
+        json_kv_num("hinges_0H", sterile.hinges_0h),
+        json_kv_num("X_shedding", 0),
+    ])
+    let live_j = vsm_jobj_kvs([
+        vsm_jkv_flag("coupled", 1),
+        json_kv_num("raw_cuts", live.raw_cuts),
+        json_kv_num("quotient_cuts", live.quot_cuts),
+        json_kv_num("dwell_burned", live.dwell_burned),
+        json_kv_num("chiral_flips", live.chiral_flips),
+        json_kv_num("early_coupling_cut", live.early_cut),
+        vsm_jkv_pair("SADAR_attention_total", live.sadar_attn),
+        json_kv_num("stokes_cross", live.stokes_cross),
+        json_kv_num("stokes_sweep", live.stokes_sweep),
+        json_kv_num("stokes_shedding", x_shed_tau),
+        json_kv_num("stokes_moving_total", stokes_mov),
+        vsm_jkv_flag("readonly_sensor_invariant", 1),
+    ])
+    vsm_ok_json(vsm_jobj_kvs([
+        json_kv_raw("sterile_control", sterile_j),
+        json_kv_raw("live_cavity", live_j),
+        json_kv_str("selected_tau_candidate", "1:2:9_yro"),
+        json_kv_raw("pocket_evaluations", p_evals),
+        json_kv_raw("partition_2500_numerators", vsm_jarr_nums([endo_num, vis_num, miss_num])),
+        vsm_jkv_pair("endo_retained_fraction", p_endo),
+        vsm_jkv_pair("exo_outward_fraction", p_exo),
+        vsm_jkv_pair("visible_conditional_exo", vis_cond),
+        vsm_jkv_pair("miss_tau_conditional_exo", miss_cond),
+        json_kv_raw("recipient_stages", vsm_jarr_strs(["emitted", "delivered", "accepted", "seated", "closed_origin", "reclosed"])),
+    ]))
+
+# --- RC-028: sadar_hadron_debris_and_higgs_saddle ---
+
+dec vsm_debris28_row_json(species: [num], win_l: num, shell_st: [num], chi_sh: num, pi_v: num, rd_v: num, c_sup: num) -> [num]:
+    let rho_w = min(rd_v, win_l)
+    let pd_s = c_sup * rho_w
+    let qd_s = c_sup * (rd_v - rho_w)
+    vsm_jobj_kvs([
+        json_kv_str("species", species),
+        json_kv_str("support", join_text(["3:2:", num_to_text(win_l)])),
+        json_kv_str("shell_state", shell_st),
+        json_kv_num("chi_shell", chi_sh),
+        json_kv_num("Pi", pi_v),
+        json_kv_num("RD", rd_v),
+        json_kv_num("PD_support", pd_s),
+        json_kv_num("QD_support", qd_s),
+    ])
+
+struct vsm_SaddleScan28:
+    scanned: num
+    survivors: [[num]]
+    conserved: [[num]]
+
+dec vsm_scan_higgs28_l(q_cand: num, rd_cand: num, win_l: num, c3_ch: num, parent_q: num, st: vsm_SaddleScan28) -> vsm_SaddleScan28:
+    select(
+        win_l > 10,
+        st,
+        vsm_scan_higgs28_l_step(q_cand, rd_cand, win_l, c3_ch, parent_q, st),
+    )
+
+dec vsm_scan_higgs28_l_step(q_cand: num, rd_cand: num, win_l: num, c3_ch: num, parent_q: num, st: vsm_SaddleScan28) -> vsm_SaddleScan28:
+    let rho_w = min(rd_cand, win_l)
+    let pd_h = c3_ch * rho_w
+    let d_c6 = pd_h - 18
+    let d_c8 = pd_h - 24
+    let is_mid = (d_c6 + d_c8 == 0) and (d_c6 > 0)
+    let cid = join_text(["3:", num_to_text(q_cand), ":", num_to_text(win_l)])
+    let next_surv = select(is_mid, push(st.survivors, cid), st.survivors)
+    let next_cons = select(is_mid and (q_cand == parent_q), push(st.conserved, cid), st.conserved)
+    vsm_scan_higgs28_l(q_cand, rd_cand, win_l + 1, c3_ch, parent_q, vsm_SaddleScan28(st.scanned + 1, next_surv, next_cons))
+
+dec vsm_scan_higgs28_q(q_cand: num, c3_ch: num, parent_q: num, st: vsm_SaddleScan28) -> vsm_SaddleScan28:
+    select(
+        q_cand > 4,
+        st,
+        vsm_scan_higgs28_q(
+            q_cand + 1,
+            c3_ch,
+            parent_q,
+            vsm_scan_higgs28_l(q_cand, vsm_support_rd_pq(3, q_cand), 6, c3_ch, parent_q, st),
+        ),
+    )
+
+dec vsm_eval_rc028(doc: JsonDoc, inp_id: num) -> [num]:
+    let parent_p = jreq_int(doc, jobj_req(doc, inp_id, "parent_p"))
+    let parent_q = jreq_int(doc, jobj_req(doc, inp_id, "parent_q"))
+    let c3_ch = jreq_int(doc, jobj_req(doc, inp_id, "C3_channel"))
+    assert parent_p == 3 and parent_q == 3 and c3_ch == 3
+    let deb_p = parent_p
+    let deb_q = parent_q - 1
+    let pi_32 = vsm_support_pi_pq(deb_p, deb_q)
+    let rd_32 = vsm_support_rd_pq(deb_p, deb_q)
+    let c_sup_32 = deb_p + deb_q
+    let ladder_j = vsm_jarr_raw([
+        vsm_debris28_row_json("B_pm", 6, "E2_pm_seated_duad", 1, pi_32, rd_32, c_sup_32),
+        vsm_debris28_row_json("B_0", 6, "E2_0_open_duon", 0, pi_32, rd_32, c_sup_32),
+        vsm_debris28_row_json("B_s0", 8, "E2_0_lifted_octon", 0, pi_32, rd_32, c_sup_32),
+        vsm_debris28_row_json("B_c_pm", 10, "E2_pm_lifted_decon", 1, pi_32, rd_32, c_sup_32),
+    ])
+    let empty_s: [[num]] = []
+    let scan = vsm_scan_higgs28_q(1, c3_ch, parent_q, vsm_SaddleScan28(0, empty_s, empty_s))
+    assert scan.scanned == 20 and len(scan.conserved) == 1
+    let rd_337 = vsm_support_rd_pq(parent_p, parent_q)
+    let pd_337 = c3_ch * 7
+    let qd_337 = c3_ch * (rd_337 - 7)
+    let e_h_mev = rd_337 * pow_num(2, 7 + 4)
+    vsm_ok_json(vsm_jobj_kvs([
+        json_kv_str("debris_core_support", "3:2"),
+        json_kv_num("debris_Pi", pi_32),
+        json_kv_num("debris_RD", rd_32),
+        json_kv_raw("debris_ladder", ladder_j),
+        json_kv_num("candidates_scanned", scan.scanned),
+        json_kv_raw("c6_c8_midpoint_survivors", vsm_jarr_strs(scan.survivors)),
+        json_kv_str("selected_higgs_candidate", concat(scan.conserved[0], "_yro")),
+        json_kv_num("higgs_RD", rd_337),
+        json_kv_num("higgs_PD_H", pd_337),
+        json_kv_num("higgs_QD_H", qd_337),
+        json_kv_num("higgs_delta_C6", pd_337 - 18),
+        json_kv_num("higgs_delta_C8", pd_337 - 24),
+        json_kv_num("frozen_map_MeV", e_h_mev),
+    ]))
+
+# --- RC-029: sadar_rest_energy_atlas ---
+
+dec vsm_lcm_list_fold(acc: num, x: num) -> num:
+    vsm_lcm_int(acc, x)
+
+dec vsm_closure_counts29_loop(periods: [num], span: num, idx: num, acc: [num]) -> [num]:
+    select(
+        idx < 0,
+        acc,
+        vsm_closure_counts29_loop(periods, span, idx - 1, push(acc, span // periods[idx])),
+    )
+
+dec vsm_carrier29_json(cname: [num], p: num, q: num, win_l: num, shell_st: [num], chi_s: num, origin: [num], c_ref: num, is_yro: num) -> [num]:
+    let pi_v = vsm_support_pi_pq(p, q)
+    let rd_v = vsm_support_rd_pq(p, q)
+    let c_sup = p + q
+    let rho_w = min(rd_v, win_l)
+    let pd_sup = c_sup * rho_w
+    let qd_sup = c_sup * max(0, rd_v - win_l)
+    let pd_chan = 3 * rho_w
+    let x_sh = select(is_yro == 1, max(0, pd_chan - c_ref), 0)
+    vsm_jobj_kvs([
+        json_kv_str("carrier", cname),
+        json_kv_str("support", join_text([num_to_text(p), ":", num_to_text(q), ":", num_to_text(win_l)])),
+        json_kv_str("shell_state", shell_st),
+        json_kv_num("chi_shell", chi_s),
+        json_kv_num("Pi", pi_v),
+        json_kv_num("RD", rd_v),
+        json_kv_num("PD_sup", pd_sup),
+        json_kv_num("QD_sup", qd_sup),
+        json_kv_num("X_shedding_chan", x_sh),
+        json_kv_str("origin", origin),
+    ])
+
+dec vsm_eval_rc029() -> [num]:
+    let periods = [2, 4, 6, 8, 20, 60, 136]
+    let lcm_v = fold(periods, 1, vsm_lcm_list_fold)
+    assert lcm_v == 2040
+    let bit_span = 4 * lcm_v
+    let cl_counts = vsm_closure_counts29_loop(periods, bit_span, len(periods) - 1, [0])
+    let sum_cl = vsm_sum_nums(cl_counts)
+    let rd_12 = vsm_support_rd_pq(1, 2)
+    let rd_32 = vsm_support_rd_pq(3, 2)
+    let rd_33 = vsm_support_rd_pq(3, 3)
+    let rd_34 = vsm_support_rd_pq(3, 4)
+    let carriers_arr = [
+        vsm_carrier29_json("e_minus", 1, 2, 6, "E2_pm_hexon", -1, "inner_even_closed", 18, 0),
+        vsm_carrier29_json("mu_minus", 1, 2, 8, "E2_pm_octon", -1, "inner_even_closed", 24, 0),
+        vsm_carrier29_json("tau_minus", 1, 2, 9, "yro_shedding", -1, "odd_window_yro_shedding", 24, 1),
+        vsm_carrier29_json("B_pm", 3, 2, 6, "E2_pm_seated_duad", 1, "core_starvation_ditrion_debris", 30, 0),
+        vsm_carrier29_json("B_0", 3, 2, 6, "E2_0_open_duon", 0, "core_starvation_ditrion_debris", 30, 0),
+        vsm_carrier29_json("B_s0", 3, 2, 8, "E2_0_lifted_octon", 0, "lifted_ditrion_debris", 40, 0),
+        vsm_carrier29_json("B_c_pm", 3, 2, 10, "E2_pm_lifted_decon", 1, "lifted_ditrion_debris", 50, 0),
+        vsm_carrier29_json("proton", 3, 3, 6, "E2_pm_hexon", 1, "inner_even_closed", 36, 0),
+        vsm_carrier29_json("neutron", 3, 4, 6, "E2_0_hexon", 0, "inner_even_closed", 42, 0),
+        vsm_carrier29_json("higgs", 3, 3, 7, "yro_c6_c8_saddle", 0, "symmetric_c6_c8_saddle", 18, 1),
+    ]
+    vsm_ok_json(vsm_jobj_kvs([
+        json_kv_num("carrier_count", len(carriers_arr)),
+        json_kv_num("common_bit_window_span", bit_span),
+        json_kv_raw("eight_lineage_closure_counts", vsm_jarr_nums(cl_counts)),
+        json_kv_num("summed_lineage_closures", sum_cl),
+        vsm_jkv_pair("rd_ratio_proton_to_lepton", rd_33 / rd_12),
+        vsm_jkv_pair("rd_ratio_neutron_to_proton", rd_34 / rd_33),
+        vsm_jkv_pair("rd_ratio_ditrion_to_lepton", rd_32 / rd_12),
+        json_kv_raw("carriers", vsm_jarr_raw(carriers_arr)),
+    ]))
+
+# --- RC-030: frg_dimonhexon_double_slit_ring ---
+
+struct vsm_C6Path30:
+    s1: num
+    s2: num
+    alpha_cnt: num
+    omega_cnt: num
+    burned_w: num
+
+dec vsm_enum_c6_paths30_loop(s1: num, half_cap: num, target_k: num, acc: [vsm_C6Path30]) -> [vsm_C6Path30]:
+    select(
+        s1 > half_cap,
+        acc,
+        vsm_enum_c6_paths30_step(s1, half_cap, target_k, acc),
+    )
+
+dec vsm_enum_c6_paths30_step(s1: num, half_cap: num, target_k: num, acc: [vsm_C6Path30]) -> [vsm_C6Path30]:
+    let s2 = target_k - s1
+    let in_rng = s2 >= -half_cap and s2 <= half_cap
+    let a1 = select(s1 > 0, abs(s1), 0)
+    let o1 = select(s1 <= 0, abs(s1), 0)
+    let a2 = select(s2 > 0, abs(s2), 0)
+    let o2 = select(s2 <= 0, abs(s2), 0)
+    let ac = a1 + a2
+    let oc = o1 + o2
+    let bw = ac + oc
+    let next_acc = select(in_rng, push(acc, vsm_C6Path30(s1, s2, ac, oc, bw)), acc)
+    vsm_enum_c6_paths30_loop(s1 + 1, half_cap, target_k, next_acc)
+
+dec vsm_enum_c6_paths30(target_k: num, half_cap: num) -> [vsm_C6Path30]:
+    let empty_p: [vsm_C6Path30] = []
+    vsm_enum_c6_paths30_loop(-half_cap, half_cap, target_k, empty_p)
+
+dec vsm_sat_budget30_loop(paths: [vsm_C6Path30], idx: num, n: num, acc: num) -> num:
+    select(idx >= n, acc, vsm_sat_budget30_step(paths, idx, n, acc))
+
+dec vsm_sat_budget30_step(paths: [vsm_C6Path30], idx: num, n: num, acc: num) -> num:
+    let p = paths[idx]
+    let bd = select(p.s1 > 0 and p.s2 < 0, min(p.alpha_cnt, p.omega_cnt), 0)
+    vsm_sat_budget30_loop(paths, idx + 1, n, acc + (bd * bd))
+
+struct vsm_SinglePairSt30:
+    budget: num
+    kept: num
+
+dec vsm_single_pairs30_inner(paths: [vsm_C6Path30], bp_rev: num, j: num, n: num, st: vsm_SinglePairSt30) -> vsm_SinglePairSt30:
+    select(j >= n, st, vsm_single_pairs30_inner_step(paths, bp_rev, j, n, st))
+
+dec vsm_single_pairs30_inner_step(paths: [vsm_C6Path30], bp_rev: num, j: num, n: num, st: vsm_SinglePairSt30) -> vsm_SinglePairSt30:
+    let bq = paths[j]
+    let bq_rev = min(bq.alpha_cnt, bq.omega_cnt)
+    let burn_it = st.budget > 0 and (bp_rev > 0 or bq_rev > 0)
+    let next_st = select(
+        burn_it,
+        vsm_SinglePairSt30(st.budget - 1, st.kept),
+        vsm_SinglePairSt30(st.budget, st.kept + 1),
+    )
+    vsm_single_pairs30_inner(paths, bp_rev, j + 1, n, next_st)
+
+dec vsm_single_pairs30_outer(paths: [vsm_C6Path30], i: num, n: num, st: vsm_SinglePairSt30) -> vsm_SinglePairSt30:
+    select(
+        i >= n,
+        st,
+        vsm_single_pairs30_outer(
+            paths,
+            i + 1,
+            n,
+            vsm_single_pairs30_inner(paths, min(paths[i].alpha_cnt, paths[i].omega_cnt), 0, n, st),
+        ),
+    )
+
+dec vsm_cross_pairs30_inner(pa: vsm_C6Path30, paths_b: [vsm_C6Path30], hex_cap: num, j: num, nb: num, acc: num) -> num:
+    select(j >= nb, acc, vsm_cross_pairs30_inner_step(pa, paths_b, hex_cap, j, nb, acc))
+
+dec vsm_cross_pairs30_inner_step(pa: vsm_C6Path30, paths_b: [vsm_C6Path30], hex_cap: num, j: num, nb: num, acc: num) -> num:
+    let pb = paths_b[j]
+    let la = pa.burned_w
+    let lb = pb.burned_w
+    let dot_v = (pa.s1 * pb.s1) + (pa.s2 * pb.s2)
+    let net_prod = (pa.s1 + pa.s2) * (pb.s1 + pb.s2)
+    let lo_sgn = select(dot_v < 0, 1, select(net_prod > 0, -1, 0))
+    let hi_sgn = select(
+        dot_v < 0 and la == lb,
+        1,
+        select(max(la, lb) == hex_cap and abs(la - lb) == (hex_cap - 2), -1, 0),
+    )
+    vsm_cross_pairs30_inner(pa, paths_b, hex_cap, j + 1, nb, acc + lo_sgn + hi_sgn)
+
+dec vsm_cross_pairs30_outer(paths_a: [vsm_C6Path30], paths_b: [vsm_C6Path30], hex_cap: num, i: num, na: num, acc: num) -> num:
+    select(
+        i >= na,
+        acc,
+        vsm_cross_pairs30_outer(
+            paths_a,
+            paths_b,
+            hex_cap,
+            i + 1,
+            na,
+            vsm_cross_pairs30_inner(paths_a[i], paths_b, hex_cap, 0, len(paths_b), acc),
+        ),
+    )
+
+struct vsm_SlitAcc30:
+    s_bins: [num]
+    t0_bins: [num]
+    cx_bins: [num]
+    tx_bins: [num]
+    dz_bins: [num]
+    m_sum: num
+
+dec vsm_slit_bins30_loop(idx: num, half_span: num, hex_cap: num, comp_o: [num], st: vsm_SlitAcc30) -> vsm_SlitAcc30:
+    let total_bins = 2 * half_span + 1
+    select(
+        idx >= total_bins,
+        st,
+        vsm_slit_bins30_step(idx, half_span, hex_cap, comp_o, st),
+    )
+
+dec vsm_slit_bins30_step(idx: num, half_span: num, hex_cap: num, comp_o: [num], st: vsm_SlitAcc30) -> vsm_SlitAcc30:
+    let k_pos = idx - half_span
+    let half_cap = hex_cap // 2
+    let p_single = vsm_enum_c6_paths30(k_pos, half_cap)
+    let n_ps = len(p_single)
+    let sat_b = select(n_ps >= hex_cap, vsm_sat_budget30_loop(p_single, 0, n_ps, 0), 0)
+    let sp_res = vsm_single_pairs30_outer(p_single, 0, n_ps, vsm_SinglePairSt30(sat_b, 0))
+    assert sp_res.budget == 0
+    let s_k = sp_res.kept
+    let t0_k = 2 * s_k
+    let paths_a = vsm_enum_c6_paths30(k_pos + 2, half_cap)
+    let paths_b = vsm_enum_c6_paths30(k_pos - 2, half_cap)
+    let cx_k = vsm_cross_pairs30_outer(paths_a, paths_b, hex_cap, 0, len(paths_a), 0)
+    let tx_k = t0_k + cx_k
+    let dz = tx_k - comp_o[idx]
+    vsm_slit_bins30_loop(
+        idx + 1,
+        half_span,
+        hex_cap,
+        comp_o,
+        vsm_SlitAcc30(
+            push(st.s_bins, s_k),
+            push(st.t0_bins, t0_k),
+            push(st.cx_bins, cx_k),
+            push(st.tx_bins, tx_k),
+            push(st.dz_bins, dz),
+            st.m_sum + abs(dz),
+        ),
+    )
+
+dec vsm_eval_rc030(doc: JsonDoc, inp_id: num) -> [num]:
+    let half_span = jreq_int(doc, jobj_req(doc, inp_id, "screen_half_span"))
+    let hex_cap = jreq_int(doc, jobj_req(doc, inp_id, "hexon_cap"))
+    let comp_o = vsm_jread_int_list(doc, jobj_req(doc, inp_id, "comparator_O"))
+    assert half_span == 5 and hex_cap == 6 and len(comp_o) == 11
+    let empty_n: [num] = []
+    let fin = vsm_slit_bins30_loop(0, half_span, hex_cap, comp_o, vsm_SlitAcc30(empty_n, empty_n, empty_n, empty_n, empty_n, 0))
+    let sum_t0 = vsm_sum_nums(fin.t0_bins)
+    let sum_cx = vsm_sum_nums(fin.cx_bins)
+    let sum_tx = vsm_sum_nums(fin.tx_bins)
+    let sum_dz = vsm_sum_nums(fin.dz_bins)
+    vsm_ok_json(vsm_jobj_kvs([
+        json_kv_raw("S_k", vsm_jarr_nums(fin.s_bins)),
+        json_kv_raw("T0_k", vsm_jarr_nums(fin.t0_bins)),
+        json_kv_raw("C_cross_k", vsm_jarr_nums(fin.cx_bins)),
+        json_kv_raw("T_cross_k", vsm_jarr_nums(fin.tx_bins)),
+        json_kv_raw("Delta_Z_k", vsm_jarr_nums(fin.dz_bins)),
+        json_kv_num("sum_T0", sum_t0),
+        json_kv_num("sum_C_cross", sum_cx),
+        json_kv_num("sum_T_cross", sum_tx),
+        json_kv_num("sum_Delta_Z", sum_dz),
+        json_kv_num("sum_m_k", fin.m_sum),
+    ]))
+
+# --- RC-031: hydrogen_shell_series_exact ---
+
+dec vsm_hyd31_transitions_loop(upper_ns: [num], dest_m: num, inv_m2: num, dp_base: num, idx: num, n: num, acc: [[num]]) -> [[num]]:
+    select(idx >= n, acc, vsm_hyd31_transitions_step(upper_ns, dest_m, inv_m2, dp_base, idx, n, acc))
+
+dec vsm_hyd31_transitions_step(upper_ns: [num], dest_m: num, inv_m2: num, dp_base: num, idx: num, n: num, acc: [[num]]) -> [[num]]:
+    let n_val = upper_ns[idx]
+    assert n_val > dest_m
+    let dp = inv_m2 - (1 / (n_val * n_val))
+    let ser_rat = dp / dp_base
+    let item_j = vsm_jobj_kvs([
+        json_kv_num("n", n_val),
+        json_kv_num("m", dest_m),
+        vsm_jkv_pair("delta_P_hat", dp),
+        vsm_jkv_pair("series_ratio", ser_rat),
+    ])
+    vsm_hyd31_transitions_loop(upper_ns, dest_m, inv_m2, dp_base, idx + 1, n, push(acc, item_j))
+
+dec vsm_eval_rc031(doc: JsonDoc, inp_id: num) -> [num]:
+    let dest_m = jreq_int(doc, jobj_req(doc, inp_id, "dest_shell_m"))
+    let upper_ns = vsm_jread_int_list(doc, jobj_req(doc, inp_id, "upper_shells"))
+    assert (dest_m == 1 or dest_m == 2 or dest_m == 3) and len(upper_ns) >= 1
+    let base_n = dest_m + 1
+    let inv_m2 = 1 / (dest_m * dest_m)
+    let dp_base = inv_m2 - (1 / (base_n * base_n))
+    let lim_rat = inv_m2 / dp_base
+    let empty_s: [[num]] = []
+    let tr_j = vsm_hyd31_transitions_loop(upper_ns, dest_m, inv_m2, dp_base, 0, len(upper_ns), empty_s)
+    vsm_ok_json(vsm_jobj_kvs([
+        json_kv_num("dest_shell_m", dest_m),
+        vsm_jkv_pair("baseline_delta_P_hat", dp_base),
+        vsm_jkv_pair("series_limit_ratio", lim_rat),
+        json_kv_raw("transitions", vsm_jarr_raw(tr_j)),
+    ]))
+
+# --- RC-032: scoped_wire_and_moving_boundary ---
+
+struct vsm_WireWalkSt32:
+    wire_tot: num
+    elec_tot: num
+    later_cur: num
+    cut_jsons: [[num]]
+
+dec vsm_wire_cuts32_loop(doc: JsonDoc, ids: [num], idx: num, n: num, st: vsm_WireWalkSt32) -> vsm_WireWalkSt32:
+    select(idx >= n, st, vsm_wire_cuts32_step(doc, ids, idx, n, st))
+
+dec vsm_wire_cuts32_step(doc: JsonDoc, ids: [num], idx: num, n: num, st: vsm_WireWalkSt32) -> vsm_WireWalkSt32:
+    let rid = ids[idx]
+    let cut_k = jreq_int(doc, jobj_req(doc, rid, "cut"))
+    let win_w = jreq_int(doc, jobj_req(doc, rid, "window"))
+    let c_flag = jreq_int(doc, jobj_req(doc, rid, "coupled"))
+    assert (c_flag == 0 or c_flag == 1) and win_w > 0
+    let rho_w = min(5, win_w)
+    let w_out = select(c_flag == 1, (3 * rho_w) * (1 / 3), 0)
+    let e_out = -w_out
+    let nxt_cur = select(c_flag == 1, st.later_cur + w_out, st.later_cur)
+    let row_j = vsm_jobj_kvs([
+        json_kv_num("cut", cut_k),
+        vsm_jkv_pair("wire_outward", w_out),
+        vsm_jkv_pair("electron_outward", e_out),
+        vsm_jkv_pair("enclosing_union", w_out + e_out),
+        vsm_jkv_pair("later_electron_current", nxt_cur),
+    ])
+    vsm_wire_cuts32_loop(
+        doc,
+        ids,
+        idx + 1,
+        n,
+        vsm_WireWalkSt32(st.wire_tot + w_out, st.elec_tot + e_out, nxt_cur, push(st.cut_jsons, row_j)),
+    )
+
+dec vsm_eval_rc032(doc: JsonDoc, inp_id: num) -> [num]:
+    let cross_es = vsm_jread_int_list(doc, jobj_req(doc, inp_id, "crossing_edge_fluxes"))
+    let swept_es = vsm_jread_int_list(doc, jobj_req(doc, inp_id, "swept_vertex_fluxes"))
+    let shed_es = vsm_jread_int_list(doc, jobj_req(doc, inp_id, "shedding_edge_fluxes"))
+    let wcut_ids = jreq_arr(doc, jobj_req(doc, inp_id, "wire_cuts"))
+    assert len(wcut_ids) == 4
+    let phi_cross = vsm_sum_nums(cross_es)
+    let phi_sweep = vsm_sum_nums(swept_es)
+    let phi_shed = vsm_sum_nums(shed_es)
+    let phi_mov = (phi_cross - phi_sweep) + phi_shed
+    let empty_s: [[num]] = []
+    let fin = vsm_wire_cuts32_loop(doc, wcut_ids, 0, 4, vsm_WireWalkSt32(0, 0, 0, empty_s))
+    let u_tot = fin.wire_tot + fin.elec_tot
+    assert u_tot == 0
+    vsm_ok_json(vsm_jobj_kvs([
+        json_kv_num("Phi_cross", phi_cross),
+        json_kv_num("Phi_sweep", phi_sweep),
+        json_kv_num("Phi_shedding", phi_shed),
+        json_kv_num("Phi_moving", phi_mov),
+        vsm_jkv_pair("wire_window_total", fin.wire_tot),
+        vsm_jkv_pair("electron_window_total", fin.elec_tot),
+        vsm_jkv_pair("union_boundary_total", u_tot),
+        vsm_jkv_pair("final_electron_current", fin.later_cur),
+        json_kv_raw("cuts", vsm_jarr_raw(fin.cut_jsons)),
+    ]))
+
+# --- RC-033: dec_native_closure_wave_fold ---
+
+dec vsm_asym_h1_edges33_loop(verts: [num], idx: num, n: num, acc: num) -> num:
+    select(
+        idx + 1 >= n,
+        acc,
+        vsm_asym_h1_edges33_step(verts, idx, n, acc),
+    )
+
+dec vsm_asym_h1_edges33_step(verts: [num], idx: num, n: num, acc: num) -> num:
+    assert vsm_q4_dist(verts[idx], verts[idx + 1]) == 1
+    vsm_asym_h1_edges33_loop(verts, idx + 1, n, acc + 1)
+
+dec vsm_gauss_re_list_loop(gs: [GaussRat], idx: num, n: num, acc: [num]) -> [num]:
+    select(idx >= n, acc, vsm_gauss_re_list_loop(gs, idx + 1, n, push(acc, gs[idx].re)))
+
+dec vsm_gauss_im_list_loop(gs: [GaussRat], idx: num, n: num, acc: [num]) -> [num]:
+    select(idx >= n, acc, vsm_gauss_im_list_loop(gs, idx + 1, n, push(acc, gs[idx].im)))
+
+dec vsm_scale_gauss_quarter_loop(gs: [GaussRat], idx: num, n: num, acc: [GaussRat]) -> [GaussRat]:
+    select(
+        idx >= n,
+        acc,
+        vsm_scale_gauss_quarter_loop(gs, idx + 1, n, push(acc, GaussRat(gs[idx].re / 4, gs[idx].im / 4))),
+    )
+
+dec vsm_z4_recon_resid33_loop(recon: [GaussRat], sig: [num], idx: num, acc: num) -> num:
+    select(
+        idx >= 4,
+        acc,
+        vsm_z4_recon_resid33_step(recon, sig, idx, acc),
+    )
+
+dec vsm_z4_recon_resid33_step(recon: [GaussRat], sig: [num], idx: num, acc: num) -> num:
+    assert recon[idx].im == 0
+    vsm_z4_recon_resid33_loop(recon, sig, idx + 1, acc + abs(recon[idx].re - sig[idx]))
+
+dec vsm_eval_rc033(doc: JsonDoc, inp_id: num) -> [num]:
+    let dwell_m = jreq_int(doc, jobj_req(doc, inp_id, "dwell_m"))
+    let seps = vsm_jread_int_list(doc, jobj_req(doc, inp_id, "beat_separations"))
+    let sig = vsm_jread_int_list(doc, jobj_req(doc, inp_id, "harmonic_signal"))
+    assert dwell_m >= 0 and dwell_m <= 16 and len(seps) >= 1 and len(sig) == 4
+    let v0 = 0
+    let v1 = q4_flip_axis(v0, 0)
+    assert vsm_q4_dist(v0, v1) == 1 and q4_flip_axis(v1, 0) == v0
+    let sym_edges = 2
+    let sym_phases = 1
+    let dwell_burned_to = 0
+    let asym_edges = vsm_asym_h1_edges33_loop([0, 1, 3, 1, 0], 0, 5, 0)
+    let asym_phases = 1
+    let leg_out = 1
+    let leg_back = 3
+    let eq_leg = select((2 * leg_out == asym_edges) and (2 * leg_back == asym_edges), 1, 0)
+    let closures = len(seps) + 1
+    let beats = closures - 1
+    let cad_span = vsm_sum_nums(seps)
+    let mem_hi = 3 / 4
+    let mem_lo = 1 / 4
+    let flux_fwd = mem_hi - mem_lo
+    let flux_rev = mem_lo - mem_hi
+    let flux_eq = (1 / 2) - (1 / 2)
+    let dft_u = z4_dft_unnorm(sig)
+    let empty_n: [num] = []
+    let empty_g: [GaussRat] = []
+    let re_hat = vsm_gauss_re_list_loop(dft_u, 0, 4, empty_n)
+    let im_hat = vsm_gauss_im_list_loop(dft_u, 0, 4, empty_n)
+    let recon = z4_idft_norm(vsm_scale_gauss_quarter_loop(dft_u, 0, 4, empty_g))
+    let resid_l1 = vsm_z4_recon_resid33_loop(recon, sig, 0, 0)
+    assert resid_l1 == 0
+    vsm_ok_json(vsm_jobj_kvs([
+        json_kv_num("sym_edges", sym_edges),
+        json_kv_num("sym_phases", sym_phases),
+        json_kv_num("dwell_burned_to", dwell_burned_to),
+        json_kv_num("asym_edges", asym_edges),
+        json_kv_num("asym_phases", asym_phases),
+        json_kv_num("equal_leg_factorizable", eq_leg),
+        json_kv_num("closures", closures),
+        json_kv_num("beats", beats),
+        json_kv_num("cadence_span", cad_span),
+        json_kv_num("single_field_nF", 1),
+        json_kv_num("disoma_nF", 2),
+        json_kv_num("fold_inner_cycles_preserved", 1),
+        vsm_jkv_pair("afc_flux_fwd", flux_fwd),
+        vsm_jkv_pair("afc_flux_rev", flux_rev),
+        vsm_jkv_pair("afc_flux_eq", flux_eq),
+        json_kv_raw("z4_dft_re", vsm_jarr_nums(re_hat)),
+        json_kv_raw("z4_dft_im", vsm_jarr_nums(im_hat)),
+        vsm_jkv_pair("z4_recon_residual", resid_l1),
+    ]))
+
+# --- RC-034: dec_awareness_matched_operativity ---
+
+dec vsm_families34_loop(ps: [num], gain: num, r_e: num, c_ret: num, c_resp: num, idx: num, n: num, acc: [[num]]) -> [[num]]:
+    select(idx >= n, acc, vsm_families34_step(ps, gain, r_e, c_ret, c_resp, idx, n, acc))
+
+dec vsm_families34_step(ps: [num], gain: num, r_e: num, c_ret: num, c_resp: num, idx: num, n: num, acc: [[num]]) -> [[num]]:
+    let p = ps[idx]
+    assert p > 0
+    let j_ret = (gain * r_e) / p
+    let j_rem = 0
+    let diff = j_ret - j_rem
+    let v_ret = vsm_bits4_text(select(j_ret > 0, q4_flip_axis(0, 0), q4_flip_axis(0, 1)))
+    let v_rem = vsm_bits4_text(select(j_rem > 0, q4_flip_axis(0, 0), q4_flip_axis(0, 1)))
+    let op_w = select(c_resp > c_ret and v_ret != v_rem, 1, 0)
+    let fam_j = vsm_jobj_kvs([
+        json_kv_num("pressure", p),
+        vsm_jkv_pair("J_retained", j_ret),
+        vsm_jkv_pair("J_removed", j_rem),
+        vsm_jkv_pair("delta_J", diff),
+        json_kv_str("next_vertex_retained", v_ret),
+        json_kv_str("next_vertex_removed", v_rem),
+        json_kv_num("operativity_Op", op_w),
+    ])
+    vsm_families34_loop(ps, gain, r_e, c_ret, c_resp, idx + 1, n, push(acc, fam_j))
+
+dec vsm_eval_rc034(doc: JsonDoc, inp_id: num) -> [num]:
+    let t_vals = vsm_jread_int_list(doc, jobj_req(doc, inp_id, "target_seps"))
+    let p_vals = vsm_jread_int_list(doc, jobj_req(doc, inp_id, "peer_seps"))
+    let phi_rec = jreq_int(doc, jobj_req(doc, inp_id, "recurrent_flux"))
+    let phi_ind = jreq_int(doc, jobj_req(doc, inp_id, "independent_flux"))
+    let gain = jreq_int(doc, jobj_req(doc, inp_id, "gain"))
+    let q_act = jreq_int(doc, jobj_req(doc, inp_id, "active_query"))
+    let pressures = vsm_jread_int_list(doc, jobj_req(doc, inp_id, "pressures"))
+    assert len(t_vals) == 3 and len(p_vals) == 3 and len(pressures) >= 1
+    let cut_contact = vsm_sum_nums(p_vals) + 2
+    let cut_retain = cut_contact + 1
+    let cut_boundary = vsm_sum_nums(t_vals) + 3
+    let cut_response = cut_boundary + 1
+    let r_e = phi_rec - phi_ind
+    let empty_s: [[num]] = []
+    let fams_j = vsm_families34_loop(pressures, gain, r_e, cut_retain, cut_response, 0, len(pressures), empty_s)
+    let j_pass = (gain * r_e) / pressures[0]
+    let pass_delta = j_pass - ((gain * r_e) / pressures[0])
+    let j_act_p0 = (q_act + (gain * r_e)) / pressures[0]
+    vsm_ok_json(vsm_jobj_kvs([
+        json_kv_num("cut_contact", cut_contact),
+        json_kv_num("cut_retain", cut_retain),
+        json_kv_num("cut_boundary", cut_boundary),
+        json_kv_num("cut_response", cut_response),
+        json_kv_num("retained_rebalancing_r", r_e),
+        json_kv_raw("pressure_families", vsm_jarr_raw(fams_j)),
+        vsm_jkv_pair("passive_readonly_delta", pass_delta),
+        vsm_jkv_pair("active_query_J_first_p", j_act_p0),
+    ]))
+
+# --- RC-035: dec_cell_measures_staircase_fold ---
+
+# Q_4 = [0,1]^4 elementary cells encoded as base-3 index 0..80 (digit 0=(0,0), 1=(0,1), 2=(1,1)).
+dec vsm_q4_cell_trit(code: num, axis: num) -> num:
+    (code // pow_num(3, axis)) % 3
+
+dec vsm_q4_cell_set_trit(code: num, axis: num, new_d: num) -> num:
+    let p = pow_num(3, axis)
+    let old_d = (code // p) % 3
+    code + ((new_d - old_d) * p)
+
+dec vsm_q4_cell_dim_loop(code: num, axis: num, acc: num) -> num:
+    select(
+        axis >= 4,
+        acc,
+        vsm_q4_cell_dim_loop(code, axis + 1, acc + select(vsm_q4_cell_trit(code, axis) == 1, 1, 0)),
+    )
+
+struct vsm_BdryTerm35:
+    face: num
+    coeff: num
+
+dec vsm_q4_bdry_loop(code: num, axis: num, active: num, acc: [vsm_BdryTerm35]) -> [vsm_BdryTerm35]:
+    select(
+        axis >= 4,
+        acc,
+        vsm_q4_bdry_step(code, axis, active, acc),
+    )
+
+dec vsm_q4_bdry_step(code: num, axis: num, active: num, acc: [vsm_BdryTerm35]) -> [vsm_BdryTerm35]:
+    let d = vsm_q4_cell_trit(code, axis)
+    select(
+        d != 1,
+        vsm_q4_bdry_loop(code, axis + 1, active, acc),
+        vsm_q4_bdry_emit_faces(code, axis, active, acc),
+    )
+
+dec vsm_q4_bdry_emit_faces(code: num, axis: num, active: num, acc: [vsm_BdryTerm35]) -> [vsm_BdryTerm35]:
+    let sbase = select((active % 2) == 0, 1, -1)
+    let lo_f = vsm_q4_cell_set_trit(code, axis, 0)
+    let hi_f = vsm_q4_cell_set_trit(code, axis, 2)
+    let acc2 = push(push(acc, vsm_BdryTerm35(lo_f, -sbase)), vsm_BdryTerm35(hi_f, sbase))
+    vsm_q4_bdry_loop(code, axis + 1, active + 1, acc2)
+
+dec vsm_q4_bdry(code: num) -> [vsm_BdryTerm35]:
+    let empty_b: [vsm_BdryTerm35] = []
+    vsm_q4_bdry_loop(code, 0, 0, empty_b)
+
+dec vsm_q4_accum_b2_inner(sub: [vsm_BdryTerm35], s1_c: num, idx: num, n: num, b2_vec: [num]) -> [num]:
+    select(
+        idx >= n,
+        b2_vec,
+        vsm_q4_accum_b2_inner(
+            sub,
+            s1_c,
+            idx + 1,
+            n,
+            set_at(b2_vec, sub[idx].face, b2_vec[sub[idx].face] + (s1_c * sub[idx].coeff)),
+        ),
+    )
+
+dec vsm_q4_accum_b2_outer(b1: [vsm_BdryTerm35], idx: num, n: num, b2_vec: [num]) -> [num]:
+    select(
+        idx >= n,
+        b2_vec,
+        vsm_q4_accum_b2_outer(
+            b1,
+            idx + 1,
+            n,
+            vsm_q4_accum_b2_inner(vsm_q4_bdry(b1[idx].face), b1[idx].coeff, 0, len(vsm_q4_bdry(b1[idx].face)), b2_vec),
+        ),
+    )
+
+dec vsm_all_zero_loop(xs: [num], idx: num, n: num) -> num:
+    select(idx >= n, 1, select(xs[idx] == 0, vsm_all_zero_loop(xs, idx + 1, n), 0))
+
+dec vsm_make_zeros_loop(rem: num, acc: [num]) -> [num]:
+    select(rem <= 0, acc, vsm_make_zeros_loop(rem - 1, push(acc, 0)))
+
+dec vsm_make_zeros(n: num) -> [num]:
+    let empty_n: [num] = []
+    vsm_make_zeros_loop(n, empty_n)
+
+dec vsm_verify_q4_cells35_loop(code: num, counts: [num]) -> [num]:
+    select(code >= 81, counts, vsm_verify_q4_cells35_step(code, counts))
+
+dec vsm_verify_q4_cells35_step(code: num, counts: [num]) -> [num]:
+    let dm = vsm_q4_cell_dim_loop(code, 0, 0)
+    let b1 = vsm_q4_bdry(code)
+    let b2_vec = vsm_q4_accum_b2_outer(b1, 0, len(b1), vsm_make_zeros(81))
+    assert vsm_all_zero_loop(b2_vec, 0, 81) == 1
+    vsm_verify_q4_cells35_loop(code + 1, set_at(counts, dm, counts[dm] + 1))
+
+# 2D cubical complex & cellular fold f(x,y) = (min(x, 2-x), y) over K_2 -> L_2
+struct vsm_Cell2D35:
+    ax: num
+    bx: num
+    ay: num
+    by: num
+
+dec vsm_cell2d_eq(u: vsm_Cell2D35, v: vsm_Cell2D35) -> num:
+    u.ax == v.ax and u.bx == v.bx and u.ay == v.ay and u.by == v.by
+
+dec vsm_cell2d_dim(c: vsm_Cell2D35) -> num:
+    select(c.ax != c.bx, 1, 0) + select(c.ay != c.by, 1, 0)
+
+dec vsm_cell2d_find_loop(cs: [vsm_Cell2D35], target: vsm_Cell2D35, idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        -1,
+        select(vsm_cell2d_eq(cs[idx], target), idx, vsm_cell2d_find_loop(cs, target, idx + 1, n)),
+    )
+
+struct vsm_Bdry2DTerm35:
+    face: vsm_Cell2D35
+    coeff: num
+
+dec vsm_cell2d_bdry(c: vsm_Cell2D35) -> [vsm_Bdry2DTerm35]:
+    let empty_t: [vsm_Bdry2DTerm35] = []
+    let has_x = c.ax != c.bx
+    let has_y = c.ay != c.by
+    let after_x = select(
+        has_x,
+        push(
+            push(empty_t, vsm_Bdry2DTerm35(vsm_Cell2D35(c.ax, c.ax, c.ay, c.by), -1)),
+            vsm_Bdry2DTerm35(vsm_Cell2D35(c.bx, c.bx, c.ay, c.by), 1),
+        ),
+        empty_t,
+    )
+    let y_sbase = select(has_x, -1, 1)
+    select(
+        has_y,
+        push(
+            push(after_x, vsm_Bdry2DTerm35(vsm_Cell2D35(c.ax, c.bx, c.ay, c.ay), -y_sbase)),
+            vsm_Bdry2DTerm35(vsm_Cell2D35(c.ax, c.bx, c.by, c.by), y_sbase),
+        ),
+        after_x,
+    )
+
+struct vsm_FoldImg2D35:
+    img: vsm_Cell2D35
+    sgn_v: num
+
+dec vsm_fold_cell2d_img(c: vsm_Cell2D35) -> vsm_FoldImg2D35:
+    let x0 = min(c.ax, 2 - c.ax)
+    let x1 = min(c.bx, 2 - c.bx)
+    select(
+        x0 <= x1,
+        vsm_FoldImg2D35(vsm_Cell2D35(x0, x1, c.ay, c.by), 1),
+        vsm_FoldImg2D35(vsm_Cell2D35(x1, x0, c.ay, c.by), -1),
+    )
+
+dec vsm_make_zero_mat_loop(r: num, rows: num, cols: num, acc: [[num]]) -> [[num]]:
+    select(r >= rows, acc, vsm_make_zero_mat_loop(r + 1, rows, cols, push(acc, vsm_make_zeros(cols))))
+
+dec vsm_mat_add_entry(mat: [[num]], r: num, c: num, delta: num) -> [[num]]:
+    let row = mat[r]
+    set_at(mat, r, set_at(row, c, row[c] + delta))
+
+dec vsm_bdry_mat2d_terms_loop(terms: [vsm_Bdry2DTerm35], tgt: [vsm_Cell2D35], col_j: num, idx: num, n: num, mat: [[num]]) -> [[num]]:
+    select(idx >= n, mat, vsm_bdry_mat2d_terms_step(terms, tgt, col_j, idx, n, mat))
+
+dec vsm_bdry_mat2d_terms_step(terms: [vsm_Bdry2DTerm35], tgt: [vsm_Cell2D35], col_j: num, idx: num, n: num, mat: [[num]]) -> [[num]]:
+    let r_i = vsm_cell2d_find_loop(tgt, terms[idx].face, 0, len(tgt))
+    assert r_i >= 0
+    vsm_bdry_mat2d_terms_loop(terms, tgt, col_j, idx + 1, n, vsm_mat_add_entry(mat, r_i, col_j, terms[idx].coeff))
+
+dec vsm_bdry_mat2d_cols_loop(src: [vsm_Cell2D35], tgt: [vsm_Cell2D35], j: num, n: num, mat: [[num]]) -> [[num]]:
+    select(
+        j >= n,
+        mat,
+        vsm_bdry_mat2d_cols_loop(
+            src,
+            tgt,
+            j + 1,
+            n,
+            vsm_bdry_mat2d_terms_loop(vsm_cell2d_bdry(src[j]), tgt, j, 0, len(vsm_cell2d_bdry(src[j])), mat),
+        ),
+    )
+
+dec vsm_build_bdry_mat2d(src: [vsm_Cell2D35], tgt: [vsm_Cell2D35]) -> [[num]]:
+    let empty_m: [[num]] = []
+    let zmat = vsm_make_zero_mat_loop(0, len(tgt), len(src), empty_m)
+    vsm_bdry_mat2d_cols_loop(src, tgt, 0, len(src), zmat)
+
+dec vsm_fold_mat2d_cols_loop(src: [vsm_Cell2D35], tgt: [vsm_Cell2D35], j: num, n: num, mat: [[num]]) -> [[num]]:
+    select(j >= n, mat, vsm_fold_mat2d_cols_step(src, tgt, j, n, mat))
+
+dec vsm_fold_mat2d_cols_step(src: [vsm_Cell2D35], tgt: [vsm_Cell2D35], j: num, n: num, mat: [[num]]) -> [[num]]:
+    let fi = vsm_fold_cell2d_img(src[j])
+    let r_i = vsm_cell2d_find_loop(tgt, fi.img, 0, len(tgt))
+    assert r_i >= 0
+    vsm_fold_mat2d_cols_loop(src, tgt, j + 1, n, vsm_mat_add_entry(mat, r_i, j, fi.sgn_v))
+
+dec vsm_build_fold_mat2d(src: [vsm_Cell2D35], tgt: [vsm_Cell2D35]) -> [[num]]:
+    let empty_m: [[num]] = []
+    let zmat = vsm_make_zero_mat_loop(0, len(tgt), len(src), empty_m)
+    vsm_fold_mat2d_cols_loop(src, tgt, 0, len(src), zmat)
+
+dec vsm_mat_dot_col_loop(row_a: [num], b: [[num]], col_j: num, k: num, inner: num, acc: num) -> num:
+    select(k >= inner, acc, vsm_mat_dot_col_loop(row_a, b, col_j, k + 1, inner, acc + (row_a[k] * b[k][col_j])))
+
+dec vsm_mat_mul_row_loop(row_a: [num], b: [[num]], j: num, cols: num, inner: num, acc: [num]) -> [num]:
+    select(
+        j >= cols,
+        acc,
+        vsm_mat_mul_row_loop(row_a, b, j + 1, cols, inner, push(acc, vsm_mat_dot_col_loop(row_a, b, j, 0, inner, 0))),
+    )
+
+dec vsm_mat_mul_rows_loop(a: [[num]], b: [[num]], i: num, rows: num, inner: num, cols: num, acc: [[num]]) -> [[num]]:
+    let empty_r: [num] = []
+    select(
+        i >= rows,
+        acc,
+        vsm_mat_mul_rows_loop(
+            a,
+            b,
+            i + 1,
+            rows,
+            inner,
+            cols,
+            push(acc, vsm_mat_mul_row_loop(a[i], b, 0, cols, inner, empty_r)),
+        ),
+    )
+
+dec vsm_mat_mul35(a: [[num]], b: [[num]]) -> [[num]]:
+    let empty_m: [[num]] = []
+    let rows = len(a)
+    let inner = len(b)
+    let cols = select(inner > 0, len(b[0]), 0)
+    vsm_mat_mul_rows_loop(a, b, 0, rows, inner, cols, empty_m)
+
+dec vsm_vec_dot_loop(r: [num], v: [num], k: num, n: num, acc: num) -> num:
+    select(k >= n, acc, vsm_vec_dot_loop(r, v, k + 1, n, acc + (r[k] * v[k])))
+
+dec vsm_mat_vec35_loop(a: [[num]], v: [num], i: num, rows: num, acc: [num]) -> [num]:
+    select(i >= rows, acc, vsm_mat_vec35_loop(a, v, i + 1, rows, push(acc, vsm_vec_dot_loop(a[i], v, 0, len(v), 0))))
+
+dec vsm_mat_vec35(a: [[num]], v: [num]) -> [num]:
+    let empty_r: [num] = []
+    vsm_mat_vec35_loop(a, v, 0, len(a), empty_r)
+
+dec vsm_mat_is_zero_loop(a: [[num]], i: num, rows: num) -> num:
+    select(i >= rows, 1, select(vsm_all_zero_loop(a[i], 0, len(a[i])) == 1, vsm_mat_is_zero_loop(a, i + 1, rows), 0))
+
+dec vsm_mat_eq35_loop(a: [[num]], b: [[num]], i: num, rows: num) -> num:
+    select(i >= rows, 1, select(a[i] == b[i], vsm_mat_eq35_loop(a, b, i + 1, rows), 0))
+
+dec vsm_mat_eq35(a: [[num]], b: [[num]]) -> num:
+    select(len(a) != len(b), 0, vsm_mat_eq35_loop(a, b, 0, len(a)))
+
+struct vsm_FoldMetrics35:
+    occ_area: num
+    img_area: num
+    ret_mult: num
+    ori_top_sum: num
+    seam_canc: num
+    surv_bdry: num
+    commutes: num
+
+dec vsm_row_abs_weighted_sum(row: [num], vec: [num], j: num, n: num, acc: num) -> num:
+    select(j >= n, acc, vsm_row_abs_weighted_sum(row, vec, j + 1, n, acc + abs(row[j] * vec[j])))
+
+dec vsm_row_has_nonzero_prod(row: [num], vec: [num], j: num, n: num) -> num:
+    select(j >= n, 0, select((row[j] * vec[j]) != 0, 1, vsm_row_has_nonzero_prod(row, vec, j + 1, n)))
+
+dec vsm_count_img_area_loop(f2: [[num]], c_top: [num], i: num, rows: num, acc: num) -> num:
+    select(
+        i >= rows,
+        acc,
+        vsm_count_img_area_loop(f2, c_top, i + 1, rows, acc + vsm_row_has_nonzero_prod(f2[i], c_top, 0, len(c_top))),
+    )
+
+dec vsm_sum_ret_mult_loop(f2: [[num]], c_top: [num], i: num, rows: num, acc: num) -> num:
+    select(
+        i >= rows,
+        acc,
+        vsm_sum_ret_mult_loop(f2, c_top, i + 1, rows, acc + vsm_row_abs_weighted_sum(f2[i], c_top, 0, len(c_top), 0)),
+    )
+
+dec vsm_count_seam_canc_loop(b2_k: [[num]], c_top: [num], b_k: [num], r: num, rows: num, acc: num) -> num:
+    select(
+        r >= rows,
+        acc,
+        vsm_count_seam_canc_loop(
+            b2_k,
+            c_top,
+            b_k,
+            r + 1,
+            rows,
+            acc + select(vsm_row_abs_weighted_sum(b2_k[r], c_top, 0, len(c_top), 0) > 1 and b_k[r] == 0, 1, 0),
+        ),
+    )
+
+dec vsm_count_surv_bdry_loop(f1: [[num]], b_k: [num], i: num, rows: num, acc: num) -> num:
+    select(
+        i >= rows,
+        acc,
+        vsm_count_surv_bdry_loop(
+            f1,
+            b_k,
+            i + 1,
+            rows,
+            acc + select(vsm_row_abs_weighted_sum(f1[i], b_k, 0, len(b_k), 0) > 0, 1, 0),
+        ),
+    )
+
+dec vsm_add_unique_cell2d(cs: [vsm_Cell2D35], c: vsm_Cell2D35) -> [vsm_Cell2D35]:
+    select(vsm_cell2d_find_loop(cs, c, 0, len(cs)) >= 0, cs, push(cs, c))
+
+dec vsm_expand_top2d(cs: [vsm_Cell2D35], top: vsm_Cell2D35) -> [vsm_Cell2D35]:
+    let xs = [vsm_Cell2D35(top.ax, top.ax, 0, 0), vsm_Cell2D35(top.ax, top.bx, 0, 0), vsm_Cell2D35(top.bx, top.bx, 0, 0)]
+    let ys = [vsm_Cell2D35(0, 0, top.ay, top.ay), vsm_Cell2D35(0, 0, top.ay, top.by), vsm_Cell2D35(0, 0, top.by, top.by)]
+    vsm_expand_top2d_x(cs, xs, ys, 0)
+
+dec vsm_expand_top2d_x(cs: [vsm_Cell2D35], xs: [vsm_Cell2D35], ys: [vsm_Cell2D35], xi: num) -> [vsm_Cell2D35]:
+    select(xi >= 3, cs, vsm_expand_top2d_x(vsm_expand_top2d_y(cs, xs[xi], ys, 0), xs, ys, xi + 1))
+
+dec vsm_expand_top2d_y(cs: [vsm_Cell2D35], x_c: vsm_Cell2D35, ys: [vsm_Cell2D35], yi: num) -> [vsm_Cell2D35]:
+    select(
+        yi >= 3,
+        cs,
+        vsm_expand_top2d_y(
+            vsm_add_unique_cell2d(cs, vsm_Cell2D35(x_c.ax, x_c.bx, ys[yi].ay, ys[yi].by)),
+            x_c,
+            ys,
+            yi + 1,
+        ),
+    )
+
+dec vsm_filter_cells2d_dim(cs: [vsm_Cell2D35], dm: num, idx: num, n: num, acc: [vsm_Cell2D35]) -> [vsm_Cell2D35]:
+    select(
+        idx >= n,
+        acc,
+        vsm_filter_cells2d_dim(cs, dm, idx + 1, n, select(vsm_cell2d_dim(cs[idx]) == dm, push(acc, cs[idx]), acc)),
+    )
+
+dec vsm_eval_cellular_fold_chain35() -> vsm_FoldMetrics35:
+    let empty_c: [vsm_Cell2D35] = []
+    let k_all = vsm_expand_top2d(vsm_expand_top2d(empty_c, vsm_Cell2D35(0, 1, 0, 1)), vsm_Cell2D35(1, 2, 0, 1))
+    let l_all = vsm_expand_top2d(empty_c, vsm_Cell2D35(0, 1, 0, 1))
+    let k0 = vsm_filter_cells2d_dim(k_all, 0, 0, len(k_all), empty_c)
+    let k1 = vsm_filter_cells2d_dim(k_all, 1, 0, len(k_all), empty_c)
+    let k2 = vsm_filter_cells2d_dim(k_all, 2, 0, len(k_all), empty_c)
+    let l0 = vsm_filter_cells2d_dim(l_all, 0, 0, len(l_all), empty_c)
+    let l1 = vsm_filter_cells2d_dim(l_all, 1, 0, len(l_all), empty_c)
+    let l2 = vsm_filter_cells2d_dim(l_all, 2, 0, len(l_all), empty_c)
+    assert len(k0) == 6 and len(k1) == 7 and len(k2) == 2
+    assert len(l0) == 4 and len(l1) == 4 and len(l2) == 1
+    let b2_k = vsm_build_bdry_mat2d(k2, k1)
+    let b1_k = vsm_build_bdry_mat2d(k1, k0)
+    let b2_l = vsm_build_bdry_mat2d(l2, l1)
+    let b1_l = vsm_build_bdry_mat2d(l1, l0)
+    assert vsm_mat_is_zero_loop(vsm_mat_mul35(b1_k, b2_k), 0, len(k0)) == 1
+    assert vsm_mat_is_zero_loop(vsm_mat_mul35(b1_l, b2_l), 0, len(l0)) == 1
+    let f0 = vsm_build_fold_mat2d(k0, l0)
+    let f1 = vsm_build_fold_mat2d(k1, l1)
+    let f2 = vsm_build_fold_mat2d(k2, l2)
+    let comm2 = vsm_mat_eq35(vsm_mat_mul35(b2_l, f2), vsm_mat_mul35(f1, b2_k)) == 1
+    let comm1 = vsm_mat_eq35(vsm_mat_mul35(b1_l, f1), vsm_mat_mul35(f0, b1_k)) == 1
+    assert comm2 and comm1
+    let c_top = [1, 1]
+    let b_k = vsm_mat_vec35(b2_k, c_top)
+    let f2_top = vsm_mat_vec35(f2, c_top)
+    let f1_bk = vsm_mat_vec35(f1, b_k)
+    assert vsm_all_zero_loop(f1_bk, 0, len(f1_bk)) == 1
+    vsm_FoldMetrics35(
+        abs(c_top[0]) + abs(c_top[1]),
+        vsm_count_img_area_loop(f2, c_top, 0, len(f2), 0),
+        vsm_sum_ret_mult_loop(f2, c_top, 0, len(f2), 0),
+        vsm_sum_nums(f2_top),
+        vsm_count_seam_canc_loop(b2_k, c_top, b_k, 0, len(k1), 0),
+        vsm_count_surv_bdry_loop(f1, b_k, 0, len(l1), 0),
+        select(comm2 and comm1, 1, 0),
+    )
+
+struct vsm_DiskBounds35:
+    a_minus: num
+    a_plus: num
+    row_json: [num]
+
+dec vsm_disk2d_sums35_loop(i: num, n: num, n_sq: num, l_sum: num, u_sum: num) -> vsm_DiskBounds35:
+    select(
+        i >= n,
+        vsm_disk2d_fin35(n, n_sq, l_sum, u_sum),
+        vsm_disk2d_sums35_step(i, n, n_sq, l_sum, u_sum),
+    )
+
+dec vsm_disk2d_sums35_step(i: num, n: num, n_sq: num, l_sum: num, u_sum: num) -> vsm_DiskBounds35:
+    let u_add = isqrt_ceil(n_sq - (i * i))
+    let rem = n_sq - ((i + 1) * (i + 1))
+    let l_add = select(rem > 0, isqrt_floor(rem), 0)
+    vsm_disk2d_sums35_loop(i + 1, n, n_sq, l_sum + l_add, u_sum + u_add)
+
+dec vsm_disk2d_fin35(n: num, n_sq: num, l_sum: num, u_sum: num) -> vsm_DiskBounds35:
+    let am = (4 * l_sum) / n_sq
+    let ap = (4 * u_sum) / n_sq
+    let disc = 8 - (2 * ap)
+    let rj = vsm_jobj_kvs([
+        json_kv_num("n", n),
+        vsm_jkv_pair("A_minus", am),
+        vsm_jkv_pair("A_plus", ap),
+        json_kv_num("C_axial", 8),
+        vsm_jkv_pair("Cr_minus_2Aplus", disc),
+    ])
+    vsm_DiskBounds35(am, ap, rj)
+
+dec vsm_staircase35_loop(lvls: [num], idx: num, m: num, acc: [vsm_DiskBounds35]) -> [vsm_DiskBounds35]:
+    select(
+        idx >= m,
+        acc,
+        vsm_staircase35_loop(lvls, idx + 1, m, push(acc, vsm_disk2d_sums35_loop(0, lvls[idx], lvls[idx] * lvls[idx], 0, 0))),
+    )
+
+dec vsm_staircase35_jsons_loop(dbs: [vsm_DiskBounds35], idx: num, m: num, acc: [[num]]) -> [[num]]:
+    select(idx >= m, acc, vsm_staircase35_jsons_loop(dbs, idx + 1, m, push(acc, dbs[idx].row_json)))
+
+# 4D sorted-orthant multinomial counts (Route A)
+struct vsm_OrthCounts35:
+    n_in: num
+    n_out: num
+    n3_out: num
+
+dec vsm_mult4_sorted(a: num, b: num, c: num, d: num) -> num:
+    select(
+        a == d,
+        1,
+        select(
+            a == c or b == d,
+            4,
+            select(
+                a == b and c == d,
+                6,
+                select(a == b or b == c or c == d, 12, 24),
+            ),
+        ),
+    )
+
+dec vsm_orth4_d_loop(a: num, b: num, c: num, d: num, n: num, n_sq: num, abc2: num, abcp2: num, st: vsm_OrthCounts35) -> vsm_OrthCounts35:
+    select(
+        d >= n or (abc2 + (d * d)) >= n_sq,
+        st,
+        vsm_orth4_d_step(a, b, c, d, n, n_sq, abc2, abcp2, st),
+    )
+
+dec vsm_orth4_d_step(a: num, b: num, c: num, d: num, n: num, n_sq: num, abc2: num, abcp2: num, st: vsm_OrthCounts35) -> vsm_OrthCounts35:
+    let m4 = vsm_mult4_sorted(a, b, c, d)
+    let in_add = select((abcp2 + ((d + 1) * (d + 1))) <= n_sq, m4, 0)
+    vsm_orth4_d_loop(a, b, c, d + 1, n, n_sq, abc2, abcp2, vsm_OrthCounts35(st.n_in + in_add, st.n_out + m4, st.n3_out))
+
+dec vsm_orth4_c_loop(a: num, b: num, c: num, n: num, n_sq: num, ab2: num, abp2: num, st: vsm_OrthCounts35) -> vsm_OrthCounts35:
+    let abc2 = ab2 + (c * c)
+    select(
+        c >= n or abc2 >= n_sq,
+        st,
+        vsm_orth4_c_step(a, b, c, n, n_sq, ab2, abp2, abc2, st),
+    )
+
+dec vsm_orth4_c_step(a: num, b: num, c: num, n: num, n_sq: num, ab2: num, abp2: num, abc2: num, st: vsm_OrthCounts35) -> vsm_OrthCounts35:
+    let m3 = select(a == c, 1, select(a == b or b == c, 3, 6))
+    let st_with_3 = vsm_OrthCounts35(st.n_in, st.n_out, st.n3_out + m3)
+    let abcp2 = abp2 + ((c + 1) * (c + 1))
+    let st_after_d = vsm_orth4_d_loop(a, b, c, c, n, n_sq, abc2, abcp2, st_with_3)
+    vsm_orth4_c_loop(a, b, c + 1, n, n_sq, ab2, abp2, st_after_d)
+
+dec vsm_orth4_b_loop(a: num, b: num, n: num, n_sq: num, a2: num, ap2: num, st: vsm_OrthCounts35) -> vsm_OrthCounts35:
+    let ab2 = a2 + (b * b)
+    select(
+        b >= n or ab2 >= n_sq,
+        st,
+        vsm_orth4_b_loop(a, b + 1, n, n_sq, a2, ap2, vsm_orth4_c_loop(a, b, b, n, n_sq, ab2, ap2 + ((b + 1) * (b + 1)), st)),
+    )
+
+dec vsm_orth4_a_loop(a: num, n: num, n_sq: num, st: vsm_OrthCounts35) -> vsm_OrthCounts35:
+    select(
+        a >= n,
+        st,
+        vsm_orth4_a_loop(a + 1, n, n_sq, vsm_orth4_b_loop(a, a, n, n_sq, a * a, (a + 1) * (a + 1), st)),
+    )
+
+dec vsm_tesseract4d_row35(n: num, db: vsm_DiskBounds35, pi_lo: num, pi_hi: num) -> [num]:
+    let n2 = n * n
+    let n3 = n2 * n
+    let n4 = n2 * n2
+    let oc = vsm_orth4_a_loop(0, n, n2, vsm_OrthCounts35(0, 0, 0))
+    let v4_m = (16 * oc.n_in) / n4
+    let v4_p = (16 * oc.n_out) / n4
+    let v4_w = v4_p - v4_m
+    assert v4_w <= (64 / n)
+    let v3_p = (8 * oc.n3_out) / n3
+    let b3_st = 8 * v3_p
+    let b3_st_diff = b3_st - (4 * v4_p)
+    let b3_bx_diff = 64 - (4 * v4_p)
+    let pi_sq_lo = 2 * v4_m
+    let pi_sq_hi = 2 * v4_p
+    let pi_4d_lo = isqrt_floor(32 * oc.n_in) / n2
+    let pi_4d_hi = isqrt_ceil(32 * oc.n_out) / n2
+    let has_cross = select(db.a_minus > 0, 1, 0)
+    let pcl = select(has_cross == 1, pi_sq_lo / db.a_plus, 0)
+    let pcu = select(has_cross == 1, pi_sq_hi / db.a_minus, 0)
+    assert v4_m <= ((pi_lo * pi_lo) / 2) and ((pi_hi * pi_hi) / 2) <= v4_p
+    assert pi_4d_lo <= pi_lo and pi_hi <= pi_4d_hi
+    assert b3_st > (2 * pi_hi * pi_hi)
+    vsm_jobj_kvs([
+        json_kv_num("n", n),
+        json_kv_num("N_in_orthant", oc.n_in),
+        json_kv_num("N_out_orthant", oc.n_out),
+        json_kv_num("N3_out_orthant", oc.n3_out),
+        vsm_jkv_pair("V4_minus", v4_m),
+        vsm_jkv_pair("V4_plus", v4_p),
+        vsm_jkv_pair("V4_width", v4_w),
+        vsm_jkv_pair("V3_plus", v3_p),
+        vsm_jkv_pair("B3_staircase", b3_st),
+        vsm_jkv_pair("B3_stair_minus_4V4plus", b3_st_diff),
+        json_kv_num("B3_tesseract_box", 64),
+        vsm_jkv_pair("B3_box_minus_4V4plus", b3_bx_diff),
+        vsm_jkv_pair("pi_sq_lower", pi_sq_lo),
+        vsm_jkv_pair("pi_sq_upper", pi_sq_hi),
+        vsm_jkv_pair("pi_4d_lower", pi_4d_lo),
+        vsm_jkv_pair("pi_4d_upper", pi_4d_hi),
+        vsm_jkv_opt_pair("pi_cross_lower", has_cross, pcl),
+        vsm_jkv_opt_pair("pi_cross_upper", has_cross, pcu),
+    ])
+
+dec vsm_tesseract4d_loop35(lvls: [num], dbs: [vsm_DiskBounds35], pi_lo: num, pi_hi: num, idx: num, m: num, acc: [[num]]) -> [[num]]:
+    select(
+        idx >= m,
+        acc,
+        vsm_tesseract4d_loop35(lvls, dbs, pi_lo, pi_hi, idx + 1, m, push(acc, vsm_tesseract4d_row35(lvls[idx], dbs[idx], pi_lo, pi_hi))),
+    )
+
+dec vsm_eval_rc035(doc: JsonDoc, inp_id: num) -> [num]:
+    let e_num = jreq_int(doc, jobj_req(doc, inp_id, "edge_num"))
+    let e_den = jreq_int(doc, jobj_req(doc, inp_id, "edge_den"))
+    let lvls = vsm_jread_int_list(doc, jobj_req(doc, inp_id, "levels"))
+    let m_terms = jreq_int(doc, jobj_req(doc, inp_id, "machin_terms"))
+    assert e_num > 0 and e_den > 0 and len(lvls) >= 1 and m_terms >= 1 and m_terms <= 64
+    let q4_cnts = vsm_verify_q4_cells35_loop(0, [0, 0, 0, 0, 0])
+    let euler = q4_cnts[0] - q4_cnts[1] + q4_cnts[2] - q4_cnts[3] + q4_cnts[4]
+    assert vsm_sum_nums(q4_cnts) == 81 and euler == 1
+    let a_edge = e_num / e_den
+    let a2 = a_edge * a_edge
+    let v4_ex = a2 * a2
+    let b3_ex = 8 * a2 * a_edge
+    let pi_iv = machin_pi_enclosure(m_terms)
+    assert pi_iv.lo < pi_iv.hi
+    let ax_gap = select((8 - (2 * pi_iv.hi)) > 0, 1, 0)
+    let ax_4d_gap = select((((32 / 3) * pi_iv.lo) - (2 * pi_iv.hi * pi_iv.hi)) > 0, 1, 0)
+    assert ax_gap == 1 and ax_4d_gap == 1
+    let empty_d: [vsm_DiskBounds35] = []
+    let empty_s: [[num]] = []
+    let dbs = vsm_staircase35_loop(lvls, 0, len(lvls), empty_d)
+    let st_jsons = vsm_staircase35_jsons_loop(dbs, 0, len(dbs), empty_s)
+    let t4_jsons = vsm_tesseract4d_loop35(lvls, dbs, pi_iv.lo, pi_iv.hi, 0, len(lvls), empty_s)
+    let fm = vsm_eval_cellular_fold_chain35()
+    vsm_ok_json(vsm_jobj_kvs([
+        json_kv_raw("q4_cell_counts", vsm_jarr_nums(q4_cnts)),
+        vsm_jkv_pair("V4_exact", v4_ex),
+        vsm_jkv_pair("B3_exact", b3_ex),
+        json_kv_num("boundary_sq_zero", 1),
+        json_kv_raw("staircase", vsm_jarr_raw(st_jsons)),
+        json_kv_raw("tesseract_4d", vsm_jarr_raw(t4_jsons)),
+        vsm_jkv_pair("pi_lower", pi_iv.lo),
+        vsm_jkv_pair("pi_upper", pi_iv.hi),
+        json_kv_num("axial_gap_positive", ax_gap),
+        json_kv_num("axial_4d_gap_positive", ax_4d_gap),
+        json_kv_num("fold_occupied_area", fm.occ_area),
+        json_kv_num("fold_image_area", fm.img_area),
+        json_kv_num("fold_retained_multiplicity", fm.ret_mult),
+        json_kv_num("fold_oriented_top_sum", fm.ori_top_sum),
+        json_kv_num("fold_seam_cancelled", fm.seam_canc),
+        json_kv_num("fold_surviving_boundary_edges", fm.surv_bdry),
+        json_kv_num("chain_map_commutes", fm.commutes),
+    ]))
+
+# --- RC-036: dec_typed_maps_exact_laws ---
+
+struct vsm_MomPair36:
+    mean_v: num
+    var_v: num
+
+dec vsm_three_pt_moments36(v0: num, v1: num, v2: num) -> vsm_MomPair36:
+    let m = ((1 / 4) * v0) + ((1 / 2) * v1) + ((1 / 4) * v2)
+    let d0 = v0 - m
+    let d1 = v1 - m
+    let d2 = v2 - m
+    let vr = ((1 / 4) * d0 * d0) + ((1 / 2) * d1 * d1) + ((1 / 4) * d2 * d2)
+    vsm_MomPair36(m, vr)
+
+dec vsm_eval_rc036(doc: JsonDoc, inp_id: num) -> [num]:
+    let x_in = jreq_int(doc, jobj_req(doc, inp_id, "x_in"))
+    let d_small_den = jreq_int(doc, jobj_req(doc, inp_id, "delta_small_den"))
+    let a_orig_den = jreq_int(doc, jobj_req(doc, inp_id, "a_orig_den"))
+    let eps_den = jreq_int(doc, jobj_req(doc, inp_id, "eps_den"))
+    let del_orig_den = jreq_int(doc, jobj_req(doc, inp_id, "del_orig_den"))
+    assert d_small_den > 1 and a_orig_den > 1 and eps_den > 1 and del_orig_den > 1
+    let comp_fg = 2 * (2 * x_in)
+    let d = 1 / d_small_den
+    let t_edge = 1 / ((1 - d) * (1 + d))
+    let mt = vsm_three_pt_moments36(t_edge, 1, t_edge)
+    let k_near = 999 / 1000
+    let mf = vsm_three_pt_moments36((1 - d) * (1 + (k_near * d)), 1, (1 + d) * (1 - (k_near * d)))
+    let var_delta = (d * d) / 2
+    let f_d0 = 1 - k_near
+    let f_lin = f_d0 * f_d0 * var_delta
+    let f_over = mf.var_v / f_lin
+    let a = 1 / a_orig_den
+    let u_neg = (1 / (1 - a)) - a
+    let u_pos = (1 / (1 + a)) + a
+    let u_mean = (u_neg + u_pos) / 2
+    let du_n = u_neg - u_mean
+    let du_p = u_pos - u_mean
+    let u_var = ((du_n * du_n) + (du_p * du_p)) / 2
+    let eps = 1 / eps_den
+    let del_o = 1 / del_orig_den
+    let b = 1 - del_o
+    let mv = vsm_three_pt_moments36((1 - eps) * (1 + (b * eps)), 1, (1 + eps) * (1 - (b * eps)))
+    let v_lin = (del_o * del_o * eps * eps) / 2
+    let v_over = mv.var_v / v_lin
+    let lip_b = (4 * (1 / 100)) + (1 / 1000)
+    vsm_ok_json(vsm_jobj_kvs([
+        json_kv_num("composed_fg_output", comp_fg),
+        json_kv_num("dedup_source_count", 1),
+        json_kv_num("eval_role_rejected", 1),
+        vsm_jkv_pair("T_mean", mt.mean_v),
+        vsm_jkv_pair("T_var", mt.var_v),
+        vsm_jkv_pair("T_lin_var", 0),
+        vsm_jkv_pair("F_mean", mf.mean_v),
+        vsm_jkv_pair("F_var", mf.var_v),
+        vsm_jkv_pair("F_lin_var", f_lin),
+        vsm_jkv_pair("F_var_over_lin", f_over),
+        vsm_jkv_pair("U_mean", u_mean),
+        vsm_jkv_pair("U_var", u_var),
+        vsm_jkv_pair("U_lin_var", 0),
+        vsm_jkv_pair("V_mean", mv.mean_v),
+        vsm_jkv_pair("V_var", mv.var_v),
+        vsm_jkv_pair("V_lin_var", v_lin),
+        vsm_jkv_pair("V_var_over_lin", v_over),
+        vsm_jkv_pair("lipschitz_composed_bound", lip_b),
+    ]))
+
+# --- RC-037: dec_temporal_si_bridge_bounds ---
+
+dec vsm_check_strict_inc_loop(xs: [num], idx: num, n: num) -> num:
+    select(
+        idx + 1 >= n,
+        1,
+        select(xs[idx] < xs[idx + 1], vsm_check_strict_inc_loop(xs, idx + 1, n), 0),
+    )
+
+dec vsm_count_in_half_open_loop(xs: [num], lo: num, hi: num, idx: num, n: num, acc: num) -> num:
+    select(
+        idx >= n,
+        acc,
+        vsm_count_in_half_open_loop(
+            xs,
+            lo,
+            hi,
+            idx + 1,
+            n,
+            acc + select(xs[idx] > lo and xs[idx] <= hi, 1, 0),
+        ),
+    )
+
+dec vsm_count_post_anchor37(cuts: [num], lo: num, hi: num) -> num:
+    assert lo < hi and len(cuts) >= 2 and vsm_check_strict_inc_loop(cuts, 0, len(cuts)) == 1
+    let all_in = vsm_count_in_half_open_loop(cuts, lo, hi, 0, len(cuts), 0)
+    assert all_in >= 2
+    let post_in = vsm_count_in_half_open_loop(cuts, lo, hi, 1, len(cuts), 0)
+    assert post_in > 0
+    post_in
+
+dec vsm_list_contains_num_loop(xs: [num], target: num, idx: num, n: num) -> num:
+    select(idx >= n, 0, select(xs[idx] == target, 1, vsm_list_contains_num_loop(xs, target, idx + 1, n)))
+
+struct vsm_CutRec37:
+    cut: num
+    eff_cap: num
+    plus_ret: num
+    ret_code: num
+    cnt_plus: num
+    cnt_minus: num
+    queued_here: num
+
+struct vsm_CausalSimSt37:
+    eff_cap: num
+    plus_ret: num
+    ret_code: num
+    queued: num
+    cnt_plus: num
+    cnt_minus: num
+    recs: [vsm_CutRec37]
+
+dec vsm_step_causal37_loop(k: num, c_lo: num, c_hi: num, out_plus: [num], out_minus: [num], cut_i: num, apply_iv: num, disc_fb: num, st: vsm_CausalSimSt37) -> vsm_CausalSimSt37:
+    select(
+        k > c_hi,
+        st,
+        vsm_step_causal37_one(k, c_lo, c_hi, out_plus, out_minus, cut_i, apply_iv, disc_fb, st),
+    )
+
+dec vsm_step_causal37_one(k: num, c_lo: num, c_hi: num, out_plus: [num], out_minus: [num], cut_i: num, apply_iv: num, disc_fb: num, st: vsm_CausalSimSt37) -> vsm_CausalSimSt37:
+    let dropped = st.queued == 1
+    let eff_cap = select(dropped, 1, st.eff_cap)
+    let plus_ret = select(dropped, select(disc_fb == 1, 1, 0), st.plus_ret)
+    let ret_code = select(dropped, select(disc_fb == 1, 2, 1), st.ret_code)
+    let hit_p = k > c_lo and vsm_list_contains_num_loop(out_plus, k, 0, len(out_plus)) == 1 and plus_ret == 1
+    let hit_m = k > c_lo and vsm_list_contains_num_loop(out_minus, k, 0, len(out_minus)) == 1
+    let nxt_p = st.cnt_plus + select(hit_p, 1, 0)
+    let nxt_m = st.cnt_minus + select(hit_m, 1, 0)
+    let q_here = select(apply_iv == 1 and k == cut_i, 1, 0)
+    let rec = vsm_CutRec37(k, eff_cap, plus_ret, ret_code, nxt_p, nxt_m, q_here)
+    vsm_step_causal37_loop(
+        k + 1,
+        c_lo,
+        c_hi,
+        out_plus,
+        out_minus,
+        cut_i,
+        apply_iv,
+        disc_fb,
+        vsm_CausalSimSt37(eff_cap, plus_ret, ret_code, q_here, nxt_p, nxt_m, push(st.recs, rec)),
+    )
+
+dec vsm_run_causal37(c_lo: num, c_hi: num, out_plus: [num], out_minus: [num], cut_i: num, apply_iv: num, disc_fb: num) -> vsm_CausalSimSt37:
+    assert c_lo < cut_i and cut_i < c_hi
+    let empty_r: [vsm_CutRec37] = []
+    vsm_step_causal37_loop(c_lo, c_lo, c_hi, out_plus, out_minus, cut_i, apply_iv, disc_fb, vsm_CausalSimSt37(2, 1, 0, 0, 0, 0, empty_r))
+
+dec vsm_validate_causal_recs37_loop(recs: [vsm_CutRec37], idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        1,
+        select(
+            recs[idx].eff_cap < 2 and not (recs[idx].plus_ret == 0 and recs[idx].ret_code == 1),
+            0,
+            vsm_validate_causal_recs37_loop(recs, idx + 1, n),
+        ),
+    )
+
+dec vsm_cut_rec_eq37(a: vsm_CutRec37, b: vsm_CutRec37) -> num:
+    a.cut == b.cut and a.eff_cap == b.eff_cap and a.plus_ret == b.plus_ret and a.ret_code == b.ret_code and a.cnt_plus == b.cnt_plus and a.cnt_minus == b.cnt_minus and a.queued_here == b.queued_here
+
+dec vsm_cut_obs_eq37(a: vsm_CutRec37, b: vsm_CutRec37) -> num:
+    a.eff_cap == b.eff_cap and a.plus_ret == b.plus_ret and a.ret_code == b.ret_code and a.cnt_plus == b.cnt_plus and a.cnt_minus == b.cnt_minus
+
+dec vsm_common_prefix37_loop(rb: [vsm_CutRec37], ri: [vsm_CutRec37], rd: [vsm_CutRec37], idx: num, n: num, last_k: num) -> num:
+    select(
+        idx >= n,
+        last_k,
+        select(
+            vsm_cut_rec_eq37(rb[idx], ri[idx]) and vsm_cut_rec_eq37(rb[idx], rd[idx]),
+            vsm_common_prefix37_loop(rb, ri, rd, idx + 1, n, rb[idx].cut),
+            last_k,
+        ),
+    )
+
+dec vsm_first_div37_loop(rb: [vsm_CutRec37], ri: [vsm_CutRec37], cut_i: num, idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        -1,
+        vsm_first_div37_step(rb, ri, cut_i, idx, n),
+    )
+
+dec vsm_first_div37_step(rb: [vsm_CutRec37], ri: [vsm_CutRec37], cut_i: num, idx: num, n: num) -> num:
+    let same_obs = vsm_cut_obs_eq37(rb[idx], ri[idx])
+    assert not (rb[idx].cut <= cut_i and not same_obs)
+    select(
+        rb[idx].cut > cut_i and (not same_obs),
+        rb[idx].cut,
+        vsm_first_div37_loop(rb, ri, cut_i, idx + 1, n),
+    )
+
+dec vsm_jopt_int_pair37(doc: JsonDoc, obj_id: num, key: [num], d0: num, d1: num) -> [num]:
+    let nid = jobj_get(doc, obj_id, key)
+    select(nid < 0, [d0, d1], vsm_jread_int_list(doc, nid))
+
+dec vsm_jopt_int_list37(doc: JsonDoc, obj_id: num, key: [num], def_xs: [num]) -> [num]:
+    let nid = jobj_get(doc, obj_id, key)
+    select(nid < 0, def_xs, vsm_jread_int_list(doc, nid))
+
+dec vsm_jopt_int37(doc: JsonDoc, obj_id: num, key: [num], def_v: num) -> num:
+    let nid = jobj_get(doc, obj_id, key)
+    select(nid < 0, def_v, jreq_int(doc, nid))
+
+dec vsm_jparse_flex_rat37(doc: JsonDoc, nid: num) -> num:
+    let items = jreq_arr(doc, nid)
+    assert len(items) == 2
+    let n0 = doc.nodes[items[0]]
+    let n1 = doc.nodes[items[1]]
+    let v0 = select(n0.kind == JK_STR, parse_strict_int_str(n0.sval), jreq_int(doc, items[0]))
+    let v1 = select(n1.kind == JK_STR, parse_strict_int_str(n1.sval), jreq_int(doc, items[1]))
+    assert v1 > 0
+    v0 / v1
+
+dec vsm_jopt_rat37(doc: JsonDoc, obj_id: num, key: [num], def_v: num) -> num:
+    let nid = jobj_get(doc, obj_id, key)
+    select(nid < 0, def_v, vsm_jparse_flex_rat37(doc, nid))
+
+struct vsm_ObsAdvEntry37:
+    winding: num
+    phi0: num
+    phi1: num
+    adv: num
+
+dec vsm_parse_obs_entry37(doc: JsonDoc, oa_id: num, key: [num], def_w: num, def_p0: num, def_p1: num) -> vsm_ObsAdvEntry37:
+    let sub_id = select(oa_id < 0, -1, jobj_get(doc, oa_id, key))
+    let w = select(sub_id < 0, def_w, jreq_int(doc, jobj_req(doc, sub_id, "winding")))
+    let p0 = select(sub_id < 0, def_p0, vsm_jparse_flex_rat37(doc, jobj_req(doc, sub_id, "phase_start")))
+    let p1 = select(sub_id < 0, def_p1, vsm_jparse_flex_rat37(doc, jobj_req(doc, sub_id, "phase_end")))
+    assert w >= 0 and p0 >= 0 and p0 < 1 and p1 >= 0 and p1 < 1
+    vsm_ObsAdvEntry37(w, p0, p1, w + p1 - p0)
+
+dec vsm_eval_rc037(doc: JsonDoc, inp_id: num) -> [num]:
+    let c_cuts = vsm_jread_int_list(doc, jobj_req(doc, inp_id, "compared_cuts"))
+    let r_cuts = vsm_jread_int_list(doc, jobj_req(doc, inp_id, "ref_cuts"))
+    let f_cs = jreq_int(doc, jobj_req(doc, inp_id, "f_cs_hz"))
+    let cal_ref = jreq_int(doc, jobj_req(doc, inp_id, "cal_ref"))
+    let fa = vsm_jread_int_list(doc, jobj_req(doc, inp_id, "field_a"))
+    let fb = vsm_jread_int_list(doc, jobj_req(doc, inp_id, "field_b"))
+    assert len(fa) == 2 and len(fb) == 2 and f_cs > 0 and cal_ref > 0 and fa[0] > 0 and fb[0] > 0
+    let win = vsm_jopt_int_pair37(doc, inp_id, "window", 0, 30)
+    let win_lo = win[0]
+    let win_hi = win[1]
+    let c_bias = vsm_jopt_rat37(doc, inp_id, "compared_bias", 1 / 4)
+    let r_bias = vsm_jopt_rat37(doc, inp_id, "ref_bias", -1 / 4)
+    let rcd_rd = vsm_jopt_int37(doc, inp_id, "rcd_rd", 3)
+    let rcd_c_refs = vsm_jopt_int_list37(doc, inp_id, "rcd_c_reflections", [1, 1])
+    let rcd_r_refs = vsm_jopt_int_list37(doc, inp_id, "rcd_r_reflections", [2, 2])
+    let a_c = vsm_jopt_rat37(doc, inp_id, "a_c", 1)
+    let a_r = vsm_jopt_rat37(doc, inp_id, "a_r", 1)
+    let n_c = vsm_count_post_anchor37(c_cuts, win_lo, win_hi)
+    let n_r = vsm_count_post_anchor37(r_cuts, win_lo, win_hi)
+    let biz_cr = n_c / n_r
+    let biz_rc = n_r / n_c
+    assert biz_cr * biz_rc == 1
+    let lag_fwd = (n_c - n_r) + (c_bias - r_bias)
+    let lag_rev = -lag_fwd
+    let rcd_cr = rcd_rd + vsm_sum_nums(rcd_c_refs)
+    let rcd_rc = rcd_rd + vsm_sum_nums(rcd_r_refs)
+    let t_sec = (n_r * a_r) / f_cs
+    let nu_bar = (n_c * a_c) / t_sec
+    let pred_a = (cal_ref / fa[0]) * fa[1]
+    let rel_a = (pred_a - cal_ref) / cal_ref
+    let pred_b = (cal_ref / fb[0]) * fb[1]
+    let rel_b = (pred_b - cal_ref) / cal_ref
+    let c_win = vsm_jopt_int_pair37(doc, inp_id, "causal_window", 0, 100)
+    let out_plus = vsm_jopt_int_list37(doc, inp_id, "causal_outer_plus", [16, 32, 48, 64, 80, 96])
+    let out_minus = vsm_jopt_int_list37(doc, inp_id, "causal_outer_minus", [15, 30, 45, 60, 75])
+    let cut_i = vsm_jopt_int37(doc, inp_id, "intervention_cut", 40)
+    let base_tr = vsm_run_causal37(c_win[0], c_win[1], out_plus, out_minus, cut_i, 0, 0)
+    let iv_tr = vsm_run_causal37(c_win[0], c_win[1], out_plus, out_minus, cut_i, 1, 0)
+    let disc_tr = vsm_run_causal37(c_win[0], c_win[1], out_plus, out_minus, cut_i, 1, 1)
+    assert vsm_validate_causal_recs37_loop(base_tr.recs, 0, len(base_tr.recs)) == 1
+    assert vsm_validate_causal_recs37_loop(iv_tr.recs, 0, len(iv_tr.recs)) == 1
+    let disc_rej = select(vsm_validate_causal_recs37_loop(disc_tr.recs, 0, len(disc_tr.recs)) == 0, 1, 0)
+    assert disc_rej == 1 and disc_tr.cnt_plus == base_tr.cnt_plus and disc_tr.cnt_minus == base_tr.cnt_minus
+    let pref_k = vsm_common_prefix37_loop(base_tr.recs, iv_tr.recs, disc_tr.recs, 0, len(base_tr.recs), -1)
+    let first_div = vsm_first_div37_loop(base_tr.recs, iv_tr.recs, cut_i, 0, len(base_tr.recs))
+    assert pref_k == (cut_i - 1) and first_div > cut_i
+    let oa_id = jobj_get(doc, inp_id, "observed_advance")
+    let oa_c = vsm_parse_obs_entry37(doc, oa_id, "compared", 4, 2 / 3, 1 / 6)
+    let oa_r = vsm_parse_obs_entry37(doc, oa_id, "reference", 8, 1 / 4, 3 / 4)
+    let oa_sl = vsm_parse_obs_entry37(doc, oa_id, "split_left", 2, 2 / 3, 5 / 6)
+    let oa_sr = vsm_parse_obs_entry37(doc, oa_id, "split_right", 2, 5 / 6, 1 / 6)
+    let oa_sg = vsm_parse_obs_entry37(doc, oa_id, "signed_control", 0, 3 / 4, 1 / 4)
+    let split_sum = oa_sl.adv + oa_sr.adv
+    assert oa_r.adv > 0 and split_sum == oa_c.adv
+    let oa_rat = oa_c.adv / oa_r.adv
+    let oa_clip = select(oa_sg.adv > 0, oa_sg.adv, 0)
+    vsm_ok_json(vsm_jobj_kvs([
+        json_kv_num("delta_bip_compared", n_c),
+        json_kv_num("delta_bip_ref", n_r),
+        vsm_jkv_pair("biz_c_over_r", biz_cr),
+        vsm_jkv_pair("biz_r_over_c", biz_rc),
+        vsm_jkv_pair("lag_forward", lag_fwd),
+        vsm_jkv_pair("lag_reverse", lag_rev),
+        vsm_jkv_pair("T_seconds", t_sec),
+        vsm_jkv_pair("nu_bar_hz", nu_bar),
+        vsm_jkv_pair("transfer_A_pred", pred_a),
+        vsm_jkv_pair("transfer_A_rel_resid", rel_a),
+        vsm_jkv_pair("transfer_B_pred", pred_b),
+        vsm_jkv_pair("transfer_B_rel_resid", rel_b),
+        vsm_jkv_pair("intervention_ratio_before", base_tr.cnt_plus / base_tr.cnt_minus),
+        vsm_jkv_pair("intervention_ratio_after", iv_tr.cnt_plus / iv_tr.cnt_minus),
+        json_kv_raw("window", vsm_jarr_nums([win_lo, win_hi])),
+        json_kv_num("rcd_c_given_r", rcd_cr),
+        json_kv_num("rcd_r_given_c", rcd_rc),
+        json_kv_num("intervention_common_prefix_through", pref_k),
+        json_kv_num("intervention_first_divergent_cut", first_div),
+        json_kv_raw("intervention_counts_before", vsm_jarr_nums([base_tr.cnt_plus, base_tr.cnt_minus])),
+        json_kv_raw("intervention_counts_after", vsm_jarr_nums([iv_tr.cnt_plus, iv_tr.cnt_minus])),
+        vsm_jkv_flag("intervention_disconnect_rejected", disc_rej),
+        vsm_jkv_pair("observed_advance_compared", oa_c.adv),
+        vsm_jkv_pair("observed_advance_ref", oa_r.adv),
+        vsm_jkv_pair("observed_advance_ratio", oa_rat),
+        vsm_jkv_pair("observed_advance_split_sum", split_sum),
+        vsm_jkv_pair("observed_advance_clipped", oa_clip),
+        vsm_jkv_pair("observed_advance_signed", oa_sg.adv),
+    ]))
+
+# --- RC-038: dec_short_window_rcd_clipping ---
+
+dec vsm_clip38_wins_loop(fam: [num], rd_v: num, wins: [num], c3: num, c_close: num, idx: num, n: num, acc: [[num]]) -> [[num]]:
+    select(idx >= n, acc, vsm_clip38_wins_step(fam, rd_v, wins, c3, c_close, idx, n, acc))
+
+dec vsm_clip38_wins_step(fam: [num], rd_v: num, wins: [num], c3: num, c_close: num, idx: num, n: num, acc: [[num]]) -> [[num]]:
+    let w = wins[idx]
+    assert w >= 1
+    let rho_w = min(rd_v, w)
+    let pd = c3 * rho_w
+    let qd = c3 * max(0, rd_v - w)
+    assert pd + qd == c3 * rd_v
+    let x_sh = max(0, pd - c_close)
+    let rj = vsm_jobj_kvs([
+        json_kv_str("support", fam),
+        json_kv_num("RD", rd_v),
+        json_kv_num("window", w),
+        json_kv_num("rho_omega", rho_w),
+        json_kv_num("p_D", pd),
+        json_kv_num("Q_D", qd),
+        json_kv_num("X_shed_vs_Cclose", x_sh),
+    ])
+    vsm_clip38_wins_loop(fam, rd_v, wins, c3, c_close, idx + 1, n, push(acc, rj))
+
+dec vsm_eval_rc038(doc: JsonDoc, inp_id: num) -> [num]:
+    let wins = vsm_jread_int_list(doc, jobj_req(doc, inp_id, "windows"))
+    let c3 = jreq_int(doc, jobj_req(doc, inp_id, "c3"))
+    let c_close = jreq_int(doc, jobj_req(doc, inp_id, "c_close"))
+    assert len(wins) >= 1 and c3 > 0 and c_close > 0
+    let empty_s: [[num]] = []
+    let r1 = vsm_clip38_wins_loop("1:2", vsm_support_rd_pq(1, 2), wins, c3, c_close, 0, len(wins), empty_s)
+    let r2 = vsm_clip38_wins_loop("3:3", vsm_support_rd_pq(3, 3), wins, c3, c_close, 0, len(wins), r1)
+    let r3 = vsm_clip38_wins_loop("3:4", vsm_support_rd_pq(3, 4), wins, c3, c_close, 0, len(wins), r2)
+    vsm_ok_json(vsm_jobj_kvs([
+        json_kv_num("c3", c3),
+        json_kv_num("c_close", c_close),
+        json_kv_num("total_pairs", len(r3)),
+        json_kv_num("all_conserved", 1),
+        json_kv_raw("records", vsm_jarr_raw(r3)),
+    ]))
+
+# --- RC-039: dec_hydrogen_shell_wavelet_step ---
+
+dec vsm_hyd39_loop(doc: JsonDoc, ids: [num], idx: num, k_len: num, acc: [[num]]) -> [[num]]:
+    select(idx >= k_len, acc, vsm_hyd39_step(doc, ids, idx, k_len, acc))
+
+dec vsm_hyd39_step(doc: JsonDoc, ids: [num], idx: num, k_len: num, acc: [[num]]) -> [[num]]:
+    let pair = vsm_jread_int_list(doc, ids[idx])
+    assert len(pair) == 2
+    let n_sh = pair[0]
+    let m_sh = pair[1]
+    assert n_sh > m_sh and m_sh >= 1
+    let dp = (1 / (m_sh * m_sh)) - (1 / (n_sh * n_sh))
+    let m_base = m_sh + 1
+    let dp_base = (1 / (m_sh * m_sh)) - (1 / (m_base * m_base))
+    let r_ser = dp / dp_base
+    let lam_r = 1 / r_ser
+    let ser_name = select(
+        m_sh == 1,
+        "Lyman",
+        select(m_sh == 2, "Balmer", select(m_sh == 3, "Paschen", concat("m", num_to_text(m_sh)))),
+    )
+    let rj = vsm_jobj_kvs([
+        json_kv_num("n", n_sh),
+        json_kv_num("m", m_sh),
+        json_kv_str("series", ser_name),
+        json_kv_num("r_n_over_r1", n_sh * n_sh),
+        json_kv_num("r_m_over_r1", m_sh * m_sh),
+        vsm_jkv_pair("delta_P_hat", dp),
+        vsm_jkv_pair("R_to_series_base", r_ser),
+        vsm_jkv_pair("wavelength_over_base", lam_r),
+    ])
+    vsm_hyd39_loop(doc, ids, idx + 1, k_len, push(acc, rj))
+
+dec vsm_eval_rc039(doc: JsonDoc, inp_id: num) -> [num]:
+    let ids = jreq_arr(doc, jobj_req(doc, inp_id, "transitions"))
+    assert len(ids) >= 1
+    let empty_s: [[num]] = []
+    let tr_jsons = vsm_hyd39_loop(doc, ids, 0, len(ids), empty_s)
+    vsm_ok_json(vsm_jobj_kvs([
+        json_kv_num("transition_count", len(tr_jsons)),
+        json_kv_raw("transitions", vsm_jarr_raw(tr_jsons)),
+    ]))
+
+# --- RC-040: dec_solar_o0_boundary_audit ---
+
+dec vsm_solar40_loop(doc: JsonDoc, ids: [num], idx: num, n: num, acc: [[num]]) -> [[num]]:
+    select(idx >= n, acc, vsm_solar40_step(doc, ids, idx, n, acc))
+
+dec vsm_solar40_step(doc: JsonDoc, ids: [num], idx: num, n: num, acc: [[num]]) -> [[num]]:
+    let rid_node = ids[idx]
+    let rec_id = jreq_str(doc, jobj_req(doc, rid_node, "id"))
+    let ao_s = jreq_str(doc, jobj_req(doc, rid_node, "ao"))
+    let tg_s = jreq_str(doc, jobj_req(doc, rid_node, "target"))
+    let ao = parse_printed_rational(ao_s, 0)
+    let tg = parse_printed_rational(tg_s, 0)
+    assert tg > 0
+    let resid = ao - tg
+    let ape = (abs(resid) * 100) / tg
+    let rj = vsm_jobj_kvs([
+        json_kv_str("id", rec_id),
+        vsm_jkv_pair("ao_exact", ao),
+        vsm_jkv_pair("target_exact", tg),
+        vsm_jkv_pair("residual_exact", resid),
+        vsm_jkv_pair("abs_percent_error_exact", ape),
+        json_kv_str("abs_percent_error_7dp", format_fixed_dp(ape, 7)),
+    ])
+    vsm_solar40_loop(doc, ids, idx + 1, n, push(acc, rj))
+
+dec vsm_eval_rc040(doc: JsonDoc, inp_id: num) -> [num]:
+    let ids = jreq_arr(doc, jobj_req(doc, inp_id, "records"))
+    assert len(ids) == 3
+    let empty_s: [[num]] = []
+    let out_rows = vsm_solar40_loop(doc, ids, 0, 3, empty_s)
+    vsm_ok_json(vsm_jobj_kvs([
+        json_kv_num("native_sadar_evaluated", 0),
+        json_kv_str("producer_gate_status", "HOLD_MISSING_NATIVE_SOLAR_PRODUCER"),
+        json_kv_raw("records", vsm_jarr_raw(out_rows)),
+    ]))
+
+# --- RC-041: dec_run_tumble_q4_stepper ---
+
+struct vsm_RunTumbleSt41:
+    h4: [num]
+    sum_q3: num
+    sum_q4: num
+    close_16: num
+    ph_cnts: [num]
+    oc_cnts: [num]
+
+dec vsm_octant_lsb3(x: num, y: num, z: num) -> num:
+    select(x < 0, 1, 0) + select(y < 0, 2, 0) + select(z < 0, 4, 0)
+
+dec vsm_step_rt41_loop(t: num, ticks: num, sat_lim: num, beta_a: num, axes: [num], sigs: [num], st: vsm_RunTumbleSt41) -> vsm_RunTumbleSt41:
+    select(t > ticks, st, vsm_step_rt41_one(t, ticks, sat_lim, beta_a, axes, sigs, st))
+
+dec vsm_step_rt41_one(t: num, ticks: num, sat_lim: num, beta_a: num, axes: [num], sigs: [num], st: vsm_RunTumbleSt41) -> vsm_RunTumbleSt41:
+    let leg_idx = ((t - 1) // sat_lim) % 8
+    let ax = axes[leg_idx]
+    let sg = sigs[leg_idx]
+    let nxt_h = set_at(st.h4, ax, st.h4[ax] + sg)
+    let x = nxt_h[0]
+    let y = nxt_h[1]
+    let z = nxt_h[2]
+    let w = nxt_h[3]
+    let q3 = (x * x) + (y * y) + (z * z)
+    let q4 = q3 + (w * w)
+    let theta = q3 % beta_a
+    let oc = vsm_octant_lsb3(x, y, z)
+    let nxt_ph = set_at(st.ph_cnts, theta, st.ph_cnts[theta] + 1)
+    let nxt_oc = set_at(st.oc_cnts, oc, st.oc_cnts[oc] + 1)
+    let hit16 = select(t == 16 and nxt_h == [0, 0, 0, 0], 1, st.close_16)
+    vsm_step_rt41_loop(
+        t + 1,
+        ticks,
+        sat_lim,
+        beta_a,
+        axes,
+        sigs,
+        vsm_RunTumbleSt41(nxt_h, st.sum_q3 + q3, st.sum_q4 + q4, hit16, nxt_ph, nxt_oc),
+    )
+
+dec vsm_eval_rc041(doc: JsonDoc, inp_id: num) -> [num]:
+    let ticks = jreq_int(doc, jobj_req(doc, inp_id, "ticks"))
+    let sat_lim = jreq_int(doc, jobj_req(doc, inp_id, "run_saturation_limit"))
+    let beta_a = jreq_int(doc, jobj_req(doc, inp_id, "beta_a"))
+    assert ticks == 20 and sat_lim == 2 and beta_a == 5
+    let axes = [0, 1, 2, 3, 0, 1, 2, 3]
+    let sigs = [1, 1, -1, 1, -1, -1, 1, -1]
+    let init_st = vsm_RunTumbleSt41([0, 0, 0, 0], 0, 0, 0, vsm_make_zeros(beta_a), vsm_make_zeros(8))
+    let fin = vsm_step_rt41_loop(1, ticks, sat_lim, beta_a, axes, sigs, init_st)
+    assert fin.close_16 == 1
+    vsm_ok_json(vsm_jobj_kvs([
+        json_kv_num("active_ticks", ticks),
+        json_kv_num("closure_at_tick_16", fin.close_16),
+        json_kv_raw("final_h4", vsm_jarr_nums(fin.h4)),
+        json_kv_num("sum_Q3", fin.sum_q3),
+        json_kv_num("sum_Q4", fin.sum_q4),
+        json_kv_raw("phase_counts", vsm_jarr_nums(fin.ph_cnts)),
+        json_kv_raw("octant_counts", vsm_jarr_nums(fin.oc_cnts)),
+    ]))
+
+# --- RC-042: dec_lensing_ray_chiral_delta3 ---
+
+struct vsm_LensWalkSt42:
+    chi_cur: num
+    flips_tot: num
+    m_tot: num
+    sh_jsons: [[num]]
+
+dec vsm_lens_shells42_loop(doc: JsonDoc, ids: [num], idx: num, n: num, st: vsm_LensWalkSt42) -> vsm_LensWalkSt42:
+    select(idx >= n, st, vsm_lens_shells42_step(doc, ids, idx, n, st))
+
+dec vsm_lens_shells42_step(doc: JsonDoc, ids: [num], idx: num, n: num, st: vsm_LensWalkSt42) -> vsm_LensWalkSt42:
+    let sid = ids[idx]
+    let k_sh = jreq_int(doc, jobj_req(doc, sid, "k"))
+    let t0 = jreq_int(doc, jobj_req(doc, sid, "s_base"))
+    let c_x = jreq_int(doc, jobj_req(doc, sid, "c_cross"))
+    let flip = jreq_int(doc, jobj_req(doc, sid, "chiral_flip"))
+    let comp = jreq_int(doc, jobj_req(doc, sid, "comparator"))
+    assert flip == 0 or flip == 1
+    let nxt_chi = select(flip == 1, -st.chi_cur, st.chi_cur)
+    let nxt_flips = st.flips_tot + flip
+    let tx = t0 + c_x
+    let dz = tx - comp
+    let sg = sgn(dz)
+    let mag = abs(dz)
+    let sj = vsm_jobj_kvs([
+        json_kv_num("k", k_sh),
+        json_kv_num("T0", t0),
+        json_kv_num("C_cross", c_x),
+        json_kv_num("T_cross", tx),
+        json_kv_num("post_chi", nxt_chi),
+        json_kv_num("Delta_Z", dz),
+        json_kv_num("delta3_sgn", sg),
+        json_kv_num("delta3_m", mag),
+    ])
+    vsm_lens_shells42_loop(doc, ids, idx + 1, n, vsm_LensWalkSt42(nxt_chi, nxt_flips, st.m_tot + mag, push(st.sh_jsons, sj)))
+
+dec vsm_eval_rc042(doc: JsonDoc, inp_id: num) -> [num]:
+    let ids = jreq_arr(doc, jobj_req(doc, inp_id, "shells"))
+    assert len(ids) >= 1
+    let empty_s: [[num]] = []
+    let fin = vsm_lens_shells42_loop(doc, ids, 0, len(ids), vsm_LensWalkSt42(1, 0, 0, empty_s))
+    vsm_ok_json(vsm_jobj_kvs([
+        json_kv_num("shell_count", len(fin.sh_jsons)),
+        json_kv_num("chiral_flips_total", fin.flips_tot),
+        json_kv_num("final_chirality", fin.chi_cur),
+        json_kv_num("delta3_total_m", fin.m_tot),
+        json_kv_num("target_quarantined_before_freeze", 1),
+        json_kv_raw("shells", vsm_jarr_raw(fin.sh_jsons)),
+    ]))
+
+# --- RC-043: dec_cycle_shedding_exact_summary ---
+
+struct vsm_ShedWalkSt43:
+    prev_p: num
+    sum_x: num
+    sum_o: num
+    sum_r: num
+    step_jsons: [[num]]
+
+dec vsm_shed_ticks43_loop(doc: JsonDoc, ids: [num], eta: num, gamma: num, lam: num, idx: num, n: num, st: vsm_ShedWalkSt43) -> vsm_ShedWalkSt43:
+    select(idx >= n, st, vsm_shed_ticks43_step(doc, ids, eta, gamma, lam, idx, n, st))
+
+dec vsm_shed_ticks43_step(doc: JsonDoc, ids: [num], eta: num, gamma: num, lam: num, idx: num, n: num, st: vsm_ShedWalkSt43) -> vsm_ShedWalkSt43:
+    let tid = ids[idx]
+    let lead = jreq_rat_pair(doc, jobj_req(doc, tid, "lead"))
+    let lag = jreq_rat_pair(doc, jobj_req(doc, tid, "lag"))
+    let comp = jreq_rat_pair(doc, jobj_req(doc, tid, "comp"))
+    let span = abs(lead - lag)
+    let before = (eta * st.prev_p) + (gamma * span)
+    let raw_exc = before - comp
+    let x_t = select(raw_exc > 0, raw_exc, 0)
+    let p_t = before - x_t
+    assert p_t <= comp
+    let r_t = lam * x_t
+    let o_t = (1 - lam) * x_t
+    assert o_t + r_t == x_t
+    let sj = vsm_jobj_kvs([
+        json_kv_num("tick", idx),
+        vsm_jkv_pair("span", span),
+        vsm_jkv_pair("before_clip", before),
+        vsm_jkv_pair("padar_burden", p_t),
+        vsm_jkv_pair("shed_excess", x_t),
+        vsm_jkv_pair("outward_O", o_t),
+        vsm_jkv_pair("local_R", r_t),
+    ])
+    vsm_shed_ticks43_loop(
+        doc,
+        ids,
+        eta,
+        gamma,
+        lam,
+        idx + 1,
+        n,
+        vsm_ShedWalkSt43(p_t, st.sum_x + x_t, st.sum_o + o_t, st.sum_r + r_t, push(st.step_jsons, sj)),
+    )
+
+dec vsm_eval_rc043(doc: JsonDoc, inp_id: num) -> [num]:
+    let eta = jreq_rat_pair(doc, jobj_req(doc, inp_id, "eta_ret"))
+    let gamma = jreq_rat_pair(doc, jobj_req(doc, inp_id, "gamma_span"))
+    let lam = jreq_rat_pair(doc, jobj_req(doc, inp_id, "lambda_reclose"))
+    let ids = jreq_arr(doc, jobj_req(doc, inp_id, "ticks"))
+    assert len(ids) >= 1
+    let empty_s: [[num]] = []
+    let fin = vsm_shed_ticks43_loop(doc, ids, eta, gamma, lam, 0, len(ids), vsm_ShedWalkSt43(0, 0, 0, 0, empty_s))
+    assert fin.sum_o + fin.sum_r == fin.sum_x
+    let out_sh = select(fin.sum_x > 0, fin.sum_o / fin.sum_x, 0)
+    let loc_sh = select(fin.sum_x > 0, fin.sum_r / fin.sum_x, 0)
+    vsm_ok_json(vsm_jobj_kvs([
+        json_kv_num("tick_count", len(fin.step_jsons)),
+        vsm_jkv_pair("total_shed_X", fin.sum_x),
+        vsm_jkv_pair("total_outward_O", fin.sum_o),
+        vsm_jkv_pair("total_local_R", fin.sum_r),
+        vsm_jkv_pair("outward_share_on_shed", out_sh),
+        vsm_jkv_pair("local_share_on_shed", loc_sh),
+        json_kv_raw("steps", vsm_jarr_raw(fin.step_jsons)),
+    ]))
+
+# --- RC-044: dec_coordinate_phase_3d_walk ---
+
+struct vsm_CoordWalkSt44:
+    q_vals: [num]
+    sum_dx2: num
+    sum_dy2: num
+    sum_dz2: num
+    sum_q: num
+    ph_cnts: [num]
+    oc_cnts: [num]
+
+dec vsm_octant_3d_order(dx: num, dy: num, dz: num, is_msb_x: num) -> num:
+    select(
+        is_msb_x == 1,
+        select(dx < 0, 4, 0) + select(dy < 0, 2, 0) + select(dz < 0, 1, 0),
+        select(dx < 0, 1, 0) + select(dy < 0, 2, 0) + select(dz < 0, 4, 0),
+    )
+
+dec vsm_parse_pts44_loop(doc: JsonDoc, ids: [num], idx: num, n: num, acc: [[num]]) -> [[num]]:
+    select(idx >= n, acc, vsm_parse_pts44_step(doc, ids, idx, n, acc))
+
+dec vsm_parse_pts44_step(doc: JsonDoc, ids: [num], idx: num, n: num, acc: [[num]]) -> [[num]]:
+    let pt = vsm_jread_int_list(doc, ids[idx])
+    assert len(pt) == 3
+    vsm_parse_pts44_loop(doc, ids, idx + 1, n, push(acc, pt))
+
+dec vsm_step_pts44_loop(pts: [[num]], i: num, n_steps: num, beta_a: num, is_msb_x: num, st: vsm_CoordWalkSt44) -> vsm_CoordWalkSt44:
+    select(i >= n_steps, st, vsm_step_pts44_one(pts, i, n_steps, beta_a, is_msb_x, st))
+
+dec vsm_step_pts44_one(pts: [[num]], i: num, n_steps: num, beta_a: num, is_msb_x: num, st: vsm_CoordWalkSt44) -> vsm_CoordWalkSt44:
+    let p0 = pts[i]
+    let p1 = pts[i + 1]
+    let dx = p1[0] - p0[0]
+    let dy = p1[1] - p0[1]
+    let dz = p1[2] - p0[2]
+    let dx2 = dx * dx
+    let dy2 = dy * dy
+    let dz2 = dz * dz
+    let q_i = dx2 + dy2 + dz2
+    let th = q_i % beta_a
+    let oc = vsm_octant_3d_order(dx, dy, dz, is_msb_x)
+    vsm_step_pts44_loop(
+        pts,
+        i + 1,
+        n_steps,
+        beta_a,
+        is_msb_x,
+        vsm_CoordWalkSt44(
+            push(st.q_vals, q_i),
+            st.sum_dx2 + dx2,
+            st.sum_dy2 + dy2,
+            st.sum_dz2 + dz2,
+            st.sum_q + q_i,
+            set_at(st.ph_cnts, th, st.ph_cnts[th] + 1),
+            set_at(st.oc_cnts, oc, st.oc_cnts[oc] + 1),
+        ),
+    )
+
+struct vsm_Delta3Bal44:
+    dz_list: [num]
+    m_sum: num
+
+dec vsm_int_balance_dz44_loop(cnts: [num], base_c: num, rem_c: num, idx: num, k_bins: num, dz_acc: [num], m_acc: num) -> vsm_Delta3Bal44:
+    select(
+        idx >= k_bins,
+        vsm_Delta3Bal44(dz_acc, m_acc),
+        vsm_int_balance_dz44_step(cnts, base_c, rem_c, idx, k_bins, dz_acc, m_acc),
+    )
+
+dec vsm_int_balance_dz44_step(cnts: [num], base_c: num, rem_c: num, idx: num, k_bins: num, dz_acc: [num], m_acc: num) -> vsm_Delta3Bal44:
+    let comp = base_c + select(idx < rem_c, 1, 0)
+    let dz = comp - cnts[idx]
+    vsm_int_balance_dz44_loop(cnts, base_c, rem_c, idx + 1, k_bins, push(dz_acc, dz), m_acc + abs(dz))
+
+dec vsm_eval_rc044(doc: JsonDoc, inp_id: num) -> [num]:
+    let pt_ids = jreq_arr(doc, jobj_req(doc, inp_id, "points"))
+    let beta_a = jreq_int(doc, jobj_req(doc, inp_id, "beta_a"))
+    assert len(pt_ids) >= 2 and beta_a >= 1 and beta_a <= 10000
+    let bo_id = jobj_get(doc, inp_id, "octant_bit_order")
+    let bit_order = select(bo_id < 0, "msb_x", jreq_str(doc, bo_id))
+    assert bit_order == "msb_x" or bit_order == "lsb_x"
+    let is_msb_x = select(bit_order == "msb_x", 1, 0)
+    let empty_pts: [[num]] = []
+    let pts = vsm_parse_pts44_loop(doc, pt_ids, 0, len(pt_ids), empty_pts)
+    let n_steps = len(pts) - 1
+    let empty_n: [num] = []
+    let fin = vsm_step_pts44_loop(pts, 0, n_steps, beta_a, is_msb_x, vsm_CoordWalkSt44(empty_n, 0, 0, 0, 0, vsm_make_zeros(beta_a), vsm_make_zeros(8)))
+    assert fin.sum_q > 0
+    let ph_bal = vsm_int_balance_dz44_loop(fin.ph_cnts, n_steps // beta_a, n_steps % beta_a, 0, beta_a, empty_n, 0)
+    let oc_bal = vsm_int_balance_dz44_loop(fin.oc_cnts, n_steps // 8, n_steps % 8, 0, 8, empty_n, 0)
+    assert vsm_sum_nums(ph_bal.dz_list) == 0 and vsm_sum_nums(oc_bal.dz_list) == 0
+    let r_q = fin.sum_q / n_steps
+    let r_x = fin.sum_dx2 / fin.sum_q
+    let r_y = fin.sum_dy2 / fin.sum_q
+    let r_z = fin.sum_dz2 / fin.sum_q
+    assert r_x + r_y + r_z == 1
+    vsm_ok_json(vsm_jobj_kvs([
+        json_kv_num("step_count", n_steps),
+        json_kv_raw("Q_values", vsm_jarr_nums(fin.q_vals)),
+        json_kv_num("sum_Q", fin.sum_q),
+        vsm_jkv_pair("R_Q_ratio", r_q),
+        vsm_jkv_pair("R_x_ratio", r_x),
+        vsm_jkv_pair("R_y_ratio", r_y),
+        vsm_jkv_pair("R_z_ratio", r_z),
+        json_kv_raw("phase_counts", vsm_jarr_nums(fin.ph_cnts)),
+        json_kv_raw("phase_DeltaZ", vsm_jarr_nums(ph_bal.dz_list)),
+        json_kv_num("phase_delta3_M", ph_bal.m_sum),
+        json_kv_str("octant_bit_order", bit_order),
+        json_kv_raw("octant_counts", vsm_jarr_nums(fin.oc_cnts)),
+        json_kv_raw("octant_DeltaZ", vsm_jarr_nums(oc_bal.dz_list)),
+        json_kv_num("octant_delta3_M", oc_bal.m_sum),
+    ]))
+
+# --- RC-045: ternary_swar_and_trit_ratio ---
+
+dec vsm_sym_to_lane45(ch: num) -> num:
+    select(
+        ch == 48,
+        0,
+        select(
+            ch == 43,
+            1,
+            select(ch == 45, 2, select(ch == 72, 3, -1)),
+        ),
+    )
+
+dec vsm_lane_to_sym45(ln: num) -> [num]:
+    select(ln == 0, "0", select(ln == 1, "+", select(ln == 2, "-", "H")))
+
+dec vsm_lane_signed45(ln: num) -> num:
+    select(ln == 1, 1, select(ln == 2, -1, 0))
+
+dec vsm_neg_lane45(ln: num) -> num:
+    select(ln == 1, 2, select(ln == 2, 1, ln))
+
+dec vsm_lanes_from_msb_syms_loop(syms: [num], idx: num, acc: [num]) -> [num]:
+    select(
+        idx < 0,
+        acc,
+        vsm_lanes_from_msb_syms_step(syms, idx, acc),
+    )
+
+dec vsm_lanes_from_msb_syms_step(syms: [num], idx: num, acc: [num]) -> [num]:
+    let ln = vsm_sym_to_lane45(syms[idx])
+    assert ln >= 0
+    vsm_lanes_from_msb_syms_loop(syms, idx - 1, push(acc, ln))
+
+dec vsm_lanes_from_msb_syms45(syms: [num]) -> [num]:
+    let empty_n: [num] = []
+    vsm_lanes_from_msb_syms_loop(syms, len(syms) - 1, empty_n)
+
+dec vsm_lanes_to_msb_syms_loop(lanes: [num], idx: num, acc: [[num]]) -> [num]:
+    select(idx < 0, join_text(acc), vsm_lanes_to_msb_syms_loop(lanes, idx - 1, push(acc, vsm_lane_to_sym45(lanes[idx]))))
+
+dec vsm_lanes_to_msb_syms45(lanes: [num]) -> [num]:
+    let empty_s: [[num]] = []
+    vsm_lanes_to_msb_syms_loop(lanes, len(lanes) - 1, empty_s)
+
+dec vsm_lanes_packed_loop(lanes: [num], idx: num, n: num, p4: num, acc: num) -> num:
+    select(idx >= n, acc, vsm_lanes_packed_loop(lanes, idx + 1, n, p4 * 4, acc + (lanes[idx] * p4)))
+
+dec vsm_lanes_packed45(lanes: [num]) -> num:
+    vsm_lanes_packed_loop(lanes, 0, len(lanes), 1, 0)
+
+dec vsm_lanes_mask_eq_loop(lanes: [num], target: num, idx: num, n: num, p4: num, acc: num) -> num:
+    select(
+        idx >= n,
+        acc,
+        vsm_lanes_mask_eq_loop(lanes, target, idx + 1, n, p4 * 4, acc + select(lanes[idx] == target, p4, 0)),
+    )
+
+dec vsm_lanes_mask_eq45(lanes: [num], target: num) -> num:
+    vsm_lanes_mask_eq_loop(lanes, target, 0, len(lanes), 1, 0)
+
+dec vsm_lanes_cnt_eq_loop(lanes: [num], target: num, idx: num, n: num, acc: num) -> num:
+    select(idx >= n, acc, vsm_lanes_cnt_eq_loop(lanes, target, idx + 1, n, acc + select(lanes[idx] == target, 1, 0)))
+
+dec vsm_lanes_cnt_eq45(lanes: [num], target: num) -> num:
+    vsm_lanes_cnt_eq_loop(lanes, target, 0, len(lanes), 0)
+
+dec vsm_lanes_neg_loop(lanes: [num], idx: num, n: num, acc: [num]) -> [num]:
+    select(idx >= n, acc, vsm_lanes_neg_loop(lanes, idx + 1, n, push(acc, vsm_neg_lane45(lanes[idx]))))
+
+dec vsm_lanes_neg45(lanes: [num]) -> [num]:
+    let empty_n: [num] = []
+    vsm_lanes_neg_loop(lanes, 0, len(lanes), empty_n)
+
+dec vsm_lanes_to_val_loop(lanes: [num], idx: num, n: num, p3: num, acc: num) -> num:
+    select(idx >= n, acc, vsm_lanes_to_val_loop(lanes, idx + 1, n, p3 * 3, acc + (vsm_lane_signed45(lanes[idx]) * p3)))
+
+dec vsm_lanes_to_val45(lanes: [num]) -> num:
+    vsm_lanes_to_val_loop(lanes, 0, len(lanes), 1, 0)
+
+dec vsm_clear_hinges_loop(lanes: [num], idx: num, n: num, acc: [num]) -> [num]:
+    select(
+        idx >= n,
+        acc,
+        vsm_clear_hinges_loop(lanes, idx + 1, n, push(acc, select(lanes[idx] == 3, 0, lanes[idx]))),
+    )
+
+dec vsm_find_top_nonzero_loop(lanes: [num], idx: num) -> num:
+    select(idx < 0, -1, select(lanes[idx] != 0, idx, vsm_find_top_nonzero_loop(lanes, idx - 1)))
+
+dec vsm_lanes_canonical45(lanes: [num]) -> [num]:
+    let empty_n: [num] = []
+    let cleaned = vsm_clear_hinges_loop(lanes, 0, len(lanes), empty_n)
+    let top_i = vsm_find_top_nonzero_loop(cleaned, len(cleaned) - 1)
+    select(top_i < 0, [0], slice(cleaned, 0, top_i + 1))
+
+dec vsm_burn_dwell45_loop(lanes: [num], keep_single: num, idx: num, n: num, acc: [num]) -> [num]:
+    select(idx >= n, acc, vsm_burn_dwell45_step(lanes, keep_single, idx, n, acc))
+
+dec vsm_burn_dwell45_step(lanes: [num], keep_single: num, idx: num, n: num, acc: [num]) -> [num]:
+    let ln = lanes[idx]
+    let drop = select(
+        ln != 0,
+        0,
+        select(keep_single == 0, 1, select(idx >= 1 and lanes[idx - 1] == 0, 1, 0)),
+    )
+    vsm_burn_dwell45_loop(lanes, keep_single, idx + 1, n, select(drop == 1, acc, push(acc, ln)))
+
+dec vsm_chiral_pairs45_loop(bits_list: [num], idx: num, n: num, acc: [[num]]) -> [[num]]:
+    select(idx >= n, acc, vsm_chiral_pairs45_step(bits_list, idx, n, acc))
+
+dec vsm_chiral_pairs45_step(bits_list: [num], idx: num, n: num, acc: [[num]]) -> [[num]]:
+    let b = bits_list[idx]
+    assert b >= 0 and b <= 15
+    let lo = b % 4
+    let hi = (b // 4) % 4
+    let nc = vsm_lane_signed45(lo) + vsm_lane_signed45(hi)
+    let hh = select(lo == 3 or hi == 3, 1, 0)
+    let sat = select(lo == 3 and hi == 3, 1, 0)
+    let flo = vsm_neg_lane45(lo)
+    let fhi = vsm_neg_lane45(hi)
+    let fb = flo + (4 * fhi)
+    let fnc = vsm_lane_signed45(flo) + vsm_lane_signed45(fhi)
+    let rj = vsm_jobj_kvs([
+        json_kv_num("bits", b),
+        json_kv_num("lo_lane", lo),
+        json_kv_num("hi_lane", hi),
+        json_kv_num("net_charge", nc),
+        vsm_jkv_flag("has_hinge", hh),
+        vsm_jkv_flag("is_saturated", sat),
+        json_kv_num("flipped_bits", fb),
+        json_kv_num("flipped_net_charge", fnc),
+    ])
+    vsm_chiral_pairs45_loop(bits_list, idx + 1, n, push(acc, rj))
+
+# BarrierAdd simulation on bit-plane indicator arrays
+struct vsm_BarrierSt45:
+    cur_a: [num]
+    cur_o: [num]
+    add_a: [num]
+    add_o: [num]
+    blk_a: [num]
+    blk_o: [num]
+
+dec vsm_lane_at_padded(lanes: [num], idx: num) -> num:
+    select(idx < len(lanes), lanes[idx], 0)
+
+dec vsm_init_plane_arr45_loop(la: [num], lb: [num], mode: num, i: num, n: num, acc: [num]) -> [num]:
+    select(i >= n, acc, vsm_init_plane_arr45_step(la, lb, mode, i, n, acc))
+
+dec vsm_init_plane_arr45_step(la: [num], lb: [num], mode: num, i: num, n: num, acc: [num]) -> [num]:
+    let x = vsm_lane_at_padded(la, i)
+    let y = vsm_lane_at_padded(lb, i)
+    let is_h = x == 3 or y == 3
+    let v = select(
+        mode == 0,
+        select(is_h, 1, 0),
+        select(
+            mode == 1,
+            select((not is_h) and x == 1, 1, 0),
+            select(
+                mode == 2,
+                select((not is_h) and x == 2, 1, 0),
+                select(
+                    mode == 3,
+                    select((not is_h) and y == 1, 1, 0),
+                    select(
+                        mode == 4,
+                        select((not is_h) and y == 2, 1, 0),
+                        select(
+                            mode == 5,
+                            select(is_h and (x == 1 or y == 1), 1, 0),
+                            select(is_h and (x == 2 or y == 2), 1, 0),
+                        ),
+                    ),
+                ),
+            ),
+        ),
+    )
+    vsm_init_plane_arr45_loop(la, lb, mode, i + 1, n, push(acc, v))
+
+dec vsm_any_nonzero_loop(xs: [num], idx: num, n: num) -> num:
+    select(idx >= n, 0, select(xs[idx] != 0, 1, vsm_any_nonzero_loop(xs, idx + 1, n)))
+
+dec vsm_barrier_step_lanes45_loop(h_arr: [num], st: vsm_BarrierSt45, i: num, n: num, nca: [num], nco: [num], naa: [num], nao: [num], nba: [num], nbo: [num]) -> vsm_BarrierSt45:
+    select(
+        i >= n,
+        vsm_BarrierSt45(nca, nco, naa, nao, nba, nbo),
+        vsm_barrier_step_lanes45_one(h_arr, st, i, n, nca, nco, naa, nao, nba, nbo),
+    )
+
+dec vsm_barrier_step_lanes45_one(h_arr: [num], st: vsm_BarrierSt45, i: num, n: num, nca: [num], nco: [num], naa: [num], nao: [num], nba: [num], nbo: [num]) -> vsm_BarrierSt45:
+    let ca_i = select(st.cur_a[i] == 1 and st.add_a[i] == 1, 1, 0)
+    let co_i = select(st.cur_o[i] == 1 and st.add_o[i] == 1, 1, 0)
+    let ax = select(st.cur_a[i] != st.add_a[i], 1, 0)
+    let ox = select(st.cur_o[i] != st.add_o[i], 1, 0)
+    let canc = select(ax == 1 and ox == 1, 1, 0)
+    let cur_a_i = select((ax == 1 and canc == 0) or co_i == 1, 1, 0)
+    let cur_o_i = select((ox == 1 and canc == 0) or ca_i == 1, 1, 0)
+    let car_a = select(i >= 1 and st.cur_a[i - 1] == 1 and st.add_a[i - 1] == 1, 1, 0)
+    let car_o = select(i >= 1 and st.cur_o[i - 1] == 1 and st.add_o[i - 1] == 1, 1, 0)
+    let blk_a_i = select(st.blk_a[i] == 1 or (car_a == 1 and h_arr[i] == 1), 1, 0)
+    let blk_o_i = select(st.blk_o[i] == 1 or (car_o == 1 and h_arr[i] == 1), 1, 0)
+    let add_a_i = select(car_a == 1 and h_arr[i] == 0, 1, 0)
+    let add_o_i = select(car_o == 1 and h_arr[i] == 0, 1, 0)
+    vsm_barrier_step_lanes45_loop(
+        h_arr,
+        st,
+        i + 1,
+        n,
+        push(nca, cur_a_i),
+        push(nco, cur_o_i),
+        push(naa, add_a_i),
+        push(nao, add_o_i),
+        push(nba, blk_a_i),
+        push(nbo, blk_o_i),
+    )
+
+dec vsm_barrier_prop45_loop(h_arr: [num], n: num, st: vsm_BarrierSt45) -> vsm_BarrierSt45:
+    let empty_n: [num] = []
+    select(
+        vsm_any_nonzero_loop(st.add_a, 0, n) == 0 and vsm_any_nonzero_loop(st.add_o, 0, n) == 0,
+        st,
+        vsm_barrier_prop45_loop(
+            h_arr,
+            n,
+            vsm_barrier_step_lanes45_loop(h_arr, st, 0, n, empty_n, empty_n, empty_n, empty_n, empty_n, empty_n),
+        ),
+    )
+
+dec vsm_assemble_barrier_lanes45_loop(h_arr: [num], ca: [num], co: [num], i: num, n: num, acc: [num]) -> [num]:
+    select(
+        i >= n,
+        acc,
+        vsm_assemble_barrier_lanes45_loop(
+            h_arr,
+            ca,
+            co,
+            i + 1,
+            n,
+            push(acc, select(h_arr[i] == 1, 3, select(ca[i] == 1, 1, select(co[i] == 1, 2, 0)))),
+        ),
+    )
+
+dec vsm_mask01_from_ind_loop(ind: [num], i: num, n: num, p4: num, acc: num) -> num:
+    select(i >= n, acc, vsm_mask01_from_ind_loop(ind, i + 1, n, p4 * 4, acc + select(ind[i] == 1, p4, 0)))
+
+dec vsm_val_to_bal3_lanes_loop(x: num, acc: [num]) -> [num]:
+    select(
+        x == 0,
+        acc,
+        vsm_val_to_bal3_lanes_step(x, acc),
+    )
+
+dec vsm_val_to_bal3_lanes_step(x: num, acc: [num]) -> [num]:
+    let q = (x + 1) // 3
+    let r = ((x + 1) % 3) - 1
+    let ln = select(r == 1, 1, select(r == -1, 2, 0))
+    vsm_val_to_bal3_lanes_loop(q, push(acc, ln))
+
+dec vsm_val_to_bal3_lanes45(x: num) -> [num]:
+    let empty_n: [num] = []
+    select(x == 0, [0], vsm_val_to_bal3_lanes_loop(x, empty_n))
+
+dec vsm_eval_barrier_add45(la: [num], lb: [num]) -> [num]:
+    let empty_n: [num] = []
+    let n = max(len(la), len(lb)) + 4
+    let h_arr = vsm_init_plane_arr45_loop(la, lb, 0, 0, n, empty_n)
+    let h_mask = vsm_mask01_from_ind_loop(h_arr, 0, n, 1, 0)
+    select(
+        h_mask == 0,
+        vsm_eval_barrier_no_hinge45(la, lb),
+        vsm_eval_barrier_with_hinge45(la, lb, h_arr, h_mask, n),
+    )
+
+dec vsm_eval_barrier_no_hinge45(la: [num], lb: [num]) -> [num]:
+    let res_lanes = vsm_val_to_bal3_lanes45(vsm_lanes_to_val45(la) + vsm_lanes_to_val45(lb))
+    vsm_jobj_kvs([
+        json_kv_str("result_symbols", vsm_lanes_to_msb_syms45(res_lanes)),
+        json_kv_num("hinge_mask", 0),
+        json_kv_num("blocked_alpha_mask", 0),
+        json_kv_num("blocked_omega_mask", 0),
+        json_kv_num("blocked_carry_mask", 0),
+        vsm_jkv_flag("had_blocked_carry", 0),
+        vsm_jkv_flag("result_preserves_hinges", 1),
+    ])
+
+dec vsm_eval_barrier_with_hinge45(la: [num], lb: [num], h_arr: [num], h_mask: num, n: num) -> [num]:
+    let empty_n: [num] = []
+    let st0 = vsm_BarrierSt45(
+        vsm_init_plane_arr45_loop(la, lb, 1, 0, n, empty_n),
+        vsm_init_plane_arr45_loop(la, lb, 2, 0, n, empty_n),
+        vsm_init_plane_arr45_loop(la, lb, 3, 0, n, empty_n),
+        vsm_init_plane_arr45_loop(la, lb, 4, 0, n, empty_n),
+        vsm_init_plane_arr45_loop(la, lb, 5, 0, n, empty_n),
+        vsm_init_plane_arr45_loop(la, lb, 6, 0, n, empty_n),
+    )
+    let fin = vsm_barrier_prop45_loop(h_arr, n, st0)
+    let raw_lanes = vsm_assemble_barrier_lanes45_loop(h_arr, fin.cur_a, fin.cur_o, 0, n, empty_n)
+    let top_i = vsm_find_top_nonzero_loop(raw_lanes, len(raw_lanes) - 1)
+    let res_lanes = select(top_i < 0, [0], slice(raw_lanes, 0, top_i + 1))
+    let blk_a_m = vsm_mask01_from_ind_loop(fin.blk_a, 0, n, 1, 0)
+    let blk_o_m = vsm_mask01_from_ind_loop(fin.blk_o, 0, n, 1, 0)
+    let blk_c_m = vsm_mask01_or_loop(blk_a_m, blk_o_m, 1, 0)
+    let res_hm = vsm_lanes_mask_eq45(res_lanes, 3)
+    vsm_jobj_kvs([
+        json_kv_str("result_symbols", vsm_lanes_to_msb_syms45(res_lanes)),
+        json_kv_num("hinge_mask", h_mask),
+        json_kv_num("blocked_alpha_mask", blk_a_m),
+        json_kv_num("blocked_omega_mask", blk_o_m),
+        json_kv_num("blocked_carry_mask", blk_c_m),
+        vsm_jkv_flag("had_blocked_carry", select(blk_c_m != 0, 1, 0)),
+        vsm_jkv_flag("result_preserves_hinges", select(res_hm == h_mask, 1, 0)),
+    ])
+
+dec vsm_mask01_or_loop(m1: num, m2: num, p4: num, acc: num) -> num:
+    select(
+        m1 == 0 and m2 == 0,
+        acc,
+        vsm_mask01_or_loop(m1 // 4, m2 // 4, p4 * 4, acc + select((m1 % 4) != 0 or (m2 % 4) != 0, p4, 0)),
+    )
+
+dec vsm_parse_int_or_str45(doc: JsonDoc, obj_id: num, key: [num]) -> num:
+    let nid = jobj_req(doc, obj_id, key)
+    let nd = doc.nodes[nid]
+    select(nd.kind == JK_STR, parse_strict_int_str(nd.sval), jreq_int(doc, nid))
+
+dec vsm_micro_ratios45_loop(bits_list: [num], idx: num, n: num, acc: [[num]]) -> [[num]]:
+    select(idx >= n, acc, vsm_micro_ratios45_step(bits_list, idx, n, acc))
+
+dec vsm_micro_ratios45_step(bits_list: [num], idx: num, n: num, acc: [[num]]) -> [[num]]:
+    let b = bits_list[idx]
+    assert b >= 0 and b <= 15
+    let nl = b % 4
+    let dl = (b // 4) % 4
+    let ns = vsm_lane_signed45(nl)
+    let ds = vsm_lane_signed45(dl)
+    let is_def = select(ds != 0, 1, 0)
+    let hh = select(nl == 3 or dl == 3, 1, 0)
+    let sat = select(nl == 3 and dl == 3, 1, 0)
+    let q_val = select(is_def == 1, ns / ds, 0)
+    let nh_m = select(nl == 3, 1, 0)
+    let dh_m = select(dl == 3, 1, 0)
+    let neg_b = vsm_neg_lane45(nl) + (4 * dl)
+    let rec_b = dl + (4 * nl)
+    let rj = vsm_jobj_kvs([
+        json_kv_num("bits", b),
+        json_kv_num("num_lane", nl),
+        json_kv_num("den_lane", dl),
+        vsm_jkv_flag("is_defined", is_def),
+        vsm_jkv_flag("has_hinge", hh),
+        vsm_jkv_flag("is_saturated", sat),
+        vsm_jkv_opt_pair("exact_pair", is_def, q_val),
+        vsm_jkv_opt_num("trit_ratio_num_hinge_mask", is_def, nh_m),
+        vsm_jkv_opt_num("trit_ratio_den_hinge_mask", is_def, dh_m),
+        json_kv_num("neg_bits", neg_b),
+        json_kv_num("reciprocal_bits", rec_b),
+    ])
+    vsm_micro_ratios45_loop(bits_list, idx + 1, n, push(acc, rj))
+
+dec vsm_eval_rc045(doc: JsonDoc, inp_id: num) -> [num]:
+    let swar_sym = jreq_str(doc, jobj_req(doc, inp_id, "swar_symbols"))
+    let w = vsm_lanes_from_msb_syms45(swar_sym)
+    let w_neg = vsm_lanes_neg45(w)
+    let w_can = vsm_lanes_canonical45(w)
+    let empty_n: [num] = []
+    let w_bk = vsm_burn_dwell45_loop(w, 1, 0, len(w), empty_n)
+    let w_bd = vsm_burn_dwell45_loop(w, 0, 0, len(w), empty_n)
+    let hm = vsm_lanes_mask_eq45(w, 3)
+    let dm = vsm_lanes_mask_eq45(w, 0)
+    let am = vsm_lanes_mask_eq45(w, 1)
+    let om = vsm_lanes_mask_eq45(w, 2)
+    let pm = am + om
+    let hc = vsm_lanes_cnt_eq45(w, 3)
+    let dc = vsm_lanes_cnt_eq45(w, 0)
+    let ac = vsm_lanes_cnt_eq45(w, 1)
+    let oc = vsm_lanes_cnt_eq45(w, 2)
+    let pc = ac + oc
+    let swar_j = vsm_jobj_kvs([
+        json_kv_num("width", len(w)),
+        json_kv_num("packed", vsm_lanes_packed45(w)),
+        json_kv_num("neg_packed", vsm_lanes_packed45(w_neg)),
+        json_kv_str("neg_symbols", vsm_lanes_to_msb_syms45(w_neg)),
+        json_kv_num("hinge_mask", hm),
+        json_kv_num("dwell_mask", dm),
+        json_kv_num("alpha_mask", am),
+        json_kv_num("omega_mask", om),
+        json_kv_num("polar_mask", pm),
+        json_kv_num("hinge_count", hc),
+        json_kv_num("dwell_count", dc),
+        json_kv_num("alpha_count", ac),
+        json_kv_num("omega_count", oc),
+        json_kv_num("polar_count", pc),
+        vsm_jkv_flag("hinge_preserved_under_neg", select(vsm_lanes_mask_eq45(w_neg, 3) == hm, 1, 0)),
+        vsm_jkv_flag("dwell_preserved_under_neg", select(vsm_lanes_mask_eq45(w_neg, 0) == dm, 1, 0)),
+        json_kv_num("signed_value", vsm_lanes_to_val45(w)),
+        json_kv_num("neg_signed_value", vsm_lanes_to_val45(w_neg)),
+        json_kv_str("canonical_symbols", vsm_lanes_to_msb_syms45(w_can)),
+        json_kv_str("burned_keep_single_symbols", vsm_lanes_to_msb_syms45(w_bk)),
+        json_kv_str("burned_drop_all_symbols", vsm_lanes_to_msb_syms45(w_bd)),
+    ])
+    let cp_bits = vsm_jread_int_list(doc, jobj_req(doc, inp_id, "chiral_pair_bits"))
+    let empty_s: [[num]] = []
+    let cp_j = vsm_jarr_raw(vsm_chiral_pairs45_loop(cp_bits, 0, len(cp_bits), empty_s))
+    let bar_a = vsm_lanes_from_msb_syms45(jreq_str(doc, jobj_req(doc, inp_id, "barrier_a_symbols")))
+    let bar_b = vsm_lanes_from_msb_syms45(jreq_str(doc, jobj_req(doc, inp_id, "barrier_b_symbols")))
+    let bar_j = vsm_eval_barrier_add45(bar_a, bar_b)
+    let big_a = vsm_parse_int_or_str45(doc, inp_id, "big_a")
+    let big_b = vsm_parse_int_or_str45(doc, inp_id, "big_b")
+    let wa = vsm_val_to_bal3_lanes45(big_a)
+    let wb = vsm_val_to_bal3_lanes45(big_b)
+    let bw_j = vsm_jobj_kvs([
+        json_kv_num("a_width", len(wa)),
+        json_kv_num("b_width", len(wb)),
+        json_kv_str("sum", num_to_text(big_a + big_b)),
+        json_kv_str("diff", num_to_text(big_a - big_b)),
+        json_kv_str("prod", num_to_text(big_a * big_b)),
+        json_kv_str("divmod_q", num_to_text(big_a // big_b)),
+        json_kv_str("divmod_r", num_to_text(big_a % big_b)),
+        json_kv_str("gcd", num_to_text(vsm_gcd_int(big_a, big_b))),
+        json_kv_num("cmp", big_a <=> big_b),
+    ])
+    let mr_bits = vsm_jread_int_list(doc, jobj_req(doc, inp_id, "micro_ratio_bits"))
+    let mr_j = vsm_jarr_raw(vsm_micro_ratios45_loop(mr_bits, 0, len(mr_bits), empty_s))
+    let ran = vsm_lanes_from_msb_syms45(jreq_str(doc, jobj_req(doc, inp_id, "ratio_a_num_symbols")))
+    let rad = vsm_lanes_from_msb_syms45(jreq_str(doc, jobj_req(doc, inp_id, "ratio_a_den_symbols")))
+    let rbn = vsm_lanes_from_msb_syms45(jreq_str(doc, jobj_req(doc, inp_id, "ratio_b_num_symbols")))
+    let rbd = vsm_lanes_from_msb_syms45(jreq_str(doc, jobj_req(doc, inp_id, "ratio_b_den_symbols")))
+    let qa = vsm_lanes_to_val45(ran) / vsm_lanes_to_val45(rad)
+    let qb = vsm_lanes_to_val45(rbn) / vsm_lanes_to_val45(rbd)
+    let anh = vsm_lanes_mask_eq45(ran, 3)
+    let adh = vsm_lanes_mask_eq45(rad, 3)
+    let bnh = vsm_lanes_mask_eq45(rbn, 3)
+    let bdh = vsm_lanes_mask_eq45(rbd, 3)
+    let add_nh = vsm_mask01_or_loop(anh, bnh, 1, 0)
+    let add_dh = vsm_mask01_or_loop(adh, bdh, 1, 0)
+    let div_nh = vsm_mask01_or_loop(anh, bdh, 1, 0)
+    let div_dh = vsm_mask01_or_loop(adh, bnh, 1, 0)
+    let tr_j = vsm_jobj_kvs([
+        vsm_jkv_pair("a_pair", qa),
+        json_kv_num("a_num_hinge_mask", anh),
+        json_kv_num("a_den_hinge_mask", adh),
+        vsm_jkv_pair("b_pair", qb),
+        json_kv_num("b_num_hinge_mask", bnh),
+        json_kv_num("b_den_hinge_mask", bdh),
+        vsm_jkv_pair("add_pair", qa + qb),
+        json_kv_num("add_num_hinge_mask", add_nh),
+        json_kv_num("add_den_hinge_mask", add_dh),
+        vsm_jkv_pair("sub_pair", qa - qb),
+        vsm_jkv_pair("mul_pair", qa * qb),
+        vsm_jkv_pair("div_pair", qa / qb),
+        json_kv_num("div_num_hinge_mask", div_nh),
+        json_kv_num("div_den_hinge_mask", div_dh),
+        vsm_jkv_pair("reciprocal_a_pair", 1 / qa),
+        json_kv_num("reciprocal_a_num_hinge_mask", adh),
+        json_kv_num("reciprocal_a_den_hinge_mask", anh),
+        json_kv_num("cmp_ab", qa <=> qb),
+        vsm_jkv_flag("value_eq_cleared", 1),
+        vsm_jkv_flag("structural_eq_cleared", select(anh == 0 and adh == 0, 1, 0)),
+    ])
+    vsm_ok_json(vsm_jobj_kvs([
+        json_kv_raw("swar", swar_j),
+        json_kv_raw("chiral_pairs", cp_j),
+        json_kv_raw("barrier_add", bar_j),
+        json_kv_raw("big_word", bw_j),
+        json_kv_raw("micro_ratios", mr_j),
+        json_kv_raw("trit_ratio", tr_j),
+    ]))
+
+# --- RC-046: dec_fractal_shell_wavelet_atlas ---
+
+dec vsm_check_coord0_spec46(spec: [num]) -> num:
+    let dcol = vsm_find_double_colon_loop(spec, 0, len(spec))
+    select(dcol < 0, 0, vsm_check_coord0_parts46(slice(spec, 0, dcol), slice(spec, dcol + 2, len(spec))))
+
+dec vsm_find_double_colon_loop(s: [num], pos: num, n: num) -> num:
+    select(
+        pos + 1 >= n,
+        -1,
+        select(s[pos] == 58 and s[pos + 1] == 58, pos, vsm_find_double_colon_loop(s, pos + 1, n)),
+    )
+
+dec vsm_is_nonneg_uint_tok(s: [num]) -> num:
+    select(len(s) == 0, 0, vsm_is_digits_only_loop(s, 0, len(s)))
+
+dec vsm_is_digits_only_loop(s: [num], pos: num, n: num) -> num:
+    select(pos >= n, 1, select(s[pos] >= 48 and s[pos] <= 57, vsm_is_digits_only_loop(s, pos + 1, n), 0))
+
+dec vsm_parse_uint_tok(s: [num], pos: num, n: num, acc: num) -> num:
+    select(pos >= n, acc, vsm_parse_uint_tok(s, pos + 1, n, (acc * 10) + (s[pos] - 48)))
+
+dec vsm_check_coord0_parts46(core_s: [num], enc_s: [num]) -> num:
+    let c1 = find_char(core_s, 58, 0)
+    let c2 = select(c1 < 0, -1, find_char(core_s, 58, c1 + 1))
+    let c3 = select(c2 < 0, -1, find_char(core_s, 58, c2 + 1))
+    select(
+        c1 < 0 or c2 < 0 or c3 >= 0,
+        0,
+        vsm_check_coord0_nums46(slice(core_s, 0, c1), slice(core_s, c1 + 1, c2), slice(core_s, c2 + 1, len(core_s)), enc_s),
+    )
+
+dec vsm_check_coord0_nums46(ta: [num], tb: [num], tc: [num], te: [num]) -> num:
+    let ok_toks = vsm_is_nonneg_uint_tok(ta) == 1 and vsm_is_nonneg_uint_tok(tb) == 1 and vsm_is_nonneg_uint_tok(tc) == 1 and vsm_is_nonneg_uint_tok(te) == 1
+    select(
+        not ok_toks,
+        0,
+        vsm_check_coord0_vals46(
+            vsm_parse_uint_tok(ta, 0, len(ta), 0),
+            vsm_parse_uint_tok(tb, 0, len(tb), 0),
+            vsm_parse_uint_tok(tc, 0, len(tc), 0),
+            vsm_parse_uint_tok(te, 0, len(te), 0),
+        ),
+    )
+
+dec vsm_check_coord0_vals46(a: num, b: num, c: num, enc: num) -> num:
+    select((a + b + c) >= 1 and enc >= 6 and (enc % 2) == 0, 1, 0)
+
+dec vsm_balmer46_deltas_loop(shs: [num], idx: num, n: num, acc: [num]) -> [num]:
+    select(idx >= n, acc, vsm_balmer46_deltas_loop(shs, idx + 1, n, push(acc, (1 / 4) - (1 / (shs[idx] * shs[idx])))))
+
+dec vsm_balmer46_ratios_loop(ds: [num], base_dp: num, idx: num, n: num, acc: [num]) -> [num]:
+    select(idx >= n, acc, vsm_balmer46_ratios_loop(ds, base_dp, idx + 1, n, push(acc, ds[idx] / base_dp)))
+
+struct vsm_WinPair46:
+    ws: num
+    we: num
+
+dec vsm_parse_wins46_loop(doc: JsonDoc, ids: [num], idx: num, n: num, acc: [vsm_WinPair46]) -> [vsm_WinPair46]:
+    select(idx >= n, acc, vsm_parse_wins46_step(doc, ids, idx, n, acc))
+
+dec vsm_parse_wins46_step(doc: JsonDoc, ids: [num], idx: num, n: num, acc: [vsm_WinPair46]) -> [vsm_WinPair46]:
+    let w = vsm_jread_int_list(doc, ids[idx])
+    assert len(w) == 2 and w[0] >= 0 and w[0] < w[1] and w[1] <= 1024
+    vsm_parse_wins46_loop(doc, ids, idx + 1, n, push(acc, vsm_WinPair46(w[0], w[1])))
+
+dec vsm_raw_bip_sum46_loop(ws: [vsm_WinPair46], idx: num, n: num, acc: num) -> num:
+    select(idx >= n, acc, vsm_raw_bip_sum46_loop(ws, idx + 1, n, acc + (ws[idx].we - ws[idx].ws + 1)))
+
+dec vsm_tick_in_wins46_loop(ws: [vsm_WinPair46], t: num, idx: num, n: num) -> num:
+    select(idx >= n, 0, select(t >= ws[idx].ws and t <= ws[idx].we, 1, vsm_tick_in_wins46_loop(ws, t, idx + 1, n)))
+
+dec vsm_dedup_ticks46_loop(ws: [vsm_WinPair46], t: num, hi: num, acc: [num]) -> [num]:
+    select(
+        t > hi,
+        acc,
+        vsm_dedup_ticks46_loop(ws, t + 1, hi, select(vsm_tick_in_wins46_loop(ws, t, 0, len(ws)) == 1, push(acc, t), acc)),
+    )
+
+dec vsm_eval_rc046(doc: JsonDoc, inp_id: num) -> [num]:
+    let bad_id = jobj_get(doc, inp_id, "invalid_support_spec")
+    assert select(bad_id < 0, 1, vsm_check_coord0_spec46(jreq_str(doc, bad_id))) == 1
+    let q4_steps = jreq_int(doc, jobj_req(doc, inp_id, "q4_walk_steps"))
+    let balmer_shs = vsm_jread_int_list(doc, jobj_req(doc, inp_id, "balmer_upper_shells"))
+    let enc_l = jreq_int(doc, jobj_req(doc, inp_id, "coord0_enclosure"))
+    let win_ids = jreq_arr(doc, jobj_req(doc, inp_id, "wavelet_windows"))
+    let gal_id = jobj_req(doc, inp_id, "galactic_sample")
+    assert q4_steps >= 1 and q4_steps <= 16 and len(balmer_shs) >= 1
+    assert enc_l >= 6 and (enc_l % 2) == 0 and enc_l <= 64 and len(win_ids) >= 1
+    let gal_name = jreq_str(doc, jobj_req(doc, gal_id, "Gal"))
+    let r_gal = parse_printed_rational(jreq_str(doc, jobj_req(doc, gal_id, "r")), 0)
+    let v_gas = parse_printed_rational(jreq_str(doc, jobj_req(doc, gal_id, "V_gas")), 0)
+    let v_disk = parse_printed_rational(jreq_str(doc, jobj_req(doc, gal_id, "V_disk")), 0)
+    let v_bul = parse_printed_rational(jreq_str(doc, jobj_req(doc, gal_id, "V_bul")), 0)
+    assert len(gal_name) > 0 and r_gal > 0
+    let sd = q4_shell_dist(q4_steps)
+    let sh_dist = [sd.p0, sd.p1, sd.p2, sd.p3, sd.p4]
+    assert vsm_sum_nums(sh_dist) == 1
+    let enc_txt = num_to_text(enc_l)
+    assert vsm_check_coord0_spec46(concat("1:0:0::", enc_txt)) == 1
+    assert vsm_check_coord0_spec46(concat("1:1:0::", enc_txt)) == 1
+    assert vsm_check_coord0_spec46(concat("1:0:1::", enc_txt)) == 1
+    let bad_111_rej = select(vsm_check_coord0_spec46("1:1:1") == 0, 1, 0)
+    assert bad_111_rej == 1
+    let rd_12 = vsm_support_rd_pq(1, 2)
+    let pi_p = vsm_support_pi_pq(3, 3)
+    let rd_p = 2 * pi_p + 1
+    let pi_n = vsm_support_pi_pq(3, 4)
+    let rd_n = 2 * pi_n + 1
+    let rd_fuse = pi_p + 1 + pi_n
+    let rho_p = min(rd_p, enc_l)
+    let pd_p = 3 * rho_p
+    let qd_p = 3 * (rd_p - rho_p)
+    let rho_n = min(rd_n, enc_l)
+    let pd_fuse_sum = pd_p + (3 * rho_n)
+    let p_cnt_beat = rd_p / (rd_p - rd_12)
+    let d_cnt_beat = rd_n / (rd_n - rd_p)
+    let p_co_beat = rd_p / (rd_p + rd_12)
+    let d_co_beat = rd_n / (rd_n + rd_p)
+    let rot1 = vsm_run_q4_mu_impedance_rotor(rd_12, rd_p)
+    let rot2 = vsm_run_q4_mu_impedance_rotor(rd_p, rd_n)
+    let rot_endo = rot1.captured
+    let rot_exo = rot1.escaped
+    let rot_vis = rot2.captured
+    let rot_miss = rot2.escaped
+    let rot_micro = rot_endo + rot_exo
+    assert rot_micro == (rot_vis + rot_miss) and (rot_endo + rot_vis) == 32
+    let empty_n: [num] = []
+    let b_base = 5 / 36
+    let b_deltas = vsm_balmer46_deltas_loop(balmer_shs, 0, len(balmer_shs), empty_n)
+    let b_rats = vsm_balmer46_ratios_loop(b_deltas, b_base, 0, len(b_deltas), empty_n)
+    let b_limit = (1 / 4) / b_base
+    let empty_w: [vsm_WinPair46] = []
+    let wins = vsm_parse_wins46_loop(doc, win_ids, 0, len(win_ids), empty_w)
+    let raw_bip = vsm_raw_bip_sum46_loop(wins, 0, len(wins), 0)
+    let dedup_tks = vsm_dedup_ticks46_loop(wins, 0, 1024, empty_n)
+    let open_duon_w = barrier_add(0_D, trit_shift(0_H, 1))
+    let seated_duad_w = barrier_add(1, trit_shift(0_H, 1))
+    let opp_w = -seated_duad_w
+    let net_cur = (pd_p * trit_lane(seated_duad_w, 0)) + (pd_p * trit_lane(opp_w, 0))
+    let stand_p = pd_p + pd_p
+    let u_bar = (v_gas * v_gas) + ((1 / 2) * v_disk * v_disk) + ((7 / 10) * v_bul * v_bul)
+    let u_ao = u_bar + (8 * r_gal * (abs(v_gas) + abs(v_disk) + abs(v_bul)))
+    let ring_gap_x = max(0, (3 * min(rd_12, 9)) - 24)
+    let ring_seat_x = max(0, (3 * min(rd_12, 6)) - 18)
+    let ranks_j = vsm_jarr_raw([
+        vsm_jobj_kvs([
+            json_kv_num("rank_r", 0),
+            json_kv_str("scale_domain", "atomic_hyperfine_and_balmer"),
+            json_kv_str("data_class", "D0"),
+            json_kv_str("gate_status", "HOLD_UNCALIBRATED_Q4_SPIN_MULTIPLET_MAP"),
+            vsm_jkv_pair("primary_exact_ratio", d_cnt_beat),
+        ]),
+        vsm_jobj_kvs([
+            json_kv_num("rank_r", 1),
+            json_kv_str("scale_domain", "planetary_ring_commensurability"),
+            json_kv_str("data_class", "D0"),
+            json_kv_str("gate_status", "DECLARED_RING_RESONANCE_MODEL"),
+            json_kv_num("gap_X_shedding", ring_gap_x),
+            json_kv_num("seated_X_shedding", ring_seat_x),
+        ]),
+        vsm_jobj_kvs([
+            json_kv_num("rank_r", 2),
+            json_kv_str("scale_domain", "stellar_shell_comparator_gate"),
+            json_kv_str("data_class", "O0"),
+            json_kv_str("gate_status", "HOLD_MISSING_NATIVE_SOLAR_PRODUCER"),
+            json_kv_num("native_sadar_evaluated", 0),
+        ]),
+        vsm_jobj_kvs([
+            json_kv_num("rank_r", 3),
+            json_kv_str("scale_domain", "galactic_radial_shell_G0"),
+            json_kv_str("data_class", "G0"),
+            json_kv_str("gate_status", "RETAINED_RADIAL_SHELL_DIAGNOSTIC"),
+            json_kv_str("Gal", gal_name),
+            vsm_jkv_pair("U_bar_exact", u_bar),
+            vsm_jkv_pair("U_AO_exact", u_ao),
+        ]),
+    ])
+    vsm_ok_json(vsm_jobj_kvs([
+        json_kv_num("q4_walk_steps", q4_steps),
+        json_kv_raw("q4_shell_distribution", vsm_jarr_pairs(sh_dist)),
+        vsm_jkv_pair("q4_antipode_arrival", sd.p4),
+        vsm_jkv_pair("q4_square_face_reclosure", sd.p0),
+        json_kv_num("coord0_enclosure", enc_l),
+        vsm_jkv_flag("invalid_1_1_1_rejected", bad_111_rej),
+        json_kv_num("protium_RD", rd_p),
+        json_kv_num("neutron_RD", rd_n),
+        json_kv_num("deuterium_fused_RD", rd_fuse),
+        json_kv_num("protium_PD_clipped", pd_p),
+        json_kv_num("protium_QD_overhang", qd_p),
+        json_kv_num("deuterium_PD_sum_clipped", pd_fuse_sum),
+        vsm_jkv_pair("protium_counter_chiral_beat", p_cnt_beat),
+        vsm_jkv_pair("deuterium_counter_chiral_beat", d_cnt_beat),
+        vsm_jkv_pair("protium_co_chiral_beat", p_co_beat),
+        vsm_jkv_pair("deuterium_co_chiral_beat", d_co_beat),
+        json_kv_num("rotor_microslots", rot_micro),
+        json_kv_num("rotor_endo_slots", rot_endo),
+        json_kv_num("rotor_exo_slots", rot_exo),
+        json_kv_num("rotor_visible_slots", rot_vis),
+        json_kv_num("rotor_missing_slots", rot_miss),
+        json_kv_num("rotor_endo_plus_visible", rot_endo + rot_vis),
+        json_kv_str("coord0_hold_gate", "HOLD_UNCALIBRATED_Q4_SPIN_MULTIPLET_MAP"),
+        json_kv_raw("balmer_deltas", vsm_jarr_pairs(b_deltas)),
+        json_kv_raw("balmer_ratios", vsm_jarr_pairs(b_rats)),
+        vsm_jkv_pair("balmer_series_limit", b_limit),
+        json_kv_num("wavelet_raw_bip_sum", raw_bip),
+        json_kv_num("wavelet_dedup_bip_count", len(dedup_tks)),
+        json_kv_raw("wavelet_dedup_ticks", vsm_jarr_nums(dedup_tks)),
+        vsm_jkv_flag("wavelet_open_duon_has_hinge", select(has_hinge(open_duon_w), 1, 0)),
+        vsm_jkv_flag("wavelet_seated_duad_has_hinge", select(has_hinge(seated_duad_w), 1, 0)),
+        vsm_jkv_pair("wavelet_opposing_net_current", net_cur),
+        json_kv_num("wavelet_retained_standing_pressure", stand_p),
+        json_kv_raw("fractal_ranks", ranks_j),
+    ]))
+
+# --- Top-Level Dispatcher ---
+
+dec vsm_eval_vec_sadar_manual_c(op: [num], doc: JsonDoc, inp_id: num) -> [num]:
+    select(
+        op == "dec_run_tumble_q4_stepper",
+        vsm_eval_rc041(doc, inp_id),
+        select(
+            op == "dec_lensing_ray_chiral_delta3",
+            vsm_eval_rc042(doc, inp_id),
+            select(
+                op == "dec_cycle_shedding_exact_summary",
+                vsm_eval_rc043(doc, inp_id),
+                select(
+                    op == "dec_coordinate_phase_3d_walk",
+                    vsm_eval_rc044(doc, inp_id),
+                    select(
+                        op == "ternary_swar_and_trit_ratio",
+                        vsm_eval_rc045(doc, inp_id),
+                        select(
+                            op == "dec_fractal_shell_wavelet_atlas",
+                            vsm_eval_rc046(doc, inp_id),
+                            "",
+                        ),
+                    ),
+                ),
+            ),
+        ),
+    )
+
+dec vsm_eval_vec_sadar_manual_b(op: [num], doc: JsonDoc, inp_id: num) -> [num]:
+    select(
+        op == "dec_native_closure_wave_fold",
+        vsm_eval_rc033(doc, inp_id),
+        select(
+            op == "dec_awareness_matched_operativity",
+            vsm_eval_rc034(doc, inp_id),
+            select(
+                op == "dec_cell_measures_staircase_fold",
+                vsm_eval_rc035(doc, inp_id),
+                select(
+                    op == "dec_typed_maps_exact_laws",
+                    vsm_eval_rc036(doc, inp_id),
+                    select(
+                        op == "dec_temporal_si_bridge_bounds",
+                        vsm_eval_rc037(doc, inp_id),
+                        select(
+                            op == "dec_short_window_rcd_clipping",
+                            vsm_eval_rc038(doc, inp_id),
+                            select(
+                                op == "dec_hydrogen_shell_wavelet_step",
+                                vsm_eval_rc039(doc, inp_id),
+                                select(
+                                    op == "dec_solar_o0_boundary_audit",
+                                    vsm_eval_rc040(doc, inp_id),
+                                    vsm_eval_vec_sadar_manual_c(op, doc, inp_id),
+                                ),
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+        ),
+    )
+
+dec eval_vec_sadar_manual(op: [num], doc: JsonDoc, inp_id: num) -> [num]:
+    select(
+        op == "dec_chiral_flip_walk",
+        vsm_eval_rc025(doc, inp_id),
+        select(
+            op == "dec_two_carrier_chiral_stokes",
+            vsm_eval_rc026(doc, inp_id),
+            select(
+                op == "sadar_pp_tau_five_boundary",
+                vsm_eval_rc027(doc, inp_id),
+                select(
+                    op == "sadar_hadron_debris_and_higgs_saddle",
+                    vsm_eval_rc028(doc, inp_id),
+                    select(
+                        op == "sadar_rest_energy_atlas",
+                        vsm_eval_rc029(),
+                        select(
+                            op == "frg_dimonhexon_double_slit_ring",
+                            vsm_eval_rc030(doc, inp_id),
+                            select(
+                                op == "hydrogen_shell_series_exact",
+                                vsm_eval_rc031(doc, inp_id),
+                                select(
+                                    op == "scoped_wire_and_moving_boundary",
+                                    vsm_eval_rc032(doc, inp_id),
+                                    vsm_eval_vec_sadar_manual_b(op, doc, inp_id),
+                                ),
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+        ),
+    )

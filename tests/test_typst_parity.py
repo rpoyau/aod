@@ -265,7 +265,7 @@ def test_typst_source_negative_controls_reject_mutations(tmp_path):
     shutil.copytree(base, t_cli)
     p = t_cli / "typst/manual/sections/00_awareness_fixtures.typ"
     p.write_text(
-        p.read_text(encoding="utf-8").replace("--check-data", "\u2013check-data", 1),
+        p.read_text(encoding="utf-8").replace("--sector", "\u2013sector", 1),
         encoding="utf-8",
     )
     with pytest.raises(ValueError, match="Ordered content/math parity mismatch"):

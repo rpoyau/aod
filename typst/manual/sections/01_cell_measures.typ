@@ -179,8 +179,8 @@ identically while failing comparison against the independently computed finite m
 a zero residual therefore cannot identify a common coefficient.
 
 The governing contract is #raw("contracts/scientific/CELL_MEASURE_SPEC.json").
-Running #raw("python3") #raw("manual/scripts/aod_cell_measures.py") #raw("--check-data")
-reproduces #raw("manual/data/cell_measures/cells_geometry.json") from the declared
+Running #raw("dec-engine") #raw("--sector") #raw("cell_measures") #raw("--check-zero-float")
+verifies #raw("manual/data/cell_measures/cells_geometry.json") from the declared
 construction. Reversing one face incidence while retaining endpoint incidences makes
 $partial^2 c eq.not 0$, and reversing a folded face without its induced edge map violates
 #mainequation("main:eq:m3-chain-map"). The implementation executes all twelve negative
@@ -195,8 +195,8 @@ metric weights and isolate evaluation constants from construction.
 == Five-boundary cell-enclosure and cellular fold D.E.C. ledger <manual:m3-cells:dec-staircase-fold>
 
 Vector #raw("RC-035") (#raw("manual/data/boundary_sadar/cell_measures_staircase_fold_dec.csv"),
-verified by #raw("python3 -B -m manual.engine") #raw("--sector") #raw("boundary_sadar")
-and #raw("aod-core") #raw("--verify-vectors") #raw("--check-zero-float")) binds the
+verified by #raw("dec-engine") #raw("--sector") #raw("boundary_sadar")
+#raw("--verify-vectors") #raw("--check-zero-float")) binds the
 unified 2D disk and 4D tesseract microcell enclosures across $n in brace.l 1, 2, 4, 8, 16, 32 brace.r$
 together with the two-square fold chain map $B_d^L F_d = F_(d - 1) B_d^K$ along
 $B_(upright("cell")) arrow.r B_(upright("stair")) arrow.r B_(upright("fold")) arrow.r B_(upright("audit")) arrow.r B_(upright("ext"))$.

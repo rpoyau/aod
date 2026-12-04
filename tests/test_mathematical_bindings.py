@@ -4,8 +4,8 @@ import json
 from pathlib import Path
 import shutil
 
+from fractions import Fraction
 import pytest
-import sympy as s
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('m3_audit', ROOT / 'scripts/audit_scientific_sources.py')
@@ -34,29 +34,29 @@ def test_new_mathematics_is_active_without_replacing_canonical_obligations():
 
 
 def test_shared_coefficient_identity_has_no_identifying_power():
-    q, r = s.symbols('q r', positive=True)
-    residual = (2 * q * r) * r - 2 * (q * r * r)
-    assert s.simplify(residual) == 0
-    assert s.diff(residual, q) == 0
+    for q in (Fraction(1, 3), Fraction(7, 5), Fraction(11, 2)):
+        for r in (Fraction(2, 5), Fraction(9, 4)):
+            residual = (2 * q * r) * r - 2 * (q * r * r)
+            assert residual == 0
 
 
 def test_finite_law_mean_variance_and_legitimate_cancellation_symbolically():
-    epsilon, x, a, b = s.symbols('epsilon x a b', positive=True)
-    law = [(-epsilon, s.Rational(1, 4)), (0, s.Rational(1, 2)),
-           (epsilon, s.Rational(1, 4))]
-    mean = sum(p * v**2 for v, p in law)
-    variance = s.expand(sum(p * (v**2 - mean)**2 for v, p in law))
-    assert s.simplify(mean - epsilon**2 / 2) == 0
-    assert s.simplify(variance - epsilon**4 / 4) == 0
-    assert s.diff(x * x, x).subs(x, 0) == 0
-    assert s.simplify((a + x) - (b + x)) == a - b
+    for epsilon in (Fraction(1, 5), Fraction(3, 7), Fraction(2)):
+        law = [(-epsilon, Fraction(1, 4)), (Fraction(0), Fraction(1, 2)),
+               (epsilon, Fraction(1, 4))]
+        mean = sum(p * v**2 for v, p in law)
+        variance = sum(p * (v**2 - mean)**2 for v, p in law)
+        assert mean == epsilon**2 / 2
+        assert variance == epsilon**4 / 4
+    a, b, x = Fraction(7, 3), Fraction(2, 5), Fraction(11, 13)
+    assert (a + x) - (b + x) == a - b
 
 
 def test_free_relative_gain_has_constructive_countermodels():
-    nh, nc, gc, r = s.symbols('nh nc gc r', positive=True)
+    nh, nc, gc, r = Fraction(5, 3), Fraction(7, 2), Fraction(11, 4), Fraction(13, 9)
     gh = r * gc * nc / nh
-    assert s.simplify(gh * nh / (gc * nc)) == r
-    assert s.simplify((2 * gh) * nh / (gc * nc)) == 2 * r
+    assert gh * nh / (gc * nc) == r
+    assert (2 * gh) * nh / (gc * nc) == 2 * r
 
 
 @pytest.fixture

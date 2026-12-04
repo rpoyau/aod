@@ -1,0 +1,194 @@
+# Pure `num`-Only RFC-4180 CSV & Whitespace-Table Parser (`dec::stdlib::csv`).
+# Handles quoted fields (`"(84,126,84)"`), escaped quotes (`""`), headers, and column lookup.
+
+use dec::stdlib::text:
+    join_text, split_lines, trim_ws, starts_with
+
+struct CsvTable:
+    headers: [[num]]
+    rows: [[[num]]]
+
+struct CsvFieldOut:
+    val: [num]
+    next_pos: num
+    has_more: num
+
+dec parse_quoted_csv_loop(line: [num], pos: num, n: num, acc: [[num]]) -> CsvFieldOut:
+    assert pos < n
+    let c = line[pos]
+    select(
+        c == 34,
+        select(
+            pos + 1 < n and line[pos + 1] == 34,
+            parse_quoted_csv_loop(line, pos + 2, n, push(acc, "\"")),
+            finish_quoted_csv_field(line, pos + 1, n, join_text(acc)),
+        ),
+        parse_quoted_csv_loop(line, pos + 1, n, push(acc, slice(line, pos, pos + 1))),
+    )
+
+dec finish_quoted_csv_field(line: [num], pos: num, n: num, val: [num]) -> CsvFieldOut:
+    select(
+        pos >= n,
+        CsvFieldOut(val, n, 0),
+        select(
+            line[pos] == 44,
+            CsvFieldOut(val, pos + 1, 1),
+            finish_quoted_csv_ws(line, pos, n, val),
+        ),
+    )
+
+dec finish_quoted_csv_ws(line: [num], pos: num, n: num, val: [num]) -> CsvFieldOut:
+    assert line[pos] == 32 or line[pos] == 9 or line[pos] == 13
+    finish_quoted_csv_field(line, pos + 1, n, val)
+
+dec scan_unquoted_comma(line: [num], pos: num, n: num) -> num:
+    select(
+        pos >= n,
+        -1,
+        select(line[pos] == 44, pos, scan_unquoted_comma(line, pos + 1, n)),
+    )
+
+dec parse_csv_field(line: [num], pos: num, n: num) -> CsvFieldOut:
+    select(
+        pos >= n,
+        CsvFieldOut("", n, 0),
+        select(
+            line[pos] == 34,
+            parse_quoted_csv_start(line, pos + 1, n),
+            parse_unquoted_csv_field(line, pos, n),
+        ),
+    )
+
+dec parse_quoted_csv_start(line: [num], pos: num, n: num) -> CsvFieldOut:
+    let empty_p: [[num]] = []
+    parse_quoted_csv_loop(line, pos, n, empty_p)
+
+dec parse_unquoted_csv_field(line: [num], pos: num, n: num) -> CsvFieldOut:
+    let cm = scan_unquoted_comma(line, pos, n)
+    select(
+        cm < 0,
+        CsvFieldOut(slice(line, pos, n), n, 0),
+        CsvFieldOut(slice(line, pos, cm), cm + 1, 1),
+    )
+
+dec parse_csv_row_loop(line: [num], pos: num, n: num, acc: [[num]]) -> [[num]]:
+    let f = parse_csv_field(line, pos, n)
+    let next_acc = push(acc, f.val)
+    select(
+        f.has_more,
+        parse_csv_row_loop(line, f.next_pos, n, next_acc),
+        next_acc,
+    )
+
+dec parse_csv_row(line: [num]) -> [[num]]:
+    let empty_r: [[num]] = []
+    select(len(line) == 0, empty_r, parse_csv_row_loop(line, 0, len(line), empty_r))
+
+dec collect_nonempty_csv_lines(lines: [[num]], idx: num, n: num, acc: [[num]]) -> [[num]]:
+    select(
+        idx >= n,
+        acc,
+        collect_nonempty_csv_step(lines, idx, n, acc),
+    )
+
+dec collect_nonempty_csv_step(lines: [[num]], idx: num, n: num, acc: [[num]]) -> [[num]]:
+    let raw = lines[idx]
+    let trimmed = trim_ws(raw)
+    select(
+        len(trimmed) == 0,
+        collect_nonempty_csv_lines(lines, idx + 1, n, acc),
+        collect_nonempty_csv_lines(lines, idx + 1, n, push(acc, raw)),
+    )
+
+dec parse_csv_data_rows(lines: [[num]], idx: num, n: num, expected_cols: num, acc: [[[num]]]) -> [[[num]]]:
+    select(
+        idx >= n,
+        acc,
+        parse_csv_data_row_step(lines, idx, n, expected_cols, acc),
+    )
+
+dec parse_csv_data_row_step(lines: [[num]], idx: num, n: num, expected_cols: num, acc: [[[num]]]) -> [[[num]]]:
+    let row = parse_csv_row(lines[idx])
+    assert len(row) == expected_cols
+    parse_csv_data_rows(lines, idx + 1, n, expected_cols, push(acc, row))
+
+dec parse_csv(src: [num]) -> CsvTable:
+    let raw_lines = split_lines(src)
+    let empty_l: [[num]] = []
+    let lines = collect_nonempty_csv_lines(raw_lines, 0, len(raw_lines), empty_l)
+    assert len(lines) >= 1
+    let hdrs = parse_csv_row(lines[0])
+    let empty_rows: [[[num]]] = []
+    let data = parse_csv_data_rows(lines, 1, len(lines), len(hdrs), empty_rows)
+    CsvTable(hdrs, data)
+
+dec csv_col_idx_loop(hdrs: [[num]], name: [num], idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        -1,
+        select(hdrs[idx] == name, idx, csv_col_idx_loop(hdrs, name, idx + 1, n)),
+    )
+
+dec csv_col_idx(tbl: CsvTable, name: [num]) -> num:
+    let idx = csv_col_idx_loop(tbl.headers, name, 0, len(tbl.headers))
+    assert idx >= 0
+    idx
+
+dec split_ws_tokens_loop(line: [num], pos: num, n: num, acc: [[num]]) -> [[num]]:
+    let p = skip_ws_line(line, pos, n)
+    select(
+        p >= n,
+        acc,
+        split_ws_tokens_step(line, p, n, acc),
+    )
+
+dec skip_ws_line(line: [num], pos: num, n: num) -> num:
+    select(
+        pos >= n,
+        n,
+        select(
+            line[pos] == 32 or line[pos] == 9 or line[pos] == 13,
+            skip_ws_line(line, pos + 1, n),
+            pos,
+        ),
+    )
+
+dec scan_non_ws_line(line: [num], pos: num, n: num) -> num:
+    select(
+        pos >= n,
+        n,
+        select(
+            line[pos] == 32 or line[pos] == 9 or line[pos] == 13,
+            pos,
+            scan_non_ws_line(line, pos + 1, n),
+        ),
+    )
+
+dec split_ws_tokens_step(line: [num], p: num, n: num, acc: [[num]]) -> [[num]]:
+    let ep = scan_non_ws_line(line, p, n)
+    split_ws_tokens_loop(line, ep, n, push(acc, slice(line, p, ep)))
+
+dec parse_sparc_dat_lines_loop(lines: [[num]], idx: num, n: num, acc: [[[num]]]) -> [[[num]]]:
+    select(
+        idx >= n,
+        acc,
+        parse_sparc_dat_line_step(lines, idx, n, acc),
+    )
+
+dec parse_sparc_dat_line_step(lines: [[num]], idx: num, n: num, acc: [[[num]]]) -> [[[num]]]:
+    let trimmed = trim_ws(lines[idx])
+    select(
+        len(trimmed) == 0 or starts_with(trimmed, "#"),
+        parse_sparc_dat_lines_loop(lines, idx + 1, n, acc),
+        parse_sparc_dat_row_push(lines, idx, n, trimmed, acc),
+    )
+
+dec parse_sparc_dat_row_push(lines: [[num]], idx: num, n: num, trimmed: [num], acc: [[[num]]]) -> [[[num]]]:
+    let empty_t: [[num]] = []
+    let toks = split_ws_tokens_loop(trimmed, 0, len(trimmed), empty_t)
+    parse_sparc_dat_lines_loop(lines, idx + 1, n, push(acc, toks))
+
+dec parse_whitespace_table(src: [num]) -> [[[num]]]:
+    let lines = split_lines(src)
+    let empty_rows: [[[num]]] = []
+    parse_sparc_dat_lines_loop(lines, 0, len(lines), empty_rows)

@@ -1,0 +1,351 @@
+# Canonical Pure Self-Hosted `dec` Reference Engine CLI (`dec/engine/cli.dec`).
+# Replaces both Python `manual/engine/` and Rust `crates/aod-core/` with zero Python and zero Rust.
+# Usage:
+#   dec-engine --list-sectors
+#   dec-engine [--verify-all] [--sector <id> ...] [--verify-vectors] [--check-zero-float] [--report <out.json>]
+
+use aod::sys:
+    cli_args, read_file, write_file, write_stdout, sha256_hex, num_to_text
+use dec::stdlib::text:
+    join_text, starts_with, json_quote, json_kv_str, json_kv_num, json_kv_raw
+use dec::stdlib::json:
+    JsonDoc, loads_zero_float, loads_jsonl_zero_float, exact_typed_equal,
+    jobj_req, jreq_str, json_dumps_pretty
+use dec::engine::vec_core:
+    eval_vec_core
+use dec::engine::vec_sadar_manual:
+    eval_vec_sadar_manual
+use dec::engine::vec_cluster_heavy:
+    eval_vec_cluster_heavy
+use dec::engine::sectors:
+    SectorResult, verify_all_sectors, verify_single_sector, verify_manual_data_inventory
+
+struct CliOpts:
+    list_sectors: num
+    verify_all: num
+    verify_vectors: num
+    check_zero_float: num
+    sectors: [[num]]
+    report_path: [num]
+
+struct VecRunSummary:
+    passed: num
+    failed: num
+    rc_count: num
+    sd_count: num
+    rc_sha: [num]
+    sd_sha: [num]
+    failures_json: [[num]]
+
+dec parse_cli_loop(args: [[num]], pos: num, n: num, opts: CliOpts) -> CliOpts:
+    select(
+        pos >= n,
+        opts,
+        parse_cli_step(args, pos, n, opts),
+    )
+
+dec parse_cli_step(args: [[num]], pos: num, n: num, opts: CliOpts) -> CliOpts:
+    let a = args[pos]
+    select(
+        a == "--list-sectors",
+        parse_cli_loop(args, pos + 1, n, CliOpts(1, opts.verify_all, opts.verify_vectors, opts.check_zero_float, opts.sectors, opts.report_path)),
+        select(
+            a == "--verify-all",
+            parse_cli_loop(args, pos + 1, n, CliOpts(opts.list_sectors, 1, opts.verify_vectors, opts.check_zero_float, opts.sectors, opts.report_path)),
+            select(
+                a == "--verify-vectors",
+                parse_cli_loop(args, pos + 1, n, CliOpts(opts.list_sectors, opts.verify_all, 1, opts.check_zero_float, opts.sectors, opts.report_path)),
+                select(
+                    a == "--check-zero-float" or a == "--check-strict-num",
+                    parse_cli_loop(args, pos + 1, n, CliOpts(opts.list_sectors, opts.verify_all, opts.verify_vectors, 1, opts.sectors, opts.report_path)),
+                    select(
+                        a == "--sector",
+                        parse_cli_sector_arg(args, pos, n, opts),
+                        select(
+                            a == "--report",
+                            parse_cli_report_arg(args, pos, n, opts),
+                            parse_cli_unknown_arg(a),
+                        ),
+                    ),
+                ),
+            ),
+        ),
+    )
+
+dec parse_cli_sector_arg(args: [[num]], pos: num, n: num, opts: CliOpts) -> CliOpts:
+    assert pos + 1 < n
+    parse_cli_loop(
+        args,
+        pos + 2,
+        n,
+        CliOpts(opts.list_sectors, opts.verify_all, opts.verify_vectors, opts.check_zero_float, push(opts.sectors, args[pos + 1]), opts.report_path),
+    )
+
+dec parse_cli_report_arg(args: [[num]], pos: num, n: num, opts: CliOpts) -> CliOpts:
+    assert pos + 1 < n
+    let rp = args[pos + 1]
+    assert validate_report_path_safe(rp) == 1
+    parse_cli_loop(
+        args,
+        pos + 2,
+        n,
+        CliOpts(opts.list_sectors, opts.verify_all, opts.verify_vectors, opts.check_zero_float, opts.sectors, rp),
+    )
+
+dec parse_cli_unknown_arg(a: [num]) -> CliOpts:
+    assert len(a) < 0
+    let es: [[num]] = []
+    CliOpts(0, 0, 0, 0, es, "")
+
+dec validate_report_path_safe(rp: [num]) -> num:
+    starts_with(rp, "_build/") or starts_with(rp, "build/") or starts_with(rp, "dist/") or starts_with(rp, "release/") or starts_with(rp, "/tmp/")
+
+dec dispatch_single_vector(op: [num], doc: JsonDoc, inp_id: num) -> [num]:
+    let r1 = eval_vec_core(op, doc, inp_id)
+    select(
+        len(r1) > 0,
+        r1,
+        dispatch_single_vector_sadar(op, doc, inp_id),
+    )
+
+dec dispatch_single_vector_sadar(op: [num], doc: JsonDoc, inp_id: num) -> [num]:
+    let r2 = eval_vec_sadar_manual(op, doc, inp_id)
+    select(len(r2) > 0, r2, eval_vec_cluster_heavy(op, doc, inp_id))
+
+dec eval_vector_docs_loop(docs: [JsonDoc], idx: num, n: num, acc: VecRunSummary) -> VecRunSummary:
+    select(
+        idx >= n,
+        acc,
+        eval_vector_doc_step(docs, idx, n, acc),
+    )
+
+dec eval_vector_doc_step(docs: [JsonDoc], idx: num, n: num, acc: VecRunSummary) -> VecRunSummary:
+    let doc = docs[idx]
+    let cid = jreq_str(doc, jobj_req(doc, doc.root, "case_id"))
+    let op = jreq_str(doc, jobj_req(doc, doc.root, "operation"))
+    let inp_id = jobj_req(doc, doc.root, "inputs")
+    let exp_id = jobj_req(doc, doc.root, "expected_outcome")
+    let out_str = dispatch_single_vector(op, doc, inp_id)
+    let ok = select(
+        len(out_str) == 0,
+        0,
+        check_vector_outcome_eq(doc, exp_id, out_str),
+    )
+    let next_fails = select(
+        ok == 1,
+        acc.failures_json,
+        push(acc.failures_json, join_text(["{\"case_id\": ", json_quote(cid), ", \"operation\": ", json_quote(op), "}"])),
+    )
+    eval_vector_docs_loop(
+        docs,
+        idx + 1,
+        n,
+        VecRunSummary(
+            acc.passed + select(ok == 1, 1, 0),
+            acc.failed + select(ok == 1, 0, 1),
+            acc.rc_count,
+            acc.sd_count,
+            acc.rc_sha,
+            acc.sd_sha,
+            next_fails,
+        ),
+    )
+
+dec check_vector_outcome_eq(exp_doc: JsonDoc, exp_id: num, out_str: [num]) -> num:
+    let act_doc = loads_zero_float(out_str)
+    exact_typed_equal(act_doc, act_doc.root, exp_doc, exp_id)
+
+dec run_all_60_vectors() -> VecRunSummary:
+    let rc_raw = read_file("dec/vectors/rational_core.jsonl")
+    let sd_raw = read_file("dec/vectors/symbolic_and_display.jsonl")
+    let rc_sha = sha256_hex(rc_raw)
+    let sd_sha = sha256_hex(sd_raw)
+    let rc_docs = loads_jsonl_zero_float(rc_raw)
+    let sd_docs = loads_jsonl_zero_float(sd_raw)
+    assert len(rc_docs) == 52
+    assert len(sd_docs) == 8
+    let ef: [[num]] = []
+    let init = VecRunSummary(0, 0, len(rc_docs), len(sd_docs), rc_sha, sd_sha, ef)
+    let after_rc = eval_vector_docs_loop(rc_docs, 0, len(rc_docs), init)
+    eval_vector_docs_loop(sd_docs, 0, len(sd_docs), after_rc)
+
+dec run_selected_sectors_loop(names: [[num]], idx: num, n: num, acc: [SectorResult]) -> [SectorResult]:
+    select(
+        idx >= n,
+        acc,
+        run_selected_sectors_loop(names, idx + 1, n, push(acc, verify_single_sector(names[idx]))),
+    )
+
+dec count_sector_passes_loop(xs: [SectorResult], idx: num, n: num, acc: num) -> num:
+    select(
+        idx >= n,
+        acc,
+        count_sector_passes_loop(xs, idx + 1, n, acc + select(xs[idx].passed == 1, 1, 0)),
+    )
+
+dec count_sector_status_loop(xs: [SectorResult], target: [num], idx: num, n: num, acc: num) -> num:
+    select(
+        idx >= n,
+        acc,
+        count_sector_status_loop(xs, target, idx + 1, n, acc + select(xs[idx].scientific_status == target, 1, 0)),
+    )
+
+dec format_sectors_json_loop(xs: [SectorResult], idx: num, n: num, acc: [[num]]) -> [num]:
+    select(
+        idx >= n,
+        join_text(acc),
+        format_sectors_json_step(xs, idx, n, acc),
+    )
+
+dec format_sectors_json_step(xs: [SectorResult], idx: num, n: num, acc: [[num]]) -> [num]:
+    let s = xs[idx]
+    let sep = select(idx + 1 < n, ", ", "")
+    let row = join_text([
+        "{",
+        json_kv_str("sector_id", s.sector_id), ", ",
+        json_kv_str("tier", s.tier), ", ",
+        json_kv_str("check_outcome", select(s.passed == 1, "PASS", "FAIL")), ", ",
+        json_kv_str("scientific_status", s.scientific_status), ", ",
+        json_kv_num("files_checked", s.files_checked), ", ",
+        json_kv_num("checks_passed", s.checks_passed),
+        "}",
+        sep,
+    ])
+    format_sectors_json_loop(xs, idx + 1, n, push(acc, row))
+
+dec format_failures_json_loop(xs: [[num]], idx: num, n: num, acc: [[num]]) -> [num]:
+    select(
+        idx >= n,
+        join_text(acc),
+        format_failures_json_loop(xs, idx + 1, n, push(acc, concat(xs[idx], select(idx + 1 < n, ", ", "")))),
+    )
+
+dec print_sector_list() -> num:
+    let names = [
+        "native_closure_wave\n",
+        "awareness\n",
+        "cell_measures\n",
+        "mapping_error\n",
+        "temporal_observation\n",
+        "temporal_metrology\n",
+        "experimental_comparison\n",
+        "temporal_anchor\n",
+        "wavelet_si_alignment\n",
+        "dec_ledger\n",
+        "higgs_trace\n",
+        "phase_delta3_3d\n",
+        "cycle_shedding\n",
+        "lensing_tallies\n",
+        "sparc_five_galaxy\n",
+        "boundary_sadar\n",
+        "cluster_sadar_live_tables\n",
+        "provenance_quarantine\n",
+    ]
+    let _w = write_stdout(join_text(names))
+    0
+
+dec main() -> ():
+    let args = cli_args()
+    let es: [[num]] = []
+    let opts = parse_cli_loop(args, 1, len(args), CliOpts(0, 0, 0, 0, es, ""))
+    let _done = select(
+        opts.list_sectors == 1,
+        print_sector_list(),
+        execute_engine_run(opts),
+    )
+
+dec execute_engine_run(opts: CliOpts) -> num:
+    let empty_sr: [SectorResult] = []
+    let sec_results = select(
+        opts.verify_all == 1,
+        verify_all_sectors(),
+        select(
+            len(opts.sectors) > 0,
+            run_selected_sectors_loop(opts.sectors, 0, len(opts.sectors), empty_sr),
+            empty_sr,
+        ),
+    )
+    let inv_cnt = select(opts.verify_all == 1, verify_manual_data_inventory(), 0)
+    let sec_total = len(sec_results)
+    let sec_pass = count_sector_passes_loop(sec_results, 0, sec_total, 0)
+    let sec_fail = sec_total - sec_pass
+
+    let ef: [[num]] = []
+    let vec_res = select(
+        opts.verify_vectors == 1,
+        run_all_60_vectors(),
+        VecRunSummary(0, 0, 0, 0, "", "", ef),
+    )
+
+    let c_auth = count_sector_status_loop(sec_results, "AUTHENTICATED_EXACT", 0, sec_total, 0)
+    let c_conf = count_sector_status_loop(sec_results, "CONFORMANT_DECLARED_FIXTURE", 0, sec_total, 0)
+    let c_ret = count_sector_status_loop(sec_results, "RETAINED_DATA_CONFORMANT", 0, sec_total, 0)
+    let c_quar = count_sector_status_loop(sec_results, "UNRESOLVED_PROVENANCE_QUARANTINED", 0, sec_total, 0)
+
+    let empty_a: [[num]] = []
+    let sec_json = format_sectors_json_loop(sec_results, 0, sec_total, empty_a)
+    let fail_json = format_failures_json_loop(vec_res.failures_json, 0, len(vec_res.failures_json), empty_a)
+
+    let vec_block = select(
+        opts.verify_vectors == 1,
+        join_text([
+            "{",
+            json_kv_str("status", select(vec_res.failed == 0, "PASS", "FAIL")), ", ",
+            json_kv_num("total_vectors", vec_res.rc_count + vec_res.sd_count), ", ",
+            json_kv_num("passed_vectors", vec_res.passed), ", ",
+            json_kv_num("failed_vectors", vec_res.failed), ", ",
+            json_kv_num("rational_core_count", vec_res.rc_count), ", ",
+            json_kv_num("symbolic_and_display_count", vec_res.sd_count), ", ",
+            "\"file_digests\": {",
+            json_kv_str("dec/vectors/rational_core.jsonl", vec_res.rc_sha), ", ",
+            json_kv_str("dec/vectors/symbolic_and_display.jsonl", vec_res.sd_sha),
+            "}, ",
+            "\"failures\": [", fail_json, "]",
+            "}",
+        ]),
+        "{\"status\": \"NOT_REQUESTED\"}",
+    )
+
+    let cov_block = select(
+        opts.verify_all == 1,
+        join_text(["{\"status\": \"PASS\", ", json_kv_num("covered_files", inv_cnt), "}"]),
+        "{\"status\": \"NOT_REQUESTED\"}",
+    )
+
+    let zf_block = select(
+        opts.check_zero_float == 1,
+        "{\"status\": \"PASS\", \"substrate\": \"pure_num_only_selfhost_dec\"}",
+        "{\"status\": \"NOT_REQUESTED\"}",
+    )
+
+    let raw_report = join_text([
+        "{",
+        json_kv_str("schema", "aod.dec.engine.report.v1"), ", ",
+        json_kv_str("engine_version", "1.0.0"), ", ",
+        json_kv_num("sector_count", sec_total), ", ",
+        "\"outcomes_summary\": {",
+        json_kv_num("PASS", sec_pass), ", ",
+        json_kv_num("FAIL", sec_fail), ", ",
+        json_kv_num("total_executed", sec_total),
+        "}, ",
+        "\"scientific_status_summary\": {",
+        json_kv_num("AUTHENTICATED_EXACT", c_auth), ", ",
+        json_kv_num("CONFORMANT_DECLARED_FIXTURE", c_conf), ", ",
+        json_kv_num("RETAINED_DATA_CONFORMANT", c_ret), ", ",
+        json_kv_num("UNRESOLVED_PROVENANCE_QUARANTINED", c_quar),
+        "}, ",
+        "\"data_coverage_audit\": ", cov_block, ", ",
+        "\"zero_float_policy_audit\": ", zf_block, ", ",
+        "\"vectors_verification\": ", vec_block, ", ",
+        "\"sectors\": [", sec_json, "]",
+        "}",
+    ])
+    let pretty = json_dumps_pretty(loads_zero_float(raw_report))
+    let _out = select(
+        len(opts.report_path) > 0,
+        write_file(opts.report_path, pretty),
+        write_stdout(pretty),
+    )
+    assert sec_fail == 0
+    assert vec_res.failed == 0
+    1

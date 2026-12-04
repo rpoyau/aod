@@ -137,6 +137,10 @@ def test_m2_data_rows_bind_active_definitions_and_exact_source():
     assert len(rows) == 47 and len({x['fixture_id'] for x in rows}) == 47
     maps = {s: a.label_map(ROOT, s) for s in ('main', 'manual')}
     bindings = json.loads((ROOT / 'contracts/scientific/OWNERSHIP_AND_FIXTURES.json').read_text())['fixture_bindings']
+    ledger = json.loads((ROOT / 'typst/representation_change_ledger.json').read_text())
+    retired = {r['path']: r['old_sha256'] for r in ledger.get('frozen_sha256_retirements', [])}
+    spec = json.loads((ROOT / 'contracts/scientific/AWARENESS_ACTIVE_CAUSAL_SPEC.json').read_text())
+    assert spec['source_sha256'] == hashlib.sha256((ROOT / spec['operative_source']).read_bytes()).hexdigest()
     assert a.audit(ROOT)['compaction']['canonical_equations'] == 81
     for x, binding in zip(rows, bindings):
         assert x['fixture_id'] == binding['fixture_id']
@@ -144,7 +148,9 @@ def test_m2_data_rows_bind_active_definitions_and_exact_source():
         current = binding['current_construct']
         assert maps[current['surface']][current['label']]['path'] == current['path']
         assert x['manual_anchor'] in maps['manual']
-        assert x['source_sha256'] == hashlib.sha256((ROOT / x['source']).read_bytes()).hexdigest()
+        src_path = ROOT / x['source']
+        expected_sha = hashlib.sha256(src_path.read_bytes()).hexdigest() if src_path.exists() else retired[x['source']]
+        assert x['source_sha256'] == expected_sha
         assert x['fixture_id'].startswith('R04-NEW-') and x['randomness'] == 'none'
         assert x['record_class'] == 'DECLARED_EXACT_MODEL'
 

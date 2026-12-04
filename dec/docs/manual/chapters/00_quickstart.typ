@@ -1,0 +1,85 @@
+#import "/typst/lib/aod_schema.typ": *
+#import "/dec/docs/manual/figures/fig_architecture_firewalls.typ": fig-architecture-firewalls
+
+= Quickstart and Self-Hosted System Architecture <sec:quickstart>
+
+#aod-paragraph("Setup.")
+The `dec/` subsystem of `rpoyau/aod` implements the self-hosted, pure-`num` balanced-ternary compiler, standard
+library, and sole canonical executable reference engine for Alpha$arrow.l.r$Omega Dynamics
+(#mainsection("main:sec:introduction"), #aod-cite("aod-main-v41, afc-foundation")). Under the pure-`num`
+foundational surface contract, the architecture enforces four permanent boundaries:
+1. *External Frozen Stage-0 Seed Only:* `rpoyau/aod` contains *zero* Rust and *zero* Python inside `dec/` and
+   `manual/`. The frozen, zero-dependency, `#![forbid(unsafe_code)]` bootstrap crate `stage0_bootstrap/` resides
+   solely in `rpoyau/aod-dec` (pinned via `dec/BOOTSTRAP_SEED.json`), whose sole function is emitting the seed
+   binary that compiles `dec/src/dec.dec` to `stage1`.
+2. *3-Stage Self-Hosting Fixed Point:* `dec/bootstrap.sh` compiles `dec/src/dec.dec` via `stage1` to `stage2`, and
+   `stage2` compiles `dec/src/dec.dec` to `stage3`, proving `SHA256(stage2) == SHA256(stage3)` as standalone
+   static libc-free Linux x86-64 ELF64 executables (`ldd`: not a dynamic executable).
+3. *Sole Scalar Primitive `num` (Zero `bool`, Zero `bytes`, Zero Mixing):* `dec` exposes a single scalar primitive
+   `num` (`00` inline 31-trit integer / `0_D`, `01` structural `0_H`-bearing word, `10` inline reduced rational,
+   `11` arbitrary-precision `BigNum` heap spill) structured exclusively via `[T]`, `struct`, and `enum`, with
+   host OS octet/ELF/stream encoding and decoding confined strictly inside `aod::sys`.
+4. *Sole Canonical Reference Engine & Zero Hardcoding:* live self-hosted binaries (`dec-engine`, `dec_manual_data`,
+   `dec_docgen`, `dec_manual_verify`) verify all `18` Manual I sectors (`161` `manual/data/` files + `2` root
+   traces), all `60/60` golden vectors (`RC-001..RC-052` + `SD-001..SD-008`), `/dec/docs/manual/data/selfhost_num_witnesses.json`,
+   every API chapter, and all `12` executable Manual fixtures (`dec/examples/manual/01..12.dec`) directly without
+   Python or Rust runtime execution.
+
+#figure(
+  kind: table,
+  caption: [Self-hosted `dec/` tiers and permanent safety boundaries inside `rpoyau/aod`.],
+  block(width: 100%)[
+    #set text(size: 8.6pt)
+    #set par(justify: false)
+    #table(
+      columns: (27%, 27%, 46%),
+      align: (left, left, left),
+      toprule,
+      [*Subsystem Tier*], [*Execution & Safety Policy*], [*Declared Role*],
+      midrule,
+      [`dec/BOOTSTRAP_SEED.json`], [External frozen seed (`rpoyau/aod-dec`)], [Pins the SHA-256 of `dec-seed-linux-x86_64` emitted by `rpoyau/aod-dec`'s `std`-only `#![forbid(unsafe_code)]` Stage-0 bootstrap.],
+      [`dec/src/dec.dec`], [Static libc-free ELF64 (`stage2 == stage3`, `strict_num` 6/6)], [Self-hosted pure-`num` `dec` compiler & runner (`dec build`, `dec run`, `dec version`, `-I <root>`) with native Linux x86-64 ELF64 codegen, self-tail-call `jmp` TCO, $>6$-arg ABI, constant folding, and bump-arena reclamation.],
+      [`dec/stdlib/*.dec` (11 modules)], [Pure `num` (`strict_num` 11/11, `pure_math` 7/7)], [Exact $Q_4$ geometry (`q4`), shell wavelets (`wavelet`), support forms (`support`), cyclotomics $QQ(i)$ & $QQ(zeta_(12))$ (`cyclotomic`), chamber (`chamber`), Markovian convergence (`markov`), `[num]` text (`text`), zero-float JSON/JSONL (`json`), RFC-4180/SPARC CSV (`csv`), `aod-net` (`net`), and cluster SADAR + heavy-metal FRG (`cluster_sadar`).],
+      [`dec/engine/*.dec` (`dec-engine`)], [Static libc-free ELF64 (`strict_num` 6/6)], [Sole canonical A$Omega$D reference engine verifying all `18` Manual I sectors (`163` data/trace files) and all `60/60` golden vectors (`dec/vectors/*.jsonl`).],
+      [`dec/tools/*.dec` (8 tools)], [Static libc-free ELF64 (`dec` compiled)], [Zero-Rust self-hosted formatter (`dec_fmt`), 6-hook lexical auditor (`dec_audit`), Typst API docgen (`dec_docgen`), live witness generator (`dec_manual_data`), end-to-end verifier (`dec_manual_verify`), stream daemon (`dec_net_daemon`), syscall tester (`test_sys_primitives`), and PDF zero-raster auditor (`dec_audit_pdf`).],
+      bottomrule,
+    )
+  ],
+)<tab:crate-boundaries>
+
+#aod-paragraph("Derivation.")
+Execution flows top-down as shown in #figref("fig:arch-firewalls") and #tabref("tab:crate-boundaries").
+Running `./dec/bootstrap.sh` establishes the self-hosted fixed point `stage1 -> stage2 == stage3`, compiles
+`dec/engine/cli.dec` (`dec-engine`) and all eight self-hosted tools directly via `dec`, checks canonical formatting
+and 6-hook `strict_num` compliance across every `.dec` file (including `dec/src/dec.dec`) plus `pure_math`
+isolation across all `7` math stdlib modules, verifies `18/18` Manual I sectors and `60/60` golden vectors with
+zero floats, checks live JSON witness parity (`dec_manual_data check`), and executes all six Phase S1--S4
+witnesses, all twelve Manual fixtures (`dec/examples/manual/01..12.dec`), and all thirty-seven fail-closed
+negative controls natively on `dec`.
+
+#figure(
+  kind: image,
+  supplement: [Figure],
+  fig-architecture-firewalls(),
+  caption: [Self-hosted pipeline from pure-`num` `.dec` source and `dec/stdlib/*.dec` through `dec/bootstrap.sh` (`stage2 == stage3`) static libc-free ELF64 compilation to live verified Manual I & `dec.pdf` outputs.],
+)<fig:arch-firewalls>
+
+The pure-`num` quickstart program below compiles directly with `dec build` (or runs via `dec run`) as a static
+libc-free ELF64 executable, exercising exact rational reduction and transparent 31-trit-to-`BigNum` spill arithmetic:
+
+```dec
+dec main() -> num:
+    let big = 926510094425920 + 1
+    let r = (6 / 8) + (1 / 4)
+    assert big == 926510094425921 and r == 1
+    emit big
+    emit r
+    0
+```
+
+#aod-paragraph("Falsification.")
+Any Rust or Python file inside `dec/` or `manual/`, any non-`num` scalar primitive token (`bool`, `true`, `false`,
+`bytes`, `trit`, `int`, `float`), any mismatch between `SHA256(stage2)` and `SHA256(stage3)`, any sector or
+golden-vector parity failure in `dec-engine`, or any dynamic library link (`libc.so`, `libLLVM`, `libgmp`) causes
+`dec/bootstrap.sh`, `dec-engine --verify-all --verify-vectors --check-zero-float`, and `dec_manual_verify` to fail
+immediately (#mainappendix("main:app:glossary")).

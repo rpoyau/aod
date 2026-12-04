@@ -236,8 +236,8 @@
       ],
       "provenance_class": "DATA_BACKED_VERIFIED",
       "figure_subtype": "three_panel_timeseries_and_stackplot",
-      "generator_script": "manual/scripts/generate_cycle_shedding_fixture.py",
-      "generator_script_sha256": "593f5023461e0b999398d3d99c7074f4b750740d3c26cac03d8423df5ece8326",
+      "generator_script": "dec/engine/sectors.dec",
+      "generator_script_sha256": "c5d76907d7d8fbc37c7314ee04dd6f76a8ad2f9abe88e3dff5e0ff8b986c3314",
       "data_sources": [
         {
           "path": "wavelet_shedding_simulation.csv",
@@ -275,8 +275,8 @@
       ],
       "provenance_class": "DATA_BACKED_VERIFIED",
       "figure_subtype": "3d_trajectory_and_delta3_histograms",
-      "generator_script": "manual/scripts/aod_3d_coordinate_phase_delta3.py",
-      "generator_script_sha256": "55ab9a657321282f0560cc031f5baf41087072560840551a932a503ae63e412d",
+      "generator_script": "dec/engine/sectors.dec",
+      "generator_script_sha256": "c5d76907d7d8fbc37c7314ee04dd6f76a8ad2f9abe88e3dff5e0ff8b986c3314",
       "data_sources": [
         {
           "path": "manual/data/brownian/brownian_sample_track.csv",
@@ -322,8 +322,8 @@
       ],
       "provenance_class": "DATA_BACKED_VERIFIED",
       "figure_subtype": "errorbar_comparison_plot",
-      "generator_script": "manual/scripts/generate_higgs_trace_figures.py",
-      "generator_script_sha256": "7c162117d7771ef45219b476ade7b5cde72a6242d4f16a6f6adec04fa41a94f3",
+      "generator_script": "dec/engine/sectors.dec",
+      "generator_script_sha256": "c5d76907d7d8fbc37c7314ee04dd6f76a8ad2f9abe88e3dff5e0ff8b986c3314",
       "data_sources": [
         {
           "path": "manual/data/higgs/higgs_external_lhc_mass_comparison_after_freeze.csv",
@@ -361,8 +361,8 @@
       ],
       "provenance_class": "DATA_BACKED_VERIFIED",
       "figure_subtype": "six_stage_trace_flow_schematic",
-      "generator_script": "manual/scripts/generate_higgs_trace_figures.py",
-      "generator_script_sha256": "7c162117d7771ef45219b476ade7b5cde72a6242d4f16a6f6adec04fa41a94f3",
+      "generator_script": "dec/engine/sectors.dec",
+      "generator_script_sha256": "c5d76907d7d8fbc37c7314ee04dd6f76a8ad2f9abe88e3dff5e0ff8b986c3314",
       "data_sources": [
         {
           "path": "manual/data/higgs/higgs_trace_internal_candidates_selection.csv",
@@ -404,8 +404,8 @@
       ],
       "provenance_class": "DATA_BACKED_VERIFIED",
       "figure_subtype": "signed_bar_chart",
-      "generator_script": "manual/scripts/generate_higgs_trace_figures.py",
-      "generator_script_sha256": "7c162117d7771ef45219b476ade7b5cde72a6242d4f16a6f6adec04fa41a94f3",
+      "generator_script": "dec/engine/sectors.dec",
+      "generator_script_sha256": "c5d76907d7d8fbc37c7314ee04dd6f76a8ad2f9abe88e3dff5e0ff8b986c3314",
       "data_sources": [
         {
           "path": "manual/data/higgs/higgs_trace_internal_candidates_selection.csv",
@@ -594,8 +594,8 @@
       ],
       "provenance_class": "DATA_BACKED_VERIFIED",
       "figure_subtype": "bar_chart",
-      "generator_script": "manual/scripts/score_sparc_field_dynamics.py",
-      "generator_script_sha256": "568804a535858031a0a6886748e6ef4da357bfb86ffd8d045ef1b1c4ac6f5b89",
+      "generator_script": "dec/engine/sectors.dec",
+      "generator_script_sha256": "c5d76907d7d8fbc37c7314ee04dd6f76a8ad2f9abe88e3dff5e0ff8b986c3314",
       "data_sources": [
         {
           "path": "manual/data/derived/sparc_declaration_controls.csv",
@@ -633,8 +633,8 @@
       ],
       "provenance_class": "DATA_BACKED_VERIFIED",
       "figure_subtype": "two_series_line_plot",
-      "generator_script": "manual/scripts/score_sparc_field_dynamics.py",
-      "generator_script_sha256": "568804a535858031a0a6886748e6ef4da357bfb86ffd8d045ef1b1c4ac6f5b89",
+      "generator_script": "dec/engine/sectors.dec",
+      "generator_script_sha256": "c5d76907d7d8fbc37c7314ee04dd6f76a8ad2f9abe88e3dff5e0ff8b986c3314",
       "data_sources": [
         {
           "path": "manual/data/derived/sparc_five_galaxy_per_bin.csv",
@@ -672,8 +672,8 @@
       ],
       "provenance_class": "DATA_BACKED_VERIFIED",
       "figure_subtype": "residual_line_plot",
-      "generator_script": "manual/scripts/score_sparc_field_dynamics.py",
-      "generator_script_sha256": "568804a535858031a0a6886748e6ef4da357bfb86ffd8d045ef1b1c4ac6f5b89",
+      "generator_script": "dec/engine/sectors.dec",
+      "generator_script_sha256": "c5d76907d7d8fbc37c7314ee04dd6f76a8ad2f9abe88e3dff5e0ff8b986c3314",
       "data_sources": [
         {
           "path": "manual/data/derived/sparc_five_galaxy_per_bin.csv",
@@ -711,8 +711,8 @@
       ],
       "provenance_class": "DATA_BACKED_VERIFIED",
       "figure_subtype": "two_series_line_plot",
-      "generator_script": "manual/scripts/score_sparc_field_dynamics.py",
-      "generator_script_sha256": "568804a535858031a0a6886748e6ef4da357bfb86ffd8d045ef1b1c4ac6f5b89",
+      "generator_script": "dec/engine/sectors.dec",
+      "generator_script_sha256": "c5d76907d7d8fbc37c7314ee04dd6f76a8ad2f9abe88e3dff5e0ff8b986c3314",
       "data_sources": [
         {
           "path": "manual/data/derived/sparc_five_galaxy_per_bin.csv",
@@ -910,8 +910,8 @@
       ],
       "provenance_class": "DATA_BACKED_VERIFIED",
       "figure_subtype": "five_panel_3d_step_strip_bar_plot",
-      "generator_script": "manual/scripts/aod_run_tumble_3d_trace.py",
-      "generator_script_sha256": "601f6c6718248219e7f7c3ecc2c52ede0704941822eebc6453bd5af08a6efdd7",
+      "generator_script": "dec/engine/sectors.dec",
+      "generator_script_sha256": "c5d76907d7d8fbc37c7314ee04dd6f76a8ad2f9abe88e3dff5e0ff8b986c3314",
       "data_sources": [
         {
           "path": "manual/data/run_tumble/run_tumble_trace_20_ticks.csv",
@@ -1025,8 +1025,8 @@
       ],
       "provenance_class": "DATA_BACKED_VERIFIED",
       "figure_subtype": "grouped_count_gate_card",
-      "generator_script": "manual/scripts/generate_k4_input_gate_figure.py",
-      "generator_script_sha256": "3f4f514d7f424919ac1c68b13782b8a511ecb30d73589ad2895773ed818f66cc",
+      "generator_script": "dec/engine/sectors.dec",
+      "generator_script_sha256": "c5d76907d7d8fbc37c7314ee04dd6f76a8ad2f9abe88e3dff5e0ff8b986c3314",
       "data_sources": [
         {
           "path": "manual/data/lensing/k4_3d_timeflow_input_gate.csv",

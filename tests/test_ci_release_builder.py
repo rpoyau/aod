@@ -9,10 +9,11 @@ def test_workflow_writes_tests_artifact_before_release_builder():
     assert "audit_pack" not in workflow
     assert "verifier.log" not in workflow
     assert "scripts/build_publication.py --outdir _build/pub --check-registry" in workflow
-    assert "CARGO_TARGET_DIR: _build/cargo-target" in workflow
-    assert "cargo test --manifest-path crates/aod-core/Cargo.toml --offline --locked" in workflow
-    assert "--verify-vectors --check-zero-float" in workflow
-    assert "--timing-out" in workflow
+    assert "./dec/bootstrap.sh /tmp/dec-seed-linux-x86_64 _build/bin/dec" in workflow
+    assert "_build/bin/dec build dec/engine/cli.dec -o _build/bin/dec-engine" in workflow
+    assert "--verify-all --verify-vectors --check-zero-float" in workflow
+    assert "dec/tools/dec_manual_verify.dec" in workflow
+    assert "dec/tools/dec_audit_pdf.dec" in workflow
     assert "cancel-in-progress: ${{ github.event_name == 'pull_request' }}" in workflow
     for forbidden in (
         "--with-latex",
@@ -24,9 +25,11 @@ def test_workflow_writes_tests_artifact_before_release_builder():
         "typ2tex",
         "export_typst_figures",
         "dist/latex",
+        "manual.engine",
+        "crates/aod-core",
     ):
         assert forbidden not in workflow
-    assert "scripts/build_release_bundle.py --outdir dist --tests tests.txt --main main.pdf --manual manual.pdf" in workflow
+    assert "scripts/build_release_bundle.py --outdir dist --tests tests.txt --main main.pdf --manual manual.pdf --dec dec.pdf" in workflow
 
 
 def test_executed_science_gate_precedes_release_packaging():
@@ -37,7 +40,7 @@ def test_executed_science_gate_precedes_release_packaging():
     assert workflow.index("cp _build/pub/manual.pdf manual.pdf") < workflow.index(gate)
     assert workflow.index(gate) < workflow.index("package-release:")
     pkg_block = workflow.split("package-release:", 1)[1]
-    for dep in ("publication-and-audit", "s2-reference-engine", "rust-s4-core", "test-suite"):
+    for dep in ("publication-and-audit", "dec-reference-engine", "test-suite"):
         assert f"- {dep}" in pkg_block
     assert workflow.index("package-release:") < workflow.index("scripts/build_release_bundle.py --outdir")
 
@@ -122,10 +125,10 @@ SOURCE_DIRECTORY_TYPES = {
     ".github": {".yml", ".yaml"},
     "archive": {".tex", ".json"},
     "contracts": {".json", ".md", ".csv"},
-    "crates": {".rs", ".toml", ".lock", ".md"},
+    "dec": {".bib", ".dec", ".expect_error", ".json", ".jsonl", ".md", ".sh", ".stdout", ".typ"},
     "figures_jpg": {".png", ".jpg"},
     "latex": {".tex", ".bib", ".png", ".jpg", ".json"},
-    "manual": {".tex", ".bib", ".py", ".csv", ".dat", ".jsonl", ".png", ".jpg", ".md"},
+    "manual": {".tex", ".bib", ".csv", ".dat", ".jsonl", ".png", ".jpg", ".md"},
     "scripts": {".py"},
     "tests": {".py"},
     "typst": {".typ", ".json"},
@@ -229,8 +232,9 @@ def test_source_archive_exactly_preserves_detached_candidate(tmp_path):
         "typst/lib/aod_plots.typ", "typst/figure_inventory.json",
         "typst/lib/main_registry.json", "typst/manifest.json",
         "archive/latex_baseline_98ddfa0/BASELINE_MANIFEST.json",
-        "crates/aod-core/Cargo.toml", "crates/aod-core/Cargo.lock",
-        "crates/aod-core/src/lib.rs", "crates/aod-core/src/main.rs",
+        "dec/BOOTSTRAP_SEED.json", "dec/bootstrap.sh",
+        "dec/src/dec.dec", "dec/engine/cli.dec", "dec/engine/sectors.dec",
+        "dec/vectors/rational_core.jsonl", "dec/vectors/symbolic_and_display.jsonl",
     ]
     if (ROOT / "latex").is_dir():
         required_members.extend([

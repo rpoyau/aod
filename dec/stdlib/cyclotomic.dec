@@ -1,0 +1,296 @@
+# Pure `num`-Only Cyclotomic Fields Q(i), Q(zeta_12), Integer Roots, Machin Pi Bounds,
+# & Banker's Half-Even Rational Rounding (`dec::stdlib::cyclotomic`).
+# Strictly `pure_math`: ZERO `aod::sys` or text imports, ZERO floats, ZERO non-`num` scalars.
+
+struct GaussRat:
+    re: num
+    im: num
+
+struct Cyc12:
+    c0: num
+    c1: num
+    c2: num
+    c3: num
+
+struct NumInterval:
+    lo: num
+    hi: num
+
+dec pow_num_loop(base: num, exp: num, acc: num) -> num:
+    select(
+        exp <= 0,
+        acc,
+        select(
+            (exp % 2) == 1,
+            pow_num_loop(base * base, exp // 2, acc * base),
+            pow_num_loop(base * base, exp // 2, acc),
+        ),
+    )
+
+dec pow_num(base: num, exp: num) -> num:
+    assert exp >= 0
+    assert den_part(exp) == 1 and (not has_hinge(exp))
+    pow_num_loop(base, exp, 1)
+
+dec isqrt_bsearch(n: num, lo: num, hi: num) -> num:
+    select(
+        lo >= hi,
+        lo,
+        isqrt_bsearch_step(n, lo, hi),
+    )
+
+dec isqrt_bsearch_step(n: num, lo: num, hi: num) -> num:
+    let mid = lo + ((hi - lo + 1) // 2)
+    select(
+        (mid * mid) <= n,
+        isqrt_bsearch(n, mid, hi),
+        isqrt_bsearch(n, lo, mid - 1),
+    )
+
+dec isqrt_floor(n: num) -> num:
+    assert (not has_hinge(n)) and den_part(n) == 1 and n >= 0
+    select(
+        n <= 1,
+        n,
+        isqrt_bsearch(n, 1, (n // 2) + 1),
+    )
+
+dec isqrt_ceil(n: num) -> num:
+    let r = isqrt_floor(n)
+    select((r * r) == n, r, r + 1)
+
+dec round_half_even_quot(quot: num, rem: num, den: num) -> num:
+    let two_r = 2 * rem
+    select(
+        two_r > den,
+        quot + 1,
+        select(two_r == den and (quot % 2) == 1, quot + 1, quot),
+    )
+
+dec round_half_even(q: num, dec_places: num) -> num:
+    assert (not has_hinge(q)) and (not has_hinge(dec_places))
+    assert den_part(dec_places) == 1 and dec_places >= 0
+    let scale = pow_num(10, dec_places)
+    let scaled = q * scale
+    let np = num_part(scaled)
+    let dp = den_part(scaled)
+    let sign_v = select(np < 0, -1, 1)
+    let mag = abs(np)
+    let quot = round_half_even_quot(mag // dp, mag % dp, dp)
+    (sign_v * quot) / scale
+
+# --- Exact Gaussian Rationals Q(i) & Z_4 Discrete Fourier Transform ---
+
+dec gauss_add(a: GaussRat, b: GaussRat) -> GaussRat:
+    GaussRat(a.re + b.re, a.im + b.im)
+
+dec gauss_scale(a: GaussRat, s: num) -> GaussRat:
+    GaussRat(a.re * s, a.im * s)
+
+dec mod_pos(x: num, m: num) -> num:
+    let r = x % m
+    select(r < 0, r + m, r)
+
+dec z4_fwd_term(vg: num, phase: num) -> GaussRat:
+    let p = mod_pos(phase, 4)
+    select(
+        p == 0,
+        GaussRat(vg, 0),
+        select(
+            p == 1,
+            GaussRat(0, -vg),
+            select(p == 2, GaussRat(-vg, 0), GaussRat(0, vg)),
+        ),
+    )
+
+dec z4_inv_term(ck: GaussRat, phase: num) -> GaussRat:
+    let p = mod_pos(phase, 4)
+    select(
+        p == 0,
+        ck,
+        select(
+            p == 1,
+            GaussRat(-ck.im, ck.re),
+            select(p == 2, GaussRat(-ck.re, -ck.im), GaussRat(ck.im, -ck.re)),
+        ),
+    )
+
+dec z4_dft_mode_sum(vals: [num], k: num, g: num, acc: GaussRat) -> GaussRat:
+    select(
+        g >= 4,
+        acc,
+        z4_dft_mode_sum(vals, k, g + 1, gauss_add(acc, z4_fwd_term(vals[g], k * g))),
+    )
+
+dec z4_dft_unnorm_loop(vals: [num], k: num, acc: [GaussRat]) -> [GaussRat]:
+    select(
+        k >= 4,
+        acc,
+        z4_dft_unnorm_loop(vals, k + 1, push(acc, z4_dft_mode_sum(vals, k, 0, GaussRat(0, 0)))),
+    )
+
+dec z4_dft_unnorm(vals: [num]) -> [GaussRat]:
+    assert len(vals) == 4
+    let empty_g: [GaussRat] = []
+    z4_dft_unnorm_loop(vals, 0, empty_g)
+
+dec z4_dft_norm_loop(vals: [num], k: num, acc: [GaussRat]) -> [GaussRat]:
+    select(
+        k >= 4,
+        acc,
+        z4_dft_norm_loop(
+            vals,
+            k + 1,
+            push(acc, gauss_scale(z4_dft_mode_sum(vals, k, 0, GaussRat(0, 0)), 1 / 4)),
+        ),
+    )
+
+dec z4_dft_norm(vals: [num]) -> [GaussRat]:
+    assert len(vals) == 4
+    let empty_g: [GaussRat] = []
+    z4_dft_norm_loop(vals, 0, empty_g)
+
+dec z4_idft_pos_sum(coeffs: [GaussRat], g: num, k: num, acc: GaussRat) -> GaussRat:
+    select(
+        k >= 4,
+        acc,
+        z4_idft_pos_sum(coeffs, g, k + 1, gauss_add(acc, z4_inv_term(coeffs[k], k * g))),
+    )
+
+dec z4_idft_norm_loop(coeffs: [GaussRat], g: num, acc: [GaussRat]) -> [GaussRat]:
+    select(
+        g >= 4,
+        acc,
+        z4_idft_norm_loop(coeffs, g + 1, push(acc, z4_idft_pos_sum(coeffs, g, 0, GaussRat(0, 0)))),
+    )
+
+dec z4_idft_norm(coeffs: [GaussRat]) -> [GaussRat]:
+    assert len(coeffs) == 4
+    let empty_g: [GaussRat] = []
+    z4_idft_norm_loop(coeffs, 0, empty_g)
+
+dec z4_parseval_time(vals: [num]) -> num:
+    assert len(vals) == 4
+    ((vals[0] * vals[0]) + (vals[1] * vals[1]) + (vals[2] * vals[2]) + (vals[3] * vals[3])) / 4
+
+dec gauss_norm_sq(c: GaussRat) -> num:
+    (c.re * c.re) + (c.im * c.im)
+
+dec z4_parseval_freq(coeffs: [GaussRat]) -> num:
+    assert len(coeffs) == 4
+    gauss_norm_sq(coeffs[0]) + gauss_norm_sq(coeffs[1]) + gauss_norm_sq(coeffs[2]) + gauss_norm_sq(coeffs[3])
+
+# --- Exact Cyclotomic Field Q(zeta_12) = Q[x] / (x^4 - x^2 + 1) ---
+
+dec cyc12_add(a: Cyc12, b: Cyc12) -> Cyc12:
+    Cyc12(a.c0 + b.c0, a.c1 + b.c1, a.c2 + b.c2, a.c3 + b.c3)
+
+dec cyc12_scale(a: Cyc12, s: num) -> Cyc12:
+    Cyc12(a.c0 * s, a.c1 * s, a.c2 * s, a.c3 * s)
+
+dec zeta12_pow(exp: num) -> Cyc12:
+    let e = mod_pos(exp, 12)
+    select(
+        e == 0,
+        Cyc12(1, 0, 0, 0),
+        select(
+            e == 1,
+            Cyc12(0, 1, 0, 0),
+            select(
+                e == 2,
+                Cyc12(0, 0, 1, 0),
+                select(
+                    e == 3,
+                    Cyc12(0, 0, 0, 1),
+                    select(
+                        e == 4,
+                        Cyc12(-1, 0, 1, 0),
+                        select(
+                            e == 5,
+                            Cyc12(0, -1, 0, 1),
+                            select(
+                                e == 6,
+                                Cyc12(-1, 0, 0, 0),
+                                select(
+                                    e == 7,
+                                    Cyc12(0, -1, 0, 0),
+                                    select(
+                                        e == 8,
+                                        Cyc12(0, 0, -1, 0),
+                                        select(
+                                            e == 9,
+                                            Cyc12(0, 0, 0, -1),
+                                            select(e == 10, Cyc12(1, 0, -1, 0), Cyc12(0, 1, 0, -1)),
+                                        ),
+                                    ),
+                                ),
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+        ),
+    )
+
+dec z12_mode_pulse_sum(pulses: [num], mode: num, idx: num, n: num, acc: Cyc12) -> Cyc12:
+    select(
+        idx >= n,
+        acc,
+        z12_mode_pulse_sum(
+            pulses,
+            mode,
+            idx + 1,
+            n,
+            cyc12_add(acc, zeta12_pow((-mode) * pulses[idx])),
+        ),
+    )
+
+dec z12_pulse_dft_loop(group_order: num, pulses: [num], mode: num, acc: [Cyc12]) -> [Cyc12]:
+    select(
+        mode >= group_order,
+        acc,
+        z12_pulse_dft_loop(
+            group_order,
+            pulses,
+            mode + 1,
+            push(
+                acc,
+                cyc12_scale(z12_mode_pulse_sum(pulses, mode, 0, len(pulses), Cyc12(0, 0, 0, 0)), 1 / group_order),
+            ),
+        ),
+    )
+
+dec z12_pulse_dft(group_order: num, pulses: [num]) -> [Cyc12]:
+    assert group_order == 12
+    let empty_c: [Cyc12] = []
+    z12_pulse_dft_loop(group_order, pulses, 0, empty_c)
+
+# --- Exact Rational Machin Pi Alternating-Series Enclosure ---
+
+dec arctan_inv_partial(inv_x: num, terms: num, k: num, p_pow: num, acc: num) -> num:
+    select(
+        k >= terms,
+        acc,
+        arctan_inv_partial(
+            inv_x,
+            terms,
+            k + 1,
+            p_pow * inv_x * inv_x,
+            acc + (select((k % 2) == 0, 1, -1) / ((2 * k + 1) * p_pow)),
+        ),
+    )
+
+dec arctan_inv_enclosure(inv_x: num, terms: num) -> NumInterval:
+    assert inv_x >= 2 and terms >= 1
+    let s_n = arctan_inv_partial(inv_x, terms, 0, inv_x, 0)
+    let next_mag = 1 / ((2 * terms + 1) * pow_num(inv_x, 2 * terms + 1))
+    select(
+        (terms % 2) == 0,
+        NumInterval(s_n, s_n + next_mag),
+        NumInterval(s_n - next_mag, s_n),
+    )
+
+dec machin_pi_enclosure(terms: num) -> NumInterval:
+    let a5 = arctan_inv_enclosure(5, terms)
+    let a239 = arctan_inv_enclosure(239, terms)
+    NumInterval((16 * a5.lo) - (4 * a239.hi), (16 * a5.hi) - (4 * a239.lo))

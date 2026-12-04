@@ -277,7 +277,7 @@ Every worked example across this manual instantiates one uniform five-boundary e
 
 #math.equation(block: true, numbering: none, $ B_(upright("in")) arrow.r B_(upright("core")) arrow.r B_(upright("shed") slash upright("slide")) arrow.r B_(upright("sensor")) arrow.r B_(upright("ext")) = sans("Q")_(upright("ext")). $)
 
-Zero-float evaluations execute in both the Python reference engine (#raw("python3 -B -m manual.engine --sector boundary_sadar"), plus Sector 18 #raw("--sector cluster_sadar_live_tables")) and the Rust exact core (#raw("aod-core --verify-vectors --check-zero-float")) across all sixty locked golden vectors—#raw("RC-001") through #raw("RC-052") ($52$ #raw("rational_core")) and #raw("SD-001") through #raw("SD-008") ($8$ #raw("symbolic_and_display")). No floating-point value, background continuum clock, or external SI constant enters $B_(upright("in")) arrow.r B_(upright("sensor"))$.
+Zero-float evaluations execute in the self-hosted #raw("dec") reference engine (#raw("dec-engine --verify-all --verify-vectors --check-zero-float"), covering #raw("--sector boundary_sadar") and Sector 18 #raw("--sector cluster_sadar_live_tables")) across all sixty locked golden vectors—#raw("RC-001") through #raw("RC-052") ($52$ #raw("rational_core")) and #raw("SD-001") through #raw("SD-008") ($8$ #raw("symbolic_and_display")). No floating-point value, background continuum clock, or external SI constant enters $B_(upright("in")) arrow.r B_(upright("sensor"))$.
 
 
 #figure(
