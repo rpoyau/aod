@@ -95,7 +95,7 @@ jobs:
           git init /tmp/aod-dec-seed
           git -C /tmp/aod-dec-seed fetch --depth 1 https://github.com/rpoyau/aod-dec.git "$SEED_COMMIT"
           git -C /tmp/aod-dec-seed checkout FETCH_HEAD
-          CARGO_TARGET_DIR=/tmp/aod-dec-seed-target cargo run --release --manifest-path /tmp/aod-dec-seed/Cargo.toml --offline --locked -- --emit-seed /tmp/dec-seed-linux-x86_64
+          CARGO_TARGET_DIR=/tmp/aod-dec-seed-target cargo run --release --manifest-path /tmp/aod-dec-seed/Cargo.toml --offline --locked -- bootstrap-verify --compiler /tmp/aod-dec-seed/self_host/dec_seed.dec --emit-stage2 /tmp/dec-seed-linux-x86_64
           rm -rf /tmp/aod-dec-seed /tmp/aod-dec-seed-target
           mkdir -p _build/bin _build/dec/mv_work
           ./dec/bootstrap.sh /tmp/dec-seed-linux-x86_64 _build/bin/dec
