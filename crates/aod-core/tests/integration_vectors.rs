@@ -2461,4 +2461,94 @@ fn test_rc047_to_rc051_cluster_sadar_and_rings_orbits_integration() {
         .is_err(),
         "mismatched Bk_248 mass must fail closed"
     );
+
+    for bad_roles in [
+        ["+1", "0_H", "+1", "+1"],
+        ["+1", "-1", "+1", "0_H"],
+    ] {
+        let mut p12_roles = rc_rows[46]["inputs"].clone();
+        if let JsonValue::Object(ref mut root_m) = p12_roles {
+            if let Some(JsonValue::Array(ref mut wins)) = root_m.get_mut("boundary_windows") {
+                if let JsonValue::Object(ref mut w0) = wins[0] {
+                    if let Some(JsonValue::Array(ref mut steps)) = w0.get_mut("walk_steps") {
+                        for (st, rl) in steps.iter_mut().zip(bad_roles.iter()) {
+                            if let JsonValue::Object(ref mut sm) = st {
+                                sm.insert("role".to_string(), JsonValue::Str((*rl).to_string()));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        assert!(
+            eval_operation(
+                "dec_all_scale_duon_wavelet_packets",
+                p12_roles.as_object().unwrap()
+            )
+            .is_err(),
+            "disordered/missing reflected leg {:?} must fail closed",
+            bad_roles
+        );
+    }
+
+    let mut p12_mem = rc_rows[46]["inputs"].clone();
+    if let JsonValue::Object(ref mut root_m) = p12_mem {
+        if let Some(JsonValue::Array(ref mut wins)) = root_m.get_mut("boundary_windows") {
+            if let JsonValue::Object(ref mut w1) = wins[1] {
+                if let Some(JsonValue::Array(ref mut steps)) = w1.get_mut("walk_steps") {
+                    if let Some(JsonValue::Object(ref mut last_s)) = steps.last_mut() {
+                        last_s.insert("was_inside".to_string(), JsonValue::Int(BigInt::from_i64(0)));
+                    }
+                }
+            }
+        }
+    }
+    assert!(
+        eval_operation(
+            "dec_all_scale_duon_wavelet_packets",
+            p12_mem.as_object().unwrap()
+        )
+        .is_err(),
+        "broken was_inside continuity must fail closed"
+    );
+
+    let mut p12_rev = rc_rows[46]["inputs"].clone();
+    if let JsonValue::Object(ref mut root_m) = p12_rev {
+        if let Some(JsonValue::Array(ref mut wins)) = root_m.get_mut("boundary_windows") {
+            wins.reverse();
+        }
+    }
+    let p12_rev_out = eval_operation(
+        "dec_all_scale_duon_wavelet_packets",
+        p12_rev.as_object().unwrap(),
+    )
+    .expect("eval reversed boundary_windows");
+    assert_eq!(
+        p12_rev_out.as_object().unwrap()["same_trits_distinguished_by_crossing_history"],
+        JsonValue::Int(BigInt::from_i64(1))
+    );
+
+    let mut p12_orig = rc_rows[46]["inputs"].clone();
+    if let JsonValue::Object(ref mut root_m) = p12_orig {
+        if let Some(JsonValue::Array(ref mut wins)) = root_m.get_mut("boundary_windows") {
+            if let JsonValue::Object(ref mut w0) = wins[0] {
+                w0.insert(
+                    "prior_origin_established".to_string(),
+                    JsonValue::Int(BigInt::from_i64(0)),
+                );
+            }
+        }
+    }
+    let p12_orig_out = eval_operation(
+        "dec_all_scale_duon_wavelet_packets",
+        p12_orig.as_object().unwrap(),
+    )
+    .expect("eval prior_origin_established=0");
+    let p12_w0 = p12_orig_out.as_object().unwrap()["boundary_window_audit"]
+        .as_array()
+        .unwrap()[0]
+        .as_object()
+        .unwrap();
+    assert_eq!(p12_w0["certified_bip_count"], JsonValue::Int(BigInt::from_i64(0)));
+    assert_eq!(p12_w0["trits_per_bip"], JsonValue::Null);
 }
