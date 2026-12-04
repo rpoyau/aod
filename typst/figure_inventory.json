@@ -1977,13 +1977,13 @@
           "sha256": "5140da9cc3fc0b75b044c8585d460f64e0f9e9aa8fe49e4a0b01f23f28c8483f"
         }
       ],
-      "provenance_notes": "One-way Q_ext precision record firewall, exact eta_ext round-trip cancellation, and standing R04 S3 quarantine (vectors SD-004, SD-005, SD-007, RC-027, RC-029).",
+      "provenance_notes": "One-way Q_ext precision record firewall, dec-engine enforcement, exact eta_ext round-trip cancellation, and standing Q_ext quarantine (vectors SD-004, SD-005, SD-007, RC-027, RC-029).",
       "target_typst_component": "typst/lib/figures/manual/qext_quarantine_firewall.typ",
       "target_exported_pdf": "latex/manual/figures/generated/qext-quarantine-firewall.pdf",
       "conversion_status": "AUTHORED_NATIVE_VECTOR",
-      "typst_component_sha256": "945b2da27032bacb244886dfa393411505c0c9e92e1d23bd8d60174846a33635",
-      "exported_pdf_sha256": "e44b89699189905563601493cd039e6d560f8ec1acbbfebba0651a95f3cc8cc7",
-      "exported_pdf_bytes": 44380,
+      "typst_component_sha256": "76bfdcf1fc9c9ee4333175ce766993c75a0c76d18f8e2aee3a861e1f16443865",
+      "exported_pdf_sha256": "df0586fb4a4150da22f5d16dad92b1ca20623cea0ae6ea1b02087c877e91deb2",
+      "exported_pdf_bytes": 44297,
       "exported_page_points": [
         425.197,
         272.126

@@ -5,7 +5,7 @@
       "fields_amended": [
         "source_anchor_bindings[*].path (8 entries remapped to typst/)"
       ],
-      "new_sha256": "dafdb7540c3822be2d831e7b53edff65983b717ded3b44ed757f8ab5c8743053",
+      "new_sha256": "4aeabfd5dfaf1c13ef65121129a3549a38fa6e568dca11b9ad313821955f4a2b",
       "old_sha256": "ad4070efbdc8ca584812a1a947d083d2f6f4676f2aef22638dfb7f5854da4f27",
       "scientific_substance_changed": false,
       "scope": "representation_path_only"
@@ -76,7 +76,7 @@
         "formulas (81 entries): UNCHANGED",
         "frozen_sha256: 6 relocated to archive/latex_baseline_98ddfa0/, 6 canonical typst/ counterparts + 20 boundary_sadar CSVs added, 18 representation/tooling/test digests updated"
       ],
-      "new_sha256": "54d478c69a3383c3bc7b09580b4b74715af09107f4e3c78b583351bd84d585b4",
+      "new_sha256": "0d36e77e8a197c28a01140aa2bfda81b616e5d9d9bea8fef33d9d9eeb443d425",
       "old_sha256": "10ee953f5005054e639993d97d1b1b20bbc4b8b1e0c079d22d9156fd07efbc24",
       "scientific_substance_changed": false,
       "scope": "representation_path_and_frozen_ledger_only"
@@ -112,7 +112,7 @@
     {
       "path": "dec/engine/sectors.dec",
       "reason": "Pure self-hosted dec compiler, standard library, and canonical 18-sector / 60-vector AOD reference engine",
-      "sha256": "c5d76907d7d8fbc37c7314ee04dd6f76a8ad2f9abe88e3dff5e0ff8b986c3314"
+      "sha256": "389bdd2088144a5b2ac4ce949658a24fb500d39034054b77300e428834e0188a"
     },
     {
       "path": "dec/engine/vec_cluster_heavy.dec",
@@ -332,7 +332,7 @@
   ],
   "frozen_sha256_amendments": [
     {
-      "new_sha256": "dafdb7540c3822be2d831e7b53edff65983b717ded3b44ed757f8ab5c8743053",
+      "new_sha256": "4aeabfd5dfaf1c13ef65121129a3549a38fa6e568dca11b9ad313821955f4a2b",
       "old_sha256": "ad4070efbdc8ca584812a1a947d083d2f6f4676f2aef22638dfb7f5854da4f27",
       "path": "contracts/scientific/AWARENESS_ACTIVE_CAUSAL_SPEC.json",
       "reason": "Representation/tooling update for Typst primary authority and pure self-hosted dec reference engine (scientific formulas/values unchanged)"

@@ -228,7 +228,7 @@ modules under #raw("dec/stdlib/") and #raw("dec/engine/").
   ),
 )
   ],
-  caption: [Live master cross-language $60$-vector golden registry (#raw("RC-001")--#raw("RC-052"), #raw("SD-001")--#raw("SD-008"), live from #raw("engine_golden_registry_live.csv")) across all $18$ sectors and $44$ CSV artifacts under #raw("manual/data/boundary_sadar/").],
+  caption: [Live master pure-#raw("num") #raw("dec-engine") $60$-vector golden registry (#raw("RC-001")--#raw("RC-052"), #raw("SD-001")--#raw("SD-008"), live from #raw("engine_golden_registry_live.csv")) across all $18$ sectors and $44$ CSV artifacts under #raw("manual/data/boundary_sadar/").],
 ) <tab:manual-engine-dec-master-registry>
 
 

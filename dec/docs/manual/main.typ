@@ -12,7 +12,7 @@
   bib-path: "/dec/docs/manual/refs.bib",
   is-manual: true,
   main-registry-path: "/typst/lib/main_registry.json",
-  expected-main-digest: sys.inputs.at("expected_main_digest", default: "ec37f12cbb971bb722ebe6cf49fb5ff393d5d03bc4e57c1d38b228287554ad33"),
+  expected-main-digest: sys.inputs.at("expected_main_digest", default: "42e3b6eefd85c90e3c64318daf555574727282f74504d46db56ad364a7155f9b"),
 )
 
 #let _tm(s) = text(font: ("Latin Modern Mono", "DejaVu Sans Mono"), size: 0.88em, s)
@@ -56,7 +56,7 @@
 #aod-provenance[
   #set par(justify: false)
   Live in-tree Main registry verified directly against `/typst/lib/main_registry.json` (`478` registered Main
-  entries, `main_sources_sha256` `ec37f12cbb971bb722ebe6cf49fb5ff393d5d03bc4e57c1d38b228287554ad33`). External
+  entries, `main_sources_sha256` `42e3b6eefd85c90e3c64318daf555574727282f74504d46db56ad364a7155f9b`). External
   Stage-0 bootstrap seed provenance pinned in `dec/BOOTSTRAP_SEED.json` (`rpoyau/aod-dec@f8a01dd9e990ddb3d8339914828467b16ff2b46f`,
   `dec-seed-linux-x86_64` SHA-256 `24521063f6fb419df52ae6f80c5cd07de86b9658361ef5c4ae344a1849e2a9c4`), establishing
   the self-hosted fixed point `SHA256(stage2) == SHA256(stage3)` (`3804e8178e2d1157c615b6602de9d94dd91ae691c272602286eb87384f78cb9e`).

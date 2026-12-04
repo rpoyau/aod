@@ -43,7 +43,7 @@
     "query_provenance": "Each event retains the consumed observation cut. Immediate q_k=-J_k cites k; delayed q_k=-J_(k-1) cites k-1. Delayed fixture starts with explicitly declared J_32=0 and J_33=3; later source values are recorded observations."
   },
   "operative_source": "dec/engine/sectors.dec",
-  "source_sha256": "c5d76907d7d8fbc37c7314ee04dd6f76a8ad2f9abe88e3dff5e0ff8b986c3314",
+  "source_sha256": "389bdd2088144a5b2ac4ce949658a24fb500d39034054b77300e428834e0188a",
   "source_anchors": [
     "eq:awareness-state-factorization",
     "eq:retained-rebalancing",

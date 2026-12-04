@@ -46,7 +46,7 @@
   #aod-box-tl(
     0.62, 4.58 + y-off, 4.96, 2.20,
     [#text(size: 6.9pt)[
-      *Engine enforcement (S2 + S4):* \
+      *Engine enforcement (dec-engine):* \
       Zero floats, zero $c, h_(upright("ext")), e, alpha_(upright("fs")), K_(upright("ext"))$, and pre-freeze candidate selection before any target join.
     ]],
     stroke: 0.8pt + aod-pal.teal,
@@ -66,7 +66,7 @@
   #aod-marker(6.18, 5.55 + y-off, kind: "cross", r-pt: 4.0, color: aod-pal.crimson)
   #aod-text(6.18, 5.92 + y-off, [blocked], size: 6.8pt, weight: "bold", box-w: 1.1, box-h: 0.26)
 
-  // Right Zone: Quarantined External Comparison Records + S3 Firewall
+  // Right Zone: Quarantined External Comparison Records + Q_ext Firewall
   #aod-box-tl(6.78, 1.36 + y-off, 7.82, 5.66, [], stroke: 0.9pt + aod-pal.crimson, fill: aod-pal.tint-orange, radius: 4pt)
   #aod-text(10.69, 1.68 + y-off, [*(b) Quarantined $sans("Q")_(upright("ext"))$ $6$-tuple & cancellation audit*], size: 8.0pt, box-w: 7.5, box-h: 0.36)
 

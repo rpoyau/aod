@@ -16,11 +16,14 @@ use dec::stdlib::json:
     parse_strict_int_str, exact_typed_equal, str_lt
 use dec::stdlib::csv:
     CsvTable, parse_csv, csv_col_idx, parse_whitespace_table
+use dec::stdlib::q4:
+    q4_flip_axis, q4_hamming
 use dec::stdlib::cyclotomic:
     GaussRat, Cyc12, pow_num, isqrt_floor, isqrt_ceil, round_half_even,
     z4_dft_norm, z4_idft_norm, z4_parseval_time, z4_parseval_freq,
     z12_pulse_dft, machin_pi_enclosure
 use dec::stdlib::cluster_sadar:
+    HeavyMetalFrgRecord, q4_edge_dist,
     eval_coord0_cluster, eval_internal_leg, eval_tetratrion_decay_and_hdt,
     eval_enclosure_parity_row, eval_cadence_shell_law,
     eval_heavy_metal_frg_awareness, eval_po210_boundary_decay_balance
@@ -914,11 +917,7 @@ dec ncw_eval_case_tail(op: [num], doc: JsonDoc) -> CaseEval:
                 ncw_eval_flux(doc),
                 select(
                     op == "frg",
-                    select(
-                        jget_bool_def(doc, doc.root, "early_model", 0) == 1 or jget_bool_def(doc, doc.root, "same_step", 0) == 1,
-                        CaseEval("REJECT", "{}"),
-                        CaseEval("PASS", "{\"cross\": \"3\", \"independent\": \"5\", \"recurrent\": \"8\", \"residual\": \"3\"}"),
-                    ),
+                    ncw_eval_frg(doc),
                     select(
                         op == "fourier",
                         ncw_eval_fourier(doc),
@@ -926,6 +925,70 @@ dec ncw_eval_case_tail(op: [num], doc: JsonDoc) -> CaseEval:
                     ),
                 ),
             ),
+        ),
+    )
+
+dec ncw_q_arr_loop(doc: JsonDoc, ids: [num], idx: num, n: num, acc: [num]) -> [num]:
+    select(
+        idx >= n,
+        acc,
+        ncw_q_arr_step(doc, ids, idx, n, acc),
+    )
+
+dec ncw_q_arr_step(doc: JsonDoc, ids: [num], idx: num, n: num, acc: [num]) -> [num]:
+    let cid = ids[idx]
+    let v = select(
+        doc.nodes[cid].kind == JK_INT,
+        doc.nodes[cid].ival,
+        parse_printed_rational(jreq_str(doc, cid), 1),
+    )
+    ncw_q_arr_loop(doc, ids, idx + 1, n, push(acc, v))
+
+dec ncw_q_arr_def(doc: JsonDoc, obj_id: num, key: [num], def_v: [num]) -> [num]:
+    let cid = jobj_get(doc, obj_id, key)
+    let empty_n: [num] = []
+    select(cid < 0, def_v, ncw_q_arr_loop(doc, jreq_arr(doc, cid), 0, len(jreq_arr(doc, cid)), empty_n))
+
+dec ncw_frg_stages_ok(doc: JsonDoc) -> num:
+    let st_id = jobj_get(doc, doc.root, "stages")
+    select(
+        st_id < 0,
+        1,
+        ncw_frg_stages_arr_ok(doc, jreq_arr(doc, st_id)),
+    )
+
+dec ncw_frg_stages_arr_ok(doc: JsonDoc, arr: [num]) -> num:
+    select(
+        len(arr) != 4,
+        0,
+        jreq_str(doc, arr[0]) == "distinction" and jreq_str(doc, arr[1]) == "retained_relation" and jreq_str(doc, arr[2]) == "admitted_motif" and jreq_str(doc, arr[3]) == "model",
+    )
+
+dec ncw_eval_frg(doc: JsonDoc) -> CaseEval:
+    let early = jget_bool_def(doc, doc.root, "early_model", 0)
+    let same_s = jget_bool_def(doc, doc.root, "same_step", 0)
+    let comm_k = jget_int_def(doc, doc.root, "committed", 0)
+    let resp_k = select(same_s == 1, comm_k, jget_int_def(doc, doc.root, "response", 1))
+    let st_ok = select(early == 1, 0, ncw_frg_stages_ok(doc))
+    let ind_terms = ncw_q_arr_def(doc, doc.root, "independent", [2, 3])
+    let crs_terms = ncw_q_arr_def(doc, doc.root, "cross", [-1, 4])
+    let base_t0 = sum_nums_range(ind_terms, 0, len(ind_terms))
+    let mix_cx = sum_nums_range(crs_terms, 0, len(crs_terms))
+    let rec_tx = base_t0 + mix_cx
+    let res_tx = rec_tx - base_t0
+    select(
+        st_ok == 0 or resp_k <= comm_k,
+        CaseEval("REJECT", "{}"),
+        CaseEval(
+            "PASS",
+            join_text([
+                "{",
+                json_kv_str("cross", num_to_text(mix_cx)), ", ",
+                json_kv_str("independent", num_to_text(base_t0)), ", ",
+                json_kv_str("recurrent", num_to_text(rec_tx)), ", ",
+                json_kv_str("residual", num_to_text(res_tx)),
+                "}",
+            ]),
         ),
     )
 
@@ -1262,7 +1325,7 @@ dec aw_eval_oct_case(op: [num], doc: JsonDoc, in_id: num) -> CaseEval:
             aw_eval_density_reos(mut_s),
             select(
                 op == "live_vs_playback",
-                aw_eval_live_playback(mut_s),
+                aw_eval_live_playback(doc, in_id, mut_s),
                 aw_eval_slot_reuse(op, mut_s),
             ),
         ),
@@ -1341,11 +1404,90 @@ dec aw_eval_density_reos(mut_s: [num]) -> CaseEval:
         ),
     )
 
-dec aw_eval_live_playback(mut_s: [num]) -> CaseEval:
-    assert len(mut_s) == 0
+struct AwStepState:
+    committed: num
+    vertex: num
+    role: num
+    pressure: num
+    current: num
+    edge_u: num
+    edge_v: num
+
+dec aw_h1_chain_ok_loop(verts: [num], idx: num, n: num) -> num:
+    select(
+        idx + 1 >= n,
+        1,
+        select(q4_edge_dist(verts[idx], verts[idx + 1]) == 1, aw_h1_chain_ok_loop(verts, idx + 1, n), 0),
+    )
+
+dec aw_certify_h1_return(verts: [num], dwell: num, start_idx: num) -> [num]:
+    let travs = len(verts) - 1
+    assert travs >= 2 and dwell >= 0 and start_idx >= 0
+    assert verts[0] == verts[travs]
+    assert aw_h1_chain_ok_loop(verts, 0, len(verts)) == 1
+    let end_idx = start_idx + travs + dwell - 1
+    [travs, start_idx, end_idx]
+
+dec aw_step_transition(st: AwStepState, inp_commit: num, avail_active: num, retained_val: num, gain: num, thresh: num) -> AwStepState:
+    assert inp_commit == st.committed and st.pressure > 0
+    assert st.vertex >= 0 and st.vertex <= 15
+    assert st.role == -1 or st.role == 0 or st.role == 1
+    let carried = select(avail_active == 1, gain * retained_val, 0)
+    let j_next = carried / st.pressure
+    let slot = select(j_next > thresh, 0, 1)
+    let v_next = q4_flip_axis(st.vertex, slot)
+    assert q4_edge_dist(st.vertex, v_next) == 1
+    let role_next = select(st.role != 0, 0, select(slot == 0, 1, -1))
+    AwStepState(st.committed + 1, v_next, role_next, st.pressure, j_next, st.vertex, v_next)
+
+dec aw_step_equal(a: AwStepState, b: AwStepState) -> num:
+    a.committed == b.committed and a.vertex == b.vertex and a.role == b.role and a.pressure == b.pressure and a.current == b.current and a.edge_u == b.edge_u and a.edge_v == b.edge_v
+
+dec aw_eval_live_playback(doc: JsonDoc, in_id: num, mut_s: [num]) -> CaseEval:
+    select(
+        len(mut_s) > 0 or len(doc.nodes[in_id].children) > 0,
+        CaseEval("REJECT", "null"),
+        aw_eval_live_playback_walk(),
+    )
+
+dec aw_eval_live_playback_walk() -> CaseEval:
+    let s0 = AwStepState(33, 0, 1, 1, 0, 0, 0)
+    let s_pre = aw_step_transition(s0, s0.committed, 0, 1, 1, 0)
+    let action_issued = 13
+    let action_cmd = 2
+    let live_c = aw_certify_h1_return([0, 1, 3, 2, 0], 2, 14)
+    let play_c = aw_certify_h1_return([0, 1, 0], 0, 21)
+    let y_live = live_c[0]
+    let y_play = play_c[0]
+    let world_ok = action_issued < live_c[1] and live_c[2] < play_c[1] and play_c[2] <= s_pre.committed
+    assert world_ok == 1
+    let r_live = y_live - action_cmd
+    let r_play = y_play - action_cmd
+    let res_live = aw_step_transition(s_pre, s_pre.committed, 1, r_live, 1, 0)
+    let res_play = aw_step_transition(s_pre, s_pre.committed, 1, r_play, 1, 0)
+    let res_faith = aw_step_transition(s_pre, s_pre.committed, 1, r_play, 1, 0)
+    let faith_eq = aw_step_equal(res_faith, res_play)
+    let edge_diff = res_live.edge_u != res_play.edge_u or res_live.edge_v != res_play.edge_v
+    let div_ok = edge_diff == 1 and res_live.current != res_play.current
+    assert faith_eq == 1 and div_ok == 1
     CaseEval(
         "PASS",
-        "{\"common_prefix_cut\": 34, \"faithful_replay_equal\": true, \"live_current\": \"2\", \"live_edge\": [2, 3], \"live_readout\": \"4\", \"live_residual\": \"2\", \"matched_world_verified\": true, \"playback_current\": \"0\", \"playback_diverges\": true, \"playback_edge\": [2, 0], \"playback_readout\": \"2\", \"playback_residual\": \"0\"}",
+        join_text([
+            "{",
+            json_kv_num("common_prefix_cut", s_pre.committed), ", ",
+            json_kv_raw("faithful_replay_equal", select(faith_eq == 1, "true", "false")), ", ",
+            json_kv_str("live_current", num_to_text(res_live.current)), ", ",
+            json_kv_raw("live_edge", join_text(["[", num_to_text(res_live.edge_u), ", ", num_to_text(res_live.edge_v), "]"])), ", ",
+            json_kv_str("live_readout", num_to_text(y_live)), ", ",
+            json_kv_str("live_residual", num_to_text(r_live)), ", ",
+            json_kv_raw("matched_world_verified", select(world_ok == 1, "true", "false")), ", ",
+            json_kv_str("playback_current", num_to_text(res_play.current)), ", ",
+            json_kv_raw("playback_diverges", select(div_ok == 1, "true", "false")), ", ",
+            json_kv_raw("playback_edge", join_text(["[", num_to_text(res_play.edge_u), ", ", num_to_text(res_play.edge_v), "]"])), ", ",
+            json_kv_str("playback_readout", num_to_text(y_play)), ", ",
+            json_kv_str("playback_residual", num_to_text(r_play)),
+            "}",
+        ]),
     )
 
 dec aw_reuse_pairs_loop(k: num, acc: [[num]]) -> [num]:
@@ -3543,6 +3685,29 @@ dec verify_cadence_shell_row(row: [[num]]) -> num:
     assert row[6] == format_fixed_dp(cs.radius_ratio_cubed, 6)
     1
 
+dec fmt_slash_rat(q: num) -> [num]:
+    assert not has_hinge(q)
+    join_text([num_to_text(num_part(q)), "/", num_to_text(den_part(q))])
+
+dec fmt_int_or_slash(q: num) -> [num]:
+    assert not has_hinge(q)
+    select(den_part(q) == 1, num_to_text(num_part(q)), fmt_slash_rat(q))
+
+dec hm_csv_regime_name(hm: HeavyMetalFrgRecord, odd_34: num) -> [num]:
+    select(
+        hm.expose_top_rung > 0,
+        "CEILING_SATURATED_EXPOSE_TOP_SHEDDING",
+        select(
+            hm.open_valence_gates > 0 and hm.x_shedding > 0,
+            "CORE_34_EXCESS_OVERLOAD_OPEN_VALENCE",
+            select(
+                odd_34 == 1,
+                "FRG_STABILIZED_UNPAIRED_34_HYPERFINE",
+                "FRG_STABILIZED_PAIRED_CLOCK_SHELL",
+            ),
+        ),
+    )
+
 dec verify_heavy_metals_loop(tbl: CsvTable, specs: [[num]], n33s: [num], n34s: [num], idx: num) -> num:
     select(
         idx >= 8,
@@ -3552,23 +3717,168 @@ dec verify_heavy_metals_loop(tbl: CsvTable, specs: [[num]], n33s: [num], n34s: [
 
 dec verify_heavy_metal_step(tbl: CsvTable, specs: [[num]], n33s: [num], n34s: [num], idx: num) -> num:
     let row = tbl.rows[idx]
+    assert len(row) == 19
     assert row[0] == specs[idx]
-    let hm = eval_heavy_metal_frg_awareness(n33s[idx], n34s[idx], n33s[idx])
+    let z_v = n33s[idx]
+    let n_v = n34s[idx]
+    let hm = eval_heavy_metal_frg_awareness(z_v, n_v, z_v)
+    let exp_decl = join_text([
+        "0|-::", num_to_text(hm.z_num), ":", num_to_text(hm.a_mass), ":0:",
+        num_to_text(hm.outer_enclosure_l), "<", num_to_text(hm.outer_seats_s), ":0:",
+        num_to_text(hm.outer_seats_s), "::", num_to_text(hm.outer_enclosure_l), ">",
+    ])
+    let exp_spec_tup = join_text(["(", num_to_text(z_v), ",", num_to_text(n_v), ",", num_to_text(z_v), ")"])
+    let exp_par_tup = join_text(["(", num_to_text(z_v % 2), ",", num_to_text(n_v % 2), ",", num_to_text(z_v % 2), ")"])
+    let exp_tval = join_text([fmt_int_or_slash(hm.t_val_independent), "->", fmt_int_or_slash(hm.t_val_recurrent)])
+    assert row[1] == exp_decl
+    assert row[2] == exp_spec_tup
     assert parse_csv_int(row[3]) == hm.inner_filled_12_gates
     assert row[4] == join_text([num_to_text(hm.outer_seats_s), "/", num_to_text(hm.outer_enclosure_l)])
+    assert row[5] == exp_par_tup
     assert parse_csv_int(row[6]) == hm.rd_core_coord0
-    assert parse_printed_rational(row[8], 1) == hm.frg_screening_ratio
-    assert parse_printed_rational(row[9], 1) == hm.frg_co_beat
-    assert parse_printed_rational(row[10], 1) == hm.valence_s1_s2_duad
-    assert parse_printed_rational(row[11], 1) == hm.unpaired_34_contrast
+    assert row[7] == exp_tval
+    assert row[8] == fmt_slash_rat(hm.frg_screening_ratio)
+    assert row[9] == fmt_slash_rat(hm.frg_co_beat)
+    assert row[10] == fmt_slash_rat(hm.valence_s1_s2_duad)
+    assert row[11] == fmt_slash_rat(hm.unpaired_34_contrast)
     assert parse_csv_int(row[12]) == hm.delta_close_frg
     assert parse_csv_int(row[13]) == hm.x_shedding
     assert parse_csv_int(row[14]) == hm.single_edge_op
     let exp_top_s = join_text([num_to_text(select(hm.expose_top_rung > 0, 1, 0)), "(r=", num_to_text(hm.expose_top_rung), ")"])
     assert row[15] == exp_top_s
-    assert parse_printed_rational(row[16], 1) == hm.rho_gate_outer
-    assert parse_printed_rational(row[17], 1) == hm.radial_occ_slope
+    assert row[16] == fmt_slash_rat(hm.rho_gate_outer)
+    assert row[17] == fmt_slash_rat(hm.radial_occ_slope)
+    assert row[18] == hm_csv_regime_name(hm, n_v % 2)
     verify_heavy_metals_loop(tbl, specs, n33s, n34s, idx + 1)
+
+dec parse_pm_value_pair(s: [num]) -> [num]:
+    let p = find_char(s, 43, 1)
+    let sep_pos = select(
+        p > 0 and p + 1 < len(s) and s[p + 1] == 45,
+        p,
+        find_char(s, 43, 0),
+    )
+    assert sep_pos > 0 and sep_pos + 2 < len(s) and s[sep_pos + 1] == 45
+    let lhs = trim_ws(slice(s, 0, sep_pos))
+    let rhs = trim_ws(slice(s, sep_pos + 2, len(s)))
+    let lhs_clean = select(len(lhs) > 0 and lhs[0] == 43, slice(lhs, 1, len(lhs)), lhs)
+    let mv = parse_printed_rational(lhs_clean, 0)
+    let uv = parse_printed_rational(rhs, 0)
+    assert uv > 0
+    [mv, uv]
+
+dec verify_hm_qext_rows_loop(tbl: CsvTable, exp_oids: [[num]], exp_cmps: [[num]], exp_obs: [[num]], exp_mvs: [[num]], exp_units: [[num]], exp_srcs: [[num]], exp_d0s: [[num]], exp_maps: [[num]], idx: num, acc_vals: [num]) -> [num]:
+    select(
+        idx >= 8,
+        acc_vals,
+        verify_hm_qext_row_step(tbl, exp_oids, exp_cmps, exp_obs, exp_mvs, exp_units, exp_srcs, exp_d0s, exp_maps, idx, acc_vals),
+    )
+
+dec verify_hm_qext_row_step(tbl: CsvTable, exp_oids: [[num]], exp_cmps: [[num]], exp_obs: [[num]], exp_mvs: [[num]], exp_units: [[num]], exp_srcs: [[num]], exp_d0s: [[num]], exp_maps: [[num]], idx: num, acc_vals: [num]) -> [num]:
+    let row = tbl.rows[idx]
+    assert len(row) == 9
+    assert row[0] == exp_oids[idx]
+    assert row[1] == exp_cmps[idx]
+    assert row[2] == exp_obs[idx]
+    assert row[3] == exp_mvs[idx]
+    assert row[4] == exp_units[idx]
+    assert row[5] == exp_srcs[idx]
+    assert row[6] == exp_d0s[idx]
+    assert row[7] == exp_maps[idx]
+    assert row[8] == "UNCOMPUTED"
+    let pair = parse_pm_value_pair(row[3])
+    verify_hm_qext_rows_loop(tbl, exp_oids, exp_cmps, exp_obs, exp_mvs, exp_units, exp_srcs, exp_d0s, exp_maps, idx + 1, push(acc_vals, pair[0]))
+
+dec verify_heavy_metals_qext_obs_table(tbl: CsvTable) -> num:
+    assert len(tbl.rows) == 8
+    let hm_yb171 = eval_heavy_metal_frg_awareness(70, 101, 70)
+    let hm_yb174 = eval_heavy_metal_frg_awareness(70, 104, 70)
+    let hm_yb176 = eval_heavy_metal_frg_awareness(70, 106, 70)
+    let hm_pb207 = eval_heavy_metal_frg_awareness(82, 125, 82)
+    let hm_po210 = eval_heavy_metal_frg_awareness(84, 126, 84)
+    let yb_c = fmt_slash_rat(hm_yb171.unpaired_34_contrast)
+    let yb_ee_diff = hm_yb176.cond_core_co_beat - hm_yb174.cond_core_co_beat
+    assert yb_ee_diff == (102 / 7129823)
+    let pb_c = fmt_slash_rat(hm_pb207.unpaired_34_contrast)
+    let exp_oids = [
+        "yb_398nm_171_centroid_vs_174",
+        "yb_398nm_171_F3_2_vs_174",
+        "yb_398nm_171_F1_2_vs_174",
+        "yb_398nm_176_even_even_vs_174",
+        "pb_283nm_207_centroid_vs_208",
+        "pb_283nm_207_low_comp_vs_208",
+        "pb_283nm_207_high_comp_vs_208",
+        "po210_alpha_decay_daughter_and_t12",
+    ]
+    let exp_cmps = [
+        "Yb-171 vs Yb-174",
+        "Yb-171(F'=3/2) vs Yb-174",
+        "Yb-171(F'=1/2) vs Yb-174",
+        "Yb-176 vs Yb-174",
+        "Pb-207 vs Pb-208",
+        "Pb-207(low) vs Pb-208",
+        "Pb-207(high) vs Pb-208",
+        "Po-210 -> Pb-206 + alpha",
+    ]
+    let exp_obs = [
+        "398.8 nm (6s2 1S0 -> 6s6p 1P1) centroid",
+        "398.8 nm inverted HFS lower component",
+        "398.8 nm inverted HFS upper component",
+        "398.8 nm even-even centroid shift",
+        "283.3 nm (6p2 3P0 -> 6p7s 3P1) centroid",
+        "283.3 nm hyperfine lower component (shared HFS scale)",
+        "283.3 nm hyperfine upper component (shared HFS scale)",
+        "alpha-decay daughter & parent half-life",
+    ]
+    let exp_mvs = [
+        "+939.78 +- 0.54",
+        "+833.24 +- 0.75",
+        "+1152.86 +- 0.60",
+        "-509.98 +- 0.75",
+        "-46.6 +- 0.6",
+        "-340.2 +- 0.7",
+        "+100.1 +- 0.7",
+        "138.3763 +- 0.0025",
+    ]
+    let exp_units = ["MHz", "MHz", "MHz", "MHz", "10^-3 cm^-1", "10^-3 cm^-1", "10^-3 cm^-1", "d"]
+    let exp_srcs = [
+        "Banerjee_et_al_2003_EPL63_340",
+        "Banerjee_et_al_2003_EPL63_340",
+        "Banerjee_et_al_2003_EPL63_340",
+        "Banerjee_et_al_2003_EPL63_340",
+        "Moscatelli_et_al_1982_JOSA72_918",
+        "Moscatelli_et_al_1982_JOSA72_918",
+        "Moscatelli_et_al_1982_JOSA72_918",
+        "Kondev_2025_NDS201_346_ENSDF",
+    ]
+    let exp_d0s = [
+        concat("unpaired_34_contrast=", yb_c),
+        join_text(["unpaired_34_contrast=", yb_c, " (unsplit)"]),
+        join_text(["unpaired_34_contrast=", yb_c, " (unsplit)"]),
+        join_text(["parity_contrast=0/1;delta_B_plus_core=", fmt_slash_rat(yb_ee_diff)]),
+        concat("unpaired_34_contrast=", pb_c),
+        join_text(["unpaired_34_contrast=", pb_c, " (unsplit)"]),
+        join_text(["unpaired_34_contrast=", pb_c, " (unsplit)"]),
+        join_text(["X_shedding=", num_to_text(hm_po210.x_shedding), ";atom_stoich=(82,124,82)+(2,2,0)+(0,0,2)"]),
+    ]
+    let exp_maps = [
+        "UNBOUND_M1_OPTICAL_ISOTOPE_CENTROID_MAP",
+        "UNBOUND_M1_HYPERFINE_DOUBLET_SPLITTING_MAP",
+        "UNBOUND_M1_HYPERFINE_DOUBLET_SPLITTING_MAP",
+        "UNBOUND_M1_CORE_DRESSED_EVEN_EVEN_SHIFT_MAP",
+        "UNBOUND_M1_OPTICAL_ISOTOPE_CENTROID_MAP",
+        "UNBOUND_M1_HYPERFINE_SHARED_SCALE_MAP",
+        "UNBOUND_M1_HYPERFINE_SHARED_SCALE_MAP",
+        "STOICHIOMETRY_BALANCED_DECAY_TRACE_AND_SURVIVAL_MAP_UNBOUND",
+    ]
+    let empty_v: [num] = []
+    let vals = verify_hm_qext_rows_loop(tbl, exp_oids, exp_cmps, exp_obs, exp_mvs, exp_units, exp_srcs, exp_d0s, exp_maps, 0, empty_v)
+    assert vals[1] < vals[0] and vals[0] < vals[2]
+    assert (((4 * vals[1]) + (2 * vals[2])) / 6) == vals[0]
+    assert vals[3] == (-50998 / 100)
+    assert vals[5] < vals[4] and vals[4] < vals[6]
+    assert vals[7] == (1383763 / 10000)
+    8
 
 dec verify_golden_reg_loop(tbl: CsvTable, vec_lines: [[num]], idx: num, n: num) -> num:
     select(
@@ -3626,7 +3936,7 @@ dec verify_sector_cluster_sadar_live_tables(fb: FrozenBindings) -> SectorResult:
     let t_kck = parse_csv(read_file("manual/data/boundary_sadar/packet_shell_kick_reflection.csv"))
     assert verify_kick_zero_res_loop(t_kck, csv_col_idx(t_kck, "residual"), 0, 11) == 11
 
-    # RC-049: Coord-0 H/D/T maser cluster SADAR
+    # RC-049: Coord-0 H/D/T maser cluster SADAR & Q_ext maser comparison
     let t_hdt = parse_csv(read_file("manual/data/boundary_sadar/coord0_hdt_maser_cluster_sadar.csv"))
     let p_iso = eval_coord0_cluster(1, 0, 1, 6, 1)
     let d_iso = eval_coord0_cluster(1, 1, 1, 6, 1)
@@ -3635,13 +3945,24 @@ dec verify_sector_cluster_sadar_live_tables(fb: FrozenBindings) -> SectorResult:
     let leg_pn = eval_internal_leg(61, 137)
     let leg_pd = eval_internal_leg(61, 99)
     let leg_dt = eval_internal_leg(99, 167)
-    assert parse_csv_int(t_hdt.rows[0][7]) == p_iso.rd_core and parse_printed_rational(t_hdt.rows[0][9], 1) == p_iso.counter_chiral_beat
-    assert parse_csv_int(t_hdt.rows[1][7]) == d_iso.rd_core and parse_printed_rational(t_hdt.rows[1][9], 1) == d_iso.counter_chiral_beat
-    assert parse_csv_int(t_hdt.rows[2][7]) == tr_sh1.rd_core and parse_printed_rational(t_hdt.rows[2][9], 1) == tr_sh1.counter_chiral_beat
-    assert parse_csv_int(t_hdt.rows[3][7]) == tr_sh2.rd_core and parse_printed_rational(t_hdt.rows[3][9], 1) == tr_sh2.counter_chiral_beat
+    assert t_hdt.rows[0][3] == "(1,0,1)" and parse_csv_int(t_hdt.rows[0][7]) == p_iso.rd_core and parse_printed_rational(t_hdt.rows[0][9], 1) == p_iso.counter_chiral_beat
+    assert t_hdt.rows[1][3] == "(1,1,1)" and parse_csv_int(t_hdt.rows[1][7]) == d_iso.rd_core and parse_printed_rational(t_hdt.rows[1][9], 1) == d_iso.counter_chiral_beat
+    assert t_hdt.rows[2][3] == "(1,2,1)" and parse_csv_int(t_hdt.rows[2][7]) == tr_sh1.rd_core and parse_printed_rational(t_hdt.rows[2][9], 1) == tr_sh1.counter_chiral_beat
+    assert t_hdt.rows[3][3] == "(1,2,1)" and parse_csv_int(t_hdt.rows[3][7]) == tr_sh2.rd_core and parse_printed_rational(t_hdt.rows[3][9], 1) == tr_sh2.counter_chiral_beat
     assert parse_printed_rational(t_hdt.rows[4][9], 1) == leg_pn.counter_chiral_beat and leg_pn.rotor_endo == 19 and leg_pn.rotor_exo == 31
     assert parse_printed_rational(t_hdt.rows[5][9], 1) == leg_pd.counter_chiral_beat
     assert parse_printed_rational(t_hdt.rows[6][9], 1) == leg_dt.counter_chiral_beat
+
+    let t_hdt_q = parse_csv(read_file("manual/data/boundary_sadar/coord0_hdt_qext_maser_comparison.csv"))
+    assert t_hdt_q.rows[0][0] == "Protium (1H)" and t_hdt_q.rows[0][3] == "14204057517679/10000" and t_hdt_q.rows[0][5] == "1.000000"
+    assert t_hdt_q.rows[1][0] == "Deuterium (2H)" and t_hdt_q.rows[1][3] == "1636921762611/5000" and t_hdt_q.rows[1][5] == "0.230487"
+    assert t_hdt_q.rows[2][0] == "Tritium (3H)" and t_hdt_q.rows[2][3] == "UNTRANSCRIBED" and t_hdt_q.rows[2][5] == "HELD"
+
+    let t_balm = parse_csv(read_file("manual/data/boundary_sadar/hydrogen_balmer_qext_targets_live.csv"))
+    assert t_balm.rows[0][0] == "H-alpha" and t_balm.rows[0][1] == "3->2" and t_balm.rows[0][2] == "656.46"
+    assert t_balm.rows[1][0] == "H-beta" and t_balm.rows[1][1] == "4->2" and t_balm.rows[1][2] == "486.27"
+    assert t_balm.rows[2][0] == "H-gamma" and t_balm.rows[2][1] == "5->2" and t_balm.rows[2][2] == "434.17"
+    assert t_balm.rows[3][0] == "H-delta" and t_balm.rows[3][1] == "6->2" and t_balm.rows[3][2] == "410.29"
 
     # RC-050: Tetratrion 3:4 -> 3:3 decay & H/D/T stability
     let t_dec = parse_csv(read_file("manual/data/boundary_sadar/tetratrion_decay_and_hdt_shells.csv"))
@@ -3654,12 +3975,14 @@ dec verify_sector_cluster_sadar_live_tables(fb: FrozenBindings) -> SectorResult:
     let t_rng = parse_csv(read_file("manual/data/boundary_sadar/scale_invariant_rings_and_star_orbits.csv"))
     let _vro = verify_rings_orbits_loop(t_rng, 0, 20)
 
-    # RC-052: Heavy-metals FRG + Awareness shells & Po-210 decay balance
+    # RC-052: Heavy-metals FRG + Awareness shells, Q_ext observations, & Po-210 decay balance
     let t_hm = parse_csv(read_file("manual/data/boundary_sadar/heavy_metals_frg_awareness_shells.csv"))
     let hm_ids = ["Xe_132", "Yb_174", "Yb_171", "Yb_176", "Pb_208", "Pb_207", "Pb_206", "Po_210"]
     let hm_33 = [54, 70, 70, 70, 82, 82, 82, 84]
     let hm_34 = [78, 104, 101, 106, 126, 125, 124, 126]
     let _vhm = verify_heavy_metals_loop(t_hm, hm_ids, hm_33, hm_34, 0)
+    let t_hm_q = parse_csv(read_file("manual/data/boundary_sadar/heavy_metals_qext_observations.csv"))
+    let _vhmq = verify_heavy_metals_qext_obs_table(t_hm_q)
     let po_bal = eval_po210_boundary_decay_balance()
     assert po_bal.parent_x_shedding == 342 and po_bal.daughter_x_shedding == 0 and po_bal.atom_balance_ok == 1
 
@@ -3856,7 +4179,7 @@ dec dispatch_sector_with_fb(fb: FrozenBindings, sector_id: [num]) -> SectorResul
         sector_id == "native_closure_wave",
         verify_sector_native_closure_wave(fb),
         select(
-            sector_id == "awareness",
+            sector_id == "awareness" or sector_id == "awareness_octaves_reos",
             verify_sector_awareness(fb),
             select(
                 sector_id == "cell_measures",
