@@ -240,6 +240,8 @@ def _parse_crossing_ledger(
     active_trit_count: int,
     active_cuts: set[int] | None = None,
     expected_lineage_id: str | None = None,
+    prior_origin_established: int = 1,
+    raw_return_paths: object = None,
 ) -> tuple[list[dict[str, object]], list[str], int, int, int, int, int, int, str, list[str] | None]:
     """Validate ordered boundary crossings, window-scoped walk-derived bip certificates, & orthogonal chi_mu vs normal sign."""
     require(isinstance(raw_crossings, list), "crossings must be list")
@@ -250,8 +252,16 @@ def _parse_crossing_ledger(
         f"normal_orientation must be 'outward' or 'inward', got {normal_orientation!r}",
     )
     require(active_trit_count >= 1, "active_trit_count must be >= 1")
+    require(prior_origin_established in (0, 1), "prior_origin_established must be 0 or 1")
     if expected_lineage_id is not None:
         require(isinstance(expected_lineage_id, str) and bool(expected_lineage_id), "lineage_id must be non-empty str")
+    expected_paths: list[str] | None = None
+    if raw_return_paths is not None:
+        require(isinstance(raw_return_paths, list), "certified_return_paths must be list")
+        expected_paths = []
+        for rp in raw_return_paths:
+            require(isinstance(rp, str) and bool(rp), "certified_return_path must be non-empty str")
+            expected_paths.append(rp)
 
     norm_crossings: list[dict[str, object]] = []
     declared_crossings: list[tuple[int, str, int, int]] = []
@@ -315,6 +325,10 @@ def _parse_crossing_ledger(
             inward == 0 and outward == 0 and len(ret_ids) == 0,
             "non-empty crossings or certified_return_ids require non-empty walk_steps witness",
         )
+        require(
+            expected_paths is None or len(expected_paths) == 0,
+            "non-empty certified_return_paths require non-empty walk_steps witness",
+        )
         hinge_flips = 0
         final_pres = "AO"
     else:
@@ -331,13 +345,16 @@ def _parse_crossing_ledger(
         prev_step_cut = -1
         prev_in_win = False
         phase_legs = 0
-        hinge_seen = 0
+        leg_stage = 0
+        outbound_trit = 0
+        cycle_steps: list[str] = []
         visited_region = prev_inside == 1
         hinge_flips = 0
         walk_in = 0
         walk_out = 0
         step_crossings: list[tuple[int, str, int, int]] = []
         derived_certs: list[str] = []
+        derived_paths: list[str] = []
 
         for step in raw_walk_steps:
             require(isinstance(step, dict), "walk_step must be object")
@@ -353,11 +370,17 @@ def _parse_crossing_ledger(
             vt = require_exact_int(step.get("v_to"), name="v_to")
             role = step.get("role")
             s_chi = require_exact_int(step.get("chi_mu"), name="chi_mu")
+            was_in = require_exact_int(step.get("was_inside"), name="was_inside")
             in_after = require_exact_int(step.get("inside_after"), name="inside_after")
             require(s_cut > prev_step_cut and 0 <= s_cut <= 4096, f"walk_step cut must strictly increase, got {s_cut}")
             require(vf == prev_v and 0 <= vt <= 15, f"walk_step continuity broken at cut {s_cut}: {vf} != {prev_v}")
+            require(was_in in (0, 1) and in_after in (0, 1), "invalid walk_step was_inside or inside_after")
+            require(
+                was_in == prev_inside,
+                f"walk_step boundary-membership continuity broken at cut {s_cut}: was_inside {was_in} != {prev_inside}",
+            )
             require(role in ("+1", "0_H", "-1", "0_D"), f"invalid walk_step role {role!r}")
-            require(s_chi in (-1, 1) and in_after in (0, 1), "invalid walk_step chi_mu or inside_after")
+            require(s_chi in (-1, 1), "invalid walk_step chi_mu")
             if role == "0_D":
                 require(vt == vf, "0_D dwell step must keep Q4 vertex fixed")
             else:
@@ -377,7 +400,9 @@ def _parse_crossing_ledger(
                 ):
                     cycle_start_v = vf
                     phase_legs = 0
-                    hinge_seen = 0
+                    leg_stage = 0
+                    outbound_trit = 0
+                    cycle_steps = []
                     visited_region = prev_inside == 1
                 win_chi = s_chi
                 if prev_inside == 0 and in_after == 1:
@@ -388,21 +413,33 @@ def _parse_crossing_ledger(
                     step_crossings.append((s_cut, "outward", s_chi, step_trit))
                 if prev_inside == 1 or in_after == 1:
                     visited_region = True
+                cycle_steps.append(f"{vf}>{vt}:{role}@{s_chi}")
                 if role in ("+1", "-1"):
                     phase_legs += 1
+                    if leg_stage == 0:
+                        outbound_trit = step_trit
+                        leg_stage = 1
+                    elif leg_stage == 2 and step_trit == -outbound_trit:
+                        leg_stage = 3
                 elif role == "0_H":
-                    hinge_seen += 1
-                if vt == cycle_start_v and phase_legs >= 2 and hinge_seen >= 1:
+                    if leg_stage == 1:
+                        leg_stage = 2
+                if vt == cycle_start_v and role in ("+1", "-1") and leg_stage == 3 and phase_legs >= 2:
                     if visited_region:
                         pres = "AO" if s_chi == 1 else "OA"
                         derived_certs.append(f"cert@k{s_cut}:v{cycle_start_v:02d}:legs{phase_legs}:{pres}")
+                        derived_paths.append(";".join(cycle_steps))
                     phase_legs = 0
-                    hinge_seen = 0
+                    leg_stage = 0
+                    outbound_trit = 0
+                    cycle_steps = []
                     visited_region = in_after == 1
             else:
                 cycle_start_v = vt
                 phase_legs = 0
-                hinge_seen = 0
+                leg_stage = 0
+                outbound_trit = 0
+                cycle_steps = []
                 visited_region = in_after == 1
             prev_inside = in_after
             prev_v = vt
@@ -417,11 +454,16 @@ def _parse_crossing_ledger(
             ret_ids == derived_certs,
             f"certified_return_ids {ret_ids} mismatch in-window walk-derived certificates {derived_certs}",
         )
+        if expected_paths is not None:
+            require(
+                expected_paths == derived_paths,
+                f"certified_return_paths {expected_paths} mismatch in-window walk trajectories {derived_paths}",
+            )
         final_pres = "AO" if (win_chi is None or win_chi == 1) else "OA"
 
     signed_net = (outward - inward) if normal_orientation == "outward" else (inward - outward)
     total_cross = inward + outward
-    bip_cnt = len(ret_ids)
+    bip_cnt = len(ret_ids) if prior_origin_established == 1 else max(len(ret_ids) - 1, 0)
     rate = _pair(Fraction(active_trit_count, bip_cnt)) if bip_cnt >= 1 else None
     return (
         norm_crossings,
@@ -607,6 +649,10 @@ def eval_dec_all_scale_duon_wavelet_packets(inputs: dict[str, object]) -> dict[s
                 isinstance(raw_rets, list) and len(raw_rets) == 0,
                 "open_duon packet cannot claim local certified_return_ids without duad reclosure",
             )
+        pkt_prior = require_exact_int(
+            item.get("prior_origin_established", 1),
+            name="prior_origin_established",
+        )
         (
             norm_cross,
             ret_ids,
@@ -626,6 +672,8 @@ def eval_dec_all_scale_duon_wavelet_packets(inputs: dict[str, object]) -> dict[s
             active_trit_count=union_ticks,
             active_cuts=dedup_set,
             expected_lineage_id=item.get("lineage_id"),
+            prior_origin_established=pkt_prior,
+            raw_return_paths=item.get("certified_return_paths"),
         )
 
         p_packet = c3 * union_ticks
@@ -704,6 +752,10 @@ def eval_dec_all_scale_duon_wavelet_packets(inputs: dict[str, object]) -> dict[s
                 require(0 <= wws <= wwe <= 4096, f"invalid window tick interval [{wws}, {wwe}]")
                 for wt in range(wws, wwe + 1):
                     w_cuts.add(wt)
+        w_prior = require_exact_int(
+            w_item.get("prior_origin_established", 1),
+            name="prior_origin_established",
+        )
         (
             wc,
             wr,
@@ -723,6 +775,8 @@ def eval_dec_all_scale_duon_wavelet_packets(inputs: dict[str, object]) -> dict[s
             active_trit_count=len(ww_burn_syms),
             active_cuts=w_cuts,
             expected_lineage_id=w_item.get("lineage_id"),
+            prior_origin_established=w_prior,
+            raw_return_paths=w_item.get("certified_return_paths"),
         )
         win_out.append(
             {
@@ -744,7 +798,7 @@ def eval_dec_all_scale_duon_wavelet_packets(inputs: dict[str, object]) -> dict[s
             }
         )
 
-    # Structural comparisons across boundary_windows (independent of window_id naming)
+    # Structural comparisons across boundary_windows (independent of window_id naming and list order)
     same_trits_distinguished = 0
     convention_vs_hinge_distinguished = 0
     for i_idx in range(len(win_out)):
@@ -755,8 +809,10 @@ def eval_dec_all_scale_duon_wavelet_packets(inputs: dict[str, object]) -> dict[s
                 wa["burned_symbols"] == wb["burned_symbols"]
                 and wa["signed_net_crossings"] == 0
                 and wb["signed_net_crossings"] == 0
-                and wa["total_crossings"] == 0
-                and wb["total_crossings"] == 2
+                and (
+                    (wa["total_crossings"] == 0 and wb["total_crossings"] == 2)
+                    or (wa["total_crossings"] == 2 and wb["total_crossings"] == 0)
+                )
             ):
                 same_trits_distinguished = 1
             if (

@@ -259,6 +259,8 @@ fn parse_crossing_ledger(
     active_trit_count: i64,
     active_cuts: Option<&BTreeSet<i64>>,
     expected_lineage_id: Option<&str>,
+    prior_origin_established: i64,
+    raw_return_paths: Option<&JsonValue>,
 ) -> Result<CrossingLedgerTuple, CoreError> {
     if normal_orientation != "outward" && normal_orientation != "inward" {
         return Err(CoreError::ValueError(format!(
@@ -271,6 +273,11 @@ fn parse_crossing_ledger(
             "active_trit_count must be >= 1".to_string(),
         ));
     }
+    if prior_origin_established != 0 && prior_origin_established != 1 {
+        return Err(CoreError::ValueError(
+            "prior_origin_established must be 0 or 1".to_string(),
+        ));
+    }
     let mut expected_lin: Option<String> = match expected_lineage_id {
         None => None,
         Some(s) if !s.is_empty() => Some(s.to_string()),
@@ -278,6 +285,29 @@ fn parse_crossing_ledger(
             return Err(CoreError::ValueError(
                 "lineage_id must be non-empty".to_string(),
             ))
+        }
+    };
+    let expected_paths: Option<Vec<String>> = match raw_return_paths {
+        None | Some(JsonValue::Null) => None,
+        Some(JsonValue::Array(arr)) => {
+            let mut v = Vec::with_capacity(arr.len());
+            for pv in arr {
+                match pv {
+                    JsonValue::Str(s) if !s.is_empty() => v.push(s.clone()),
+                    _ => {
+                        return Err(CoreError::ValueError(
+                            "certified_return_path must be non-empty string".to_string(),
+                        ))
+                    }
+                }
+            }
+            Some(v)
+        }
+        Some(other) => {
+            return Err(CoreError::TypeError(format!(
+                "certified_return_paths must be array, got {}",
+                other.type_name()
+            )))
         }
     };
     let empty_arr: [JsonValue; 0] = [];
@@ -427,6 +457,14 @@ fn parse_crossing_ledger(
                     .to_string(),
             ));
         }
+        if let Some(ref ep) = expected_paths {
+            if !ep.is_empty() {
+                return Err(CoreError::ValueError(
+                    "non-empty certified_return_paths require non-empty walk_steps witness"
+                        .to_string(),
+                ));
+            }
+        }
         (0i64, "AO".to_string())
     } else {
         let first_step = require_obj(&steps_slice[0], "walk_step")?;
@@ -447,13 +485,16 @@ fn parse_crossing_ledger(
         let mut prev_step_cut = -1i64;
         let mut prev_in_win = false;
         let mut phase_legs = 0i64;
-        let mut hinge_seen = 0i64;
+        let mut leg_stage = 0i64;
+        let mut outbound_trit = 0i64;
+        let mut cycle_steps: Vec<String> = Vec::new();
         let mut visited_region = prev_inside == 1;
         let mut hflips = 0i64;
         let mut walk_in = 0i64;
         let mut walk_out = 0i64;
         let mut step_crossings: Vec<(i64, String, i64, i64)> = Vec::new();
         let mut derived_certs = Vec::new();
+        let mut derived_paths: Vec<String> = Vec::new();
 
         for sv in steps_slice {
             let step = require_obj(sv, "walk_step")?;
@@ -480,6 +521,7 @@ fn parse_crossing_ledger(
             let vt = require_i64(step, "v_to")?;
             let role = require_str(step, "role")?;
             let s_chi = require_i64(step, "chi_mu")?;
+            let was_in = require_i64(step, "was_inside")?;
             let in_after = require_i64(step, "inside_after")?;
             if s_cut <= prev_step_cut || !(0..=4096).contains(&s_cut) {
                 return Err(CoreError::ValueError(format!(
@@ -493,15 +535,26 @@ fn parse_crossing_ledger(
                     s_cut, vf, prev_v
                 )));
             }
+            if (was_in != 0 && was_in != 1) || (in_after != 0 && in_after != 1) {
+                return Err(CoreError::ValueError(
+                    "invalid walk_step was_inside or inside_after".to_string(),
+                ));
+            }
+            if was_in != prev_inside {
+                return Err(CoreError::ValueError(format!(
+                    "walk_step boundary-membership continuity broken at cut {}: was_inside {} != {}",
+                    s_cut, was_in, prev_inside
+                )));
+            }
             if role != "+1" && role != "0_H" && role != "-1" && role != "0_D" {
                 return Err(CoreError::ValueError(format!(
                     "invalid walk_step role {:?}",
                     role
                 )));
             }
-            if (s_chi != -1 && s_chi != 1) || (in_after != 0 && in_after != 1) {
+            if s_chi != -1 && s_chi != 1 {
                 return Err(CoreError::ValueError(
-                    "invalid walk_step chi_mu or inside_after".to_string(),
+                    "invalid walk_step chi_mu".to_string(),
                 ));
             }
             if role == "0_D" {
@@ -541,7 +594,9 @@ fn parse_crossing_ledger(
                         if ((prev_step_cut + 1)..s_cut).any(|k| !cuts.contains(&k)) {
                             cycle_start_v = vf;
                             phase_legs = 0;
-                            hinge_seen = 0;
+                            leg_stage = 0;
+                            outbound_trit = 0;
+                            cycle_steps.clear();
                             visited_region = prev_inside == 1;
                         }
                     }
@@ -557,27 +612,43 @@ fn parse_crossing_ledger(
                 if prev_inside == 1 || in_after == 1 {
                     visited_region = true;
                 }
+                cycle_steps.push(format!("{}>{}:{}@{}", vf, vt, role, s_chi));
                 if role == "+1" || role == "-1" {
                     phase_legs += 1;
-                } else if role == "0_H" {
-                    hinge_seen += 1;
+                    if leg_stage == 0 {
+                        outbound_trit = step_trit;
+                        leg_stage = 1;
+                    } else if leg_stage == 2 && step_trit == -outbound_trit {
+                        leg_stage = 3;
+                    }
+                } else if role == "0_H" && leg_stage == 1 {
+                    leg_stage = 2;
                 }
-                if vt == cycle_start_v && phase_legs >= 2 && hinge_seen >= 1 {
+                if vt == cycle_start_v
+                    && (role == "+1" || role == "-1")
+                    && leg_stage == 3
+                    && phase_legs >= 2
+                {
                     if visited_region {
                         let pres = if s_chi == 1 { "AO" } else { "OA" };
                         derived_certs.push(format!(
                             "cert@k{}:v{:02}:legs{}:{}",
                             s_cut, cycle_start_v, phase_legs, pres
                         ));
+                        derived_paths.push(cycle_steps.join(";"));
                     }
                     phase_legs = 0;
-                    hinge_seen = 0;
+                    leg_stage = 0;
+                    outbound_trit = 0;
+                    cycle_steps.clear();
                     visited_region = in_after == 1;
                 }
             } else {
                 cycle_start_v = vt;
                 phase_legs = 0;
-                hinge_seen = 0;
+                leg_stage = 0;
+                outbound_trit = 0;
+                cycle_steps.clear();
                 visited_region = in_after == 1;
             }
             prev_inside = in_after;
@@ -597,6 +668,14 @@ fn parse_crossing_ledger(
                 ret_strings, derived_certs
             )));
         }
+        if let Some(ref ep) = expected_paths {
+            if ep != &derived_paths {
+                return Err(CoreError::ValueError(format!(
+                    "certified_return_paths {:?} mismatch in-window walk trajectories {:?}",
+                    ep, derived_paths
+                )));
+            }
+        }
         let fp = match win_chi {
             Some(-1) => "OA",
             _ => "AO",
@@ -610,7 +689,12 @@ fn parse_crossing_ledger(
         inward - outward
     };
     let total_cross = inward + outward;
-    let bip_cnt = ret_ids.len() as i64;
+    let raw_ret_cnt = ret_ids.len() as i64;
+    let bip_cnt = if prior_origin_established == 1 {
+        raw_ret_cnt
+    } else {
+        (raw_ret_cnt - 1).max(0)
+    };
     let rate_json = if bip_cnt >= 1 {
         pair_json(&BigRat::from_i64_pair(active_trit_count, bip_cnt)?)
     } else {
@@ -941,6 +1025,10 @@ pub fn op_dec_all_scale_duon_wavelet_packets(
                 )))
             }
         };
+        let pkt_prior = match item.get("prior_origin_established") {
+            None => 1i64,
+            Some(_) => require_i64(item, "prior_origin_established")?,
+        };
         let (
             norm_cross,
             ret_ids,
@@ -960,6 +1048,8 @@ pub fn op_dec_all_scale_duon_wavelet_packets(
             union_ticks,
             Some(&dedup_set),
             pkt_lin,
+            pkt_prior,
+            item.get("certified_return_paths"),
         )?;
 
         let p_packet = c3 * union_ticks;
@@ -1127,6 +1217,10 @@ pub fn op_dec_all_scale_duon_wavelet_packets(
                 )))
             }
         };
+        let w_prior = match w_item.get("prior_origin_established") {
+            None => 1i64,
+            Some(_) => require_i64(w_item, "prior_origin_established")?,
+        };
         let (wc, wr, w_in, w_out, w_net, w_tot, w_bip, w_hflips, w_pres, w_rate) =
             parse_crossing_ledger(
                 w_item.get("crossings"),
@@ -1136,6 +1230,8 @@ pub fn op_dec_all_scale_duon_wavelet_packets(
                 burn_len,
                 w_cuts_opt.as_ref(),
                 w_lin,
+                w_prior,
+                w_item.get("certified_return_paths"),
             )?;
         win_meta.push((
             ww_burn_syms.clone(),
@@ -1172,7 +1268,11 @@ pub fn op_dec_all_scale_duon_wavelet_packets(
         for j_idx in (i_idx + 1)..win_meta.len() {
             let wa = &win_meta[i_idx];
             let wb = &win_meta[j_idx];
-            if wa.0 == wb.0 && wa.4 == 0 && wb.4 == 0 && wa.5 == 0 && wb.5 == 2 {
+            if wa.0 == wb.0
+                && wa.4 == 0
+                && wb.4 == 0
+                && ((wa.5 == 0 && wb.5 == 2) || (wa.5 == 2 && wb.5 == 0))
+            {
                 same_trits_distinguished = 1;
             }
             if wa.1 != wb.1

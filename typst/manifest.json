@@ -213,7 +213,7 @@
       "surface": "manual",
       "tex_sha256": "934828daf766319e71eda3c4b89411b9a53dfc59d9d6774debbc7aa0657d3277",
       "tex_source": "manual/sections/00_dec_ledger.tex",
-      "typst_sha256": "6bac2063678997e2d45e7cd976ed63ec40cf185e8db073a85930403c85d646dd",
+      "typst_sha256": "29f814c40a0b898fed47f238f5127af183d41768893b721c086fab32581c7e98",
       "typst_target": "typst/manual/sections/00_dec_ledger.typ"
     },
     {
