@@ -1,4 +1,4 @@
-# Pure `num`-only `[num]` Text, Line Splitting, Comment Stripping, & Float-Free JSON Combinators (`stdlib::num::text`)
+# Pure `num`-only `[num]` Text, Line Splitting, Comment Stripping, & Float-Free JSON Combinators (`dec::stdlib::text`)
 # ZERO non-`num` scalar primitives; compiled directly by self-hosted `stage2` ELF64.
 
 use aod::sys:

@@ -1,5 +1,5 @@
 # AOD Manual Fixture 06 — Pure-`num` Transparent Opposing 3:3:6 Chamber Sandbox Apparatus
-# Explicitly tagged DECLARED_SANDBOX_DEC_MODEL_NOT_S3_AUTHENTICATED, importing stdlib::num::chamber,
+# Explicitly tagged DECLARED_SANDBOX_DEC_MODEL_NOT_S3_AUTHENTICATED, importing dec::stdlib::chamber,
 # proving exact zero observer back-reaction across 0-, 1-, and 2-observer configurations with zero hardcoded outcomes.
 
 use dec::stdlib::support:

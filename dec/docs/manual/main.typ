@@ -12,15 +12,17 @@
   bib-path: "/dec/docs/manual/refs.bib",
   is-manual: true,
   main-registry-path: "/typst/lib/main_registry.json",
-  expected-main-digest: sys.inputs.at("expected_main_digest", default: "535e9a7f9af1d7cb8bc36c44ed8f402c6d0509072419d2d12d735b1e164ef782"),
+  expected-main-digest: sys.inputs.at("expected_main_digest", default: "ec37f12cbb971bb722ebe6cf49fb5ff393d5d03bc4e57c1d38b228287554ad33"),
 )
 
+#let _tm(s) = text(font: ("Latin Modern Mono", "DejaVu Sans Mono"), size: 0.88em, s)
+
 #align(center)[
-  #text(size: 17pt, weight: "bold")[`dec` Self-Hosted Pure-`num` Compiler and Reference Engine Manual] \
+  #text(size: 17pt, weight: "bold")[#_tm("dec") Self-Hosted Pure-#_tm("num") Compiler and Reference Engine Manual] \
   #v(0.35em)
-  #text(size: 11.5pt)[Sole-Primitive 2-to-1 Balanced-Ternary `num` Surface, 3-Stage Fixed Point (`stage2 == stage3`), 18-Sector / 60-Vector Canonical Reference Engine, and Live Verification Suite] \
+  #text(size: 11.5pt)[Sole-Primitive 2-to-1 Balanced-Ternary #_tm("num") Surface, 3-Stage Fixed Point (#_tm("stage2 == stage3")), 18-Sector / 60-Vector Canonical Reference Engine, and Live Verification Suite] \
   #v(0.4em)
-  #text(size: 10.5pt)[#AODDocumentAuthor --- Self-Hosted Pure-`num` Line (`dec/` in `rpoyau/aod`)]
+  #text(size: 10.5pt)[#AODDocumentAuthor --- Self-Hosted Pure-#_tm("num") Line (#_tm("dec/") in #_tm("rpoyau/aod"))]
 ]
 
 #v(0.5em)
@@ -42,7 +44,7 @@
   `aod::sys`. Rust exists *nowhere* in `rpoyau/aod`: the frozen, zero-dependency `#![forbid(unsafe_code)]` Stage-0
   seed resides externally in `rpoyau/aod-dec` (pinned in `dec/BOOTSTRAP_SEED.json`), and `dec/bootstrap.sh`
   compiles `dec/src/dec.dec` through `stage1 -> stage2 -> stage3` proving `SHA256(stage2) == SHA256(stage3)`.
-  From `stage2` onward, the compiler, all ten pure-`num` standard library modules (`dec/stdlib/`), the unified
+  From `stage2` onward, the compiler, all eleven pure-`num` standard library modules (`dec/stdlib/`), the unified
   `dec-engine` verifier (`18` Manual I sectors, `161` `manual/data/` files + `2` root traces, `60/60` golden
   vectors `RC-001..RC-052` + `SD-001..SD-008`), twelve Manual fixtures (`dec/examples/manual/01..12.dec`), and
   all eight self-hosted verification/audit tools (`dec/tools/*.dec`) compile and run as standalone static
@@ -52,10 +54,11 @@
 ]
 
 #aod-provenance[
+  #set par(justify: false)
   Live in-tree Main registry verified directly against `/typst/lib/main_registry.json` (`478` registered Main
-  entries, `main_sources_sha256` `535e9a7f9af1d7cb8bc36c44ed8f402c6d0509072419d2d12d735b1e164ef782`). External
-  Stage-0 bootstrap seed provenance pinned in `dec/BOOTSTRAP_SEED.json` (`rpoyau/aod-dec@539e4dce1eaa2cd974ec277a186f02bebf9ec4ee`,
-  `dec-seed-linux-x86_64` SHA-256 `a99e48de53734c3b717fd1874718d422391bcb9512932083fb74a0329f2f3170`), establishing
+  entries, `main_sources_sha256` `ec37f12cbb971bb722ebe6cf49fb5ff393d5d03bc4e57c1d38b228287554ad33`). External
+  Stage-0 bootstrap seed provenance pinned in `dec/BOOTSTRAP_SEED.json` (`rpoyau/aod-dec@f8a01dd9e990ddb3d8339914828467b16ff2b46f`,
+  `dec-seed-linux-x86_64` SHA-256 `24521063f6fb419df52ae6f80c5cd07de86b9658361ef5c4ae344a1849e2a9c4`), establishing
   the self-hosted fixed point `SHA256(stage2) == SHA256(stage3)` (`3804e8178e2d1157c615b6602de9d94dd91ae691c272602286eb87384f78cb9e`).
   `typst/main/` remains pure mathematics; all executable verification of Manual I (`18` sectors and `60` golden
   vectors across `dec/vectors/rational_core.jsonl` and `dec/vectors/symbolic_and_display.jsonl`) executes

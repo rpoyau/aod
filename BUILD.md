@@ -1,6 +1,6 @@
 # Build and release
 
-This source tree is version-neutral. Release artifact filenames are stable (`main.pdf`, `manual.pdf`, `source.zip`, `bundle.zip`, `tests.txt`). The source archive is flat: unzipping `source.zip` into a repository checkout writes files directly into that checkout so Zenodo latest-file links keep working across revisions. The release version is read from `CANONICAL_VERSION.txt` and recorded in metadata and manifests.
+This source tree is version-neutral. Release artifact filenames are stable (`main.pdf`, `manual.pdf`, `dec.pdf`, `source.zip`, `bundle.zip`, `tests.txt`). The source archive is flat: unzipping `source.zip` into a repository checkout writes files directly into that checkout so Zenodo latest-file links keep working across revisions. The release version is read from `CANONICAL_VERSION.txt` and recorded in metadata and manifests.
 
 ## Dependencies and source preparation
 
@@ -15,7 +15,7 @@ python3 -m pip install -r requirements-ci.txt pytest pandas matplotlib pypdf
 
 Only the optional LaTeX compatibility compilation (`--with-latex`) and historical `98ddfa0` baseline parity verification require TeXLive (`sudo apt-get install latexmk texlive-xetex texlive-bibtex-extra texlive-latex-extra`).
 
-Extract `source.zip` into a new empty directory. Git, credentials, and external project records are not required to run the publications, scientific checks or fallback release packaging. Keep `contracts/scientific/`, `tests/`, `typst/`, `archive/latex_baseline_98ddfa0/`, model scripts and datasets with the manuscripts (`latex/` is optional compatibility output and is not required for default canonical Typst builds or scientific checks). Current contracts state mathematical obligations and are checked against independent integrity bindings.
+Extract `source.zip` into a new empty directory. Git, credentials, and external project records are not required to run the publications, scientific checks or fallback release packaging. Keep `contracts/scientific/`, `tests/`, `typst/`, `archive/latex_baseline_98ddfa0/`, `dec/`, and datasets with the manuscripts (`latex/` is optional compatibility output and is not required for default canonical Typst builds or scientific checks). Current contracts state mathematical obligations and are checked against independent integrity bindings.
 
 ## Publication build (Typst primary + optional manual LaTeX export)
 
@@ -92,7 +92,7 @@ cmp _build/typst_parity/parity_report.json _build/typst_parity_opt/parity_report
 - **Gate C** — rendered PDF verification (labels, equation numbers/tags, peer links, external URIs, citations, bibliography, source prose clauses, insertion detection, symbol glyph parity, decimals, and opaque black text-paint scan) for canonical Typst PDFs and (when supplied) historical baseline / generated LaTeX compatibility PDFs.
 - **Gate D** — negative controls (including wrong peer filename `wrong_main.pdf`, stale registry, flowchart mutation/bounds, and—when not `--canonical-only`—`typ2tex` provenance/propagation checks).
 
-**CI policy:** Default automatic CI (`.github/workflows/build.yml`) validates canonical Typst publications, scientific contracts, native figures, S2/S4 exact engines, canonical pytest, and release packaging without requiring generated `latex/` outputs, `typ2tex`, or TeXLive. Optional LaTeX generation, freshness checks, `-m latex_export` tests, XeLaTeX compilation, and historical baseline parity run exclusively when manually dispatched via `.github/workflows/latex.yml` (`workflow_dispatch`, which becomes executable on GitHub Actions once `.github/workflows/latex.yml` lands on `main`).
+**CI policy:** Default automatic CI (`.github/workflows/build.yml`) validates canonical Typst publications, scientific contracts, native figures, the self-hosted `dec` compiler and canonical reference engine (`dec/`), canonical pytest, and release packaging without requiring generated `latex/` outputs, `typ2tex`, or TeXLive. Optional LaTeX generation, freshness checks, `-m latex_export` tests, XeLaTeX compilation, and historical baseline parity run exclusively when manually dispatched via `.github/workflows/latex.yml` (`workflow_dispatch`, which becomes executable on GitHub Actions once `.github/workflows/latex.yml` lands on `main`).
 
 ## Artifact order
 
@@ -102,14 +102,14 @@ For Zenodo or other repositories with a default preview/display file, use the ma
 main.pdf
 ```
 
-The manual PDF, source ZIP, bundle ZIP, tests, patch summary, and SHA-256 manifests accompany the main PDF. The bundle itself uses stable internal filenames and preserves `main.pdf` as the first member.
+The manual PDF, self-hosted `dec` manual PDF (`dec.pdf`), source ZIP, bundle ZIP, tests, patch summary, and SHA-256 manifests accompany the main PDF. The bundle itself uses stable internal filenames and preserves `main.pdf` as the first member.
 
 
 ## Root `.zenodo.json` policy
 
 `.zenodo.json` is committed at the repository root because GitHub-Zenodo synchronization reads metadata from the repository root when a GitHub release is published. The release builder validates this root file and includes it in `source.zip` for archival reproducibility; it does not generate `.zenodo.json` as the only authoritative copy.
 
-Keep the visible Zenodo files version-neutral: `main.pdf`, `manual.pdf`, `source.zip`, `bundle.zip`, `tests.txt`, `patch_summary.txt`, `BUNDLE_CONTENTS_SHA256.txt`, and `SHA256.txt`.
+Keep the visible Zenodo files version-neutral: `main.pdf`, `manual.pdf`, `dec.pdf`, `source.zip`, `bundle.zip`, `tests.txt`, `patch_summary.txt`, `BUNDLE_CONTENTS_SHA256.txt`, and `SHA256.txt`.
 
 ## Zenodo reference synchronization
 

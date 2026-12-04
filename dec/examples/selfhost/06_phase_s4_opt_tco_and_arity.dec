@@ -1,10 +1,10 @@
-# Phase S4 Self-Hosted Compiler Optimization & Arbitrary-Arity Witness (`examples/selfhost_num/06_phase_s4_opt_tco_and_arity.dec`)
+# Phase S4 Self-Hosted Compiler Optimization & Arbitrary-Arity Witness (`dec/examples/selfhost/06_phase_s4_opt_tco_and_arity.dec`)
 # Verifies:
 #   1. True self-tail-call jmp optimization (TCO): 1,000,000-iteration loop in O(1) stack space.
 #   2. Arbitrary >6 function arity (10-parameter pure-`num` function using x86-64 stack arguments).
 #   3. Inline tag-00/01 `==`/`!=` fast path + heap `10`/`11` fallback + compile-time constant folding.
 #   4. Deterministic bump-arena region reclamation (`arena_mark`, `arena_used`, `arena_reset`).
-#   5. Pure-`num` `stdlib::num::net` wire parsing, duonic pulse admission, and sharded table ops.
+#   5. Pure-`num` `dec::stdlib::net` wire parsing, duonic pulse admission, and sharded table ops.
 
 use aod::sys:
     arena_mark, arena_reset, arena_used
@@ -72,7 +72,7 @@ dec main() -> num:
     assert reclaimed_total >= 102400
     emit used_after == used_before
 
-    # 5. Pure-`num` stdlib::num::net wire parser, DuonicPulse, and ShardNumTable
+    # 5. Pure-`num` dec::stdlib::net wire parser, DuonicPulse, and ShardNumTable
     let words = split_ascii_words("SENSE 7 61/52 -3/4\n")
     assert len(words) == 4
     let p_rat = parse_num_text(words[2])

@@ -192,7 +192,7 @@
       "typst_section": "typst/sections/06_field.typ",
       "label": "fig:v39-cycle-disturbance-shedding",
       "caption_sha256": "c9c9551543319d9ad64e56fe21d82631e98e0768f5c712c974779c825c1a4ed2",
-      "caption_excerpt": "Temporal cycle lead\u2013lag disturbance and shedding. On the declared boundary/window $B = ( partial F, omega )$, the schematic $Delta_e^(chi up",
+      "caption_excerpt": "Temporal cycle lead–lag disturbance and shedding. On the declared boundary/window $B = ( partial F, omega )$, the schematic $Delta_e^(chi up",
       "raster_path": "figures_jpg/cycle_disturbance_shedding.png",
       "raster_sha256": "64e5559ad3f2a6ed1d8933e328923634be8871367958d4723e2d293a6ef7c1be",
       "raster_bytes": 199209,
@@ -330,7 +330,7 @@
           "sha256": "a87e3e915367fe044ddd703d12f4a94f4ad61c509a3d312f91ebf5015c075a2b"
         }
       ],
-      "provenance_notes": "Four LHC target mass \u00b1 sigma points vs horizontal dashed frozen external map line at 124.928 GeV.",
+      "provenance_notes": "Four LHC target mass ± sigma points vs horizontal dashed frozen external map line at 124.928 GeV.",
       "target_typst_component": "typst/lib/figures/manual/higgs_mass_comparison.typ",
       "target_exported_pdf": "latex/manual/figures/generated/higgs-mass-comparison.pdf",
       "conversion_status": "CONVERTED_VECTOR",
@@ -1497,13 +1497,13 @@
       "generator_script": null,
       "generator_script_sha256": null,
       "data_sources": [],
-      "provenance_notes": "Phase 4 updated conceptual 5-boundary Manual calculation spine referencing 59/59 S2/S4 golden vectors (RC-001..RC-051 + SD-001..SD-008) and 51 live CSV-bound tables.",
+      "provenance_notes": "Self-hosted pure-num 5-boundary Manual calculation spine referencing dec (stage2 == stage3) and dec-engine (18 sectors, 163 covered files, 60/60 golden vectors RC-001..RC-052 + SD-001..SD-008, 52 live CSV-bound tables).",
       "target_typst_component": "typst/lib/figures/manual/five_boundary_calculation_spine.typ",
       "target_exported_pdf": "latex/manual/figures/generated/five-boundary-calculation-spine.pdf",
       "conversion_status": "AUTHORED_NATIVE_VECTOR",
-      "typst_component_sha256": "1386b64cb7f90fbd6bc335bbc9041dd0f7fe5babfebe0637ac5ec85e0708a9e9",
-      "exported_pdf_sha256": "e595fcffe953f4ecb6a64a7104ed4a884c46f4b508a98929150db2573914b81c",
-      "exported_pdf_bytes": 46452,
+      "typst_component_sha256": "160655d809309be69649779e2dcb1752b5f5381a62cf215ec47bbdca89f37d74",
+      "exported_pdf_sha256": "f7adef8cea95366e1507d81eece8870e43641de980d3212ddf894039c1b35667",
+      "exported_pdf_bytes": 47370,
       "exported_page_points": [
         425.197,
         252.283
@@ -1941,13 +1941,13 @@
           "sha256": "2f13d1b0f1b1c171cdfa15abe9ecdef4aeeaac18f61be281bc766e509d1b79cd"
         }
       ],
-      "provenance_notes": "Phase 4 live CSV-driven master registry atlas reading engine_golden_registry_live.csv (59 vectors, 18 sectors, 42 CSVs), rest_energy_sadar_debris_atlas.csv, and solar_o0_boundary_dec_audit.csv.",
+      "provenance_notes": "Self-hosted dec / dec-engine live CSV-driven master registry atlas reading engine_golden_registry_live.csv (60 vectors, 18 sectors, 163 covered files, 44 CSVs), rest_energy_sadar_debris_atlas.csv, and solar_o0_boundary_dec_audit.csv.",
       "target_typst_component": "typst/lib/figures/manual/registry_engine_coverage_atlas.typ",
       "target_exported_pdf": "latex/manual/figures/generated/registry-engine-coverage-atlas.pdf",
       "conversion_status": "AUTHORED_NATIVE_VECTOR",
-      "typst_component_sha256": "960d1dc0896bbe15c80bba023c9698e0a741bbe13bab439bab889cc6ceea1c87",
-      "exported_pdf_sha256": "7e21a67c4ebdf66438a51eb9530d9c87202d94448c91f5d7d631c37102bd56bf",
-      "exported_pdf_bytes": 32374,
+      "typst_component_sha256": "014be9b4af836e481b57e83189625ce7dc7b161c1cdccd76b066b227eb375097",
+      "exported_pdf_sha256": "aa5ee01d9f7caf2ee657359762233fcb3187fa598c05b74a3e315f82c1effa95",
+      "exported_pdf_bytes": 32896,
       "exported_page_points": [
         425.197,
         266.457

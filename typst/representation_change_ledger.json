@@ -76,7 +76,7 @@
         "formulas (81 entries): UNCHANGED",
         "frozen_sha256: 6 relocated to archive/latex_baseline_98ddfa0/, 6 canonical typst/ counterparts + 20 boundary_sadar CSVs added, 18 representation/tooling/test digests updated"
       ],
-      "new_sha256": "e3f43879a4355f56651241cf5b4ede705bafe079cf1c0d65ffccac9cabc81ca9",
+      "new_sha256": "54d478c69a3383c3bc7b09580b4b74715af09107f4e3c78b583351bd84d585b4",
       "old_sha256": "10ee953f5005054e639993d97d1b1b20bbc4b8b1e0c079d22d9156fd07efbc24",
       "scientific_substance_changed": false,
       "scope": "representation_path_and_frozen_ledger_only"
@@ -97,12 +97,12 @@
     {
       "path": "dec/BOOTSTRAP_SEED.json",
       "reason": "Pure self-hosted dec compiler, standard library, and canonical 18-sector / 60-vector AOD reference engine",
-      "sha256": "ee08d331899f8439fee3784871d57b8307c1233cd29dbb0a327164d04c9eaadd"
+      "sha256": "457298169b39d12f77133936c7e8378a39104ff4c52430a3c2a88e5fb53ec65a"
     },
     {
       "path": "dec/bootstrap.sh",
       "reason": "Pure self-hosted dec compiler, standard library, and canonical 18-sector / 60-vector AOD reference engine",
-      "sha256": "26eeeacb854867231ba4be363021d838c4ec2c1288c091355bd7032f16b0a6cb"
+      "sha256": "8cf1888c6cf58e10ea040e928a29fc21c38020d1662f5a3bc2c8fd0c0c04a280"
     },
     {
       "path": "dec/engine/cli.dec",
@@ -137,12 +137,12 @@
     {
       "path": "dec/stdlib/chamber.dec",
       "reason": "Pure self-hosted dec compiler, standard library, and canonical 18-sector / 60-vector AOD reference engine",
-      "sha256": "dbe93b3b40903704ccebf79cc091988f20fdc462c5923de495ee894749bff787"
+      "sha256": "0699c6c5ef4998c8130f59072696fd9d8de5f060e1a7f6a42435f6664715ac29"
     },
     {
       "path": "dec/stdlib/cluster_sadar.dec",
       "reason": "Pure self-hosted dec compiler, standard library, and canonical 18-sector / 60-vector AOD reference engine",
-      "sha256": "27549b361eac17cb5dd3f280075c0896a18952c8ff2e1eeaea9d20f4f4294448"
+      "sha256": "93a5c34fcbd492c55348f03a38b87037dd3c5fb1e2c29bd077cffeb0b12e2018"
     },
     {
       "path": "dec/stdlib/csv.dec",
@@ -162,32 +162,32 @@
     {
       "path": "dec/stdlib/markov.dec",
       "reason": "Pure self-hosted dec compiler, standard library, and canonical 18-sector / 60-vector AOD reference engine",
-      "sha256": "5ce936c6b0a6d26f06d6dca9069505fbf7d6253c01f455e38c50829324e1ab83"
+      "sha256": "b8df59b992cf4a50b6d9fe353f97c1d9dd55e7d248902643801106f10cab5787"
     },
     {
       "path": "dec/stdlib/net.dec",
       "reason": "Pure self-hosted dec compiler, standard library, and canonical 18-sector / 60-vector AOD reference engine",
-      "sha256": "d3a0d468891c9ef72fe6c6f0da0f1277fc6eb52d2b44c8beb785f5d36267d124"
+      "sha256": "e573d13f3fb8ac7e81ce0f4fd3d190e99a8ba126ded4314fb5f71ee35f4a6e31"
     },
     {
       "path": "dec/stdlib/q4.dec",
       "reason": "Pure self-hosted dec compiler, standard library, and canonical 18-sector / 60-vector AOD reference engine",
-      "sha256": "1cb4fff0d78131d120ed4b734f8dda728ca423285a46932a5ea475b3178c1bf6"
+      "sha256": "35fd1fdc4a7b87da0747b2addec79511e4f90e286bd2bbdeebe42d2d8b8ac9ec"
     },
     {
       "path": "dec/stdlib/support.dec",
       "reason": "Pure self-hosted dec compiler, standard library, and canonical 18-sector / 60-vector AOD reference engine",
-      "sha256": "8b6b04bae717e62db7624d2b5a8adefb10d4215475a42390dd5ce0d6af1fd8fb"
+      "sha256": "974083c324bf0038a7c664b6cfbb8c3fc630ef9f9a2f81bf175e1fbcfb1240f4"
     },
     {
       "path": "dec/stdlib/text.dec",
       "reason": "Pure self-hosted dec compiler, standard library, and canonical 18-sector / 60-vector AOD reference engine",
-      "sha256": "780cdecf7c5e23f8de5ded20cd5843de4d3af5fcc077ad07d09517a5d1b0ff5f"
+      "sha256": "bfe0d349b180bf7a0f98f0a970ffc4c9f14e595b7331f8a989ba07829b328c2f"
     },
     {
       "path": "dec/stdlib/wavelet.dec",
       "reason": "Pure self-hosted dec compiler, standard library, and canonical 18-sector / 60-vector AOD reference engine",
-      "sha256": "9c1b1aab5495ac12f1d99a1c65b8943960dac251cdd30869ee43c719b5688aa9"
+      "sha256": "7c91c6916ca1464128dfda1a9b0f57c9d47efd221ccfde478ca9d0128e8690ba"
     },
     {
       "path": "dec/vectors/rational_core.jsonl",

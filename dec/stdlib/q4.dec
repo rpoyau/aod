@@ -1,4 +1,4 @@
-# Pure `num`-only Q_4 Hypercube Geometry & Exact Non-Backtracking Markov Kernel (`stdlib::num::q4`)
+# Pure `num`-only Q_4 Hypercube Geometry & Exact Non-Backtracking Markov Kernel (`dec::stdlib::q4`)
 # ZERO lower numeric primitives (`trit`, `t1`, `int`, `ratio`, `trit_ratio`, `b8`, `b64`, `float`); ZERO coercions.
 
 enum Q4Parity:

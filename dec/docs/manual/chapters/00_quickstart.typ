@@ -30,13 +30,12 @@ foundational surface contract, the architecture enforces four permanent boundari
   caption: [Self-hosted `dec/` tiers and permanent safety boundaries inside `rpoyau/aod`.],
   block(width: 100%)[
     #set text(size: 8.6pt)
+    #show raw: set text(size: 8.6pt)
     #set par(justify: false)
     #table(
       columns: (27%, 27%, 46%),
       align: (left, left, left),
-      toprule,
-      [*Subsystem Tier*], [*Execution & Safety Policy*], [*Declared Role*],
-      midrule,
+      table.header(toprule, [*Subsystem Tier*], [*Execution & Safety Policy*], [*Declared Role*], midrule),
       [`dec/BOOTSTRAP_SEED.json`], [External frozen seed (`rpoyau/aod-dec`)], [Pins the SHA-256 of `dec-seed-linux-x86_64` emitted by `rpoyau/aod-dec`'s `std`-only `#![forbid(unsafe_code)]` Stage-0 bootstrap.],
       [`dec/src/dec.dec`], [Static libc-free ELF64 (`stage2 == stage3`, `strict_num` 6/6)], [Self-hosted pure-`num` `dec` compiler & runner (`dec build`, `dec run`, `dec version`, `-I <root>`) with native Linux x86-64 ELF64 codegen, self-tail-call `jmp` TCO, $>6$-arg ABI, constant folding, and bump-arena reclamation.],
       [`dec/stdlib/*.dec` (11 modules)], [Pure `num` (`strict_num` 11/11, `pure_math` 7/7)], [Exact $Q_4$ geometry (`q4`), shell wavelets (`wavelet`), support forms (`support`), cyclotomics $QQ(i)$ & $QQ(zeta_(12))$ (`cyclotomic`), chamber (`chamber`), Markovian convergence (`markov`), `[num]` text (`text`), zero-float JSON/JSONL (`json`), RFC-4180/SPARC CSV (`csv`), `aod-net` (`net`), and cluster SADAR + heavy-metal FRG (`cluster_sadar`).],

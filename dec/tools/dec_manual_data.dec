@@ -1,7 +1,7 @@
-# Self-Hosted Pure-`num` Live Manual Witness Data Generator & Drift Checker (`tools/selfhost/aod_manual_data.dec`)
-# Compiled directly to static libc-free ELF64 by `stage2` (ZERO Rust `sim.rs`, ZERO floats, ZERO non-`num` scalars).
-# Usage: aod_manual_data write <out.json>
-#        aod_manual_data check <out.json>
+# Self-Hosted Pure-`num` Live Manual Witness Data Generator & Drift Checker (`dec/tools/dec_manual_data.dec`)
+# Compiled directly to static libc-free ELF64 by self-hosted `dec` (ZERO Rust `sim.rs`, ZERO floats, ZERO non-`num` scalars).
+# Usage: dec_manual_data write <out.json>
+#        dec_manual_data check <out.json>
 
 use aod::sys:
     cli_args, read_file, write_file, write_stdout, sha256_hex, num_to_text
@@ -350,5 +350,5 @@ dec main() -> num:
         write_file(out_path, json_text),
         verify_json_match(out_path, json_text),
     )
-    let _w = write_stdout(join_text(["aod_manual_data: ", mode, " OK (", sha256_hex(json_text), ")\n"]))
+    let _w = write_stdout(join_text(["dec_manual_data: ", mode, " OK (", sha256_hex(json_text), ")\n"]))
     0

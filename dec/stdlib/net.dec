@@ -1,4 +1,4 @@
-# Pure `num`-only `aod-net` Wire Parser, Duonic Pulse Admission, & Sharded Table (`stdlib::num::net`)
+# Pure `num`-only `aod-net` Wire Parser, Duonic Pulse Admission, & Sharded Table (`dec::stdlib::net`)
 # ZERO non-`num` scalar primitives; compiled directly by self-hosted `stage2` ELF64.
 
 use aod::sys:

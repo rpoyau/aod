@@ -13,7 +13,7 @@
    - IEEE-754 floats and `bool` do not exist in the language or runtime.
 
 2. **Cold-Start Bootstrap Without Rust in `rpoyau/aod` (`dec/BOOTSTRAP_SEED.json` & `dec/bootstrap.sh`):**
-   - Cold-start Stage-0 (`stage0_bootstrap`) lives strictly outside `rpoyau/aod` in the frozen repository [`rpoyau/aod-dec`](https://github.com/rpoyau/aod-dec), emitting `dec-seed-linux-x86_64` (`a99e48de53734c3b717fd1874718d422391bcb9512932083fb74a0329f2f3170`).
+   - Cold-start Stage-0 (`stage0_bootstrap`) lives strictly outside `rpoyau/aod` in the frozen repository [`rpoyau/aod-dec`](https://github.com/rpoyau/aod-dec), emitting `dec-seed-linux-x86_64` (`24521063f6fb419df52ae6f80c5cd07de86b9658361ef5c4ae344a1849e2a9c4`).
    - `./dec/bootstrap.sh <dec-seed-elf64> <out-dec-bin>` verifies `SHA256(dec-seed)`, compiles `dec/src/dec.dec -> stage1 -> stage2 -> stage3`, verifies `SHA256(stage2) == SHA256(stage3)` and static libc-free ELF64 linkage, and emits `dec`.
 
 3. **CLI & Reference Engine Entrypoints:**
@@ -27,5 +27,5 @@
    _build/bin/dec run dec/examples/manual/12_cluster_sadar_packets_shells.dec
 
    # Verify all 18 Manual I sectors (163 data files) and all 60 golden vectors (RC-001..RC-052 + SD-001..SD-008)
-   _build/bin/dec-engine --verify-all --verify-vectors --report _build/dec_engine_report.json
+   _build/bin/dec-engine --verify-all --verify-vectors --check-zero-float --report _build/dec_engine_report.json
    ```

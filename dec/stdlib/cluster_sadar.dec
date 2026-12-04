@@ -1,7 +1,7 @@
 # Pure `num`-only Two-Channel Shed Duad/Duon Wavelet Packets, Outward-Normal 1:2 Shell Kicks,
 # Walk-Derived Crossing/Bip Ledger, Witnessed Walks, H/D/T Ladders, 3:4 -> 3:3 Decay, r=1..2 Shells,
-# & Multi-1:2 Heavy-Metal FRG + Awareness Shells (`stdlib::num::cluster_sadar`, RC-047..RC-052).
-# ZERO `aod::sys` imports; ZERO `stdlib::num::text` imports; ZERO non-`num` scalar primitives.
+# & Multi-1:2 Heavy-Metal FRG + Awareness Shells (`dec::stdlib::cluster_sadar`, RC-047..RC-052).
+# ZERO `aod::sys` imports; ZERO `dec::stdlib::text` imports; ZERO non-`num` scalar primitives.
 
 use dec::stdlib::q4:
     q4_bit

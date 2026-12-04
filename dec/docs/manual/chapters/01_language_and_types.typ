@@ -1,6 +1,6 @@
 #import "/typst/lib/aod_schema.typ": *
 
-= Pure-`num` Dec Language, 2-to-1 Balanced-Ternary Algebra, and Exact Types <sec:types>
+= Pure-#text(font: ("Latin Modern Mono", "DejaVu Sans Mono"), size: 0.88em)[num] Dec Language, 2-to-1 Balanced-Ternary Algebra, and Exact Types <sec:types>
 
 #aod-paragraph("Setup.")
 Pure-`num` Dec replaces imperative loops, mutable locals, binary boolean/byte primitives, fixed-width hardware
@@ -49,13 +49,12 @@ Language Proper*, the capability-gated *`aod::sys` Codec Boundary*, and the *Sel
   caption: [Architectural boundary between pure-`num` Dec proper, the `aod::sys` host codec boundary, and the self-hosted `stage2` native x86-64 substrate.],
   block(width: 100%)[
     #set text(size: 8.6pt)
+    #show raw: set text(size: 8.6pt)
     #set par(justify: false)
     #table(
       columns: (22%, 37%, 41%),
       align: (left, left, left),
-      toprule,
-      [*Architectural Tier*], [*Exposed / Internal Surface*], [*Role & Invariant*],
-      midrule,
+      table.header(toprule, [*Architectural Tier*], [*Exposed / Internal Surface*], [*Role & Invariant*], midrule),
       [Pure-`num` Dec Proper], [`num` (`0_D`, `0_H`, `{0, 1}` indicators, exact $bb(Z)/bb(Q)$) + `[T]`, `struct`, `enum`], [Sole scalar primitive `num` with `barrier_add`, `trit_shift`, `trit_lane`, `has_hinge`, `structural_eq`, and exact `/`. Zero `bool`, zero `bytes`, zero floats, zero binary hardware primitives.],
       [`aod::sys` Codec Layer], [`cli_args`, `read_file`, `write_file`, `write_stdout`, `write_executable_elf`, `num_to_text`, `sha256_hex`, `exec_capture`, `exec_status`, `arena_mark`, `arena_reset`], [Isolated Linux syscall and `[num]` $<->$ OS octet codec boundary backing self-hosting ELF64 emission, live CSV/JSON I/O, and `aod-net` `AF_UNIX` streaming.],
       [`stage2` Native x86-64 Substrate], [`00` inline int, `01` `0_H` word, `10` reduced ratio, `11` `BigNum` spill, self-tail-call `jmp`, $>6$-arg stack ABI], [Emits standalone static libc-free Linux x86-64 ELF64 binaries directly from `dec/src/dec.dec` without LLVM or C runtime dependencies.],

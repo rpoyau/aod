@@ -1,6 +1,6 @@
-# Self-Hosted Pure-`num` 6-Hook D.E.C. & Surface Firewall Auditor (`tools/selfhost/aod_audit.dec`)
-# Compiled directly to static libc-free ELF64 by `stage2` (ZERO Rust execution).
-# Usage: aod_audit <file.dec> [strict_num | pure_math]
+# Self-Hosted Pure-`num` 6-Hook D.E.C. & Surface Firewall Auditor (`dec/tools/dec_audit.dec`)
+# Compiled directly to static libc-free ELF64 by self-hosted `dec` (ZERO Rust execution).
+# Usage: dec_audit <file.dec> [strict_num | pure_math]
 
 use aod::sys:
     cli_args, read_file, write_stdout, sha256_hex

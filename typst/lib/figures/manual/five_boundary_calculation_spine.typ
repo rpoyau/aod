@@ -60,16 +60,16 @@
   #aod-text(13.70, 1.72 + y-off, [*$B_(upright("ext"))$ ($Q_(upright("ext"))$)*], size: 7.7pt, box-w: 1.7, box-h: 0.36)
   #aod-box-tl(12.58, 2.15 + y-off, 1.94, 4.52, [#text(size: 6.9pt)[*Permanent S3* \ *quarantine:* \ \ Freeze native \ $bb(Z) slash bb(Q)$ output \ *before* joining \ external SI / \ PDG / NIST / \ SPARC / SWELLS \ targets \ \ Explicit HOLD \ on missing \ producers]], stroke: 0.8pt + aod-pal.purple, fill: white, inset: 3.5pt, leading: 0.36em)
 
-  // Bottom engine parity bar
+  // Bottom self-hosted reference engine bar
   #aod-box-tl(
     0.35, 7.47, 14.30, 1.02,
-    [#text(size: 7.1pt)[
-      *Dual Reference Engine execution (zero hardcoded tables):* Every Manual 1 example executes in zero-float Python ($bb(Z) slash bb(Q)$) and zero-float Rust ($60 slash 60$ cross-language golden vectors RC-001..RC-052 + SD-001..SD-008 across $18$ sectors; all $52$ numeric tables render live from engine CSVs).
+    [#text(size: 6.95pt)[
+      *Self-hosted pure-num Reference Engine execution (zero hardcoded tables):* Every Manual 1 example executes natively in the static libc-free ELF64 dec compiler ($upright("stage2") == upright("stage3")$) and canonical dec-engine ($18$ sectors, $163$ covered files, $60 slash 60$ golden vectors RC-001..RC-052 + SD-001..SD-008; zero Rust, zero Python; all $52$ numeric tables render live from engine CSVs).
     ]],
     stroke: 0.85pt + aod-pal.navy,
     fill: aod-pal.tint-gray,
     radius: 3pt,
     inset: 4pt,
-    leading: 0.36em,
+    leading: 0.35em,
   )
 ]

@@ -27,7 +27,7 @@ rationals (`10`), and heap-allocated multi-limb `BigNum` rationals (`11`).
    (`11` tag) and automatically unboxes back to `00` whenever cancellation restores inline integer range.
 2. *Phase S4 Self-Tail-Call `jmp` Optimization (TCO):* self-recursive tail calls compile to direct x86-64
    `jmp` loops in $O(1)$ stack space, verified live by a `1,000,000`-iteration sum (`500000500000`) in
-   `dec/examples/selfhost_num/06_phase_s4_opt_tco_and_arity.dec`.
+   `dec/examples/selfhost/06_phase_s4_opt_tco_and_arity.dec`.
 3. *Arbitrary $>6$-Parameter ABI and Constant Folding:* functions accepting more than six parameters pass
    arguments `6..N` cleanly on the x86-64 stack (verified by 10-parameter `sum10`, 11-parameter
    `eval_all_scale_packet`, and 10-parameter `eval_walk_bip_visits` in `dec/stdlib/cluster_sadar.dec`), while

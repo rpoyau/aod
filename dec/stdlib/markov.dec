@@ -1,4 +1,4 @@
-# Pure `num`-only Markovian Stochastic Ensemble, Exact Total Variation Distance, & Convergence Auditor (`stdlib::num::markov`)
+# Pure `num`-only Markovian Stochastic Ensemble, Exact Total Variation Distance, & Convergence Auditor (`dec::stdlib::markov`)
 # ZERO lower numeric primitives; ZERO IEEE-754 floats; backed by self-hosted BigTrit exact rational arithmetic.
 
 use dec::stdlib::q4:

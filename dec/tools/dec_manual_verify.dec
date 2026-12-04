@@ -1,9 +1,9 @@
-# Self-Hosted Pure-`num` End-to-End Verifier (`tools/selfhost/aod_manual_verify.dec`)
-# Compiled directly to static libc-free ELF64 by `stage2` (ZERO Rust execution).
-# Usage: aod_manual_verify <stage2_bin> <work_dir>
+# Self-Hosted Pure-`num` End-to-End Verifier (`dec/tools/dec_manual_verify.dec`)
+# Compiled directly to static libc-free ELF64 by self-hosted `dec` (ZERO Rust execution).
+# Usage: dec_manual_verify <stage2_bin> <work_dir>
 # Verifies:
-#   1. All 6 `examples/selfhost_num/01..06.dec` compile via `stage2` and match golden `.stdout` byte-for-byte.
-#   2. All 12 pure-`num` `manual_examples/01..12.dec` compile via `stage2` and match golden `.stdout` byte-for-byte.
+#   1. All 6 `dec/examples/selfhost/01..06.dec` compile via `stage2` and match golden `.stdout` byte-for-byte.
+#   2. All 12 pure-`num` `dec/examples/manual/01..12.dec` compile via `stage2` and match golden `.stdout` byte-for-byte.
 #   3. All 17 core + 7 repository + 13 `cluster_sadar` fail-closed negative controls exit nonzero.
 #   4. Zero raster image directives (`#image(`) across Manual `.typ` chapters.
 

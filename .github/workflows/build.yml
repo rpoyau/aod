@@ -75,7 +75,7 @@ jobs:
       - name: Install pinned Typst and fonts for zero-raster PDF audit
         run: |
           sudo apt-get update
-          sudo apt-get install -y fonts-lmodern
+          sudo apt-get install -y fonts-lmodern poppler-utils
           curl -fsSL "https://github.com/typst/typst/releases/download/v${TYPST_VERSION}/${TYPST_TARBALL}" -o "/tmp/${TYPST_TARBALL}"
           echo "${TYPST_TARBALL_SHA256}  /tmp/${TYPST_TARBALL}" | sha256sum -c -
           tar -xf "/tmp/${TYPST_TARBALL}" -C /tmp
@@ -104,10 +104,26 @@ jobs:
           _build/bin/dec-engine --verify-all --verify-vectors --check-zero-float --report _build/dec/engine_run1.json
           _build/bin/dec-engine --verify-all --verify-vectors --check-zero-float --report _build/dec/engine_run2.json
           cmp _build/dec/engine_run1.json _build/dec/engine_run2.json
+          ALL_DEC="$(find dec -name '*.dec' | sort)"
+          test "$(echo "$ALL_DEC" | wc -w)" -eq 50
+          _build/bin/dec run dec/tools/dec_fmt.dec -- check $ALL_DEC
+          _build/bin/dec build dec/tools/dec_audit.dec -o _build/bin/dec-audit
+          for f in $ALL_DEC; do _build/bin/dec-audit "$f" strict_num > /dev/null; done
+          for m in chamber cluster_sadar cyclotomic markov q4 support wavelet; do _build/bin/dec-audit "dec/stdlib/${m}.dec" pure_math > /dev/null; done
+          _build/bin/dec run dec/tools/dec_docgen.dec -- check dec/docs/manual/chapters/08_selfhost_num_api.typ dec/stdlib/*.dec
+          _build/bin/dec run dec/tools/dec_manual_data.dec -- check dec/docs/manual/data/selfhost_num_witnesses.json
           _build/bin/dec run dec/tools/dec_manual_verify.dec -- _build/bin/dec _build/dec/mv_work
+          _build/bin/dec run dec/tools/test_sys_primitives.dec -- unit /tmp/dec_sys_unit.tmp
+          rm -f /tmp/dec_sys_unit.tmp
+          python3 scripts/build_publication.py --outdir _build/dec/pub1 --check-registry
+          python3 scripts/build_publication.py --outdir _build/dec/pub2 --check-registry
           typst compile --root . --creation-timestamp 0 dec/docs/manual/main.typ _build/dec/dec1.pdf
           typst compile --root . --creation-timestamp 0 dec/docs/manual/main.typ _build/dec/dec2.pdf
-          _build/bin/dec run dec/tools/dec_audit_pdf.dec -- _build/dec/dec1.pdf _build/dec/dec2.pdf
+          _build/bin/dec build dec/tools/dec_audit_pdf.dec -o _build/bin/dec-audit-pdf
+          _build/bin/dec-audit-pdf _build/dec/pub1/main.pdf _build/dec/pub2/main.pdf
+          _build/bin/dec-audit-pdf _build/dec/pub1/manual.pdf _build/dec/pub2/manual.pdf
+          _build/bin/dec-audit-pdf _build/dec/dec1.pdf _build/dec/dec2.pdf
+          test "$(pdfimages -list _build/dec/dec1.pdf | wc -l)" -le 2
 
       - name: Upload self-hosted dec binaries and verification report
         uses: actions/upload-artifact@v4

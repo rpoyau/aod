@@ -1,7 +1,7 @@
-# Self-Hosted Pure-`num` Canonical `.dec` Formatter (`tools/selfhost/aod_fmt.dec`)
-# Compiled directly to static libc-free ELF64 by `stage2` (ZERO Rust execution).
-# Usage: aod_fmt check <file1.dec> [file2.dec ...]
-#        aod_fmt write <file1.dec> [file2.dec ...]
+# Self-Hosted Pure-`num` Canonical `.dec` Formatter (`dec/tools/dec_fmt.dec`)
+# Compiled directly to static libc-free ELF64 by self-hosted `dec` (ZERO Rust execution).
+# Usage: dec_fmt check <file1.dec> [file2.dec ...]
+#        dec_fmt write <file1.dec> [file2.dec ...]
 
 use aod::sys:
     cli_args, read_file, write_file, write_stdout, num_to_text
@@ -71,6 +71,6 @@ dec main() -> num:
     let mode = args[1]
     assert mode == "check" or mode == "write"
     let count = process_files_loop(mode, args, 2, len(args), 0)
-    let msg = join_text(["aod_fmt: ", mode, " OK (", num_to_text(count), " files)\n"])
+    let msg = join_text(["dec_fmt: ", mode, " OK (", num_to_text(count), " files)\n"])
     let _w = write_stdout(msg)
     0

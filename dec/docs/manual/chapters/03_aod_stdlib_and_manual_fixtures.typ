@@ -8,39 +8,39 @@
 #let _hm = _w.heavy_metals_rc052
 #let _wrap-gate(s) = raw(s.replace("_", "_\u{200b}"))
 
-= Pure-`num` Standard Library, Executable Manual Fixtures, and Scale-Invariant Cluster SADAR <sec:stdlib>
+= Pure-#text(font: ("Latin Modern Mono", "DejaVu Sans Mono"), size: 0.88em)[num] Standard Library, Executable Manual Fixtures, and Scale-Invariant Cluster SADAR <sec:stdlib>
 
 #aod-paragraph("Setup.")
-Ten pure-`num` modules under `dec/stdlib/` expose executable AOD Manual calculations through `use dec::stdlib::*`,
+Eleven pure-`num` modules under `dec/stdlib/` expose executable AOD Manual calculations through `use dec::stdlib::*`,
 compiled directly into static libc-free ELF64 executables by `stage2` (#tabref("tab:stdlib-modules")). The seven
 mathematical modules (`q4`, `wavelet`, `support`, `chamber`, `markov`, `cluster_sadar`, `cyclotomic`) carry zero
 `aod::sys` and zero `dec::stdlib::text` imports (`dec_audit ... pure_math`). Complete symbol tables extracted
-automatically by self-hosted `dec_docgen` appear in #secref("sec:selfhost-num-api") (`q4`..`json`) and
-#secref("sec:api-reference") (`cluster_sadar.dec`, the five `dec/engine/*.dec` modules, the eight self-hosted
-tools, and all twelve `dec/examples/manual/01..12`).
+automatically by self-hosted `dec_docgen` across all eleven `dec/stdlib/*.dec` modules appear in
+#secref("sec:selfhost-num-api"), while #secref("sec:api-reference") indexes the five `dec/engine/*.dec` modules,
+the eight self-hosted tools, and all twelve `dec/examples/manual/01..12.dec` fixtures.
 
 #figure(
   kind: table,
-  caption: [Pure-`num` standard library modules (`dec/stdlib/*.dec`) and live-verified `stage2` Manual fixtures (`ex/*` = `dec/examples/selfhost_num/`, `man/*` = `dec/examples/manual/`).],
+  caption: [Pure-`num` standard library modules (`dec/stdlib/*.dec`) and live-verified `stage2` Manual fixtures (`ex/*` = `dec/examples/selfhost/`, `man/*` = `dec/examples/manual/`).],
   block(width: 100%)[
     #set text(size: 8.1pt)
+    #show raw: set text(size: 8.1pt)
     #set par(justify: false)
     #table(
       columns: (29%, 19%, 52%),
       align: (left, left, left),
-      toprule,
-      [*Stdlib Module*], [*Bound Fixtures*], [*Verified Exact Rational & AOD Manual Scope*],
-      midrule,
+      table.header(toprule, [*Stdlib Module*], [*Bound Fixtures*], [*Verified Exact Rational & AOD Manual Scope*], midrule),
       [`dec::stdlib::q4`], [`ex/01..03, 05`], [Exact $Q_4$ 4-cube vertex parity, non-backtracking axis selection, and exact rational step-$N$ Markov occupancy (`step 4`: `1/9`, `2/3`, `2/9`; `step 40` den `3^38`).],
       [`dec::stdlib::wavelet`], [`ex/01`, `man/02`], [Coord-0 beats (`61/52`, `137/76`), single-support loop-current `DuadSeat` requiring `0_H`, Balmer ladder (`27/20`, `189/125`, `8/5`), opposing duon superposition retaining standing pressure, and ring shedding surplus.],
       [`dec::stdlib::support`], [`man/01, 03, 06`], [Canonical `proton_336` (`Pi=30, RD=61`), `neutron_346` (`Pi=68, RD=137`), `dimon_126` (`Pi=4, RD=9`), counter/co-chiral beats, odd-window shedding audit (`0_H`), and conservative `moving_boundary_step`.],
       [`dec::stdlib::chamber`], [`ex/04`, `man/06, 11`], [Pure-math spatial chamber (`Open` / `Reflective`), `0_H` chiral reversals, 0/1/2/4 passive sensors, committed-edge `[num]` passivity, and typed `CrossingEvent` / `BipCertificate` tallies.],
       [`dec::stdlib::markov`], [`ex/05`], [Exact 108-trajectory step-4 ensemble identity (`tv = 0`), analytical mixing contraction, and live 4,800-tick non-backtracking $Q_4$ walker (`0` backtracks).],
-      [`dec::stdlib::text`], [`dec/tools/*`, `man/10`], [Float-free `[num]` line/CSV splitting, `parse_printed_rational`, `format_fixed_half_even`, `format_ratio_pair`, comment stripping, and JSON emitters.],
+      [`dec::stdlib::text`], [`dec/tools/*`, `man/10`], [Float-free `[num]` line/CSV splitting, `parse_printed_rational`, `format_fixed_dp`, `format_pair_json`, comment stripping, and JSON emitters.],
       [`dec::stdlib::net`], [`ex/06`, `dec_net_daemon`], [Wire parser (`parse_num_text`, `parse_num_csv`), `DuonicPulse` admission, and sharded `ShardNumTable` over `/net/bus` and `AF_UNIX`.],
       [`dec::stdlib::cluster_sadar`], [`man/12`, `engine`], [Pure-math `RC-047..RC-052` parity: `[num]` lane packets, ordered 3-stage `WalkStep` return detector (`eval_walk_window`), 11-event `1:2` kicks, `BipVisit` & matched-arm verifier (`eval_matched_walk_pair`), H/D/T ladders, `3:4 -> 3:3` decay, Ditrion `RD=21` shells, and heavy-metal (`Xe`, `Yb`, `Pb`, `Po`) FRG + Awareness.],
       [`dec::stdlib::cyclotomic`], [`engine` (`SD-004..008`)], [Pure-math exact Gaussian rationals $QQ(i)$, normalized $ZZ_4$ DFT, cyclotomic field $QQ(zeta_(12)) = QQ[x]/(x^4 - x^2 + 1)$ $ZZ_(12)$ pulse DFT, and Machin rational $pi$ bounds.],
-      [`dec::stdlib::json`], [`engine` (`18` sectors, `60` vecs)], [Zero-float RFC 8259 JSON / JSONL parser, strict `exact_typed_equal` golden-vector comparator, canonical `json_dumps_pretty`, and 2-pass CSV table loader.],
+      [`dec::stdlib::json`], [`engine` (`18` sectors, `60` vecs)], [Zero-float RFC 8259 JSON / JSONL parser, strict `exact_typed_equal` golden-vector comparator, and canonical `json_dumps_pretty`.],
+      [`dec::stdlib::csv`], [`engine`, `man/10`], [Pure-`num` RFC-4180 CSV and whitespace-table parser (`CsvTable`, `parse_csv`, `csv_col_idx`, `parse_whitespace_table`) handling quoted fields and headers.],
       bottomrule,
     )
   ],
@@ -116,13 +116,12 @@ equations (#aod-cite("aod-manual-v41")) and execute without Rust or floats on `s
   caption: [Live `stage2`-generated `RC-047..RC-052` witness ledger read directly from `/dec/docs/manual/data/selfhost_num_witnesses.json` (zero hardcoded table cells).],
   block(width: 100%)[
     #set text(size: 7.2pt)
+    #show raw: set text(size: 7.2pt)
     #set par(justify: false)
     #table(
       columns: (21%, 40%, 39%),
       align: (left, left, left),
-      toprule,
-      [*Upstream Vector*], [*Exact `stage2` Output*], [*Scope & Provenance Gate*],
-      midrule,
+      table.header(toprule, [*Upstream Vector*], [*Exact `stage2` Output*], [*Scope & Provenance Gate*], midrule),
       [`RC-047` Two-channel packets ($r=0..3$)], [ratio #raw(_cs.rc047_ratio_r0), $P_"scaled" = #_cs.rc047_p_scaled_r0 .. #_cs.rc047_p_scaled_r3$, duad stand #_cs.rc047_standing_r2, duon stand #_cs.rc047_standing_r3, xings #_cs.f1_boundary_crossings (net #_cs.f1_boundary_signed_net, flip $chi'$=#_cs.f1_hinge_flip_chi_after)], [Seated duads ($E_2^(plus.minus)$) burn optional dwell; open duons ($E_2^0$) retain `0_D`; `cs_is_int` rejects `0_H`; `eval_walk_window` enforces `Outbound -> 0_H -> Reflected`.],
       [`RC-048` 11-event outward-normal kicks], [reflect (#raw(_cs.rc048_reflect_sadar_in), +#raw(_cs.rc048_reflect_sadar_out)), Ly$alpha$ #raw(_cs.rc048_up_kick_ly_alpha), stim #raw(_cs.rc048_down_kick_stim_total), spont `0_H` (+#raw(_cs.rc048_spont_0h_sadar_out), #raw(_cs.rc048_spont_0h_shell_delta)), 2-arm `Op`=#_cs.f2_matched_two_arm_op_e], [Fixed outward normal $hat(n)_"out"$ unifies push--pull signs; `eval_walk_bip_visits` & `eval_matched_walk_pair` enforce arm-consistent `has_observed_after`.],
       [`RC-049` H / D / T shell ladders], [H: RD=#_cs.rc049_protium_rd (Ly$alpha$ #raw(_cs.rc049_protium_ly_alpha), #_cs.rc049_protium_rotor_endo/#_cs.rc049_protium_rotor_exo), D: RD=#_cs.rc049_deuterium_rd (Ly$alpha$ #raw(_cs.rc049_deuterium_ly_alpha), rotor #raw(_cs.rc049_sensor_recurrence_dh)), T: RD=#_cs.rc049_tritium_rd (Ly$alpha$ #raw(_cs.rc049_tritium_ly_alpha))], [Dynamic LCM coupled-rotor demo reduces `385/366`, #text(size: 6.2pt)[#_wrap-gate(_cs.tritium_qext_gate)], #text(size: 6.2pt)[#_wrap-gate(_cs.spin_multiplet_gate)].],

@@ -612,7 +612,7 @@
     "typst/lib/diagrams/short_window_setup.typ": "3cdb64d913ab775862d82a893550572d4bdfb09e95b6c52e9e18e964a01642c0",
     "typst/lib/diagrams/solar_system_spine.typ": "fb6418553d4ca17aa3ec4fa3cb23b04a13964c1fb8a422351dc069f0c2e6d04d"
   },
-  "figure_inventory_sha256": "1d5ed802bdf72ed36c990c88acd7f9550450451cc399acb19e8bd3c367b7393e",
+  "figure_inventory_sha256": "90ef855e21f7d5ab4c58d60c8ab8cd96a6f5222669469c86c55742161341892c",
   "historical_tex_snapshots_excluded": [
     "manual/data/historical_metrology/historical_target/sections/06_wave_state_relational_time.tex",
     "manual/data/temporal_anchor/source/baseline/input/upstream/appendices/H_combinatorics_rd_tests.tex",
@@ -756,7 +756,7 @@
     "typst/lib/figures/manual/double_slit_reclosure_fixture.typ": "805daa6b3f86d2c53d90266e220ac48173bc506a7bbcd40ec4c6c4046603d0c7",
     "typst/lib/figures/manual/field_count_scope.typ": "6525f6b86def2573d5fbe5048fe84639078469a000ae77ce53633c41d0460c94",
     "typst/lib/figures/manual/field_dynamics_boundary_feynman.typ": "0d34320ae5daffdc79bf3b9b6ac895bb3b7106801112b501fc77958fc9d8fc31",
-    "typst/lib/figures/manual/five_boundary_calculation_spine.typ": "1386b64cb7f90fbd6bc335bbc9041dd0f7fe5babfebe0637ac5ec85e0708a9e9",
+    "typst/lib/figures/manual/five_boundary_calculation_spine.typ": "160655d809309be69649779e2dcb1752b5f5381a62cf215ec47bbdca89f37d74",
     "typst/lib/figures/manual/fractal_tesseract_beat_family.typ": "e3b655c317de44d75ba7410ac14fb84e1bb8f8b3bea8602b316d578350390e94",
     "typst/lib/figures/manual/hdt_decay_and_shell_atlas.typ": "229aadf7b26e721155de9335172deb3f8c169d9f541e8e7500595c8aad029f7e",
     "typst/lib/figures/manual/heavy_metals_frg_awareness_atlas.typ": "6270d4eb0d377cb9e211cac74c41ce1d8d40be0db448e5634eee0c533112a5f1",
@@ -777,7 +777,7 @@
     "typst/lib/figures/manual/lensing_ray_boundary_feynman.typ": "c5d00e968f537f5502a567075a375fb8daca779095c440ea7eaa2ec7e9ec6c71",
     "typst/lib/figures/manual/native_closure_q4_dec_walk.typ": "6b5af5448e23cbf0cf449115fa2fca935e45f30abd739b7f96f7c672c997964f",
     "typst/lib/figures/manual/qext_quarantine_firewall.typ": "945b2da27032bacb244886dfa393411505c0c9e92e1d23bd8d60174846a33635",
-    "typst/lib/figures/manual/registry_engine_coverage_atlas.typ": "960d1dc0896bbe15c80bba023c9698e0a741bbe13bab439bab889cc6ceea1c87",
+    "typst/lib/figures/manual/registry_engine_coverage_atlas.typ": "014be9b4af836e481b57e83189625ce7dc7b161c1cdccd76b066b227eb375097",
     "typst/lib/figures/manual/rest_energy_stability_debris_atlas.typ": "11e640423ce2b6ed28db4c7ab89e5fff137c598abfe791ed8e8210e794c56ab7",
     "typst/lib/figures/manual/rings_and_star_orbits_shell_seating.typ": "6c8390811ce83a8915c32ac5ff1478fd7dbe85a1e978176350bf7e45038a0b40",
     "typst/lib/figures/manual/run_tumble_trace_3d_projection.typ": "9e84d6d17e0eba18af34b5d5847611095c90baeed57b08440056b5a56c71bc76",

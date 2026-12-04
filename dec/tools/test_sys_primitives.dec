@@ -1,4 +1,4 @@
-# Self-Hosted `aod::sys` Primitive Certification Suite (`tools/selfhost/test_sys_primitives.dec`)
+# Self-Hosted `aod::sys` Primitive Certification Suite (`dec/tools/test_sys_primitives.dec`)
 # Verifies FIPS 180-4 SHA-256, canonical `num_to_text` across all 4 tags (`00`/`01`/`10`/`11`),
 # `write_file`/`read_file`, `write_stdout`, `exec_capture`, `exec_status`,
 # and `aod-net` stream I/O (`accept_stream`, `connect_stream`, `read_stream_line`, `write_stream_all`,

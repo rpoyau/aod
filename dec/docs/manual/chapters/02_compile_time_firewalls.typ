@@ -6,14 +6,15 @@
 Ontology separation and exact-arithmetic hygiene are enforced by five independent self-hosted firewalls
 running natively as static libc-free `stage2` ELF64 executables (#mainappendix("main:app:closure-role-separation"),
 #mainappendix("main:app:path-complexity-quarantine")):
-1. *6-Hook `dec_audit strict_num` & `pure_math` Static Firewalls:* every active `.dec` file in `dec/`
-   ---including `dec/src/dec.dec`, `dec/stdlib/*.dec`, `dec/engine/*.dec`, `dec/examples/selfhost_num/*.dec`,
-   `dec/tools/*.dec`, `dec/examples/manual/*.dec`, and `dec/examples/manual/negative_controls/*.dec` (`49` files
-   total)---passes all six hooks of `dec/tools/dec_audit.dec` (`strict_num`: spine presence, zero floats / zero
-   imperative keywords, balanced cycle delimiters, zero non-`num` primitive tokens `bool`/`true`/`false`/`bytes`/`str`/`b"`/`trit`/`t1`/`trit_ratio`/`int`/`ratio`/`b8`/`b64`/`addr8`/`float`/`00_8`,
-   zero tab indentation, and declared crossing count) with FIPS 180-4 SHA-256 attestation; in addition, all seven
-   mathematical stdlib modules (`q4`, `wavelet`, `support`, `chamber`, `markov`, `cluster_sadar`, `cyclotomic`) pass `pure_math`
-   (`0` `aod::sys` and `0` `dec::stdlib::text` imports).
+1. *6-Hook `dec_audit strict_num` & `pure_math` Static Firewalls:* every `.dec` file in `dec/`
+   ---including `dec/src/dec.dec`, `dec/stdlib/*.dec`, `dec/engine/*.dec`, `dec/examples/selfhost/*.dec`,
+   `dec/tools/*.dec`, `dec/examples/manual/*.dec`, and `dec/examples/manual/negative_controls/*.dec` (`50` files
+   total: `43` positive + `7` `nc01..nc07` negative controls)---passes all six hooks of `dec/tools/dec_audit.dec`
+   (`strict_num`: spine presence, zero floats / zero imperative keywords, balanced cycle delimiters, zero non-`num`
+   primitive tokens `bool`, `true`, `false`, `bytes`, `str`, `b"`, `trit`, `t1`, `trit_ratio`, `int`, `ratio`, `b8`,
+   `b64`, `addr8`, `float`, `00_8`, zero tab indentation, and declared crossing count) with FIPS 180-4 SHA-256
+   attestation; in addition, all seven mathematical stdlib modules (`q4`, `wavelet`, `support`, `chamber`, `markov`,
+   `cluster_sadar`, `cyclotomic`) pass `pure_math` (`0` `aod::sys` and `0` `dec::stdlib::text` imports).
 2. *2-to-1 `0_H` / `0_D` & Strict `{0, 1}` Indicator Runtime Firewall:* `stage2` traps every invalid operation
    on the structural hinge `0_H`, duon zero `0_D`, non-`{0, 1}` indicator conditions (`not 2`, `assert 2`,
    `select(0_H, 1, 0)`), fractional floor-division, fractional indexing, or out-of-bounds `BigNum` indexing
@@ -28,8 +29,9 @@ running natively as static libc-free `stage2` ELF64 executables (#mainappendix("
    Tritium hyperfine measurements remain behind `HoldGate::HoldPrimarySource`, uncalibrated spin-multiplet
    mappings behind `HoldGate::HoldSpinMultiplet`, and Solar O0 benchmarks behind `HoldGate::SolarO0Separate`.
 5. *Canonical Formatting & Zero-Raster Document Firewall:* `dec_fmt check` enforces idempotent canonical source
-   formatting; `dec_manual_verify` and `dec_audit_pdf` enforce zero embedded rasters (no Typst raster image
-   calls, zero `/Subtype /Image` XObjects, `pdfimages -list == 0`) and byte-identical deterministic Typst `0.15.1` PDF builds.
+   formatting across all `50` `.dec` files; `dec_manual_verify` and `dec_audit_pdf` enforce zero embedded rasters
+   (no Typst raster image calls, zero `/Subtype /Image` XObjects, `pdfimages -list == 0`) and byte-identical
+   deterministic Typst `0.15.1` PDF builds.
 
 #aod-paragraph("Derivation.")
 All `17` inline `stage2` core runtime negative controls, all `7` repository negative controls under
@@ -43,13 +45,12 @@ zero exit code immediately fails `dec_manual_verify` and aborts CI.
   caption: [Self-hosted `stage2` fail-closed negative control matrix (`37` controls) verified live by `dec/tools/dec_manual_verify.dec`.],
   block(width: 100%)[
     #set text(size: 8.4pt)
+    #show raw: set text(size: 8.4pt)
     #set par(justify: false)
     #table(
       columns: (31%, 8%, 61%),
       align: (left, center, left),
-      toprule,
-      [*Control Group*], [*Count*], [*Fail-Closed Conditions Verified Live on `stage2` ELF64*],
-      midrule,
+      table.header(toprule, [*Control Group*], [*Count*], [*Fail-Closed Conditions Verified Live on `stage2` ELF64*], midrule),
       [Inline `0_H`, `0_D`, Fractional & `{0,1}` Indicator Traps], [`10`], [`1 / 0_H`, `1 / 0_D`, `1 + 0_H`, `0_H < 1`, `(1 / 2) // 1`, `xs[1 / 2]`, `xs[0_H]`, `not 2`, `assert 2`, and `select(0_H, 1, 0)` all trap with `exec_status != 0`.],
       [Inline `BigNum` ($3^(50)$) Spill Traps], [`7`], [`(1 / b) // 1`, `b / 0_D`, `b / 0_H`, `b + 0_H`, `b < 0_H`, `xs[b]` out-of-bounds, and `b % 0` all trap across multi-limb `BigNum` values.],
       [Repository `nc01..nc07` Fixtures], [`7`], [`nc01` (`1 / 0_H`), `nc02` (`1 / 0_D`), `nc03` (odd `Yro` $C_7$ claimed seated), `nc04` (reversed moving-boundary sweep sign), `nc05` (origin $j = 0$ counted as beat), `nc06` (`SeatedDuad` dropping `0_H` hinge), and `nc07` (off-resonant `1:2` up-kick mismatch).],

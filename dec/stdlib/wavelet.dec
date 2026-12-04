@@ -1,4 +1,4 @@
-# Pure `num`-only Concentric Shell Wavelet & 0_H Hinge Seating Library (`stdlib::num::wavelet`)
+# Pure `num`-only Concentric Shell Wavelet & 0_H Hinge Seating Library (`dec::stdlib::wavelet`)
 # Demonstrates multi-file `use dec::stdlib::q4:` and first-class `enum` + `Enum::Variant` pattern matching.
 
 use dec::stdlib::q4:
@@ -22,7 +22,7 @@ struct WaveletSuperposition:
     standing_pressure: num
     hinge_preserved: num
 
-# Single-support loop-current convention (`loop_cur_a == loop_cur_b`); in two-support opposing-chiral coordinates (`stdlib::num::cluster_sadar`), co-seating maps to `chi_b == -chi_a`.
+# Single-support loop-current convention (`loop_cur_a == loop_cur_b`); in two-support opposing-chiral coordinates (`dec::stdlib::cluster_sadar`), co-seating maps to `chi_b == -chi_a`.
 dec seat_duad:
     (loop_cur_a: num, loop_cur_b: num, hinge: num) where loop_cur_a == loop_cur_b and loop_cur_a != 0 and has_hinge(hinge) -> DuadRecord:
         DuadRecord(DuadSeat::SeatedDuad, hinge, loop_cur_a)

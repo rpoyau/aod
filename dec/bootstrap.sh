@@ -15,7 +15,7 @@ fi
 SEED_BIN="$1"
 OUT_BIN="$2"
 REPO_ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
-EXPECTED_SEED_SHA="a99e48de53734c3b717fd1874718d422391bcb9512932083fb74a0329f2f3170"
+EXPECTED_SEED_SHA="24521063f6fb419df52ae6f80c5cd07de86b9658361ef5c4ae344a1849e2a9c4"
 
 if [ ! -f "$SEED_BIN" ]; then
     echo "dec/bootstrap.sh: missing seed binary: $SEED_BIN" >&2

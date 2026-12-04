@@ -1,5 +1,5 @@
 # AOD Manual Fixture 10 — Pure-`num` Live Zero-Hardcoding S4 90-Tick Exact Cycle-Shedding Trace
-# Reads `bindings/aod/s4_fixtures/wavelet_shedding_simulation.csv` LIVE at runtime via `aod::sys`
+# Reads `wavelet_shedding_simulation.csv` LIVE at runtime via `aod::sys`
 # (ZERO hardcoded lead/lag/compat arrays, ZERO floats, 100% exact rational `num` arithmetic).
 
 use aod::sys:

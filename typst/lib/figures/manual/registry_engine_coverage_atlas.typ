@@ -28,47 +28,48 @@
   #aod-box-tl(0.15, 0.15, 14.70, fig-height-cm - 0.30, [], stroke: 0.85pt + aod-pal.axis, fill: white, radius: 2pt)
   #aod-figure-header(
     fig-width-cm,
-    [Master prediction-test & fixture registry: S2/S4 engine parity & live CSV firewall],
-    subtitle: [All $18$ Manual units bound to $#n-total$ cross-language golden vectors (RC-001..#rc-last, SD-001..#sd-last) & $44$ boundary-SADAR CSVs.],
+    [Master prediction-test & fixture registry: self-hosted dec engine & live CSV firewall],
+    subtitle: [All $18$ Manual units bound to $#n-total$ locked golden vectors (RC-001..#rc-last, SD-001..#sd-last), $163$ covered files, & $44$ boundary-SADAR CSVs.],
     top-y: 0.26,
     pad-x: 0.35,
     title-size: 9.4pt,
-    subtitle-size: 7.2pt,
+    subtitle-size: 7.1pt,
     gap-cm: 0.12,
   )
 
-  // Panel A (Left): Dual S2 Python + S4 Rust Zero-Float Engine Verification Architecture
+  // Panel A (Left): Self-Hosted Pure-num dec Compiler + Canonical dec-engine Verification Architecture
   #aod-box-tl(0.38, 1.36 + y-off, 6.95, 5.78, [], stroke: 0.85pt + aod-pal.navy, fill: aod-pal.tint-blue, radius: 4pt)
-  #aod-text(3.85, 1.66 + y-off, [*(a) Dual zero-float execution spine (S2 Python $==$ S4 Rust)*], size: 6.9pt, box-w: 6.82, box-h: 0.34)
+  #aod-text(3.85, 1.68 + y-off, [*(a) Self-hosted pure-num spine ($upright("stage2") == upright("stage3") ->$ dec-engine)*], size: 6.55pt, box-w: 6.82, box-h: 0.34)
 
   #aod-box-tl(
     0.62, 2.08 + y-off, 2.95, 1.88,
-    [#text(size: 6.5pt)[
-      *S2 Reference Engine:* \
-      Pure Python $bb(Z) slash bb(Q)$ \
-      $#n-sectors$ verified sectors \
-      $18$ manual/data/ subdirs \
-      Normal $==$ $-O$ byte parity
+    [#text(size: 6.55pt)[
+      *Self-Hosted dec:* \
+      Sole-primitive num ($bb(Z) slash bb(Q)$) \
+      $upright("stage2") == upright("stage3")$ fixed pt. \
+      Static libc-free ELF64 \
+      Zero Rust, zero Python
     ]],
     stroke: 0.85pt + aod-pal.blue,
     fill: white,
-    inset: 2.5pt,
+    inset: 3.0pt,
     leading: 0.35em,
   )
   #aod-box-tl(
     4.12, 2.08 + y-off, 2.95, 1.88,
-    [#text(size: 6.8pt)[
-      *S4 Exact Core:* \
-      Rust std-only $bb(Z) slash bb(Q)$ \
-      Zero floats, zero unsafe \
-      Debug $==$ release parity
+    [#text(size: 6.55pt)[
+      *Canonical dec-engine:* \
+      $#n-sectors$ Manual 1 sectors \
+      $163$ covered data files \
+      $#n-total slash #n-total$ golden vectors \
+      Zero floats, deterministic
     ]],
     stroke: 0.85pt + aod-pal.teal,
     fill: white,
-    inset: 3.5pt,
-    leading: 0.36em,
+    inset: 3.0pt,
+    leading: 0.35em,
   )
-  #aod-arrow(3.60, 3.02 + y-off, 4.09, 3.02 + y-off, stroke: 1.1pt + aod-pal.navy, both: true)
+  #aod-arrow(3.60, 3.02 + y-off, 4.09, 3.02 + y-off, stroke: 1.1pt + aod-pal.navy)
 
   #aod-box-tl(
     0.62, 4.22 + y-off, 6.45, 2.66,
@@ -127,7 +128,7 @@
   // Bottom invariant bar
   #aod-box-tl(
     0.38, 7.36 + y-off, 14.22, 0.82,
-    [#text(size: 7.1pt, weight: "bold")[Registry lock: $18 slash 18$ Manual units carry explicit $5$-boundary stacks, pure-vector figures, live CSV-bound D.E.C. tables ($53$), and S2/S4 golden vectors ($#n-total slash #n-total$).]],
+    [#text(size: 7.0pt, weight: "bold")[Registry lock: $18 slash 18$ Manual units carry explicit $5$-boundary stacks, pure-vector figures, live CSV-bound D.E.C. tables ($53$), and self-hosted dec-engine golden vectors ($#n-total slash #n-total$).]],
     stroke: 0.85pt + aod-pal.navy,
     fill: aod-pal.tint-gray,
     radius: 3pt,

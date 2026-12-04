@@ -1,5 +1,5 @@
-# Pure `num`-only Transparent Spatial Chamber, Non-Backtracking Q_4 Carrier Stepper, & Passive Observer Engine (`stdlib::num::chamber`)
-# ZERO `aod::sys` imports; ZERO `stdlib::num::text` imports; ZERO non-`num` scalar primitives; ZERO observer back-reaction.
+# Pure `num`-only Transparent Spatial Chamber, Non-Backtracking Q_4 Carrier Stepper, & Passive Observer Engine (`dec::stdlib::chamber`)
+# ZERO `aod::sys` imports; ZERO `dec::stdlib::text` imports; ZERO non-`num` scalar primitives; ZERO observer back-reaction.
 
 use dec::stdlib::q4:
     q4_flip_axis, q4_hamming, q4_pick_nonback_axis

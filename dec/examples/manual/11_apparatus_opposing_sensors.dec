@@ -1,5 +1,5 @@
 # AOD Manual Fixture 11 — Pure-`num` Opposing 3:3:6 Chamber, Passive Shell Sensors, & Committed-Edge Byte Passivity
-# Exercises `stdlib::num::chamber` across Open (24t) and Reflective (48t) cavities,
+# Exercises `dec::stdlib::chamber` across Open (24t) and Reflective (48t) cavities,
 # proving 0/1/2/4-observer digest invariance, committed-edge byte-for-byte passivity, and F1 crossing counts.
 
 use aod::sys:

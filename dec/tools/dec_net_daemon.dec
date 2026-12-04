@@ -1,8 +1,8 @@
-# Self-Hosted Pure-`num` `aod-net` Stream I/O Daemon & Client (`tools/selfhost/aod_net_daemon.dec`)
+# Self-Hosted Pure-`num` `aod-net` Stream I/O Daemon & Client (`dec/tools/dec_net_daemon.dec`)
 # Mounts `accept_stream`, `connect_stream`, `read_stream_line`, `write_stream_all`,
 # `read_stream_frame`, and `write_stream_frame` strictly under `aod::sys` on `stage2` ELF64.
-# Usage: aod_net_daemon server <sock_path_or_/net/bus>
-#        aod_net_daemon client <sock_path>
+# Usage: dec_net_daemon server <sock_path_or_/net/bus>
+#        dec_net_daemon client <sock_path>
 
 use aod::sys:
     cli_args, sha256_hex, num_to_text,

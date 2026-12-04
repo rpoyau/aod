@@ -1,4 +1,4 @@
-# Pure `num`-only AOD Support Forms, Moving-Boundary Flux, & Odd-Window Shedding Algebra (`stdlib::num::support`)
+# Pure `num`-only AOD Support Forms, Moving-Boundary Flux, & Odd-Window Shedding Algebra (`dec::stdlib::support`)
 # ZERO non-`num` scalar primitives; ZERO `aod::sys` or text imports.
 
 struct SupportForm:

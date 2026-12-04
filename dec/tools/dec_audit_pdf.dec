@@ -1,6 +1,6 @@
-# Self-Hosted Pure-`num` Deterministic PDF & Zero-Raster Auditor (`tools/selfhost/aod_audit_pdf.dec`)
-# Compiled directly to static libc-free ELF64 by `stage2` (ZERO Rust execution).
-# Usage: aod_audit_pdf <pdf1> [pdf2]
+# Self-Hosted Pure-`num` Deterministic PDF & Zero-Raster Auditor (`dec/tools/dec_audit_pdf.dec`)
+# Compiled directly to static libc-free ELF64 by self-hosted `dec` (ZERO Rust execution).
+# Usage: dec_audit_pdf <pdf1> [pdf2]
 
 use aod::sys:
     cli_args, read_file, write_stdout, sha256_hex
