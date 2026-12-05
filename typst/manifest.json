@@ -117,7 +117,7 @@
       "surface": "main",
       "tex_sha256": "c47c04f45b584dc284a576301a8af43507725c207f8fd5a0bda583ab17822e04",
       "tex_source": "appendices/B_curling_curls.tex",
-      "typst_sha256": "8d9fe5e532480df27fab6a7521d9a48d1fe3f2d92199684c75438bc7282c3980",
+      "typst_sha256": "cdb0c5a5e3b9270789bf5ab614166420a4195ee25b2c3ab03b94a61c5e7a4c8d",
       "typst_target": "typst/appendices/B_curling_curls.typ"
     },
     {
