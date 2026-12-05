@@ -106,7 +106,7 @@
     "dec/engine/vec_sadar_manual.dec": "18e1cc705f2f99face62dc5a484e09239a132d6003fb5eb5a8439d6404f5cafd",
     "dec/src/dec.dec": "0d5b02dd0789e1f054f3025d0a04cf379794958f83908e404432f41e5ed59ba0",
     "dec/stdlib/chamber.dec": "0699c6c5ef4998c8130f59072696fd9d8de5f060e1a7f6a42435f6664715ac29",
-    "dec/stdlib/cluster_sadar.dec": "93a5c34fcbd492c55348f03a38b87037dd3c5fb1e2c29bd077cffeb0b12e2018",
+    "dec/stdlib/cluster_sadar.dec": "f90c6db475f9362bb974f74a67484edd076bff7ead4e8cfa43161e82262ba05f",
     "dec/stdlib/csv.dec": "a49c3a1ad8f9da4fab5aaeb33668def4df16c18cb7d246158f9dec99e096edd3",
     "dec/stdlib/cyclotomic.dec": "a275b4c40acf7eead02bd71dc0f1d923d6bada87ce6666148b25b31da1141068",
     "dec/stdlib/json.dec": "535412016d42f7f1a35387283d7c508b059d66b9c8d44a67ec82f4034e5f5875",

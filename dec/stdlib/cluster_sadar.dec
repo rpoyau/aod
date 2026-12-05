@@ -1323,3 +1323,227 @@ dec eval_po210_boundary_decay_balance() -> Po210BoundaryDecayAudit:
         atom_r12,
         ok,
     )
+
+struct Coord0ShorthandSpec:
+    a: num
+    b: num
+    c: num
+    enclosure_l: num
+    yro: num
+    z_num: num
+    mass_a: num
+    delta_q: num
+    group_m: num
+    default_l: num
+    outer_seats_s: num
+    four_step_c: num
+    four_step_r: num
+    dimon_p_d: num
+    dimon_q_d: num
+    is_elidable: num
+
+struct ContactFusionRungAudit:
+    lhs_f: Coord0ShorthandSpec
+    lhs_g: Coord0ShorthandSpec
+    prod: Coord0ShorthandSpec
+    lhs_f_compact: [num]
+    lhs_g_compact: [num]
+    product_short: [num]
+    product_full: [num]
+    l_in_max: num
+    l_out: num
+    exoshedding_lift: num
+    pi_f_hat: num
+    h_mu: num
+    pi_g_hat: num
+    rd_fuse: num
+    p_d_rung: num
+    c_close_rung: num
+    s_residual: num
+    x_shedding: num
+
+dec coord0_default_group_m(a: num) -> num:
+    assert cs_is_int(a) and a >= 0 and a <= 126
+    select(a == 0, 3, locate_coord0_group_loop(a, 3))
+
+dec coord0_default_l(a: num) -> num:
+    2 * coord0_default_group_m(a)
+
+dec shorthand_is_elidable(a: num, b: num, c: num, enclosure_l: num, yro: num) -> num:
+    assert cs_is_int(a) and cs_is_int(b) and cs_is_int(c) and cs_is_int(enclosure_l)
+    assert a >= 0 and a <= 126 and b >= 0 and c >= 0 and enclosure_l >= 6 and (yro == 0 or yro == 1)
+    let def_l = coord0_default_l(a)
+    select((yro == 0) and (a >= 1) and (c == a) and (enclosure_l == def_l), 1, 0)
+
+dec eval_coord0_shorthand_spec(a: num, b: num, c: num, enclosure_l: num, yro: num) -> Coord0ShorthandSpec:
+    assert cs_is_int(a) and cs_is_int(b) and cs_is_int(c) and cs_is_int(enclosure_l)
+    assert a >= 0 and a <= 126 and b >= 0 and c >= 0 and enclosure_l >= 6 and (yro == 0 or yro == 1)
+    assert select((enclosure_l % 2) == 1, yro == 1, 1)
+    let gm = coord0_default_group_m(a)
+    let def_l = 2 * gm
+    let out_s = select(a == 0, 0, a - coord0_gamma_m(gm - 1))
+    let fc = enclosure_l // 4
+    let fr = enclosure_l % 4
+    let dp = 3 * cs_min(RD_12, enclosure_l)
+    let dq = 3 * cs_max(0, RD_12 - enclosure_l)
+    let elid = shorthand_is_elidable(a, b, c, enclosure_l, yro)
+    Coord0ShorthandSpec(
+        a,
+        b,
+        c,
+        enclosure_l,
+        yro,
+        a,
+        a + b,
+        a - c,
+        gm,
+        def_l,
+        out_s,
+        fc,
+        fr,
+        dp,
+        dq,
+        elid,
+    )
+
+dec cs_uint_digits_rev(n: num, acc: [num]) -> [num]:
+    select(n == 0, acc, cs_uint_digits_rev(n // 10, push(acc, 48 + (n % 10))))
+
+dec cs_rev_nums_loop(src: [num], idx: num, acc: [num]) -> [num]:
+    select(idx < 0, acc, cs_rev_nums_loop(src, idx - 1, push(acc, src[idx])))
+
+dec cs_format_uint(n: num) -> [num]:
+    assert cs_is_int(n) and n >= 0
+    let empty: [num] = []
+    let rev = cs_uint_digits_rev(n, empty)
+    select(n == 0, "0", cs_rev_nums_loop(rev, len(rev) - 1, empty))
+
+dec format_coord0_full_shorthand(a: num, b: num, c: num, enclosure_l: num, yro: num) -> [num]:
+    let sp = eval_coord0_shorthand_spec(a, b, c, enclosure_l, yro)
+    let s_ab = concat(concat(cs_format_uint(sp.a), ";"), cs_format_uint(sp.b))
+    let s_abc = concat(concat(s_ab, ";"), cs_format_uint(sp.c))
+    let s_abcl = concat(concat(s_abc, ":"), cs_format_uint(sp.enclosure_l))
+    select(sp.yro == 1, concat(s_abcl, "yro"), s_abcl)
+
+dec format_coord0_compact_shorthand(a: num, b: num, c: num, enclosure_l: num, yro: num) -> [num]:
+    let sp = eval_coord0_shorthand_spec(a, b, c, enclosure_l, yro)
+    select(
+        sp.is_elidable == 0,
+        format_coord0_full_shorthand(a, b, c, enclosure_l, yro),
+        select(
+            sp.b == 0,
+            cs_format_uint(sp.a),
+            concat(concat(cs_format_uint(sp.a), ";"), cs_format_uint(sp.b)),
+        ),
+    )
+
+dec cs_find_code_loop(buf: [num], target: num, pos: num, n: num) -> num:
+    select(pos >= n, -1, select(buf[pos] == target, pos, cs_find_code_loop(buf, target, pos + 1, n)))
+
+dec cs_parse_uint_loop(buf: [num], pos: num, n: num, acc: num) -> num:
+    select(
+        pos >= n,
+        acc,
+        cs_parse_uint_step(buf, pos, n, acc),
+    )
+
+dec cs_parse_uint_step(buf: [num], pos: num, n: num, acc: num) -> num:
+    let ch = buf[pos]
+    assert ch >= 48 and ch <= 57
+    cs_parse_uint_loop(buf, pos + 1, n, (acc * 10) + (ch - 48))
+
+dec cs_parse_uint_slice(buf: [num], lo: num, hi: num) -> num:
+    assert hi > lo
+    cs_parse_uint_loop(buf, lo, hi, 0)
+
+dec cs_ends_with_yro(buf: [num]) -> num:
+    let n = len(buf)
+    select(
+        n >= 4 and buf[n - 3] == 121 and buf[n - 2] == 114 and buf[n - 1] == 111,
+        1,
+        0,
+    )
+
+dec parse_coord0_shorthand(expr: [num]) -> Coord0ShorthandSpec:
+    let n = len(expr)
+    assert n >= 1
+    let colon_pos = cs_find_code_loop(expr, 58, 0, n)
+    assert colon_pos != 0
+    let counts_buf = select(colon_pos >= 0, slice(expr, 0, colon_pos), expr)
+    let cn = len(counts_buf)
+    let semi1 = cs_find_code_loop(counts_buf, 59, 0, cn)
+    let semi2 = select(semi1 >= 0, cs_find_code_loop(counts_buf, 59, semi1 + 1, cn), -1)
+    let semi3 = select(semi2 >= 0, cs_find_code_loop(counts_buf, 59, semi2 + 1, cn), -1)
+    assert semi3 < 0
+    let a = select(semi1 < 0, cs_parse_uint_slice(counts_buf, 0, cn), cs_parse_uint_slice(counts_buf, 0, semi1))
+    let b = select(
+        semi1 < 0,
+        0,
+        select(semi2 < 0, cs_parse_uint_slice(counts_buf, semi1 + 1, cn), cs_parse_uint_slice(counts_buf, semi1 + 1, semi2)),
+    )
+    let c = select(semi2 < 0, a, cs_parse_uint_slice(counts_buf, semi2 + 1, cn))
+    let has_l = colon_pos >= 0
+    let l_buf = select(has_l, slice(expr, colon_pos + 1, n), "")
+    let has_yro = select(has_l, cs_ends_with_yro(l_buf), 0)
+    let l_num_hi = select(has_yro == 1, len(l_buf) - 3, len(l_buf))
+    let enc_l = select(has_l, cs_parse_uint_slice(l_buf, 0, l_num_hi), coord0_default_l(a))
+    let yro = select(has_yro == 1 or (enc_l % 2) == 1, 1, 0)
+    assert select(not has_l, a >= 1, 1)
+    eval_coord0_shorthand_spec(a, b, c, enc_l, yro)
+
+dec verify_coord0_shorthand_roundtrip(expr: [num]) -> Coord0ShorthandSpec:
+    let sp = parse_coord0_shorthand(expr)
+    let comp = format_coord0_compact_shorthand(sp.a, sp.b, sp.c, sp.enclosure_l, sp.yro)
+    let full = format_coord0_full_shorthand(sp.a, sp.b, sp.c, sp.enclosure_l, sp.yro)
+    let p_comp = parse_coord0_shorthand(comp)
+    let p_full = parse_coord0_shorthand(full)
+    assert p_comp.a == sp.a and p_comp.b == sp.b and p_comp.c == sp.c and p_comp.enclosure_l == sp.enclosure_l and p_comp.yro == sp.yro
+    assert p_full.a == sp.a and p_full.b == sp.b and p_full.c == sp.c and p_full.enclosure_l == sp.enclosure_l and p_full.yro == sp.yro
+    assert format_coord0_compact_shorthand(p_comp.a, p_comp.b, p_comp.c, p_comp.enclosure_l, p_comp.yro) == comp
+    sp
+
+dec compressed_branch_support(sp: Coord0ShorthandSpec) -> num:
+    (sp.a * cs_min(PI_33, sp.enclosure_l)) + (sp.b * cs_min(PI_34, sp.enclosure_l))
+
+dec eval_contact_fusion_rung(expr_f: [num], expr_g: [num], rebalance_expr: [num], c_close_decl: num, p_d_decl: num) -> ContactFusionRungAudit:
+    assert cs_is_int(c_close_decl) and cs_is_int(p_d_decl) and c_close_decl > 0 and p_d_decl > 0
+    let f_sp = verify_coord0_shorthand_roundtrip(expr_f)
+    let g_sp = verify_coord0_shorthand_roundtrip(expr_g)
+    let sum_a = f_sp.a + g_sp.a
+    let sum_b = f_sp.b + g_sp.b
+    let sum_c = f_sp.c + g_sp.c
+    let prod = select(
+        len(rebalance_expr) > 0,
+        verify_coord0_shorthand_roundtrip(rebalance_expr),
+        eval_coord0_shorthand_spec(sum_a, sum_b, sum_c, coord0_default_l(sum_a), 0),
+    )
+    assert (prod.a + prod.b) == (sum_a + sum_b)
+    assert (prod.a - prod.c) == ((f_sp.a - f_sp.c) + (g_sp.a - g_sp.c))
+    let l_in_max = cs_max(f_sp.enclosure_l, g_sp.enclosure_l)
+    let lifted = select(prod.enclosure_l > l_in_max, 1, 0)
+    let pi_f = compressed_branch_support(f_sp)
+    let pi_g = compressed_branch_support(g_sp)
+    let h_mu = 1
+    let rd_fuse = pi_f + h_mu + pi_g
+    let s_res = p_d_decl - c_close_decl
+    let x_shed = cs_max(0, s_res)
+    ContactFusionRungAudit(
+        f_sp,
+        g_sp,
+        prod,
+        format_coord0_compact_shorthand(f_sp.a, f_sp.b, f_sp.c, f_sp.enclosure_l, f_sp.yro),
+        format_coord0_compact_shorthand(g_sp.a, g_sp.b, g_sp.c, g_sp.enclosure_l, g_sp.yro),
+        format_coord0_compact_shorthand(prod.a, prod.b, prod.c, prod.enclosure_l, prod.yro),
+        format_coord0_full_shorthand(prod.a, prod.b, prod.c, prod.enclosure_l, prod.yro),
+        l_in_max,
+        prod.enclosure_l,
+        lifted,
+        pi_f,
+        h_mu,
+        pi_g,
+        rd_fuse,
+        p_d_decl,
+        c_close_decl,
+        s_res,
+        x_shed,
+    )

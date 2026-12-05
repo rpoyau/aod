@@ -30,6 +30,12 @@
       "number": "B.4.2",
       "page": 59
     },
+    "app:cc-compact-shorthand": {
+      "display": "B.4.4",
+      "kind": "appendix-subsubsection",
+      "number": "B.4.4",
+      "page": 59
+    },
     "app:cc-count-basis": {
       "display": "B.4.1",
       "kind": "appendix-subsubsection",
@@ -160,25 +166,25 @@
       "display": "D.1",
       "kind": "appendix-subsection",
       "number": "D.1",
-      "page": 61
+      "page": 62
     },
     "app:cycle-shedding-demo-setup": {
       "display": "D.1",
       "kind": "appendix-subsection",
       "number": "D.1",
-      "page": 61
+      "page": 62
     },
     "app:cycle-shedding-demo-statements": {
       "display": "D.2",
       "kind": "appendix-subsection",
       "number": "D.2",
-      "page": 61
+      "page": 62
     },
     "app:cycle-shedding-demonstration": {
       "display": "D",
       "kind": "appendix",
       "number": "D",
-      "page": 61
+      "page": 62
     },
     "app:fractal-address-bip-biz": {
       "display": "A",
@@ -226,7 +232,7 @@
       "display": "(199)",
       "kind": "equation",
       "number": "199",
-      "page": 66
+      "page": 67
     },
     "app:proto:falsification": {
       "display": "I.4",
@@ -238,7 +244,7 @@
       "display": "I.3",
       "kind": "appendix-subsection",
       "number": "I.3",
-      "page": 66
+      "page": 67
     },
     "app:proto:scope": {
       "display": "I.1",
@@ -262,7 +268,7 @@
       "display": "H.5",
       "kind": "appendix-subsection",
       "number": "H.5",
-      "page": 65
+      "page": 66
     },
     "app:rd-tests:markov-kernel": {
       "display": "H.3",
@@ -298,7 +304,7 @@
       "display": "(196)",
       "kind": "equation",
       "number": "196",
-      "page": 65
+      "page": 66
     },
     "app:rd:eq:reflected-return": {
       "display": "(197)",
@@ -316,13 +322,13 @@
       "display": "G",
       "kind": "appendix",
       "number": "G",
-      "page": 64
+      "page": 65
     },
     "app:scoped-flux:eq:afc-pairing": {
       "display": "(193)",
       "kind": "equation",
       "number": "193",
-      "page": 64
+      "page": 65
     },
     "app:scoped-flux:eq:residual": {
       "display": "(194)",
@@ -340,13 +346,13 @@
       "display": "G.1",
       "kind": "appendix-subsection",
       "number": "G.1",
-      "page": 64
+      "page": 65
     },
     "app:scoped-flux:statements": {
       "display": "G.2",
       "kind": "appendix-subsection",
       "number": "G.2",
-      "page": 64
+      "page": 65
     },
     "app:stoch-alpha-advantage": {
       "display": "C.3.3",
@@ -382,7 +388,7 @@
       "display": "C.3.4",
       "kind": "appendix-subsubsection",
       "number": "C.3.4",
-      "page": 60
+      "page": 61
     },
     "app:stoch-scope": {
       "display": "C.1",
@@ -412,7 +418,7 @@
       "display": "(189)",
       "kind": "equation",
       "number": "189",
-      "page": 60
+      "page": 61
     },
     "app:stochastic:eq:ret-alpha-advantage": {
       "display": "(190)",
@@ -2869,9 +2875,9 @@
       "page": 9
     }
   },
-  "entry_count": 478,
+  "entry_count": 479,
   "main_input_count": 46,
   "main_pdf_filename": "main.pdf",
-  "main_sources_sha256": "f0a7405ca8336ec7ea2a8043435accc99d7d4902c07b41c834469768a9647db1",
+  "main_sources_sha256": "14898aa4cbab6a9f0352e41487b2628980c224d0d4057e5a1ddcc97ce07b45c4",
   "schema": "aod.typst.main-registry.v1"
 }

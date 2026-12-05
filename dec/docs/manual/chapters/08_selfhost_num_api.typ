@@ -74,7 +74,7 @@ Source SHA-256: `0699c6c5ef4998c8130f59072696fd9d8de5f060e1a7f6a42435f6664715ac2
 
 == Module #text(font: ("Latin Modern Mono", "DejaVu Sans Mono"), size: 0.88em)[dec/stdlib/cluster_sadar.dec] <sec:num-api-2>
 
-Source SHA-256: `93a5c34fcbd492c55348f03a38b87037dd3c5fb1e2c29bd077cffeb0b12e2018` (10 consts, 5 enums, 21 structs, 51 decs).
+Source SHA-256: `f90c6db475f9362bb974f74a67484edd076bff7ead4e8cfa43161e82262ba05f` (10 consts, 5 enums, 23 structs, 69 decs).
 
 #block(width: 100%)[
   #set text(size: 7.9pt)
@@ -171,6 +171,26 @@ Source SHA-256: `93a5c34fcbd492c55348f03a38b87037dd3c5fb1e2c29bd077cffeb0b12e201
     [`dec`], [`eval_single_control_reos`], [`dec eval_single_control_reos(n_33: num, n_34: num, n_12: num, l_2: num)` #box[`-> SingleControlReosAudit`]],
     [`dec`], [`eval_matched_reos_response`], [`dec eval_matched_reos_response(rho_1: num, ctrl_1: num, rho_2: num, ctrl_2: num)` #box[`-> num`]],
     [`dec`], [`eval_po210_boundary_decay_balance`], [`dec eval_po210_boundary_decay_balance()` #box[`-> Po210BoundaryDecayAudit`]],
+    [`struct`], [`Coord0ShorthandSpec`], [`struct Coord0ShorthandSpec`],
+    [`struct`], [`ContactFusionRungAudit`], [`struct ContactFusionRungAudit`],
+    [`dec`], [`coord0_default_group_m`], [`dec coord0_default_group_m(a: num)` #box[`-> num`]],
+    [`dec`], [`coord0_default_l`], [`dec coord0_default_l(a: num)` #box[`-> num`]],
+    [`dec`], [`shorthand_is_elidable`], [`dec shorthand_is_elidable(a: num, b: num, c: num, enclosure_l: num, yro: num)` #box[`-> num`]],
+    [`dec`], [`eval_coord0_shorthand_spec`], [`dec eval_coord0_shorthand_spec(a: num, b: num, c: num, enclosure_l: num, yro: num)` #box[`-> Coord0ShorthandSpec`]],
+    [`dec`], [`cs_uint_digits_rev`], [`dec cs_uint_digits_rev(n: num, acc: [num])` #box[`-> [num]`]],
+    [`dec`], [`cs_rev_nums_loop`], [`dec cs_rev_nums_loop(src: [num], idx: num, acc: [num])` #box[`-> [num]`]],
+    [`dec`], [`cs_format_uint`], [`dec cs_format_uint(n: num)` #box[`-> [num]`]],
+    [`dec`], [`format_coord0_full_shorthand`], [`dec format_coord0_full_shorthand(a: num, b: num, c: num, enclosure_l: num, yro: num)` #box[`-> [num]`]],
+    [`dec`], [`format_coord0_compact_shorthand`], [`dec format_coord0_compact_shorthand(a: num, b: num, c: num, enclosure_l: num, yro: num)` #box[`-> [num]`]],
+    [`dec`], [`cs_find_code_loop`], [`dec cs_find_code_loop(buf: [num], target: num, pos: num, n: num)` #box[`-> num`]],
+    [`dec`], [`cs_parse_uint_loop`], [`dec cs_parse_uint_loop(buf: [num], pos: num, n: num, acc: num)` #box[`-> num`]],
+    [`dec`], [`cs_parse_uint_step`], [`dec cs_parse_uint_step(buf: [num], pos: num, n: num, acc: num)` #box[`-> num`]],
+    [`dec`], [`cs_parse_uint_slice`], [`dec cs_parse_uint_slice(buf: [num], lo: num, hi: num)` #box[`-> num`]],
+    [`dec`], [`cs_ends_with_yro`], [`dec cs_ends_with_yro(buf: [num])` #box[`-> num`]],
+    [`dec`], [`parse_coord0_shorthand`], [`dec parse_coord0_shorthand(expr: [num])` #box[`-> Coord0ShorthandSpec`]],
+    [`dec`], [`verify_coord0_shorthand_roundtrip`], [`dec verify_coord0_shorthand_roundtrip(expr: [num])` #box[`-> Coord0ShorthandSpec`]],
+    [`dec`], [`compressed_branch_support`], [`dec compressed_branch_support(sp: Coord0ShorthandSpec)` #box[`-> num`]],
+    [`dec`], [`eval_contact_fusion_rung`], [`dec eval_contact_fusion_rung(expr_f: [num], expr_g: [num], rebalance_expr: [num], c_close_decl: num, p_d_decl: num)` #box[`-> ContactFusionRungAudit`]],
     bottomrule,
   )
 ]

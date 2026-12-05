@@ -367,7 +367,7 @@ def test_typst_evaluated_build_pdfs_and_compiler_negative_controls(tmp_path):
     vp = _load_module("aod_verify_typst_parity", "scripts/verify_typst_parity.py")
     outdir = tmp_path / "typst_eval"
     res = vp.verify_evaluated_and_rendered(ROOT, typst_bin, outdir, check_generated_latex=False)
-    assert res["main_labels_verified"] == 478
+    assert res["main_labels_verified"] == 479
     assert res["manual_labels_verified"] == 302
     assert res["equation_numbering"]["main"]["numbered_block_equations"] == 199
     assert res["equation_numbering"]["main"]["unlabeled_numbered_equations"] == 0

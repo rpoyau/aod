@@ -76,7 +76,7 @@
         "formulas (81 entries): UNCHANGED",
         "frozen_sha256: 6 relocated to archive/latex_baseline_98ddfa0/, 6 canonical typst/ counterparts + 20 boundary_sadar CSVs added, 18 representation/tooling/test digests updated"
       ],
-      "new_sha256": "7cd849d0f6bb4468f90e7647c291a17359e7c3cbe026222c33f01137de8e9bf8",
+      "new_sha256": "4444c1595330fdd9e3be0c94418a1fc88561dedf2f083fe09a8a69e0c18cb44e",
       "old_sha256": "10ee953f5005054e639993d97d1b1b20bbc4b8b1e0c079d22d9156fd07efbc24",
       "scientific_substance_changed": false,
       "scope": "representation_path_and_frozen_ledger_only"
@@ -147,7 +147,7 @@
     {
       "path": "dec/stdlib/cluster_sadar.dec",
       "reason": "Pure self-hosted dec compiler, standard library, and canonical 18-sector / 60-vector AOD reference engine",
-      "sha256": "93a5c34fcbd492c55348f03a38b87037dd3c5fb1e2c29bd077cffeb0b12e2018"
+      "sha256": "f90c6db475f9362bb974f74a67484edd076bff7ead4e8cfa43161e82262ba05f"
     },
     {
       "path": "dec/stdlib/csv.dec",

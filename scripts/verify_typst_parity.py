@@ -3295,6 +3295,7 @@ POST_BASELINE_MAIN_EQUATION_LABELS = frozenset({
 })
 
 POST_BASELINE_MAIN_LABELS = frozenset({
+    "app:cc-compact-shorthand",
     "eq:awareness-cell-density",
     "eq:awareness-iterated-carriage",
     "eq:awareness-reos-response",
@@ -3335,7 +3336,28 @@ POST_BASELINE_COMPACTED_MAIN_UNITS = frozenset({
 })
 
 POST_BASELINE_COMPACTED_MAIN_INLINE_MATH: dict[str, frozenset] = {
-    'typst/appendices/B_curling_curls.typ': frozenset(),
+    'typst/appendices/B_curling_curls.typ': frozenset({
+        ('MATH', ('sub', ('font', 'cal', ('sym', 'B')), ('text', 'curl'))),
+        ('MATH', ('seq', (('sym', 'a'), ('op', ';'), ('sym', 'b'), ('op', ';'), ('sym', 'c'), ('op', ':'), ('sym', 'L'), ('op', '=='), ('sym', 'a'), ('op', ':'), ('sym', 'b'), ('op', ':'), ('sym', 'c'), ('op', ':'), ('op', ':'), ('sym', 'L'), ('op', ','), ('sym', 'a'), ('op', ';'), ('sym', 'b'), ('op', ';'), ('sym', 'c'), ('op', ':'), ('sym', 'L'), ('text', 'yro'), ('op', '=='), ('sym', 'a'), ('op', ':'), ('sym', 'b'), ('op', ':'), ('sym', 'c'), ('op', ':'), ('op', ':'), ('sym', 'L'), ('text', 'yro'), ('op', ',')))),
+        ('MATH', ('text', 'yro')),
+        ('MATH', ('seq', (('sym', 'L'), ('op', '='), ('num', '2'), ('sym', 'm'), ('op', '+'), ('num', '1')))),
+        ('MATH', ('seq', (('sub', ('sym', 'L'), ('text', 'def')), ('group', '(', ('sym', 'a')), ('op', '='), ('num', '2'), ('sym', 'm'), ('group', '(', ('sym', 'a'))))),
+        ('MATH', ('seq', (('sub', ('sym', 'Gamma'), ('seq', (('sym', 'm'), ('op', '-'), ('num', '1')))), ('op', '<'), ('sym', 'a'), ('op', '<='), ('sub', ('sym', 'Gamma'), ('sym', 'm'))))),
+        ('MATH', ('seq', (('sym', 'a'), ('op', '>='), ('num', '1')))),
+        ('MATH', ('seq', (('sub', ('sym', 'Gamma'), ('num', '2')), ('op', '='), ('num', '0')))),
+        ('MATH', ('seq', (('sub', ('sym', 'L'), ('text', 'def')), ('group', '(', ('num', '0')), ('op', '='), ('num', '6')))),
+        ('MATH', ('seq', (('sym', 'a'), ('op', ';'), ('sym', 'b'), ('op', '=='), ('sym', 'a'), ('op', ';'), ('sym', 'b'), ('op', ';'), ('sym', 'a'), ('op', ':'), ('sub', ('sym', 'L'), ('text', 'def')), ('group', '(', ('sym', 'a')), ('group', '(', ('seq', (('sym', 'a'), ('op', '>='), ('num', '1'), ('op', ','), ('sym', 'b'), ('op', '>='), ('num', '1')))), ('op', ','), ('sym', 'a'), ('op', '=='), ('sym', 'a'), ('op', ';'), ('num', '0'), ('op', ';'), ('sym', 'a'), ('op', ':'), ('sub', ('sym', 'L'), ('text', 'def')), ('group', '(', ('sym', 'a')), ('group', '(', ('seq', (('sym', 'a'), ('op', '>='), ('num', '1')))), ('op', ',')))),
+        ('MATH', ('seq', (('sym', 'a'), ('op', '='), ('num', '0')))),
+        ('MATH', ('seq', (('sym', 'c'), ('op', '!='), ('sym', 'a')))),
+        ('MATH', ('seq', (('sym', 'L'), ('op', '!='), ('sub', ('sym', 'L'), ('text', 'def')), ('group', '(', ('sym', 'a'))))),
+        ('MATH', ('seq', (('sym', 'L'), ('text', 'yro')))),
+        ('MATH', ('seq', (('sym', 'a'), ('op', ';'), ('sym', 'b'), ('op', ';'), ('sym', 'c'), ('op', ':'), ('sym', 'L')))),
+        ('MATH', ('seq', (('sym', 'a'), ('op', ';'), ('sym', 'b'), ('op', ';'), ('sym', 'c'), ('op', ':'), ('sym', 'L'), ('text', 'yro')))),
+        ('MATH', ('num', '0')),
+        ('MATH', ('seq', (('group', '(', ('seq', (('sym', 'Z'), ('op', ','), ('sym', 'A'), ('op', ','), ('sym', 'Delta'), ('sym', 'q')))), ('op', '='), ('group', '(', ('seq', (('sym', 'a'), ('op', ','), ('sym', 'a'), ('op', '+'), ('sym', 'b'), ('op', ','), ('sym', 'a'), ('op', '-'), ('sym', 'c'))))))),
+        ('MATH', ('group', 'angle', ('seq', (('sym', 's'), ('op', ':'), ('num', '0'), ('op', ':'), ('sym', 's'), ('op', ':'), ('op', ':'), ('sym', 'L'))))),
+        ('MATH', ('seq', (('sym', 's'), ('op', '='), ('sym', 'a'), ('op', '-'), ('sub', ('sym', 'Gamma'), ('seq', (('sym', 'm'), ('op', '-'), ('num', '1'))))))),
+    }),
     'typst/appendices/D_cycle_shedding_demonstration.typ': frozenset({
         ('MATH', ('group', '(', ('seq', (('sub', ('sym', 'eta'), ('text', 'ret')), ('op', ','), ('sub', ('sym', 'gamma'), ('sym', 'span')), ('op', ','), ('sub', ('sym', 'lambda'), ('text', 'reclose')))))),
         ('MATH', ('seq', (('sub', ('accent', 'tilde', ('sym', 'P')), ('sym', 't')), ('op', '='), ('sub', ('sym', 'P'), ('sym', 't')), ('op', '+'), ('sub', ('sym', 'X'), ('sym', 't'))))),
@@ -3523,7 +3545,7 @@ POST_BASELINE_COMPACTED_MAIN_INLINE_MATH: dict[str, frozenset] = {
 }
 
 POST_BASELINE_COMPACTED_MAIN_MATH_SEQ_SHA256: dict[str, str] = {
-    'typst/appendices/B_curling_curls.typ': '47290715a132fe4360e3e0f1e72875fe914f5f5b84956d6a0bd7a06de7287cd9',
+    'typst/appendices/B_curling_curls.typ': 'eeaab080ecdb125f255aa22cd9fee0cd46b45f0933959906857efa47e38c69cd',
     'typst/appendices/D_cycle_shedding_demonstration.typ': '8ca00a7e12f6e30aff2df1a3fbb46530f2244859f4a817bc449aafa8dff5207b',
     'typst/appendices/F_wave.typ': '5916ba22a6760c608d10e5a05a6f15579e01045b153054bb68eadeeea55c7367',
     'typst/sections/05_curl_closure_duon_current.typ': 'a1d8c38d04752ae41c1e80be5931ba00cfeb88175e9ffa48f8251a74ebbae435',

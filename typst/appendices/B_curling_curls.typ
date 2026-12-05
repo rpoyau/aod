@@ -126,6 +126,20 @@ Filled shared enclosures have count form $m:m:0::2 m$, $m gt.eq 3$, under
 #secref("subsec:filled-shared-enclosures") and the count basis above.
 
 
+=== Compact count shorthand and deterministic elision <app:cc-compact-shorthand>
+
+
+Semicolon-delimited shorthand writes the count form $a:b:c::L$ over $cal(B)_(upright("curl"))$ as
+
+#math.equation(block: true, numbering: none, $ a ; b ; c : L equiv a : b : c :: L, wide a ; b ; c : L upright("yro") equiv a : b : c :: L upright("yro"), $)
+
+with odd-window route suffix $upright("yro")$ for odd $L = 2 m + 1$ under #eqref("eq:odd-support-index"). Under #secref("subsec:coord-zero-support-enclosure-grouping"), let $L_(upright("def")) (a) = 2 m(a)$ where $Gamma_(m - 1) < a lt.eq Gamma_m$ for $a gt.eq 1$ ($m gt.eq 3$, $Gamma_2 = 0$) and $L_(upright("def")) (0) = 6$. Deterministic elision compresses neutral default-enclosure forms bijectively:
+
+#math.equation(block: true, numbering: none, $ a ; b equiv a ; b ; a : L_"def" (a) quad (a gt.eq 1, med b gt.eq 1), wide a equiv a ; 0 ; a : L_"def" (a) quad (a gt.eq 1), $)
+
+while all remaining states ($a = 0$, $c eq.not a$, $L eq.not L_(upright("def")) (a)$, or odd $L upright("yro")$) retain the full four-field form $a ; b ; c : L$ or $a ; b ; c : L upright("yro")$. At coordinate $0$, cumulative shorthand $a ; b ; c : L$ pairs with total counts $(Z, A, Delta q) = (a, a + b, a - c)$, whereas local outer-ring seat projections $chevron.l s : 0 : s :: L chevron.r$ record $s = a - Gamma_(m - 1)$.
+
+
 
 == Active naming set <app:cc-active-naming-set>
 #aod-anchor(<app:cc-standalone-enclosed-names>)
@@ -156,7 +170,7 @@ Filled shared enclosures have count form $m:m:0::2 m$, $m gt.eq 3$, under
     [Four-cycle / four-enclosure terms], [tetrion, tetron $E_4$, tetratrion $3:4$, tetrad], [#appref("app:cc-tetrion-tetron-tetratrion")],
     [Curling curls], [Dimonon, Trio, Ditrion, Tritrion, Tetratrion], [#appref("app:cc-families")],
     [Outer enclosures], [hexon, octon, decon], [#appref("app:cc-support-enclosure-names")],
-    [Count forms], [$1:1:0::6$, filled shared enclosures], [#appref("app:cc-count-compression")],
+    [Count forms], [$1:1:0::6$, filled shared enclosures, $a;b;c:L$ shorthand], [#appref("app:cc-count-compression"), #appref("app:cc-compact-shorthand")],
     bottomrule,
   )
 }
