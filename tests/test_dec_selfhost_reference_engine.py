@@ -268,3 +268,111 @@ dec main() -> ():
     r_yb = subprocess.run([str(eng), "--sector", "cluster_sadar_live_tables"], cwd=ws_yb, capture_output=True)
     assert r_yb.returncode != 0, "Swapping Yb-171 hyperfine cells must fail closed"
 
+
+def _make_disposable_root_ws(td: Path, overrides: dict[str, bytes]) -> None:
+    """Create a disposable workspace allowing overrides at root, contracts/scientific/, or manual/data/boundary_sadar/."""
+    for entry in ROOT.iterdir():
+        if entry.name in (".git", "_build"):
+            continue
+        if entry.name in overrides:
+            (td / entry.name).write_bytes(overrides[entry.name])
+        elif entry.name == "contracts" and any(k.startswith("contracts/") for k in overrides):
+            (td / "contracts" / "scientific").mkdir(parents=True)
+            for csub in (ROOT / "contracts").iterdir():
+                if csub.name != "scientific":
+                    (td / "contracts" / csub.name).symlink_to(csub)
+            for sfile in (ROOT / "contracts" / "scientific").iterdir():
+                rel = f"contracts/scientific/{sfile.name}"
+                if rel in overrides:
+                    (td / rel).write_bytes(overrides[rel])
+                else:
+                    (td / rel).symlink_to(sfile)
+        elif entry.name == "manual" and any(k.startswith("manual/data/boundary_sadar/") for k in overrides):
+            (td / "manual" / "data" / "boundary_sadar").mkdir(parents=True)
+            for sub in (ROOT / "manual").iterdir():
+                if sub.name != "data":
+                    (td / "manual" / sub.name).symlink_to(sub)
+            for dsub in (ROOT / "manual" / "data").iterdir():
+                if dsub.name != "boundary_sadar":
+                    (td / "manual" / "data" / dsub.name).symlink_to(dsub)
+            for bsub in (ROOT / "manual" / "data" / "boundary_sadar").iterdir():
+                rel = f"manual/data/boundary_sadar/{bsub.name}"
+                if rel in overrides:
+                    (td / rel).write_bytes(overrides[rel])
+                else:
+                    (td / rel).symlink_to(bsub)
+        else:
+            (td / entry.name).symlink_to(entry)
+
+
+def test_r05_sector17_live_csv_and_cycle_shedding_hostile_swaps(tmp_path):
+    dec_bin = _find_dec_bin()
+    eng = _find_dec_engine(tmp_path)
+    if dec_bin is None or eng is None:
+        pytest.skip("Self-hosted dec binary not prebuilt in local environment")
+
+    # 1. Hostile swap in hydrogen_shell_radii_live.csv (S2 <-> S3 r_n_over_r1: 4 <-> 9)
+    rad_rel = "manual/data/boundary_sadar/hydrogen_shell_radii_live.csv"
+    rad_lines = (ROOT / rad_rel).read_text(encoding="utf-8").splitlines()
+    rad_rows = [ln.split(",") for ln in rad_lines[1:]]
+    rad_rows[1][2], rad_rows[2][2] = rad_rows[2][2], rad_rows[1][2]
+    ws_rad = tmp_path / "ws_rad"
+    ws_rad.mkdir()
+    _make_disposable_ws(ws_rad, rad_rel, ("\n".join([rad_lines[0], *(",".join(r) for r in rad_rows)]) + "\n").encode("utf-8"))
+    r_rad = subprocess.run([str(eng), "--sector", "cluster_sadar_live_tables"], cwd=ws_rad, capture_output=True)
+    assert r_rad.returncode != 0, "Swapping r_n_over_r1 in hydrogen_shell_radii_live.csv must fail closed"
+
+    # 2. Hostile swap in solar_o0_display_live.csv (ao_display / residual_display across rows 0 & 1)
+    sol_rel = "manual/data/boundary_sadar/solar_o0_display_live.csv"
+    sol_lines = (ROOT / sol_rel).read_text(encoding="utf-8").splitlines()
+    sol_rows = [ln.split(",") for ln in sol_lines[1:]]
+    sol_rows[0][3], sol_rows[1][3] = sol_rows[1][3], sol_rows[0][3]
+    sol_rows[0][5], sol_rows[1][5] = sol_rows[1][5], sol_rows[0][5]
+    ws_sol = tmp_path / "ws_sol"
+    ws_sol.mkdir()
+    _make_disposable_ws(ws_sol, sol_rel, ("\n".join([sol_lines[0], *(",".join(r) for r in sol_rows)]) + "\n").encode("utf-8"))
+    r_sol = subprocess.run([str(eng), "--sector", "cluster_sadar_live_tables"], cwd=ws_sol, capture_output=True)
+    assert r_sol.returncode != 0, "Swapping ao_display/residual_display in solar_o0_display_live.csv must fail closed"
+
+    # 3. Hostile row swap in tetratrion_decay_and_hdt_shells.csv (Deuterium <-> Tritium rows)
+    tet_rel = "manual/data/boundary_sadar/tetratrion_decay_and_hdt_shells.csv"
+    tet_lines = (ROOT / tet_rel).read_text(encoding="utf-8").splitlines(True)
+    tet_swapped = list(tet_lines)
+    tet_swapped[4], tet_swapped[5] = tet_swapped[5], tet_swapped[4]
+    ws_tet = tmp_path / "ws_tet"
+    ws_tet.mkdir()
+    _make_disposable_ws(ws_tet, tet_rel, "".join(tet_swapped).encode("utf-8"))
+    r_tet = subprocess.run([str(eng), "--sector", "cluster_sadar_live_tables"], cwd=ws_tet, capture_output=True)
+    assert r_tet.returncode != 0, "Swapping Deuterium and Tritium rows in tetratrion_decay_and_hdt_shells.csv must fail closed"
+
+    # 4. Hostile lead <-> lag column swap in wavelet_shedding_simulation.csv
+    shed_rel = "wavelet_shedding_simulation.csv"
+    shed_lines = (ROOT / shed_rel).read_text(encoding="utf-8").splitlines()
+    shed_rows = [ln.split(",") for ln in shed_lines[1:]]
+    for r in shed_rows:
+        r[1], r[2] = r[2], r[1]
+    shed_swapped_bytes = ("\n".join([shed_lines[0], *(",".join(r) for r in shed_rows)]) + "\n").encode("utf-8")
+
+    # 4a. Fails closed against CANONICAL_BINDINGS.json frozen_sha256
+    ws_shed_frozen = tmp_path / "ws_shed_frozen"
+    ws_shed_frozen.mkdir()
+    _make_disposable_root_ws(ws_shed_frozen, {shed_rel: shed_swapped_bytes})
+    r_sf = subprocess.run([str(eng), "--sector", "cycle_shedding"], cwd=ws_shed_frozen, capture_output=True)
+    assert r_sf.returncode != 0, "Swapping lead and lag in wavelet_shedding_simulation.csv must fail frozen_sha256"
+
+    # 4b. Even if CANONICAL_BINDINGS.json is re-hashed, verify_shed_rows_loop STILL fails closed on signed lead-lag!
+    cb_copy = json.loads((ROOT / "contracts/scientific/CANONICAL_BINDINGS.json").read_text(encoding="utf-8"))
+    cb_copy["frozen_sha256"][shed_rel] = hashlib.sha256(shed_swapped_bytes).hexdigest()
+    ws_shed_live = tmp_path / "ws_shed_live"
+    ws_shed_live.mkdir()
+    _make_disposable_root_ws(
+        ws_shed_live,
+        {
+            shed_rel: shed_swapped_bytes,
+            "contracts/scientific/CANONICAL_BINDINGS.json": (json.dumps(cb_copy, indent=2) + "\n").encode("utf-8"),
+        },
+    )
+    r_sl = subprocess.run([str(eng), "--sector", "cycle_shedding"], cwd=ws_shed_live, capture_output=True)
+    assert r_sl.returncode != 0, "verify_shed_rows_loop must reject swapped lead and lag trajectories independently of SHA lock"
+
+

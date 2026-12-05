@@ -17,16 +17,24 @@ use dec::stdlib::json:
 use dec::stdlib::csv:
     CsvTable, parse_csv, csv_col_idx, parse_whitespace_table
 use dec::stdlib::q4:
-    q4_flip_axis, q4_hamming
+    Q4ShellDist, q4_flip_axis, q4_hamming, q4_shell_dist
+use dec::stdlib::wavelet:
+    balmer_norm
 use dec::stdlib::cyclotomic:
     GaussRat, Cyc12, pow_num, isqrt_floor, isqrt_ceil, round_half_even,
     z4_dft_norm, z4_idft_norm, z4_parseval_time, z4_parseval_freq,
     z12_pulse_dft, machin_pi_enclosure
 use dec::stdlib::cluster_sadar:
-    HeavyMetalFrgRecord, q4_edge_dist,
+    RD_12, RD_32, RD_33, RD_34, HeavyMetalFrgRecord, q4_edge_dist,
     eval_coord0_cluster, eval_internal_leg, eval_tetratrion_decay_and_hdt,
     eval_enclosure_parity_row, eval_cadence_shell_law,
     eval_heavy_metal_frg_awareness, eval_po210_boundary_decay_balance
+use dec::engine::vec_core:
+    eval_vec_core
+use dec::engine::vec_sadar_manual:
+    eval_vec_sadar_manual
+use dec::engine::vec_cluster_heavy:
+    eval_vec_cluster_heavy
 
 struct SectorResult:
     sector_id: [num]
@@ -395,6 +403,74 @@ dec parse_sci_split(tok: [num], ep: num, n: num) -> num:
         mant / pow_num(10, -exp_v),
     )
 
+dec sci_scale_down_loop(x: num, exp_v: num) -> [num]:
+    select(x >= 10, sci_scale_down_loop(x / 10, exp_v + 1), [x, exp_v])
+
+dec sci_scale_up_loop(x: num, exp_v: num) -> [num]:
+    select(x < 1, sci_scale_up_loop(x * 10, exp_v - 1), [x, exp_v])
+
+dec format_sci_exact(q: num, sig_digits: num) -> [num]:
+    assert q > 0 and sig_digits >= 2
+    let s1 = sci_scale_down_loop(q, 0)
+    let s2 = sci_scale_up_loop(s1[0], s1[1])
+    let places = sig_digits - 1
+    let r0 = round_half_even(s2[0], places)
+    let r_adj = select(r0 >= 10, r0 / 10, r0)
+    let exp_adj = select(r0 >= 10, s2[1] + 1, s2[1])
+    let mant = format_fixed_dp(r_adj, places)
+    let exp_str = select(exp_adj >= 0, concat("+", num_to_text(exp_adj)), num_to_text(exp_adj))
+    join_text([mant, "e", exp_str])
+
+dec sqrt_scale_down_loop(x: num, exp2: num) -> [num]:
+    select(x >= 100, sqrt_scale_down_loop(x / 100, exp2 + 1), [x, exp2])
+
+dec sqrt_scale_up_loop(x: num, exp2: num) -> [num]:
+    select(x < 1, sqrt_scale_up_loop(x * 100, exp2 - 1), [x, exp2])
+
+dec sqrt_sci_exact(q: num, sig_digits: num) -> [num]:
+    assert q > 0 and sig_digits >= 2
+    let s1 = sqrt_scale_down_loop(q, 0)
+    let s2 = sqrt_scale_up_loop(s1[0], s1[1])
+    let x = s2[0]
+    let exp2 = s2[1]
+    let extra = sig_digits + 10
+    let scale_pow = pow_num(10, 2 * extra)
+    let num_scaled = (num_part(x) * scale_pow) // den_part(x)
+    let lo_i = isqrt_floor(num_scaled)
+    let hi_i = lo_i + 1
+    let denom_e = pow_num(10, extra)
+    let ten_pow = select(exp2 >= 0, pow_num(10, exp2), 1 / pow_num(10, -exp2))
+    let s_lo = format_sci_exact((lo_i / denom_e) * ten_pow, sig_digits)
+    let s_hi = format_sci_exact((hi_i / denom_e) * ten_pow, sig_digits)
+    assert s_lo == s_hi
+    s_lo
+
+dec jparse_pq_pair(doc: JsonDoc, cid: num) -> num:
+    let arr = jreq_arr(doc, cid)
+    assert len(arr) == 2
+    let pv = parse_strict_int_str(jreq_str(doc, arr[0]))
+    let qv = parse_strict_int_str(jreq_str(doc, arr[1]))
+    assert qv > 0
+    pv / qv
+
+dec replace_char_loop(s: [num], from_c: num, to_c: num, idx: num, n: num, acc: [[num]]) -> [num]:
+    select(
+        idx >= n,
+        join_text(acc),
+        replace_char_loop(
+            s,
+            from_c,
+            to_c,
+            idx + 1,
+            n,
+            push(acc, select(s[idx] == from_c, [to_c], [s[idx]])),
+        ),
+    )
+
+dec replace_ascii_char(s: [num], from_c: num, to_c: num) -> [num]:
+    let empty_a: [[num]] = []
+    replace_char_loop(s, from_c, to_c, 0, len(s), empty_a)
+
 dec ascii_lower_loop(s: [num], idx: num, n: num, acc: [[num]]) -> [num]:
     select(
         idx >= n,
@@ -554,14 +630,205 @@ dec ncw_eval_hamming(doc: JsonDoc) -> CaseEval:
         ),
     )
 
+struct AfcFluxOut:
+    ok: num
+    f00: num
+    f01: num
+    f10: num
+    f11: num
+
+struct OrientedChanIn:
+    u: num
+    v: num
+    pressure: num
+    asym: num
+    lineage: [num]
+
+struct AodFluxEntry:
+    u: num
+    v: num
+    lineage: [num]
+    val: num
+
+struct AodLedgerOut:
+    ok: num
+    entries: [AodFluxEntry]
+
+struct AodStokesOut:
+    ok: num
+    internal: num
+    divergence: num
+    boundary: num
+    lineages: [[num]]
+
+dec afc_flux_2x2(mem: [num], p00: num, p01: num, p10: num, p11: num) -> AfcFluxOut:
+    let m_ok = len(mem) == 2 and mem[0] >= 0 and mem[1] >= 0 and (mem[0] + mem[1]) == 1
+    let p_ok = p00 >= 0 and p01 >= 0 and (p00 + p01) == 1 and p10 >= 0 and p11 >= 0 and (p10 + p11) == 1
+    select(
+        m_ok == 0 or p_ok == 0,
+        AfcFluxOut(0, 0, 0, 0, 0),
+        AfcFluxOut(
+            1,
+            0,
+            (mem[0] * p01) - (mem[1] * p10),
+            (mem[1] * p10) - (mem[0] * p01),
+            0,
+        ),
+    )
+
+dec aod_ledger_find_idx_loop(ents: [AodFluxEntry], u: num, v: num, lin: [num], idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        -1,
+        select(
+            ents[idx].u == u and ents[idx].v == v and ents[idx].lineage == lin,
+            idx,
+            aod_ledger_find_idx_loop(ents, u, v, lin, idx + 1, n),
+        ),
+    )
+
+dec aod_ledger_lookup(ents: [AodFluxEntry], u: num, v: num, lin: [num]) -> num:
+    let fi = aod_ledger_find_idx_loop(ents, u, v, lin, 0, len(ents))
+    assert fi >= 0
+    ents[fi].val
+
+dec aod_flux_build_loop(chans: [OrientedChanIn], idx: num, n: num, ents: [AodFluxEntry]) -> AodLedgerOut:
+    select(
+        idx >= n,
+        AodLedgerOut(1, ents),
+        aod_flux_build_step(chans, idx, n, ents),
+    )
+
+dec aod_flux_build_step(chans: [OrientedChanIn], idx: num, n: num, ents: [AodFluxEntry]) -> AodLedgerOut:
+    let ch = chans[idx]
+    let base_ok = ch.u != ch.v and len(ch.lineage) > 0 and ch.pressure >= 0
+    let val = ch.pressure * ch.asym
+    let fi = aod_ledger_find_idx_loop(ents, ch.u, ch.v, ch.lineage, 0, len(ents))
+    select(
+        base_ok == 0,
+        AodLedgerOut(0, ents),
+        select(
+            fi >= 0,
+            select(
+                ents[fi].val == val,
+                aod_flux_build_loop(chans, idx + 1, n, ents),
+                AodLedgerOut(0, ents),
+            ),
+            aod_flux_build_loop(
+                chans,
+                idx + 1,
+                n,
+                push(push(ents, AodFluxEntry(ch.u, ch.v, ch.lineage, val)), AodFluxEntry(ch.v, ch.u, ch.lineage, -val)),
+            ),
+        ),
+    )
+
+dec aod_flux_build(chans: [OrientedChanIn]) -> AodLedgerOut:
+    let empty_e: [AodFluxEntry] = []
+    aod_flux_build_loop(chans, 0, len(chans), empty_e)
+
+dec aod_ledger_set_loop(ents: [AodFluxEntry], u: num, v: num, lin: [num], new_val: num, idx: num, n: num, acc: [AodFluxEntry]) -> [AodFluxEntry]:
+    select(
+        idx >= n,
+        acc,
+        aod_ledger_set_loop(
+            ents,
+            u,
+            v,
+            lin,
+            new_val,
+            idx + 1,
+            n,
+            push(
+                acc,
+                select(
+                    ents[idx].u == u and ents[idx].v == v and ents[idx].lineage == lin,
+                    AodFluxEntry(u, v, lin, new_val),
+                    ents[idx],
+                ),
+            ),
+        ),
+    )
+
+dec aod_ledger_antisym_loop(ents: [AodFluxEntry], idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        1,
+        aod_ledger_antisym_step(ents, idx, n),
+    )
+
+dec aod_ledger_antisym_step(ents: [AodFluxEntry], idx: num, n: num) -> num:
+    let e = ents[idx]
+    let ri = aod_ledger_find_idx_loop(ents, e.v, e.u, e.lineage, 0, n)
+    select(ri < 0 or ents[ri].val != -e.val, 0, aod_ledger_antisym_loop(ents, idx + 1, n))
+
+dec aod_stokes_acc_loop(ents: [AodFluxEntry], region: [num], idx: num, n: num, int_s: num, div_s: num, bnd_s: num, lins: [[num]]) -> AodStokesOut:
+    select(
+        idx >= n,
+        AodStokesOut(
+            int_s == 0 and div_s == bnd_s and aod_ledger_antisym_loop(ents, 0, n) == 1,
+            int_s,
+            div_s,
+            bnd_s,
+            lins,
+        ),
+        aod_stokes_acc_step(ents, region, idx, n, int_s, div_s, bnd_s, lins),
+    )
+
+dec aod_stokes_acc_step(ents: [AodFluxEntry], region: [num], idx: num, n: num, int_s: num, div_s: num, bnd_s: num, lins: [[num]]) -> AodStokesOut:
+    let e = ents[idx]
+    let u_in = aw_unique_nums_in_loop(region, e.u, 0, len(region))
+    let v_in = aw_unique_nums_in_loop(region, e.v, 0, len(region))
+    let next_lins = select(str_in_list(lins, e.lineage) == 1, lins, push(lins, e.lineage))
+    aod_stokes_acc_loop(
+        ents,
+        region,
+        idx + 1,
+        n,
+        int_s + select(u_in == 1 and v_in == 1, e.val, 0),
+        div_s + select(u_in == 1, e.val, 0),
+        bnd_s + select(u_in == 1 and v_in == 0, e.val, 0),
+        next_lins,
+    )
+
+dec aod_stokes(ents: [AodFluxEntry], region: [num]) -> AodStokesOut:
+    let empty_l: [[num]] = []
+    aod_stokes_acc_loop(ents, region, 0, len(ents), 0, 0, 0, empty_l)
+
+dec ncw_dedup_strs_loop(xs: [[num]], idx: num, n: num, acc: [[num]]) -> [[num]]:
+    select(
+        idx >= n,
+        acc,
+        ncw_dedup_strs_loop(xs, idx + 1, n, select(str_in_list(acc, xs[idx]) == 1, acc, push(acc, xs[idx]))),
+    )
+
+dec ncw_incident_support_ok(vertex: num, anc_slot: num, scale: num, first_anc: num) -> num:
+    let base_ok = scale >= 0 and vertex >= 0 and vertex < 16 and anc_slot >= 0 and anc_slot < 4
+    let anc_ok = select(first_anc == 1, scale == 0 and vertex == 0, 1)
+    let n0 = q4_flip_axis(vertex, 0)
+    let n1 = q4_flip_axis(vertex, 1)
+    let n2 = q4_flip_axis(vertex, 2)
+    let n3 = q4_flip_axis(vertex, 3)
+    base_ok == 1 and anc_ok == 1 and q4_hamming_pair(vertex, n0) == 1 and q4_hamming_pair(vertex, n1) == 1 and q4_hamming_pair(vertex, n2) == 1 and q4_hamming_pair(vertex, n3) == 1
+
 dec ncw_eval_types(doc: JsonDoc) -> CaseEval:
     let col = jget_bool_def(doc, doc.root, "collapse", 0)
     let pri = jget_bool_def(doc, doc.root, "prior_anchor", 0)
     let sc = jget_int_def(doc, doc.root, "scale", 0)
+    let sup_ok = ncw_incident_support_ok(0, 0, sc, select(sc == 0 and pri == 0, 1, 0))
+    let tags = [
+        "Null:none",
+        select(col == 1, "Q4:0", "fibre:0"),
+        "Q4:0",
+        "anchor:00_8",
+        "scope:B0",
+    ]
+    let empty_s: [[num]] = []
+    let uniq_tags = ncw_dedup_strs_loop(tags, 0, len(tags), empty_s)
     select(
-        col == 1 or pri == 1 or sc < 0,
+        sup_ok == 0 or pri == 1 or len(uniq_tags) != 5,
         CaseEval("REJECT", "{}"),
-        CaseEval("PASS", join_text(["{", json_kv_str("anchor", "00_8"), ", ", json_kv_num("distinct", 5), "}"])),
+        CaseEval("PASS", join_text(["{", json_kv_str("anchor", "00_8"), ", ", json_kv_num("distinct", len(uniq_tags)), "}"])),
     )
 
 dec rev_eq_legs_loop(vs: [num], turn_i: num, k: num) -> num:
@@ -574,86 +841,179 @@ dec rev_eq_legs_loop(vs: [num], turn_i: num, k: num) -> num:
 dec repeat_val_loop(v: num, rem: num, acc: [num]) -> [num]:
     select(rem <= 0, acc, repeat_val_loop(v, rem - 1, push(acc, v)))
 
+dec repeat_char_str_loop(ch_s: [num], rem: num, acc: [[num]]) -> [num]:
+    select(rem <= 0, join_text(acc), repeat_char_str_loop(ch_s, rem - 1, push(acc, ch_s)))
+
+dec ncw_repeat_first_eid_loop(eids: [[num]], idx: num, n: num, acc: [[num]]) -> [[num]]:
+    select(idx >= n, acc, ncw_repeat_first_eid_loop(eids, idx + 1, n, push(acc, eids[0])))
+
+dec ncw_apply_trace_mutations(t0: AwTrace, byp: num, sames: num, wwit: num, nowit: num, repev: num) -> AwTrace:
+    let empty_s: [[num]] = []
+    let eids_m = select(repev == 1 and len(t0.event_ids) > 0, ncw_repeat_first_eid_loop(t0.event_ids, 0, len(t0.event_ids), empty_s), t0.event_ids)
+    let roles_m = select(byp == 1, [1, -1], select(sames == 1, [1, 0, 1], t0.roles))
+    let refl_m = select(
+        nowit == 1,
+        AwReflWitness("", "", "", empty_s, empty_s, "", -1, -1),
+        select(
+            wwit == 1,
+            AwReflWitness(t0.refl.scope, "wrong", t0.refl.turn_id, t0.refl.outbound_ids, t0.refl.return_ids, t0.refl.target_start_id, t0.refl.committed_at, t0.refl.turn_committed_at),
+            t0.refl,
+        ),
+    )
+    aw_trace_recompute_digests(AwTrace(t0.scope, t0.scale, t0.lineage, eids_m, t0.vertices, t0.indices, roles_m, t0.turn, t0.ancestor, refl_m, t0.trace_digest, t0.return_id))
+
 dec ncw_eval_trace_ops(op: [num], doc: JsonDoc) -> CaseEval:
+    let lin = jget_str_def(doc, doc.root, "lineage", "a")
+    let occ = jget_int_def(doc, doc.root, "occurrence", 0)
     let vs = jget_int_arr_def(doc, doc.root, "vertices", [0, 1, 0])
     let dw = jget_int_def(doc, doc.root, "dwell", 0)
-    let sc = jget_int_def(doc, doc.root, "scale", 0)
+    let sc_s = jget_str_def(doc, doc.root, "scope", "B0")
+    let scl = jget_int_def(doc, doc.root, "scale", 0)
     let turn_i = jget_int_def(doc, doc.root, "turn", 1)
+    let chir = jget_int_def(doc, doc.root, "chirality", 1)
+    let st_id = jobj_get(doc, doc.root, "start_index")
+    let start_idx = select(st_id < 0, occ * 10, jreq_int(doc, st_id))
     let byp = jget_bool_def(doc, doc.root, "bypass", 0)
     let sames = jget_bool_def(doc, doc.root, "same_sign", 0)
     let wwit = jget_bool_def(doc, doc.root, "wrong_witness", 0)
-    let nowit = jget_bool_def(doc, doc.root, "no_witness", 0)
-    let empty_l: [num] = []
-    let legs = select(len(vs) >= 3, ncw_hamming_legs_loop(vs, 0, len(vs), empty_l), [-1])
-    let base_ok = sc >= 0 and dw >= 0 and len(vs) >= 3 and turn_i > 0 and turn_i < len(vs) - 1 and byp == 0 and sames == 0 and wwit == 0 and nowit == 0 and all_eq_one_loop(legs, 0, len(legs)) == 1
-    let closed_ok = base_ok == 1 and vs[0] == vs[len(vs) - 1]
+    let nowit = select(jget_bool_def(doc, doc.root, "no_witness", 0) == 1 or jget_bool_def(doc, doc.root, "missing_witness", 0) == 1, 1, 0)
+    let repev = jget_bool_def(doc, doc.root, "repeat_event", 0)
+    let t_raw = aw_make_trace_safe(lin, occ, vs, dw, sc_s, scl, turn_i, start_idx, chir, concat(lin, ":ancestor"))
+    let t = ncw_apply_trace_mutations(t_raw, byp, sames, wwit, nowit, repev)
     select(
         op == "crown",
         select(
-            base_ok == 0 or jget_bool_def(doc, doc.root, "horizon_as_realized", 0) == 1,
+            dw < 0 or aw_validate_trace(t, 0) == 0 or jget_bool_def(doc, doc.root, "horizon_as_realized", 0) == 1,
             CaseEval("REJECT", "{}"),
             CaseEval(
                 "PASS",
                 join_text([
                     "{",
-                    json_kv_str("advance", "a:0:e1"), ", ",
-                    json_kv_raw("reclosed", select(vs[0] == vs[len(vs) - 1], "true", "false")),
+                    json_kv_str("advance", t.event_ids[1]), ", ",
+                    json_kv_raw("reclosed", select(t.vertices[0] == t.vertices[len(t.vertices) - 1], "true", "false")),
                     "}",
                 ]),
             ),
         ),
         select(
-            closed_ok == 0,
+            dw < 0 or aw_validate_trace(t, 1) == 0,
             CaseEval("REJECT", "{}"),
-            ncw_eval_closed_op(op, doc, vs, dw, turn_i),
+            ncw_eval_closed_op(op, doc, t),
         ),
     )
 
-dec ncw_eval_closed_op(op: [num], doc: JsonDoc, vs: [num], dw: num, turn_i: num) -> CaseEval:
-    let mut_id = jobj_get(doc, doc.root, "mutation")
+dec ncw_mutate_cert(c: AwCert, mut_s: [num]) -> AwCert:
+    let empty_s: [[num]] = []
     select(
-        op == "certificate",
+        len(mut_s) == 0,
+        c,
         select(
-            mut_id >= 0,
-            CaseEval("REJECT", "{}"),
-            CaseEval("PASS", "{\"admitted\": true}"),
-        ),
-        select(
-            op == "legs",
-            ncw_eval_legs(doc, vs, turn_i),
+            mut_s == "scope",
+            AwCert("wrong", c.scale, c.lineage, c.motif, c.status, c.return_id, c.trace_digest, c.inner_ids, c.inner_lineages, c.inner_scales, c.inner_cert_digests, c.cert_digest),
             select(
-                op == "wave",
-                ncw_eval_wave(doc),
-                CaseEval(
-                    "PASS",
-                    join_text([
-                        "{",
-                        json_kv_num("dwell", dw), ", ",
-                        json_kv_num("edges", len(vs) - 1), ", ",
-                        json_kv_num("phases", 1),
-                        "}",
-                    ]),
+                mut_s == "lineage",
+                AwCert(c.scope, c.scale, "wrong", c.motif, c.status, c.return_id, c.trace_digest, c.inner_ids, c.inner_lineages, c.inner_scales, c.inner_cert_digests, c.cert_digest),
+                select(
+                    mut_s == "trace_digest",
+                    AwCert(c.scope, c.scale, c.lineage, c.motif, c.status, c.return_id, repeat_char_str_loop("0", 64, empty_s), c.inner_ids, c.inner_lineages, c.inner_scales, c.inner_cert_digests, c.cert_digest),
+                    select(
+                        mut_s == "status",
+                        AwCert(c.scope, c.scale, c.lineage, c.motif, "open", c.return_id, c.trace_digest, c.inner_ids, c.inner_lineages, c.inner_scales, c.inner_cert_digests, c.cert_digest),
+                        select(
+                            mut_s == "certificate_digest",
+                            AwCert(c.scope, c.scale, c.lineage, c.motif, c.status, c.return_id, c.trace_digest, c.inner_ids, c.inner_lineages, c.inner_scales, c.inner_cert_digests, ""),
+                            AwCert("unknown", c.scale, c.lineage, c.motif, "unknown", c.return_id, c.trace_digest, c.inner_ids, c.inner_lineages, c.inner_scales, c.inner_cert_digests, c.cert_digest),
+                        ),
+                    ),
                 ),
             ),
         ),
     )
 
-dec ncw_eval_legs(doc: JsonDoc, vs: [num], turn_i: num) -> CaseEval:
-    let ref_vs = jget_int_arr_def(doc, doc.root, "reference", [0, 1, 0])
-    let sym = jget_bool_def(doc, doc.root, "symmetric", 0)
-    let out_l = turn_i
-    let ret_l = (len(vs) - 1) - turn_i
-    let ref_ok = len(ref_vs) == 3 and q4_hamming_pair(ref_vs[0], ref_vs[1]) == 1 and q4_hamming_pair(ref_vs[1], ref_vs[2]) == 1 and ref_vs[0] == ref_vs[2]
-    let sym_ok = select(sym == 1, out_l == ret_l and rev_eq_legs_loop(vs, turn_i, 0) == 1, 1)
+dec ncw_repeat_trace_loop(t: AwTrace, rem: num, acc: [AwTrace]) -> [AwTrace]:
+    select(rem <= 0, acc, ncw_repeat_trace_loop(t, rem - 1, push(acc, t)))
+
+dec ncw_repeat_cert_loop(c: AwCert, rem: num, acc: [AwCert]) -> [AwCert]:
+    select(rem <= 0, acc, ncw_repeat_cert_loop(c, rem - 1, push(acc, c)))
+
+dec ncw_eval_closed_op(op: [num], doc: JsonDoc, t: AwTrace) -> CaseEval:
+    let empty_w: [AwWave] = []
+    let c = aw_certify_trace(t, "Monon", empty_w)
+    let reg = [c]
     select(
-        ref_ok == 0 or sym_ok == 0 or (out_l + ret_l) < 2,
+        op == "certificate",
+        ncw_eval_cert_op(doc, t, c, reg),
+        select(
+            op == "legs",
+            ncw_eval_legs(doc, t, c, reg),
+            select(
+                op == "wave",
+                ncw_eval_wave(doc, t, c),
+                ncw_eval_closure_phase(doc, t, c, reg),
+            ),
+        ),
+    )
+
+dec ncw_eval_cert_op(doc: JsonDoc, t: AwTrace, c: AwCert, reg: [AwCert]) -> CaseEval:
+    let mut_s = jget_str_def(doc, doc.root, "mutation", "")
+    let c_cand = ncw_mutate_cert(c, mut_s)
+    select(
+        aw_cert_admitted(t, c_cand, reg) == 0,
+        CaseEval("REJECT", "{}"),
+        CaseEval("PASS", "{\"admitted\": true}"),
+    )
+
+dec ncw_eval_closure_phase(doc: JsonDoc, t: AwTrace, c: AwCert, reg: [AwCert]) -> CaseEval:
+    let copies = jget_int_def(doc, doc.root, "copies", 1)
+    let empty_t: [AwTrace] = []
+    let empty_c: [AwCert] = []
+    let ts_cp = select(copies >= 1, ncw_repeat_trace_loop(t, copies, empty_t), empty_t)
+    let cs_cp = select(copies >= 1, ncw_repeat_cert_loop(c, copies, empty_c), empty_c)
+    let cyc = aw_closure_cycle_count_checked(ts_cp, cs_cp, reg)
+    select(
+        copies < 1 or cyc[0] == 0,
         CaseEval("REJECT", "{}"),
         CaseEval(
             "PASS",
             join_text([
                 "{",
-                json_kv_num("closure_phase", 1), ", ",
-                json_kv_num("embedded_unit", 2), ", ",
+                json_kv_num("dwell", len(t.roles) - 3), ", ",
+                json_kv_num("edges", len(t.vertices) - 1), ", ",
+                json_kv_num("phases", cyc[1]),
+                "}",
+            ]),
+        ),
+    )
+
+dec ncw_eval_legs(doc: JsonDoc, t: AwTrace, c: AwCert, reg: [AwCert]) -> CaseEval:
+    let ref_vs = jget_int_arr_def(doc, doc.root, "reference", [0, 1, 0])
+    let sym = jget_bool_def(doc, doc.root, "symmetric", 0)
+    let tr_ref = aw_make_trace_safe("reference", 0, ref_vs, 0, t.scope, t.scale, 1, 0, 1, "reference:ancestor")
+    select(
+        aw_validate_trace(tr_ref, 1) == 0 or aw_cert_admitted(t, c, reg) == 0,
+        CaseEval("REJECT", "{}"),
+        ncw_eval_legs_admitted(t, c, reg, tr_ref, sym),
+    )
+
+dec ncw_eval_legs_admitted(t: AwTrace, c: AwCert, reg: [AwCert], tr_ref: AwTrace, sym: num) -> CaseEval:
+    let empty_w: [AwWave] = []
+    let cr_ref = aw_certify_trace(tr_ref, "Monon", empty_w)
+    let adm_ok = aw_cert_admitted(t, c, reg) == 1 and aw_cert_admitted(tr_ref, cr_ref, [cr_ref]) == 1
+    let ref_ok = adm_ok == 1 and t.scope == tr_ref.scope and t.scale == tr_ref.scale and (len(tr_ref.vertices) - 1) == 2 and tr_ref.turn == 1
+    let out_l = t.turn
+    let ret_l = (len(t.vertices) - 1) - t.turn
+    let emb_u = len(tr_ref.vertices) - 1
+    let sym_ok = select(sym == 1, out_l == ret_l and rev_eq_legs_loop(t.vertices, t.turn, 0) == 1, 1)
+    let cyc = aw_closure_cycle_count_checked([t], [c], reg)
+    select(
+        ref_ok == 0 or sym_ok == 0 or (out_l + ret_l) < emb_u or cyc[0] == 0,
+        CaseEval("REJECT", "{}"),
+        CaseEval(
+            "PASS",
+            join_text([
+                "{",
+                json_kv_num("closure_phase", cyc[1]), ", ",
+                json_kv_num("embedded_unit", emb_u), ", ",
                 json_kv_raw("factored", select(sym == 1, num_to_text(2 * out_l), "null")), ", ",
                 json_kv_num("outbound", out_l), ", ",
                 json_kv_num("return", ret_l), ", ",
@@ -663,20 +1023,35 @@ dec ncw_eval_legs(doc: JsonDoc, vs: [num], turn_i: num) -> CaseEval:
         ),
     )
 
-dec ncw_eval_wave(doc: JsonDoc) -> CaseEval:
+dec ncw_wave_records_loop(t0: AwTrace, c0: AwCert, rep: num, k: num, nw: num, ts: [AwTrace], cs: [AwCert]) -> AwWave:
+    let empty_w: [AwWave] = []
+    select(
+        k >= nw,
+        aw_make_wave_cand(ts, cs),
+        ncw_wave_records_step(t0, c0, rep, k, nw, ts, cs, empty_w),
+    )
+
+dec ncw_wave_records_step(t0: AwTrace, c0: AwCert, rep: num, k: num, nw: num, ts: [AwTrace], cs: [AwCert], empty_w: [AwWave]) -> AwWave:
+    let tk = select(rep == 1, t0, aw_make_trace(t0.lineage, k, [0, 1, 0], 0, t0.scope, t0.scale, 1, k * 10, 1, t0.ancestor))
+    let ck = select(rep == 1, c0, aw_certify_trace(tk, "Monon", empty_w))
+    ncw_wave_records_loop(t0, c0, rep, k + 1, nw, push(ts, tk), push(cs, ck))
+
+dec ncw_eval_wave(doc: JsonDoc, t0: AwTrace, c0: AwCert) -> CaseEval:
     let nw = jget_int_def(doc, doc.root, "n", 2)
     let rep = jget_bool_def(doc, doc.root, "replay", 0)
-    let empty_c: [num] = []
-    let cad = select(nw >= 2, repeat_val_loop(10, nw - 1, empty_c), empty_c)
+    let empty_t: [AwTrace] = []
+    let empty_c: [AwCert] = []
+    let cand_w = select(nw <= 0, aw_make_wave_cand(empty_t, empty_c), ncw_wave_records_loop(t0, c0, rep, 1, nw, [t0], [c0]))
+    let empty_s: [[num]] = []
     select(
-        nw < 2 or rep == 1,
+        aw_validate_wave(cand_w) == 0,
         CaseEval("REJECT", "{}"),
         CaseEval(
             "PASS",
             join_text([
                 "{",
-                json_kv_num("bip", nw - 1), ", ",
-                json_kv_raw("cadence", format_num_json_arr_loop(cad, 0, len(cad), [])),
+                json_kv_num("bip", cand_w.bip), ", ",
+                json_kv_raw("cadence", format_num_json_arr_loop(cand_w.cadence, 0, len(cand_w.cadence), empty_s)),
                 "}",
             ]),
         ),
@@ -758,6 +1133,79 @@ dec ncw_eval_kernel(doc: JsonDoc) -> CaseEval:
         ),
     )
 
+dec ncw_eval_source_binding(doc: JsonDoc) -> CaseEval:
+    let dest = jget_str_def(doc, doc.root, "destination", "eq:closure-phase")
+    let cb_raw = read_file("contracts/scientific/CANONICAL_BINDINGS.json")
+    let cb_n = len(cb_raw)
+    let form_sp = jobj_span_req(cb_raw, 0, cb_n, "formulas")
+    let dest_sp = jobj_span_get(cb_raw, form_sp.lo, form_sp.hi, dest)
+    let f_tex = select(dest_sp.ok == 1, jreq_str(loads_zero_float(slice(cb_raw, dest_sp.lo, dest_sp.hi)), 0), "")
+    let typ_sec = read_file("typst/sections/04_cut_running_fractal_tesseract.typ")
+    let ok = dest_sp.ok == 1 and contains_text(f_tex, "\\Delta\\Phi(C)=1_C") == 1 and contains_text(typ_sec, join_text(["<", dest, ">"])) == 1
+    select(
+        ok == 0,
+        CaseEval("REJECT", "{}"),
+        CaseEval("PASS", "{\"canonical_bindings\": 1, \"rendered\": true}"),
+    )
+
+dec ncw_eval_field(doc: JsonDoc) -> CaseEval:
+    let alias_b = jget_bool_def(doc, doc.root, "alias", 0)
+    let cl_only = jget_bool_def(doc, doc.root, "closure_only", 0)
+    let a = aw_recurrent("a", 3, 10, "B0", 0)
+    let empty_w: [AwWave] = []
+    let tr_a = aw_make_trace("a", 0, [0, 1, 0], 0, "B0", 0, 1, 0, 1, "a:ancestor")
+    let c1 = aw_certify_trace(tr_a, "Monon", empty_w)
+    let cl_cand = aw_make_wave_cand([tr_a], [c1])
+    let members = select(cl_only == 1, [cl_cand], select(alias_b == 1, [a, a], [a]))
+    let fld = aw_field_checked("B0", "f", members)
+    select(
+        fld[0] == 0,
+        CaseEval("REJECT", "{}"),
+        CaseEval("PASS", join_text(["{", json_kv_num("wave_members", fld[1]), "}"])),
+    )
+
+dec ncw_eval_fold(doc: JsonDoc) -> CaseEval:
+    let c_only = jget_bool_def(doc, doc.root, "contact_only", 0)
+    let same_sc = jget_bool_def(doc, doc.root, "same_scale", 0)
+    let reuse_lb = jget_bool_def(doc, doc.root, "reuse_lower_beats", 0)
+    let erase_in = jget_bool_def(doc, doc.root, "erase_inner", 0)
+    let inn = [aw_recurrent("a", 3, 10, "B0", 0)]
+    let empty_w: [AwWave] = []
+    let out_t = select(
+        c_only == 1,
+        aw_dummy_trace(),
+        select(
+            same_sc == 1,
+            aw_make_trace("outer", 0, [0, 1, 0], 0, "B0", 0, 1, 25, 1, "outer:ancestor"),
+            aw_outer_trace(inn, "outer", 0, "B1", 1, 23),
+        ),
+    )
+    let out_c = select(c_only == 1, aw_dummy_cert(), aw_certify_trace(out_t, "outer", inn))
+    let f0 = aw_fold_checked(inn, out_t, out_c)
+    let f = select(
+        erase_in == 1,
+        AwFold(f0.ok, empty_w, f0.outer_trace, f0.outer_cert, f0.phase, f0.proposal_digest, f0.status),
+        f0,
+    )
+    let exp_res = aw_expose_fold_checked(f)
+    let outer_single_w = aw_make_wave_cand([f.outer_trace], [f.outer_cert])
+    let outer_is_w = aw_validate_wave(outer_single_w)
+    let reuse_ok = select(reuse_lb == 1, outer_is_w == 1, 1)
+    select(
+        exp_res[0] == 0 or reuse_ok == 0,
+        CaseEval("REJECT", "{}"),
+        CaseEval(
+            "PASS",
+            join_text([
+                "{",
+                json_kv_num("inner_waves", exp_res[1]), ", ",
+                json_kv_num("outer_phase", f.phase), ", ",
+                json_kv_raw("outer_wave", select(outer_is_w == 1, "true", "false")),
+                "}",
+            ]),
+        ),
+    )
+
 dec ncw_eval_temporal(doc: JsonDoc) -> CaseEval:
     let na_in = jget_int_def(doc, doc.root, "na", 3)
     let nb_in = jget_int_def(doc, doc.root, "nb", 3)
@@ -770,32 +1218,36 @@ dec ncw_eval_temporal(doc: JsonDoc) -> CaseEval:
     let bias_id = jobj_get(doc, doc.root, "bias")
     let b0 = select(bias_id < 0, 0, parse_printed_rational(jreq_str(doc, jreq_arr(doc, bias_id)[0]), 1))
     let b1 = select(bias_id < 0, 0, parse_printed_rational(jreq_str(doc, jreq_arr(doc, bias_id)[1]), 1))
-    let end_a = 2 + (10 * (na_in - 1))
-    let end_b = 2 + (7 * (nb_in - 1))
-    let upper_c = min(end_a, end_b)
-    let lower_c = 12
-    let win_ok = len(win) == 2 and win[0] < win[1] and win[0] <= lower_c and upper_c <= win[1] and lower_c < upper_c
-    let ca = na_in - 1
-    let cb = nb_in - 1
-    let ok = alias_b == 0 and sing_b == 0 and wlin_b == 0 and clip_b == 0 and na_in >= 2 and nb_in >= 2 and win_ok == 1
-    let rate_v = select(rev == 1, cb / ca, ca / cb)
-    let b_diff = b0 - b1
-    let orient_b = select(rev == 1, -b_diff, b_diff)
-    let raw_lag = (ca - cb) + b_diff
-    let lag_v = select(rev == 1, -raw_lag, raw_lag)
-    let dur_v = 3 + (2 * select(rev == 1, 2, 1))
+    let empty_t: [AwTrace] = []
+    let empty_c: [AwCert] = []
+    let a = select(na_in >= 2, aw_recurrent("a", na_in, 10, "B0", 0), aw_make_wave_cand(empty_t, empty_c))
+    let b = select(alias_b == 1, a, select(nb_in >= 2, aw_recurrent("b", nb_in, 7, "B0", 0), aw_make_wave_cand(empty_t, empty_c)))
+    let evs_raw = aw_contacts_checked(a, b)
+    let evs_1 = select(sing_b == 1 and len(evs_raw) >= 1, [evs_raw[0]], evs_raw)
+    let evs_use = select(
+        wlin_b == 1 and len(evs_1) >= 2,
+        [
+            AwContact(evs_1[0].identity, "wrong", evs_1[0].right_id, evs_1[0].scope, evs_1[0].committed, evs_1[0].left_prefix, evs_1[0].right_prefix, evs_1[0].refl_0, evs_1[0].refl_1, evs_1[0].support_trace, evs_1[0].support_cert),
+            evs_1[1],
+        ],
+        evs_1,
+    )
+    let win_ok = len(win) == 2 and win[0] < win[1]
+    let cmp = select(win_ok == 1, aw_compare(a, b, evs_use, win[0], win[1], rev, b0, b1), AwCompareOut(0, 0, 0, 0, 0, 0))
+    let req_dom = select(clip_b == 1, "seconds", "native-return-count")
+    let part = select(cmp.ok == 1, aw_rcd_participation_checked(cmp.duration, "native-return-count", 2, req_dom), [0, 0])
     select(
-        ok == 0,
+        cmp.ok == 0 or part[0] == 0,
         CaseEval("REJECT", "{}"),
         CaseEval(
             "PASS",
             join_text([
                 "{",
-                json_kv_str("bias", num_to_text(orient_b)), ", ",
-                json_kv_str("drift", num_to_text(lag_v)), ", ",
-                json_kv_str("duration", num_to_text(dur_v)), ", ",
-                json_kv_str("lag", num_to_text(lag_v)), ", ",
-                json_kv_str("ratio", num_to_text(rate_v)),
+                json_kv_str("bias", num_to_text(cmp.bias)), ", ",
+                json_kv_str("drift", num_to_text(cmp.drift)), ", ",
+                json_kv_str("duration", num_to_text(cmp.duration)), ", ",
+                json_kv_str("lag", num_to_text(cmp.lag)), ", ",
+                json_kv_str("ratio", num_to_text(cmp.rate_val)),
                 "}",
             ]),
         ),
@@ -811,8 +1263,12 @@ dec gauss_strs_loop(gs: [GaussRat], idx: num, n: num, acc: [[num]]) -> [[num]]:
 dec ncw_eval_fourier(doc: JsonDoc) -> CaseEval:
     let unb = jget_bool_def(doc, doc.root, "unbound", 0)
     let vals = jget_int_arr_def(doc, doc.root, "values", [1, 0, -1, 0])
+    let empty_t: [AwTrace] = []
+    let empty_c: [AwCert] = []
+    let w = select(unb == 0 and len(vals) >= 2, aw_recurrent("harmonic", len(vals), 10, "B0", 0), aw_make_wave_cand(empty_t, empty_c))
+    let bind_ok = unb == 0 and len(vals) == 4 and aw_validate_wave(w) == 1 and aw_bind_values_ok(w, vals) == 1
     select(
-        unb == 1 or len(vals) != 4,
+        bind_ok == 0,
         CaseEval("REJECT", "{}"),
         ncw_eval_fourier_run(vals),
     )
@@ -848,28 +1304,16 @@ dec ncw_eval_case(op: [num], doc: JsonDoc) -> CaseEval:
                     ncw_eval_kernel(doc),
                     select(
                         op == "source_binding",
-                        select(
-                            jget_str_def(doc, doc.root, "destination", "eq:closure-phase") == "eq:closure-phase",
-                            CaseEval("PASS", "{\"canonical_bindings\": 1, \"rendered\": true}"),
-                            CaseEval("REJECT", "{}"),
-                        ),
+                        ncw_eval_source_binding(doc),
                         select(
                             op == "grammar",
                             ncw_eval_grammar(doc),
                             select(
                                 op == "field",
-                                select(
-                                    jget_bool_def(doc, doc.root, "closure_only", 0) == 1,
-                                    CaseEval("REJECT", "{}"),
-                                    CaseEval("PASS", "{\"wave_members\": 1}"),
-                                ),
+                                ncw_eval_field(doc),
                                 select(
                                     op == "fold",
-                                    select(
-                                        jget_bool_def(doc, doc.root, "contact_only", 0) == 1 or jget_bool_def(doc, doc.root, "reuse_lower_beats", 0) == 1 or jget_bool_def(doc, doc.root, "erase_inner", 0) == 1,
-                                        CaseEval("REJECT", "{}"),
-                                        CaseEval("PASS", "{\"inner_waves\": 1, \"outer_phase\": 1, \"outer_wave\": false}"),
-                                    ),
+                                    ncw_eval_fold(doc),
                                     select(
                                         op == "temporal",
                                         ncw_eval_temporal(doc),
@@ -888,6 +1332,7 @@ dec ncw_eval_grammar(doc: JsonDoc) -> CaseEval:
     let cl = jget_str_def(doc, doc.root, "claim", "")
     let bad = cl == "Dion=Dimonon" or cl == "Duon=C2" or cl == "Duad=new_motif"
     let rd_arr = [(2 * (pow_num(2, 1) + 2)) + 1, (2 * (pow_num(2, 3) + 2)) + 1, (2 * (pow_num(3, 3) + 3)) + 1, (2 * (pow_num(4, 3) + 4)) + 1]
+    assert rd_arr[0] == RD_12 and rd_arr[1] == RD_32 and rd_arr[2] == RD_33 and rd_arr[3] == RD_34
     select(
         bad == 1,
         CaseEval("REJECT", "{}"),
@@ -901,14 +1346,34 @@ dec ncw_eval_grammar(doc: JsonDoc) -> CaseEval:
         ),
     )
 
+dec ncw_eval_state(doc: JsonDoc) -> CaseEval:
+    let col = jget_bool_def(doc, doc.root, "collapse", 0)
+    let a = aw_recurrent("a", 3, 10, "B0", 0)
+    let s1 = aw_ncw_initial_state(a, 1)
+    let upd = aw_ncw_update_checked(s1, 6, s1.present.committed)
+    assert upd.ok == 1
+    let s2 = upd.state
+    let s_p7 = aw_ncw_initial_state(a, 7)
+    let same_id = s1.present.identity == s2.present.identity and s1.present.identity == s_p7.present.identity
+    let dist_st = aw_state_json(s1) != aw_state_json(s2) and aw_state_json(s1) != aw_state_json(s_p7) and s1.present.committed != s2.present.committed and s1.present.current != s2.present.current
+    select(
+        col == 1 or same_id == 0 or dist_st == 0,
+        CaseEval("REJECT", "{}"),
+        CaseEval(
+            "PASS",
+            join_text([
+                "{",
+                json_kv_raw("distinct_state", select(dist_st == 1, "true", "false")), ", ",
+                json_kv_raw("same_identity", select(same_id == 1, "true", "false")),
+                "}",
+            ]),
+        ),
+    )
+
 dec ncw_eval_case_tail(op: [num], doc: JsonDoc) -> CaseEval:
     select(
         op == "state",
-        select(
-            jget_bool_def(doc, doc.root, "collapse", 0) == 1,
-            CaseEval("REJECT", "{}"),
-            CaseEval("PASS", "{\"distinct_state\": true, \"same_identity\": true}"),
-        ),
+        ncw_eval_state(doc),
         select(
             op == "update",
             ncw_eval_update(doc),
@@ -996,10 +1461,21 @@ dec ncw_eval_update(doc: JsonDoc) -> CaseEval:
     let pr = parse_printed_rational(jget_str_def(doc, doc.root, "pressure", "2"), 1)
     let att = parse_printed_rational(jget_str_def(doc, doc.root, "attention", "6"), 1)
     let fut = jget_int_def(doc, doc.root, "future", 0)
+    let a = aw_recurrent("a", 3, 10, "B0", 0)
+    let s0 = select(pr > 0, aw_ncw_initial_state(a, pr), aw_ncw_initial_state(a, 1))
+    let upd = select(pr > 0, aw_ncw_update_checked(s0, att, s0.present.committed + fut), AwStepOut(0, s0, aw_dummy_event()))
     select(
-        fut > 0 or pr <= 0,
+        upd.ok == 0,
         CaseEval("REJECT", "{}"),
-        CaseEval("PASS", join_text(["{", json_kv_str("current", num_to_text(att / pr)), ", ", json_kv_num("step", 1), "}"])),
+        CaseEval(
+            "PASS",
+            join_text([
+                "{",
+                json_kv_str("current", num_to_text(upd.state.present.current)), ", ",
+                json_kv_num("step", upd.state.present.committed - s0.present.committed),
+                "}",
+            ]),
+        ),
     )
 
 dec ncw_eval_flux(doc: JsonDoc) -> CaseEval:
@@ -1008,35 +1484,87 @@ dec ncw_eval_flux(doc: JsonDoc) -> CaseEval:
     let mem_id = jobj_get(doc, doc.root, "memory")
     let m0 = select(mem_id < 0, 1 / 2, parse_printed_rational(jreq_str(doc, jreq_arr(doc, mem_id)[0]), 1))
     let m1 = select(mem_id < 0, 1 / 2, parse_printed_rational(jreq_str(doc, jreq_arr(doc, mem_id)[1]), 1))
-    let ok = p_afc == 0 and b_anti == 0 and m0 >= 0 and m1 >= 0 and (m0 + m1) == 1
-    let afc_01 = m0 - m1
-    let stokes_bnd = 7 - 4
+    let afc_res = afc_flux_2x2([m0, m1], 0, 1, 1, 0)
+    let afc_inj = select(p_afc == 1, afc_flux_2x2([7, 0], 0, 1, 1, 0).ok, 1)
+    let led = aod_flux_build([
+        OrientedChanIn(0, 1, 7, 1, "forward"),
+        OrientedChanIn(1, 2, 3, 1, "next"),
+    ])
+    let ents = select(
+        b_anti == 1,
+        aod_ledger_set_loop(led.entries, 1, 0, "forward", 7, 0, len(led.entries), []),
+        led.entries,
+    )
+    let st = select(led.ok == 1, aod_stokes(ents, [0, 1]), AodStokesOut(0, 0, 0, 0, []))
     select(
-        ok == 0,
+        afc_res.ok == 0 or afc_inj == 0 or led.ok == 0 or st.ok == 0,
         CaseEval("REJECT", "{}"),
         CaseEval(
             "PASS",
             join_text([
                 "{",
-                json_kv_str("afc", num_to_text(afc_01)), ", ",
-                json_kv_str("aod", "7"), ", ",
-                json_kv_str("boundary", num_to_text(stokes_bnd)), ", ",
-                json_kv_num("retained_lineages", 2),
+                json_kv_str("afc", num_to_text(afc_res.f01)), ", ",
+                json_kv_str("aod", num_to_text(aod_ledger_lookup(ents, 0, 1, "forward"))), ", ",
+                json_kv_str("boundary", num_to_text(st.boundary)), ", ",
+                json_kv_num("retained_lineages", len(st.lineages)),
                 "}",
             ]),
         ),
     )
 
+dec ncw_kv_drop_key_loop(ks: [[num]], vs: [[num]], drop_k: [num], idx: num, n: num, aks: [[num]], avs: [[num]]) -> [[[num]]]:
+    select(
+        idx >= n,
+        [aks, avs],
+        select(
+            ks[idx] == drop_k,
+            ncw_kv_drop_key_loop(ks, vs, drop_k, idx + 1, n, aks, avs),
+            ncw_kv_drop_key_loop(ks, vs, drop_k, idx + 1, n, push(aks, ks[idx]), push(avs, vs[idx])),
+        ),
+    )
+
+dec ncw_metrology_req_ok_loop(req_ks: [[num]], ks: [[num]], vs: [[num]], idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        1,
+        ncw_metrology_req_ok_step(req_ks, ks, vs, idx, n),
+    )
+
+dec ncw_metrology_req_ok_step(req_ks: [[num]], ks: [[num]], vs: [[num]], idx: num, n: num) -> num:
+    let ki = str_list_idx_loop(ks, req_ks[idx], 0, len(ks))
+    select(
+        ki < 0 or len(trim_ws(vs[ki])) == 0,
+        0,
+        ncw_metrology_req_ok_loop(req_ks, ks, vs, idx + 1, n),
+    )
+
 dec ncw_eval_metrology(op: [num], doc: JsonDoc) -> CaseEval:
     assert op == "metrology"
-    let miss_id = jobj_get(doc, doc.root, "missing")
-    let cal = parse_printed_rational(jget_str_def(doc, doc.root, "n", "2/3"), 1)
+    let miss_s = jget_str_def(doc, doc.root, "missing", "")
+    let cal_s = jget_str_def(doc, doc.root, "n", "2/3")
     let n_big = jget_int_def(doc, doc.root, "N", 3)
     let f3 = jget_bool_def(doc, doc.root, "force_three", 0)
+    let req_ks = [
+        "measurand", "protocol", "reference", "coupling", "detector",
+        "calibration", "unit", "resolution", "uncertainty", "repeatability", "traceability",
+    ]
+    let init_vs = [
+        "declared fixture report", "declared fixture report", "declared fixture report",
+        "declared fixture report", "declared fixture report", cal_s,
+        "declared fixture report", "declared fixture report", "declared fixture report",
+        "declared fixture report", "declared fixture report",
+    ]
+    let empty_s: [[num]] = []
+    let kv = select(len(miss_s) > 0, ncw_kv_drop_key_loop(req_ks, init_vs, miss_s, 0, 11, empty_s, empty_s), [req_ks, init_vs])
+    let rec_ks = kv[0]
+    let rec_vs = kv[1]
+    let schema_ok = ncw_metrology_req_ok_loop(req_ks, rec_ks, rec_vs, 0, 11)
+    let cal_i = str_list_idx_loop(rec_ks, "calibration", 0, len(rec_ks))
+    let cal_v = select(schema_ok == 1 and cal_i >= 0, parse_printed_rational(rec_vs[cal_i], 1), 0)
     select(
-        miss_id >= 0 or (f3 == 1 and n_big != 3),
+        schema_ok == 0 or (f3 == 1 and n_big != 3),
         CaseEval("REJECT", "{}"),
-        CaseEval("PASS", join_text(["{", json_kv_num("N", n_big), ", ", json_kv_str("report", num_to_text(n_big * cal)), "}"])),
+        CaseEval("PASS", join_text(["{", json_kv_num("N", n_big), ", ", json_kv_str("report", num_to_text(n_big * cal_v)), "}"])),
     )
 
 dec verify_ncw_csv_rows_loop(tbl: CsvTable, c_fid: num, c_op: num, c_in: num, c_exp: num, c_ver: num, idx: num, n: num, acc: NcwAcc) -> NcwAcc:
@@ -1111,6 +1639,12 @@ dec verify_sector_native_closure_wave(fb: FrozenBindings) -> SectorResult:
     let empty_ids: [[num]] = []
     let fin = verify_ncw_files_loop(csv_paths, 0, len(csv_paths), NcwAcc(0, 0, 0, empty_ids))
     assert fin.total == 83 and fin.pos_cnt > 0 and fin.rej_cnt > 0 and (fin.pos_cnt + fin.rej_cnt) == 83
+    # Windowed-cadence regression guard: na=4, nb=3, window=[0,20] counts reclosures strictly in (0,20] -> 1/2 (not 3/2).
+    let win_chk = ncw_eval_case("temporal", loads_zero_float("{\"na\": 4, \"nb\": 3, \"window\": [0, 20]}"))
+    assert win_chk.verdict == "PASS"
+    let win_doc = loads_zero_float(win_chk.json_out)
+    assert jreq_str(win_doc, jobj_req(win_doc, win_doc.root, "ratio")) == "1/2"
+    assert jreq_str(win_doc, jobj_req(win_doc, win_doc.root, "lag")) == "-1"
     let summary = make_sector_summary(
         "native_closure_wave",
         "tier1_canonical_adapter",
@@ -1173,6 +1707,7 @@ struct AwCert:
     scale: num
     lineage: [num]
     motif: [num]
+    status: [num]
     return_id: [num]
     trace_digest: [num]
     inner_ids: [[num]]
@@ -1519,7 +2054,11 @@ dec aw_h1_chain_ok_loop(verts: [num], idx: num, n: num) -> num:
     select(
         idx + 1 >= n,
         1,
-        select(q4_edge_dist(verts[idx], verts[idx + 1]) == 1, aw_h1_chain_ok_loop(verts, idx + 1, n), 0),
+        select(
+            verts[idx] >= 0 and verts[idx] < 16 and verts[idx + 1] >= 0 and verts[idx + 1] < 16 and q4_edge_dist(verts[idx], verts[idx + 1]) == 1,
+            aw_h1_chain_ok_loop(verts, idx + 1, n),
+            0,
+        ),
     )
 
 # Preserved public helper: committed-vertex end index is `start_idx + travs + dwell`.
@@ -1577,28 +2116,48 @@ dec aw_trace_indices_loop(start_idx: num, turn: num, dwell: num, idx: num, n: nu
 dec aw_slice_strs_loop(xs: [[num]], idx: num, hi: num, acc: [[num]]) -> [[num]]:
     select(idx >= hi, acc, aw_slice_strs_loop(xs, idx + 1, hi, push(acc, xs[idx])))
 
-dec aw_make_trace(lineage: [num], occ: num, verts: [num], dwell: num, scope: [num], scale: num, turn: num, start_idx: num, chirality: num, ancestor: [num]) -> AwTrace:
+dec aw_trace_recompute_digests(t: AwTrace) -> AwTrace:
+    let empty_s: [[num]] = []
+    let ne = len(t.event_ids)
+    let nv = len(t.vertices)
+    let ni = len(t.indices)
+    let nr = len(t.roles)
+    let td_raw = join_text([
+        t.scope, "|", num_to_text(t.scale), "|", t.lineage, "|", t.ancestor, "|",
+        format_str_json_arr_loop(t.event_ids, 0, ne, empty_s), "|",
+        format_num_json_arr_loop(t.vertices, 0, nv, empty_s), "|",
+        format_num_json_arr_loop(t.indices, 0, ni, empty_s), "|",
+        format_num_json_arr_loop(t.roles, 0, nr, empty_s), "|",
+        num_to_text(t.turn), "|", num_to_text(t.refl.committed_at), "|", num_to_text(t.refl.turn_committed_at),
+    ])
+    let t_dig = sha256_hex(td_raw)
+    let e0 = select(ne > 0, t.event_ids[0], "")
+    let elast = select(ne > 0, t.event_ids[ne - 1], "")
+    let r_id = sha256_hex(join_text([t.scope, "|", num_to_text(t.scale), "|", t.lineage, "|", e0, "|", elast, "|", t_dig]))
+    AwTrace(t.scope, t.scale, t.lineage, t.event_ids, t.vertices, t.indices, t.roles, t.turn, t.ancestor, t.refl, t_dig, r_id)
+
+dec aw_make_trace_safe(lineage: [num], occ: num, verts: [num], dwell: num, scope: [num], scale: num, turn: num, start_idx: num, chirality: num, ancestor: [num]) -> AwTrace:
     let nv = len(verts)
     let empty_s: [[num]] = []
     let empty_n: [num] = []
+    let dw_use = max(0, dwell)
     let eids = aw_event_ids_loop(lineage, occ, 0, nv, empty_s)
-    let idxs = aw_trace_indices_loop(start_idx, turn, dwell, 0, nv, empty_n)
-    let mid_zeros = repeat_val_loop(0, 1 + dwell, [chirality])
-    let roles = push(mid_zeros, -chirality)
-    let out_ids = aw_slice_strs_loop(eids, 1, turn + 1, empty_s)
-    let ret_ids = aw_slice_strs_loop(eids, turn + 1, nv, empty_s)
-    let refl = AwReflWitness(scope, lineage, eids[turn], out_ids, ret_ids, eids[0], idxs[nv - 1], idxs[turn])
-    let td_raw = join_text([
-        scope, "|", num_to_text(scale), "|", lineage, "|", ancestor, "|",
-        format_str_json_arr_loop(eids, 0, nv, empty_s), "|",
-        format_num_json_arr_loop(verts, 0, nv, empty_s), "|",
-        format_num_json_arr_loop(idxs, 0, nv, empty_s), "|",
-        format_num_json_arr_loop(roles, 0, len(roles), empty_s), "|",
-        num_to_text(turn), "|", num_to_text(refl.committed_at), "|", num_to_text(refl.turn_committed_at),
-    ])
-    let t_dig = sha256_hex(td_raw)
-    let r_id = sha256_hex(join_text([scope, "|", num_to_text(scale), "|", lineage, "|", eids[0], "|", eids[nv - 1], "|", t_dig]))
-    AwTrace(scope, scale, lineage, eids, verts, idxs, roles, turn, ancestor, refl, t_dig, r_id)
+    let idxs = aw_trace_indices_loop(start_idx, turn, dw_use, 0, nv, empty_n)
+    let mid_zeros = repeat_val_loop(0, 1 + dw_use, [chirality])
+    let roles = select(dwell < 0, empty_n, push(mid_zeros, -chirality))
+    let turn_valid = nv >= 1 and turn >= 0 and turn < nv
+    let out_ids = select(turn_valid == 1, aw_slice_strs_loop(eids, min(1, nv), min(turn + 1, nv), empty_s), empty_s)
+    let ret_ids = select(turn_valid == 1, aw_slice_strs_loop(eids, min(turn + 1, nv), nv, empty_s), empty_s)
+    let turn_eid = select(turn_valid == 1, eids[turn], "")
+    let start_eid = select(nv >= 1, eids[0], "")
+    let comm_at = select(nv >= 1, idxs[nv - 1], -1)
+    let turn_at = select(turn_valid == 1, idxs[turn], -1)
+    let refl = AwReflWitness(scope, lineage, turn_eid, out_ids, ret_ids, start_eid, comm_at, turn_at)
+    aw_trace_recompute_digests(AwTrace(scope, scale, lineage, eids, verts, idxs, roles, turn, ancestor, refl, "", ""))
+
+dec aw_make_trace(lineage: [num], occ: num, verts: [num], dwell: num, scope: [num], scale: num, turn: num, start_idx: num, chirality: num, ancestor: [num]) -> AwTrace:
+    assert len(verts) >= 1 and dwell >= 0 and turn >= 0 and turn < len(verts)
+    aw_make_trace_safe(lineage, occ, verts, dwell, scope, scale, turn, start_idx, chirality, ancestor)
 
 dec aw_roles_mid_zero_loop(roles: [num], idx: num, hi: num) -> num:
     select(idx >= hi, 1, select(roles[idx] == 0, aw_roles_mid_zero_loop(roles, idx + 1, hi), 0))
@@ -1619,16 +2178,48 @@ dec aw_validate_trace(t: AwTrace, req_closed: num) -> num:
         0,
         t.refl.scope == t.scope and t.refl.lineage == t.lineage and t.refl.turn_id == t.event_ids[t.turn] and t.refl.target_start_id == t.event_ids[0] and aw_strs_eq(t.refl.outbound_ids, exp_out) == 1 and aw_strs_eq(t.refl.return_ids, exp_ret) == 1 and t.refl.turn_committed_at == t.indices[t.turn] and t.refl.turn_committed_at < t.indices[nv - 1] and t.refl.committed_at == t.indices[nv - 1],
     )
-    select(refl_ok == 0, 0, select(req_closed == 1, t.vertices[0] == t.vertices[nv - 1], 1))
+    let recalc = select(refl_ok == 1, aw_trace_recompute_digests(t), t)
+    let dig_ok = refl_ok == 1 and t.trace_digest == recalc.trace_digest and t.return_id == recalc.return_id
+    select(dig_ok == 0, 0, select(req_closed == 1, t.vertices[0] == t.vertices[nv - 1], 1))
 
 dec aw_wave_cert_digests_loop(certs: [AwCert], idx: num, n: num, acc: [[num]]) -> [[num]]:
     select(idx >= n, acc, aw_wave_cert_digests_loop(certs, idx + 1, n, push(acc, certs[idx].cert_digest)))
+
+dec aw_cert_flat_meta_loop(ids: [[num]], lins: [[num]], scs: [num], cdigs: [[[num]]], idx: num, n: num, acc: [[num]]) -> [num]:
+    let empty_s: [[num]] = []
+    select(
+        idx >= n,
+        join_text(acc),
+        aw_cert_flat_meta_loop(
+            ids,
+            lins,
+            scs,
+            cdigs,
+            idx + 1,
+            n,
+            push(acc, join_text([ids[idx], "|", lins[idx], "|", num_to_text(scs[idx]), ":", format_str_json_arr_loop(cdigs[idx], 0, len(cdigs[idx]), empty_s), ";"])),
+        ),
+    )
+
+dec aw_cert_digest_recompute(c: AwCert) -> [num]:
+    let n = len(c.inner_ids)
+    let shape_ok = len(c.inner_lineages) == n and len(c.inner_scales) == n and len(c.inner_cert_digests) == n
+    let empty_s: [[num]] = []
+    select(
+        shape_ok == 0,
+        "",
+        sha256_hex(join_text([
+            c.scope, "|", num_to_text(c.scale), "|", c.lineage, "|", c.motif, "|", c.status, "|",
+            c.return_id, "|", c.trace_digest, "|",
+            aw_cert_flat_meta_loop(c.inner_ids, c.inner_lineages, c.inner_scales, c.inner_cert_digests, 0, n, empty_s),
+        ])),
+    )
 
 dec aw_inner_meta_loop(ws: [AwWave], idx: num, n: num, ids: [[num]], lins: [[num]], scs: [num], cdigs: [[[num]]], flat_digs: [[num]]) -> AwCert:
     let empty_s: [[num]] = []
     select(
         idx >= n,
-        AwCert("", 0, "", "", "", "", ids, lins, scs, cdigs, join_text(flat_digs)),
+        AwCert("", 0, "", "", "", "", "", ids, lins, scs, cdigs, join_text(flat_digs)),
         aw_inner_meta_step(ws, idx, n, ids, lins, scs, cdigs, flat_digs, empty_s),
     )
 
@@ -1643,7 +2234,7 @@ dec aw_inner_meta_step(ws: [AwWave], idx: num, n: num, ids: [[num]], lins: [[num
         push(lins, w.lineage),
         push(scs, w.scale),
         push(cdigs, w_cdigs),
-        push(flat_digs, join_text([w.identity, ":", format_str_json_arr_loop(w_cdigs, 0, len(w_cdigs), empty_s), ";"])),
+        push(flat_digs, join_text([w.identity, "|", w.lineage, "|", num_to_text(w.scale), ":", format_str_json_arr_loop(w_cdigs, 0, len(w_cdigs), empty_s), ";"])),
     )
 
 dec aw_certify_trace(t: AwTrace, motif: [num], inner_waves: [AwWave]) -> AwCert:
@@ -1652,11 +2243,68 @@ dec aw_certify_trace(t: AwTrace, motif: [num], inner_waves: [AwWave]) -> AwCert:
     let empty_n: [num] = []
     let empty_ss: [[[num]]] = []
     let meta = aw_inner_meta_loop(inner_waves, 0, len(inner_waves), empty_s, empty_s, empty_n, empty_ss, empty_s)
-    let c_dig = sha256_hex(join_text([
-        t.scope, "|", num_to_text(t.scale), "|", t.lineage, "|", motif, "|",
-        t.return_id, "|", t.trace_digest, "|", meta.cert_digest,
-    ]))
-    AwCert(t.scope, t.scale, t.lineage, motif, t.return_id, t.trace_digest, meta.inner_ids, meta.inner_lineages, meta.inner_scales, meta.inner_cert_digests, c_dig)
+    let c0 = AwCert(t.scope, t.scale, t.lineage, motif, "closed", t.return_id, t.trace_digest, meta.inner_ids, meta.inner_lineages, meta.inner_scales, meta.inner_cert_digests, "")
+    let c_dig = aw_cert_digest_recompute(c0)
+    AwCert(t.scope, t.scale, t.lineage, motif, "closed", t.return_id, t.trace_digest, meta.inner_ids, meta.inner_lineages, meta.inner_scales, meta.inner_cert_digests, c_dig)
+
+dec aw_nested_strs_eq_loop(a: [[[num]]], b: [[[num]]], idx: num, n: num) -> num:
+    select(idx >= n, 1, select(aw_strs_eq(a[idx], b[idx]) == 1, aw_nested_strs_eq_loop(a, b, idx + 1, n), 0))
+
+dec aw_certs_exact_eq(a: AwCert, b: AwCert) -> num:
+    a.scope == b.scope and a.scale == b.scale and a.lineage == b.lineage and a.motif == b.motif and a.status == b.status and a.return_id == b.return_id and a.trace_digest == b.trace_digest and a.cert_digest == b.cert_digest and aw_strs_eq(a.inner_ids, b.inner_ids) == 1 and aw_strs_eq(a.inner_lineages, b.inner_lineages) == 1 and aw_nums_eq(a.inner_scales, b.inner_scales) == 1 and len(a.inner_cert_digests) == len(b.inner_cert_digests) and aw_nested_strs_eq_loop(a.inner_cert_digests, b.inner_cert_digests, 0, len(a.inner_cert_digests)) == 1
+
+dec aw_cert_matches_trace(t: AwTrace, c: AwCert) -> num:
+    let motif_ok = c.motif == "Monon" or c.motif == "outer"
+    let prim_ok = select(c.motif == "Monon", len(c.inner_ids) == 0, 1)
+    aw_validate_trace(t, 1) == 1 and motif_ok == 1 and prim_ok == 1 and c.status == "closed" and c.scope == t.scope and c.scale == t.scale and c.lineage == t.lineage and c.return_id == t.return_id and c.trace_digest == t.trace_digest and len(c.cert_digest) == 64 and c.cert_digest == aw_cert_digest_recompute(c)
+
+dec aw_cert_in_reg_exact_loop(reg: [AwCert], c: AwCert, idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        0,
+        select(aw_certs_exact_eq(reg[idx], c) == 1, 1, aw_cert_in_reg_exact_loop(reg, c, idx + 1, n)),
+    )
+
+dec aw_cert_admitted(t: AwTrace, c: AwCert, reg: [AwCert]) -> num:
+    len(c.cert_digest) == 64 and aw_cert_in_reg_exact_loop(reg, c, 0, len(reg)) == 1 and aw_cert_matches_trace(t, c) == 1
+
+dec aw_closure_cycle_loop(ts: [AwTrace], cs: [AwCert], reg: [AwCert], idx: num, n: num, term_keys: [[num]], term_digs: [[num]], seen_rids: [[num]]) -> [num]:
+    select(
+        idx >= n,
+        [1, len(seen_rids)],
+        aw_closure_cycle_step(ts, cs, reg, idx, n, term_keys, term_digs, seen_rids),
+    )
+
+dec aw_closure_cycle_step(ts: [AwTrace], cs: [AwCert], reg: [AwCert], idx: num, n: num, term_keys: [[num]], term_digs: [[num]], seen_rids: [[num]]) -> [num]:
+    let t = ts[idx]
+    let c = cs[idx]
+    let adm = aw_cert_admitted(t, c, reg)
+    let last_eid = select(len(t.event_ids) > 0, t.event_ids[len(t.event_ids) - 1], "")
+    let tkey = join_text([t.scope, "|", num_to_text(t.scale), "|", t.lineage, "|", last_eid])
+    let ki = str_list_idx_loop(term_keys, tkey, 0, len(term_keys))
+    let term_ok = select(ki < 0, 1, term_digs[ki] == t.trace_digest)
+    select(
+        adm == 0 or term_ok == 0,
+        [0, 0],
+        aw_closure_cycle_loop(
+            ts,
+            cs,
+            reg,
+            idx + 1,
+            n,
+            select(ki < 0, push(term_keys, tkey), term_keys),
+            select(ki < 0, push(term_digs, t.trace_digest), term_digs),
+            select(str_in_list(seen_rids, t.return_id) == 1, seen_rids, push(seen_rids, t.return_id)),
+        ),
+    )
+
+dec aw_closure_cycle_count_checked(ts: [AwTrace], cs: [AwCert], reg: [AwCert]) -> [num]:
+    let empty_s: [[num]] = []
+    select(
+        len(ts) != len(cs),
+        [0, 0],
+        aw_closure_cycle_loop(ts, cs, reg, 0, len(ts), empty_s, empty_s, empty_s),
+    )
 
 dec aw_wave_cadence_loop(ts: [AwTrace], idx: num, n: num, acc: [num]) -> [num]:
     select(
@@ -1680,28 +2328,40 @@ dec aw_wave_pairs_ok_loop(ts: [AwTrace], cs: [AwCert], sc: [num], scl: num, lin:
 dec aw_wave_pair_ok_step(ts: [AwTrace], cs: [AwCert], sc: [num], scl: num, lin: [num], mot: [num], idx: num, n: num, rids: [[num]]) -> num:
     let t = ts[idx]
     let c = cs[idx]
-    let t_ok = aw_validate_trace(t, 1) == 1 and t.scope == sc and t.scale == scl and t.lineage == lin
-    let c_ok = c.return_id == t.return_id and c.trace_digest == t.trace_digest and c.scope == sc and c.scale == scl and c.lineage == lin and c.motif == mot
+    let anc_ok = t.ancestor == ts[0].ancestor
+    let orig_ok = select(mot == "outer", aw_strs_eq(c.inner_ids, cs[0].inner_ids) == 1 and aw_nums_eq(c.inner_scales, cs[0].inner_scales) == 1, 1)
+    let meta_ok = t.scope == sc and t.scale == scl and t.lineage == lin and anc_ok == 1 and c.motif == mot and orig_ok == 1
     let uniq_ok = str_in_list(rids, t.return_id) == 0
     let ord_ok = select(idx == 0, 1, ts[idx - 1].indices[len(ts[idx - 1].indices) - 1] < t.indices[0])
+    let pair_ok = select(meta_ok == 1 and uniq_ok == 1 and ord_ok == 1, aw_cert_matches_trace(t, c), 0)
     select(
-        t_ok == 0 or c_ok == 0 or uniq_ok == 0 or ord_ok == 0,
+        pair_ok == 0,
         0,
         aw_wave_pairs_ok_loop(ts, cs, sc, scl, lin, mot, idx + 1, n, push(rids, t.return_id)),
     )
 
-dec aw_make_wave(ts: [AwTrace], cs: [AwCert]) -> AwWave:
-    assert len(ts) >= 2 and len(ts) == len(cs)
-    let sc = ts[0].scope
-    let scl = ts[0].scale
-    let lin = ts[0].lineage
-    let mot = cs[0].motif
-    let empty_s: [[num]] = []
+dec aw_make_wave_cand(ts: [AwTrace], cs: [AwCert]) -> AwWave:
     let empty_n: [num] = []
-    assert aw_wave_pairs_ok_loop(ts, cs, sc, scl, lin, mot, 0, len(ts), empty_s) == 1
-    let cad = aw_wave_cadence_loop(ts, 0, len(ts), empty_n)
-    let wid = sha256_hex(join_text([sc, "|", lin, "|", mot, "|", ts[0].return_id]))
-    AwWave(sc, scl, lin, mot, wid, ts, cs, cad, len(ts) - 1)
+    select(
+        len(ts) == 0 or len(cs) == 0,
+        AwWave("", 0, "", "", "", ts, cs, empty_n, 0),
+        AwWave(
+            ts[0].scope,
+            ts[0].scale,
+            ts[0].lineage,
+            cs[0].motif,
+            sha256_hex(join_text([ts[0].scope, "|", ts[0].lineage, "|", cs[0].motif, "|", ts[0].return_id])),
+            ts,
+            cs,
+            select(len(ts) >= 2, aw_wave_cadence_loop(ts, 0, len(ts), empty_n), empty_n),
+            len(ts) - 1,
+        ),
+    )
+
+dec aw_make_wave(ts: [AwTrace], cs: [AwCert]) -> AwWave:
+    let w = aw_make_wave_cand(ts, cs)
+    assert aw_validate_wave(w) == 1
+    w
 
 dec aw_validate_wave(w: AwWave) -> num:
     let n = len(w.returns)
@@ -1715,6 +2375,31 @@ dec aw_validate_wave(w: AwWave) -> num:
             0,
             w.bip == (n - 1) and aw_nums_eq(w.cadence, aw_wave_cadence_loop(w.returns, 0, n, empty_n)) == 1 and w.identity == sha256_hex(join_text([w.scope, "|", w.lineage, "|", w.motif, "|", w.returns[0].return_id])),
         ),
+    )
+
+dec aw_field_members_loop(scope: [num], members: [AwWave], idx: num, n: num, uniq_ids: [[num]]) -> [num]:
+    select(
+        idx >= n,
+        [1, len(uniq_ids)],
+        select(
+            members[idx].scope != scope or aw_validate_wave(members[idx]) == 0,
+            [0, 0],
+            aw_field_members_loop(
+                scope,
+                members,
+                idx + 1,
+                n,
+                select(str_in_list(uniq_ids, members[idx].identity) == 1, uniq_ids, push(uniq_ids, members[idx].identity)),
+            ),
+        ),
+    )
+
+dec aw_field_checked(scope: [num], fid: [num], members: [AwWave]) -> [num]:
+    let empty_s: [[num]] = []
+    select(
+        len(fid) == 0 or len(members) == 0,
+        [0, 0],
+        aw_field_members_loop(scope, members, 0, len(members), empty_s),
     )
 
 dec aw_recurrent_loop(lineage: [num], k: num, n: num, spacing: num, scope: [num], scale: num, ts: [AwTrace], cs: [AwCert]) -> AwWave:
@@ -1770,8 +2455,15 @@ dec aw_wave_prefix(w: AwWave, k: num) -> [num]:
     let ds = aw_wave_prefix_loop(w.returns, k, 0, len(w.returns), empty_s)
     sha256_hex(format_str_json_arr_loop(ds, 0, len(ds), empty_s))
 
-dec aw_contacts(a: AwWave, b: AwWave) -> [AwContact]:
-    assert aw_validate_wave(a) == 1 and aw_validate_wave(b) == 1 and a.identity != b.identity
+dec aw_contacts_checked(a: AwWave, b: AwWave) -> [AwContact]:
+    let empty_ev: [AwContact] = []
+    select(
+        aw_validate_wave(a) == 0 or aw_validate_wave(b) == 0 or a.identity == b.identity,
+        empty_ev,
+        aw_contacts_build_valid(a, b),
+    )
+
+dec aw_contacts_build_valid(a: AwWave, b: AwWave) -> [AwContact]:
     let upper = min(aw_wave_end_cut(a), aw_wave_end_cut(b))
     let lower = max(a.returns[1].indices[len(a.returns[1].indices) - 1], b.returns[1].indices[len(b.returns[1].indices) - 1])
     let lin = join_text([a.identity, "|", b.identity])
@@ -1782,6 +2474,18 @@ dec aw_contacts(a: AwWave, b: AwWave) -> [AwContact]:
         AwContact(concat("contact:", num_to_text(lower)), a.identity, b.identity, a.scope, lower, aw_wave_prefix(a, lower), aw_wave_prefix(b, lower), 1, 2, sup_lo, aw_certify_trace(sup_lo, "Monon", empty_w)),
         AwContact(concat("contact:", num_to_text(upper)), a.identity, b.identity, a.scope, upper, aw_wave_prefix(a, upper), aw_wave_prefix(b, upper), 1, 2, sup_hi, aw_certify_trace(sup_hi, "Monon", empty_w)),
     ]
+
+dec aw_contacts(a: AwWave, b: AwWave) -> [AwContact]:
+    let evs = aw_contacts_checked(a, b)
+    assert len(evs) == 2
+    evs
+
+dec aw_rcd_participation_checked(dur: num, rcd_dom: [num], win_len: num, req_dom: [num]) -> [num]:
+    select(
+        dur < 0 or win_len < 0 or req_dom != rcd_dom,
+        [0, 0],
+        [1, min(dur, win_len)],
+    )
 
 dec aw_count_returns_up_to_loop(ts: [AwTrace], k: num, idx: num, n: num, acc: num) -> num:
     select(
@@ -1817,7 +2521,7 @@ dec aw_contact_valid_step(a: AwWave, b: AwWave, evs: [AwContact], w_lo: num, w_h
     let sup_shape = (len(e.support_trace.vertices) - 1) + len(e.support_trace.roles) - 2
     let exp_sup = select(idx == 0, sup_shape, ref_sup)
     let ord_ok = select(idx == 0, 1, evs[idx - 1].committed < e.committed)
-    let ok = str_in_list(cids, e.identity) == 0 and aw_unique_nums_in_loop(cuts, e.committed, 0, len(cuts)) == 0 and str_in_list(rids, e.support_trace.return_id) == 0 and ord_ok == 1 and e.refl_0 >= 0 and e.refl_1 >= 0 and e.left_id == a.identity and e.right_id == b.identity and e.scope == a.scope and w_lo <= e.committed and e.committed <= w_hi and e.left_prefix == aw_wave_prefix(a, e.committed) and e.right_prefix == aw_wave_prefix(b, e.committed) and aw_count_returns_up_to_loop(a.returns, e.committed, 0, len(a.returns), 0) >= 2 and aw_count_returns_up_to_loop(b.returns, e.committed, 0, len(b.returns), 0) >= 2 and aw_validate_trace(e.support_trace, 1) == 1 and e.support_cert.return_id == e.support_trace.return_id and e.support_trace.lineage == join_text([a.identity, "|", b.identity]) and e.support_trace.scope == e.scope and e.support_trace.scale == a.scale and sup_end <= e.committed and sup_shape == exp_sup
+    let ok = str_in_list(cids, e.identity) == 0 and aw_unique_nums_in_loop(cuts, e.committed, 0, len(cuts)) == 0 and str_in_list(rids, e.support_trace.return_id) == 0 and ord_ok == 1 and e.refl_0 >= 0 and e.refl_1 >= 0 and e.left_id == a.identity and e.right_id == b.identity and e.scope == a.scope and w_lo <= e.committed and e.committed <= w_hi and e.left_prefix == aw_wave_prefix(a, e.committed) and e.right_prefix == aw_wave_prefix(b, e.committed) and aw_count_returns_up_to_loop(a.returns, e.committed, 0, len(a.returns), 0) >= 2 and aw_count_returns_up_to_loop(b.returns, e.committed, 0, len(b.returns), 0) >= 2 and aw_cert_admitted(e.support_trace, e.support_cert, [e.support_cert]) == 1 and e.support_trace.lineage == join_text([a.identity, "|", b.identity]) and e.support_trace.scope == e.scope and e.support_trace.scale == a.scale and sup_end <= e.committed and sup_shape == exp_sup
     select(
         ok == 0,
         0,
@@ -1906,7 +2610,7 @@ dec aw_fold_checked(inner: [AwWave], outer_t: AwTrace, outer_c: AwCert) -> AwFol
     let in_ok = len(inner) > 0 and aw_waves_all_valid_loop(inner, 0, len(inner), empty_s) == 1
     let max_sc = select(in_ok == 1, aw_waves_max_scale_loop(inner, 0, len(inner), -1), 0)
     let max_end = select(in_ok == 1, aw_waves_max_end_loop(inner, 0, len(inner), 0), 0)
-    let sc_ok = in_ok == 1 and outer_t.scale > max_sc and aw_validate_trace(outer_t, 1) == 1 and outer_c.return_id == outer_t.return_id and outer_c.trace_digest == outer_t.trace_digest
+    let sc_ok = in_ok == 1 and outer_t.scale > max_sc and aw_cert_admitted(outer_t, outer_c, [outer_c]) == 1
     let prop_dig = select(sc_ok == 1, aw_fold_proposal_parts_loop(inner, outer_t.scope, outer_t.scale, 0, len(inner), empty_s), "")
     let exp_in_ids = select(sc_ok == 1, aw_inner_ids_of_waves_loop(inner, 0, len(inner), empty_s), empty_s)
     let bind_ok = sc_ok == 1 and outer_c.motif == "outer" and aw_strs_eq(outer_c.inner_ids, exp_in_ids) == 1 and outer_t.ancestor == concat("fold:", prop_dig) and outer_t.indices[0] > max_end
@@ -1915,6 +2619,11 @@ dec aw_fold_checked(inner: [AwWave], outer_t: AwTrace, outer_c: AwCert) -> AwFol
         AwFold(0, inner, outer_t, outer_c, 0, "", "rejected"),
         AwFold(1, inner, outer_t, outer_c, 1, prop_dig, "outer_closed"),
     )
+
+dec aw_expose_fold_checked(f: AwFold) -> [num]:
+    let bound = aw_fold_checked(f.inner, f.outer_trace, f.outer_cert)
+    let ok = f.ok == 1 and bound.ok == 1 and f.status == "outer_closed" and f.phase == bound.phase and f.proposal_digest == bound.proposal_digest and len(f.inner) > 0
+    select(ok == 0, [0, 0], [1, len(f.inner)])
 
 # --- State, Retention, Transition, & Canonical Execution Serialization ---
 
@@ -2210,16 +2919,23 @@ dec aw_cert_in_wave_loop(certs: [AwCert], cdig: [num], idx: num, n: num) -> num:
 dec aw_trace_in_wave_loop(ts: [AwTrace], rid: [num], idx: num, n: num) -> num:
     select(idx >= n, 0, select(ts[idx].return_id == rid, 1, aw_trace_in_wave_loop(ts, rid, idx + 1, n)))
 
-dec aw_validate_retention(r: AwRetention, world: AwWorld, k: num) -> num:
+dec aw_validate_retention_in_valid_world(r: AwRetention, world: AwWorld, k: num) -> num:
     let p = r.prior
     let recalc_pdig = aw_prior_digest_compute(p.source, p.target, p.scope, p.scale, p.input_commit, p.retained_at, p.independent, p.cross, p.contacts, p.relational_type, p.lag, p.source_prefix, p.target_prefix, p.has_action, p.action, p.has_return, p.action_return, p.has_observed, p.observed, p.origin, p.has_carriage, p.carriage, p.bias_0, p.bias_1)
     let src_i = aw_world_find_wave_loop(world.waves, p.source, 0, len(world.waves))
     let tgt_i = aw_world_find_wave_loop(world.waves, p.target, 0, len(world.waves))
-    let pre_ok = aw_validate_world(world) == 1 and src_i >= 0 and tgt_i >= 0 and p.prior_digest == recalc_pdig and str_in_list(world.prior_commitments, recalc_pdig) == 1
+    let pre_ok = src_i >= 0 and tgt_i >= 0 and p.prior_digest == recalc_pdig and str_in_list(world.prior_commitments, recalc_pdig) == 1
     select(
         pre_ok == 0,
         0,
         aw_validate_retention_inner(r, world, k, world.waves[src_i], world.waves[tgt_i]),
+    )
+
+dec aw_validate_retention(r: AwRetention, world: AwWorld, k: num) -> num:
+    select(
+        aw_validate_world(world) == 0,
+        0,
+        aw_validate_retention_in_valid_world(r, world, k),
     )
 
 dec aw_validate_retention_inner(r: AwRetention, world: AwWorld, k: num, source: AwWave, target: AwWave) -> num:
@@ -2256,7 +2972,7 @@ dec aw_retentions_valid_loop(rs: [AwRetention], world: AwWorld, k: num, idx: num
         idx >= n,
         1,
         select(
-            str_in_list(srcs, rs[idx].prior.source) == 1 or aw_validate_retention(rs[idx], world, k) == 0,
+            str_in_list(srcs, rs[idx].prior.source) == 1 or aw_validate_retention_in_valid_world(rs[idx], world, k) == 0,
             0,
             aw_retentions_valid_loop(rs, world, k, idx + 1, n, push(srcs, rs[idx].prior.source)),
         ),
@@ -2361,8 +3077,22 @@ dec aw_execute_loop(s: AwState, world: AwWorld, model: AwModel, inputs: [AwInput
         aw_execute_step(s, world, model, inputs, trace_flag, idx, n, sts, evs, obs),
     )
 
+dec aw_transition_checked_prevalidated(s: AwState, world: AwWorld, model: AwModel, inp: AwInput) -> AwStepOut:
+    let x = s.present
+    let q_ok = select(inp.has_qobs == 0, inp.query == 0, 0 <= inp.query_observed_at and inp.query_observed_at <= x.committed)
+    let adm_ok = inp.committed == x.committed and q_ok == 1 and aw_unique_strs_ok(inp.available) == 1 and aw_avail_in_world_loop(inp.available, world.waves, 0, len(inp.available)) == 1 and x.pressure > 0
+    select(
+        adm_ok == 0,
+        AwStepOut(0, s, aw_dummy_event()),
+        aw_transition_commit(s, model, inp),
+    )
+
 dec aw_execute_step(s: AwState, world: AwWorld, model: AwModel, inputs: [AwInput], trace_flag: num, idx: num, n: num, sts: [AwState], evs: [AwEvent], obs: [AwObs]) -> AwExecOut:
-    let stp = aw_transition_checked(s, world, model, inputs[idx])
+    let stp = select(
+        idx == 0,
+        aw_transition_checked(s, world, model, inputs[0]),
+        aw_transition_checked_prevalidated(s, world, model, inputs[idx]),
+    )
     select(
         stp.ok == 0,
         AwExecOut(0, s, sts, evs, obs),
@@ -2397,11 +3127,90 @@ dec aw_inputs_eq_loop(ia: [AwInput], ib: [AwInput], idx: num, n: num) -> num:
         ),
     )
 
-dec aw_worlds_eq(wa: AwWorld, wb: AwWorld) -> num:
+dec aw_ncw_initial_state(w: AwWave, pressure: num) -> AwState:
+    assert aw_validate_wave(w) == 1 and pressure > 0
     let empty_s: [[num]] = []
-    let ids_a = aw_inner_ids_of_waves_loop(wa.waves, 0, len(wa.waves), empty_s)
-    let ids_b = aw_inner_ids_of_waves_loop(wb.waves, 0, len(wb.waves), empty_s)
-    wa.target == wb.target and aw_strs_eq(ids_a, ids_b) == 1 and len(wa.actions) == len(wb.actions) and aw_strs_eq(wa.prior_commitments, wb.prior_commitments) == 1
+    let empty_r: [AwRetention] = []
+    let last_t = w.returns[len(w.returns) - 1]
+    let last_k = last_t.indices[len(last_t.indices) - 1]
+    let last_v = last_t.vertices[len(last_t.vertices) - 1]
+    let last_r = last_t.roles[len(last_t.roles) - 1]
+    let pres = aw_initial_present(w, pressure, last_k, last_v, last_r)
+    let cmem = aw_wave_return_ids_loop(w.returns, 0, len(w.returns), empty_s)
+    AwState(pres, cmem, empty_r)
+
+dec aw_ncw_update_checked(s: AwState, attention: num, input_idx: num) -> AwStepOut:
+    let x = s.present
+    let ok = input_idx <= x.committed and x.pressure > 0
+    let next_k = x.committed + 1
+    let next_cur = x.current + (attention / select(x.pressure > 0, x.pressure, 1))
+    let next_x = AwPresent(x.identity, next_k, x.vertex, x.role, x.pressure, next_cur, x.closure_status, x.has_dup_cmem, x.has_dup_ret, x.motif_certs, x.cadence, x.orientation, x.boundary, x.capacity, x.phases)
+    let next_s = AwState(next_x, s.closure_memory, s.retained)
+    let empty_rt: [AwRetTerm] = []
+    let ev = AwEvent(next_k, next_cur, x.vertex, x.vertex, attention, 0, 0, 0, empty_rt, "NORMALIZED", 1 / 2, 1 / 2, 0, next_k)
+    select(ok == 0, AwStepOut(0, s, aw_dummy_event()), AwStepOut(1, next_s, ev))
+
+dec aw_bind_values_step_loop(w: AwWave, vals: [num], idx: num, n: num) -> num:
+    let empty_s: [[num]] = []
+    let empty_n: [num] = []
+    select(
+        idx >= n,
+        1,
+        aw_bind_values_step_one(w, vals, idx, n, empty_s, empty_n),
+    )
+
+dec aw_bind_values_step_one(w: AwWave, vals: [num], idx: num, n: num, empty_s: [[num]], empty_n: [num]) -> num:
+    let t = w.returns[idx]
+    let end_k = t.indices[len(t.indices) - 1]
+    let end_v = t.vertices[len(t.vertices) - 1]
+    let end_r = t.roles[len(t.roles) - 1]
+    let pref_ts = slice(w.returns, 0, idx + 1)
+    let pref_cs = slice(w.certs, 0, idx + 1)
+    let cmem = aw_wave_return_ids_loop(pref_ts, 0, len(pref_ts), empty_s)
+    let mcerts = aw_wave_cert_digests_loop(pref_cs, 0, len(pref_cs), empty_s)
+    let cad = select(len(pref_ts) >= 2, aw_wave_cadence_loop(pref_ts, 0, len(pref_ts), empty_n), empty_n)
+    let pres = AwPresent(w.identity, end_k, end_v, end_r, 1, vals[idx], "closed", 0, 0, mcerts, cad, t.roles[0], w.scope, 1, idx + 1)
+    let ok = pres.identity == w.identity and pres.committed == end_k and pres.boundary == w.scope and pres.phases == (idx + 1) and len(cmem) == (idx + 1) and len(mcerts) == (idx + 1)
+    select(ok == 0, 0, aw_bind_values_step_loop(w, vals, idx + 1, n))
+
+dec aw_bind_values_ok(w: AwWave, vals: [num]) -> num:
+    select(
+        aw_validate_wave(w) == 0 or len(vals) != len(w.returns),
+        0,
+        aw_bind_values_step_loop(w, vals, 0, len(vals)),
+    )
+
+dec aw_waves_eq_loop(wa: [AwWave], wb: [AwWave], idx: num, n: num) -> num:
+    let empty_s: [[num]] = []
+    select(
+        idx >= n,
+        1,
+        aw_waves_eq_step(wa, wb, idx, n, empty_s),
+    )
+
+dec aw_waves_eq_step(wa: [AwWave], wb: [AwWave], idx: num, n: num, empty_s: [[num]]) -> num:
+    let a = wa[idx]
+    let b = wb[idx]
+    let rids_a = aw_wave_return_ids_loop(a.returns, 0, len(a.returns), empty_s)
+    let rids_b = aw_wave_return_ids_loop(b.returns, 0, len(b.returns), empty_s)
+    let cdigs_a = aw_wave_cert_digests_loop(a.certs, 0, len(a.certs), empty_s)
+    let cdigs_b = aw_wave_cert_digests_loop(b.certs, 0, len(b.certs), empty_s)
+    let ok = a.identity == b.identity and a.scope == b.scope and a.scale == b.scale and a.lineage == b.lineage and a.motif == b.motif and a.bip == b.bip and aw_nums_eq(a.cadence, b.cadence) == 1 and aw_strs_eq(rids_a, rids_b) == 1 and aw_strs_eq(cdigs_a, cdigs_b) == 1
+    select(ok == 0, 0, aw_waves_eq_loop(wa, wb, idx + 1, n))
+
+dec aw_actions_eq_loop(aa: [AwAction], ab: [AwAction], idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        1,
+        select(
+            aa[idx].identity == ab[idx].identity and aa[idx].issuer == ab[idx].issuer and aa[idx].issued == ab[idx].issued and aa[idx].command == ab[idx].command and aa[idx].channel == ab[idx].channel,
+            aw_actions_eq_loop(aa, ab, idx + 1, n),
+            0,
+        ),
+    )
+
+dec aw_worlds_eq(wa: AwWorld, wb: AwWorld) -> num:
+    wa.target == wb.target and len(wa.waves) == len(wb.waves) and aw_waves_eq_loop(wa.waves, wb.waves, 0, len(wa.waves)) == 1 and len(wa.actions) == len(wb.actions) and aw_actions_eq_loop(wa.actions, wb.actions, 0, len(wa.actions)) == 1 and aw_strs_eq(wa.prior_commitments, wb.prior_commitments) == 1
 
 dec aw_events_strictly_later_loop(evs: [AwEvent], k0: num, idx: num, n: num) -> num:
     select(idx >= n, 1, select(evs[idx].at > k0, aw_events_strictly_later_loop(evs, k0, idx + 1, n), 0))
@@ -3028,18 +3837,21 @@ dec aw_eval_antisymmetry(op: [num]) -> CaseEval:
     assert op == "antisymmetry"
     let ctx = aw_context(1, 2, [1, -1], "w", "polyrhythm")
     let srcs = aw_operative_sources(ctx.state, ctx.world, ctx.model, ctx.inputs[0])
-    let f_ab_a = 1
-    let f_ba_a = -f_ab_a
-    let f_ab_b = -1
-    let f_ba_b = -f_ab_b
-    let anti_ok = f_ab_a == -f_ba_a and f_ab_b == -f_ba_b
-    let net_v = f_ab_a + f_ab_b
+    let led = aod_flux_build([
+        OrientedChanIn(0, 1, 1, 1, "a"),
+        OrientedChanIn(0, 1, 1, -1, "b"),
+    ])
+    assert led.ok == 1
+    let st = aod_stokes(led.entries, [0])
+    assert st.ok == 1
+    let anti_ok = aod_ledger_antisym_loop(led.entries, 0, len(led.entries))
+    let net_v = st.divergence
     CaseEval(
         "PASS",
         join_text([
             "{",
             json_kv_raw("antisymmetry", select(anti_ok == 1, "true", "false")), ", ",
-            json_kv_num("lineages", 2), ", ",
+            json_kv_num("lineages", len(st.lineages)), ", ",
             json_kv_str("net", num_to_text(net_v)), ", ",
             json_kv_num("operative_sources", len(srcs)),
             "}",
@@ -3291,18 +4103,16 @@ dec aw_max_cell_scale_except_loop(cells: [AwCell], drop_id: [num], idx: num, n: 
         ),
     )
 
-dec aw_tamper_dup_certs_loop(cs: [AwCert], dup_w: AwWave, idx: num, n: num, acc: [AwCert]) -> [AwCert]:
-    let empty_s: [[num]] = []
-    let w_cdigs = aw_wave_cert_digests_loop(dup_w.certs, 0, len(dup_w.certs), empty_s)
+dec aw_tamper_dup_certs_loop(ts: [AwTrace], dup_w: AwWave, idx: num, n: num, acc: [AwCert]) -> [AwCert]:
     select(
         idx >= n,
         acc,
         aw_tamper_dup_certs_loop(
-            cs,
+            ts,
             dup_w,
             idx + 1,
             n,
-            push(acc, AwCert(cs[idx].scope, cs[idx].scale, cs[idx].lineage, cs[idx].motif, cs[idx].return_id, cs[idx].trace_digest, [dup_w.identity, dup_w.identity], [dup_w.lineage, dup_w.lineage], [dup_w.scale, dup_w.scale], [w_cdigs, w_cdigs], cs[idx].cert_digest)),
+            push(acc, aw_certify_trace(ts[idx], "outer", [dup_w, dup_w])),
         ),
     )
 
@@ -3341,9 +4151,10 @@ dec aw_eval_oct_same_scale(pyr: AwPyramid) -> CaseEval:
 
 dec aw_eval_oct_dup_b1(pyr: AwPyramid, exp_b2: [[num]], exp_b1: [[num]], exp_b0: [[num]]) -> CaseEval:
     let empty_c: [AwCert] = []
-    let bad_cs = aw_tamper_dup_certs_loop(pyr.exposed_b2[0].certs, pyr.b1_wave, 0, len(pyr.exposed_b2[0].certs), empty_c)
     let w0 = pyr.exposed_b2[0]
+    let bad_cs = aw_tamper_dup_certs_loop(w0.returns, pyr.b1_wave, 0, len(w0.returns), empty_c)
     let tampered_w0 = AwWave(w0.scope, w0.scale, w0.lineage, w0.motif, w0.identity, w0.returns, bad_cs, w0.cadence, w0.bip)
+    assert aw_validate_wave(tampered_w0) == 1
     let aud = aw_audit_exposed_checked([tampered_w0, pyr.exposed_b2[1]], pyr.all_waves, exp_b2, exp_b1, exp_b0)
     select(aud.ok == 0, CaseEval("REJECT", "null"), CaseEval("PASS", "{}"))
 
@@ -3918,14 +4729,117 @@ dec verify_aw_oct_loop(lines: [[num]], pyr: AwPyramid, idx: num, n: num, pos_c: 
         verify_aw_oct_step(lines, pyr, idx, n, pos_c, rej_c),
     )
 
+dec aw_prior_digests_of_rets_loop(rs: [AwRetention], idx: num, n: num, acc: [[num]]) -> [[num]]:
+    select(idx >= n, acc, aw_prior_digests_of_rets_loop(rs, idx + 1, n, push(acc, rs[idx].prior.prior_digest)))
+
+dec aw_verify_recommitted_prior_controls() -> num:
+    let ctx1 = aw_context(1, 1, [1], "w", "polyrhythm")
+    assert aw_validate_state(ctx1.state, ctx1.world) == 1
+    let empty_r: [AwRetention] = []
+    let s_emp1 = AwState(ctx1.state.present, ctx1.state.closure_memory, empty_r)
+    let p0 = ctx1.state.retained[0].prior
+
+    # R04-NEW-013..016 with mutated priors recommitted into world.prior_commitments
+    let p_wlin = aw_make_prior("unknown", p0.target, p0.scope, p0.scale, p0.input_commit, p0.retained_at, p0.independent, p0.cross, p0.contacts, p0.relational_type, p0.lag, p0.source_prefix, p0.target_prefix, 0, aw_dummy_action(), 0, aw_dummy_trace(), 0, 0, "local", 0, aw_dummy_carriage(), p0.bias_0, p0.bias_1)
+    let w_wlin = AwWorld(ctx1.world.target, ctx1.world.waves, ctx1.world.actions, push(ctx1.world.prior_commitments, p_wlin.prior_digest))
+    let s_wlin = AwState(ctx1.state.present, ctx1.state.closure_memory, [aw_retain(p_wlin)])
+    assert aw_validate_state(s_wlin, w_wlin) == 0 and aw_matched_checked(s_wlin, s_emp1, w_wlin, w_wlin, ctx1.model, ctx1.model, ctx1.inputs, ctx1.inputs).ok == 0
+
+    let p_ptyp = aw_make_prior(p0.source, p0.target, p0.scope, p0.scale, p0.input_commit, p0.retained_at, p0.independent, p0.cross, p0.contacts, "Tau", p0.lag, p0.source_prefix, p0.target_prefix, 0, aw_dummy_action(), 0, aw_dummy_trace(), 0, 0, "local", 0, aw_dummy_carriage(), p0.bias_0, p0.bias_1)
+    let w_ptyp = AwWorld(ctx1.world.target, ctx1.world.waves, ctx1.world.actions, push(ctx1.world.prior_commitments, p_ptyp.prior_digest))
+    let s_ptyp = AwState(ctx1.state.present, ctx1.state.closure_memory, [aw_retain(p_ptyp)])
+    assert aw_validate_state(s_ptyp, w_ptyp) == 0 and aw_matched_checked(s_ptyp, s_emp1, w_ptyp, w_ptyp, ctx1.model, ctx1.model, ctx1.inputs, ctx1.inputs).ok == 0
+
+    let ctx3 = aw_context(1, 3, [1, 1, 1], "w", "polyrhythm")
+    assert aw_validate_state(ctx3.state, ctx3.world) == 1
+    let shuf_rs = aw_shuffle_lags_retentions(ctx3.state.retained)
+    let shuf_pcomms = aw_prior_digests_of_rets_loop(shuf_rs, 0, len(shuf_rs), ctx3.world.prior_commitments)
+    let w_shuf = AwWorld(ctx3.world.target, ctx3.world.waves, ctx3.world.actions, shuf_pcomms)
+    let s_shuf = AwState(ctx3.state.present, ctx3.state.closure_memory, shuf_rs)
+    let s_emp3 = AwState(ctx3.state.present, ctx3.state.closure_memory, empty_r)
+    assert aw_validate_state(s_shuf, w_shuf) == 0 and aw_matched_checked(s_shuf, s_emp3, w_shuf, w_shuf, ctx3.model, ctx3.model, ctx3.inputs, ctx3.inputs).ok == 0
+
+    let p_xsc = aw_make_prior(p0.source, p0.target, p0.scope, p0.scale + 1, p0.input_commit, p0.retained_at, p0.independent, p0.cross, p0.contacts, p0.relational_type, p0.lag, p0.source_prefix, p0.target_prefix, 0, aw_dummy_action(), 0, aw_dummy_trace(), 0, 0, "local", 0, aw_dummy_carriage(), p0.bias_0, p0.bias_1)
+    let w_xsc = AwWorld(ctx1.world.target, ctx1.world.waves, ctx1.world.actions, push(ctx1.world.prior_commitments, p_xsc.prior_digest))
+    let s_xsc = AwState(ctx1.state.present, ctx1.state.closure_memory, [aw_retain(p_xsc)])
+    assert aw_validate_state(s_xsc, w_xsc) == 0 and aw_matched_checked(s_xsc, s_emp1, w_xsc, w_xsc, ctx1.model, ctx1.model, ctx1.inputs, ctx1.inputs).ok == 0
+
+    # R04-NEW-025..027 proprioception action/return mutations recommitted into world.prior_commitments
+    let src = ctx1.world.waves[1]
+    let act = aw_make_action(ctx1.world.target, 13, 1, src.identity)
+    let ret_lin = concat("action:", act.identity)
+    let ret_tr_ok = aw_make_trace(ret_lin, 0, [0, 1, 0], 0, "B0", 0, 1, 14, 1, act.identity)
+    let p_act_ok = aw_make_prior(p0.source, p0.target, p0.scope, p0.scale, p0.input_commit, p0.retained_at, p0.independent, [1], p0.contacts, p0.relational_type, p0.lag, p0.source_prefix, p0.target_prefix, 1, act, 1, ret_tr_ok, 1, 2, "action", 0, aw_dummy_carriage(), 0, 0)
+    let w_act_ok = AwWorld(ctx1.world.target, ctx1.world.waves, [act], [p_act_ok.prior_digest])
+    assert aw_validate_state(AwState(ctx1.state.present, ctx1.state.closure_memory, [aw_retain(p_act_ok)]), w_act_ok) == 1
+
+    let act_wrong = AwAction("other", act.issuer, act.issued, act.command, act.channel)
+    let p_wact = aw_make_prior(p0.source, p0.target, p0.scope, p0.scale, p0.input_commit, p0.retained_at, p0.independent, [1], p0.contacts, p0.relational_type, p0.lag, p0.source_prefix, p0.target_prefix, 1, act_wrong, 1, ret_tr_ok, 1, 2, "action", 0, aw_dummy_carriage(), 0, 0)
+    let w_wact = AwWorld(ctx1.world.target, ctx1.world.waves, [act], [p_act_ok.prior_digest, p_wact.prior_digest])
+    let s_wact = AwState(ctx1.state.present, ctx1.state.closure_memory, [aw_retain(p_wact)])
+    assert aw_validate_state(s_wact, w_wact) == 0 and aw_matched_checked(s_wact, s_emp1, w_wact, w_wact, ctx1.model, ctx1.model, ctx1.inputs, ctx1.inputs).ok == 0
+
+    let tr_wret = aw_make_trace(ret_lin, 0, [0, 1, 0], 0, "B0", 0, 1, 14, 1, "another-action")
+    let p_wret = aw_make_prior(p0.source, p0.target, p0.scope, p0.scale, p0.input_commit, p0.retained_at, p0.independent, [1], p0.contacts, p0.relational_type, p0.lag, p0.source_prefix, p0.target_prefix, 1, act, 1, tr_wret, 1, 2, "action", 0, aw_dummy_carriage(), 0, 0)
+    let w_wret = AwWorld(ctx1.world.target, ctx1.world.waves, [act], [p_act_ok.prior_digest, p_wret.prior_digest])
+    let s_wret = AwState(ctx1.state.present, ctx1.state.closure_memory, [aw_retain(p_wret)])
+    assert aw_validate_state(s_wret, w_wret) == 0 and aw_matched_checked(s_wret, s_emp1, w_wret, w_wret, ctx1.model, ctx1.model, ctx1.inputs, ctx1.inputs).ok == 0
+
+    let tr_fret = aw_make_trace(ret_lin, 0, [0, 1, 0], 0, "B0", 0, 1, 100, 1, act.identity)
+    let p_fret = aw_make_prior(p0.source, p0.target, p0.scope, p0.scale, p0.input_commit, p0.retained_at, p0.independent, [1], p0.contacts, p0.relational_type, p0.lag, p0.source_prefix, p0.target_prefix, 1, act, 1, tr_fret, 1, 2, "action", 0, aw_dummy_carriage(), 0, 0)
+    let w_fret = AwWorld(ctx1.world.target, ctx1.world.waves, [act], [p_act_ok.prior_digest, p_fret.prior_digest])
+    let s_fret = AwState(ctx1.state.present, ctx1.state.closure_memory, [aw_retain(p_fret)])
+    assert aw_validate_state(s_fret, w_fret) == 0 and aw_matched_checked(s_fret, s_emp1, w_fret, w_fret, ctx1.model, ctx1.model, ctx1.inputs, ctx1.inputs).ok == 0
+    7
+
 dec verify_aw_oct_step(lines: [[num]], pyr: AwPyramid, idx: num, n: num, pos_c: num, rej_c: num) -> [num]:
     let rdoc = loads_zero_float(lines[idx])
     let exp_fid = concat("M2-OCT-", pad3_int(idx + 1))
     assert jreq_str(rdoc, jobj_req(rdoc, rdoc.root, "fixture_id")) == exp_fid
+    assert jreq_str(rdoc, jobj_req(rdoc, rdoc.root, "control_lane_id")) == exp_fid
+    assert jreq_str(rdoc, jobj_req(rdoc, rdoc.root, "source")) == "manual/scripts/aod_awareness_octaves_reos.py"
     assert jreq_str(rdoc, jobj_req(rdoc, rdoc.root, "source_sha256")) == "33f1d59ce88e3b2dd3fa0680433da76f9ac81a6b4bd92445fe852f76fa83e771"
     let op = jreq_str(rdoc, jobj_req(rdoc, rdoc.root, "operation"))
     let in_id = jobj_req(rdoc, rdoc.root, "inputs")
     let exp_ver = jreq_str(rdoc, jobj_req(rdoc, rdoc.root, "expected_verdict"))
+    let exp_kind = select(exp_ver == "PASS", "positive", "hostile")
+    let exp_claim = select(idx >= 3 and idx <= 6, "M2_DENSITY_REOS", "M2_ITERATED_OCTAVES")
+    let exp_main_anc = select(
+        idx == 4,
+        "eq:awareness-cell-density",
+        select(idx == 3 or idx == 5 or idx == 6, "eq:awareness-reos-response", "eq:awareness-iterated-carriage"),
+    )
+    let exp_scope = select(
+        idx == 4,
+        "B0 action-return proprioceptive loop",
+        select(
+            idx == 9,
+            "B0..B3 provenance digest and unobserved surplus destination",
+            select(
+                idx == 3 or idx == 5 or idx == 6,
+                "B0..B3 finite capacity and committed boundary window",
+                "B0..B3 with bound fold carriage",
+            ),
+        ),
+    )
+    assert jreq_str(rdoc, jobj_req(rdoc, rdoc.root, "case_kind")) == exp_kind
+    assert jreq_str(rdoc, jobj_req(rdoc, rdoc.root, "claim_id")) == exp_claim
+    assert jreq_str(rdoc, jobj_req(rdoc, rdoc.root, "main_anchor")) == exp_main_anc
+    assert jreq_str(rdoc, jobj_req(rdoc, rdoc.root, "manual_anchor")) == "sec:m2-octaves-reos"
+    assert jreq_str(rdoc, jobj_req(rdoc, rdoc.root, "phase_type")) == "M1:unwrapped-count-lag"
+    assert jreq_str(rdoc, jobj_req(rdoc, rdoc.root, "record_class")) == "DECLARED_EXACT_MODEL"
+    assert jreq_str(rdoc, jobj_req(rdoc, rdoc.root, "randomness")) == "none"
+    assert jreq_str(rdoc, jobj_req(rdoc, rdoc.root, "scale")) == "native nonnegative integer"
+    assert jreq_str(rdoc, jobj_req(rdoc, rdoc.root, "scope")) == exp_scope
+    assert len(jreq_str(rdoc, jobj_req(rdoc, rdoc.root, "falsification"))) > 0
+    assert len(jreq_str(rdoc, jobj_req(rdoc, rdoc.root, "input_trace"))) > 0
+    assert len(jreq_str(rdoc, jobj_req(rdoc, rdoc.root, "wave_lineage"))) > 0
+    assert jreq_bool(rdoc, jobj_req(rdoc, rdoc.root, "perturbation_flag")) == 0
+    assert jreq_bool(rdoc, jobj_req(rdoc, rdoc.root, "trace_flag")) == select(idx == 3, 1, 0)
+    assert rdoc.nodes[jobj_req(rdoc, rdoc.root, "seed")].kind == JK_NULL
+    let in_keys = rdoc.nodes[in_id].keys
+    let exp_empty_in = idx == 0 or idx == 3 or idx == 4 or idx == 9
+    assert select(exp_empty_in == 1, len(in_keys) == 0, len(in_keys) == 1 and in_keys[0] == "mutation")
     let exp_ex_id = jobj_req(rdoc, rdoc.root, "expected_exact")
     let ev = aw_eval_oct_case(op, rdoc, in_id, pyr)
     assert ev.verdict == exp_ver
@@ -3943,6 +4857,7 @@ dec verify_aw_oct_step(lines: [[num]], pyr: AwPyramid, idx: num, n: num, pos_c: 
 dec verify_sector_awareness(fb: FrozenBindings) -> SectorResult:
     let _vf = verify_frozen_list(fb, [
         "manual/data/awareness/awareness_cases.jsonl",
+        "manual/data/awareness/awareness_octave_reos_cases.jsonl",
     ])
     let spec_doc = loads_zero_float(read_file("contracts/scientific/AWARENESS_ACTIVE_CAUSAL_SPEC.json"))
     assert jreq_str(spec_doc, jobj_req(spec_doc, spec_doc.root, "schema")) == "aod.awareness.active.r04"
@@ -3980,6 +4895,8 @@ dec verify_sector_awareness(fb: FrozenBindings) -> SectorResult:
     assert oct_res[0] > 0 and oct_res[1] > 0 and (oct_res[0] + oct_res[1]) == 10
 
     let _f09 = aw_verify_f09_four_cut_control()
+    let _rec_ctrl = aw_verify_recommitted_prior_controls()
+    assert _rec_ctrl == 7
 
     let summary = make_sector_summary(
         "awareness",
@@ -4069,6 +4986,7 @@ dec verify_cm_g6_level_step(cg_raw: [num], spans: [JSpan], exp_ns: [num], idx: n
 
 dec verify_sector_cell_measures(fb: FrozenBindings) -> SectorResult:
     assert len(fb.paths) >= 150
+    let _vf = verify_frozen_list(fb, ["contracts/scientific/CELL_MEASURE_SPEC.json", "manual/data/cell_measures/cells_geometry.json"])
     let spec_doc = loads_zero_float(read_file("contracts/scientific/CELL_MEASURE_SPEC.json"))
     assert jreq_str(spec_doc, jobj_req(spec_doc, spec_doc.root, "schema")) == "aod.scientific.cell-measure.v1"
     let exp_ns = [1, 2, 4, 8, 16, 32]
@@ -4147,6 +5065,7 @@ dec verify_hist_bound_step(sb_doc: JsonDoc, files_id: num, keys: [[num]], idx: n
 
 dec verify_sector_mapping_error(fb: FrozenBindings) -> SectorResult:
     assert len(fb.paths) >= 150
+    let _vf = verify_frozen_list(fb, ["manual/data/historical_metrology/source_bindings.json", "manual/data/mapping_error/mapping_error.json"])
     let _eb = verify_json_zero_float_span(read_file("contracts/scientific/ERROR_BUDGET.json"))
     let _mc = verify_json_zero_float_span(read_file("contracts/scientific/MAP_CONTRACT.json"))
 
@@ -4225,6 +5144,7 @@ dec verify_sector_mapping_error(fb: FrozenBindings) -> SectorResult:
 
 dec verify_sector_temporal_observation(fb: FrozenBindings) -> SectorResult:
     assert len(fb.paths) >= 150
+    let _vf = verify_frozen_list(fb, ["manual/data/temporal_observation/temporal.json"])
     let _tc = verify_json_zero_float_span(read_file("contracts/scientific/TEMPORAL_OBSERVATION.json"))
 
     let to_raw = read_file("manual/data/temporal_observation/temporal.json")
@@ -4399,6 +5319,7 @@ dec verify_all_routes_present_loop(actual_keys: [[num]], req_keys: [[num]], idx:
 
 dec verify_sector_experimental_comparison(fb: FrozenBindings) -> SectorResult:
     assert len(fb.paths) >= 150
+    let _vf = verify_frozen_list(fb, ["manual/data/experimental_comparison/experimental_input_comparison.json"])
     let _c1 = verify_json_zero_float_span(read_file("contracts/scientific/ERROR_BUDGET.json"))
     let _c2 = verify_json_zero_float_span(read_file("contracts/scientific/MAP_CONTRACT.json"))
     let _c3 = verify_json_zero_float_span(read_file("contracts/scientific/TEMPORAL_METROLOGY.json"))
@@ -5322,6 +6243,9 @@ struct ShedAcc:
     max_exc: num
     tot_out: num
     tot_loc: num
+    sum_lead: num
+    sum_lag: num
+    sum_comp: num
 
 dec verify_shed_rows_loop(tbl: CsvTable, tol: num, idx: num, n: num, acc: ShedAcc) -> ShedAcc:
     select(
@@ -5332,6 +6256,7 @@ dec verify_shed_rows_loop(tbl: CsvTable, tol: num, idx: num, n: num, acc: ShedAc
 
 dec verify_shed_row_step(tbl: CsvTable, tol: num, idx: num, n: num, acc: ShedAcc) -> ShedAcc:
     let row = tbl.rows[idx]
+    assert len(row) == 10
     assert parse_csv_int(row[0]) == idx
     assert row[9] == "open"
     let lead = parse_printed_rational(row[1], 0)
@@ -5343,8 +6268,14 @@ dec verify_shed_row_step(tbl: CsvTable, tol: num, idx: num, n: num, acc: ShedAcc
     let out_rec = parse_printed_rational(row[7], 0)
     let loc_rec = parse_printed_rational(row[8], 0)
     assert comp_v >= 0 and sp_rec >= 0 and bur_rec >= 0 and exc_rec >= 0 and out_rec >= 0 and loc_rec >= 0
+    assert lead > (34 / 100) and lead < (63 / 100)
+    assert lag_v > (29 / 100) and lag_v < (63 / 100)
 
-    let sp_ex = abs(lead - lag_v)
+    let exp_sgn = select(idx == 0 or (idx >= 47 and idx <= 59) or (idx >= 79 and idx <= 83), -1, 1)
+    let signed_sp = (lead - lag_v) * exp_sgn
+    assert signed_sp > 0 and abs(signed_sp - sp_rec) <= tol
+
+    let sp_ex = signed_sp
     let bef = ((41 / 50) * acc.prev_bur) + ((11 / 20) * sp_ex)
     let exc_ex = max(0, bef - comp_v)
     let bur_ex = bef - exc_ex
@@ -5370,6 +6301,9 @@ dec verify_shed_row_step(tbl: CsvTable, tol: num, idx: num, n: num, acc: ShedAcc
             max(acc.max_exc, exc_rec),
             acc.tot_out + out_rec,
             acc.tot_loc + loc_rec,
+            acc.sum_lead + lead,
+            acc.sum_lag + lag_v,
+            acc.sum_comp + comp_v,
         ),
     )
 
@@ -5385,6 +6319,7 @@ dec str_list_eq(a: [[num]], b: [[num]]) -> num:
 
 dec verify_sector_cycle_shedding(fb: FrozenBindings) -> SectorResult:
     assert len(fb.paths) >= 150
+    let _vf = verify_frozen_list(fb, ["wavelet_shedding_simulation.csv"])
     let tbl = parse_csv(read_file("wavelet_shedding_simulation.csv"))
     let exp_hdrs = [
         "tick", "lead", "lag", "span", "compatibility",
@@ -5392,7 +6327,10 @@ dec verify_sector_cycle_shedding(fb: FrozenBindings) -> SectorResult:
     ]
     assert str_list_eq(tbl.headers, exp_hdrs) == 1 and len(tbl.rows) == 90
     let tol = 1 / pow_num(10, 12)
-    let fin = verify_shed_rows_loop(tbl, tol, 0, 90, ShedAcc(0, 0, 0, 0, 0, 0))
+    let fin = verify_shed_rows_loop(tbl, tol, 0, 90, ShedAcc(0, 0, 0, 0, 0, 0, 0, 0, 0))
+    assert fin.sum_lead == (844754615689424757 / (2 * pow_num(10, 16)))
+    assert fin.sum_lag == (348249812354146313 / pow_num(10, 16))
+    assert fin.sum_comp == (4708108221818335311 / pow_num(10, 17))
 
     let tex = read_file("cycle_shedding_summary.tex")
     assert contains_text(tex, "Ticks & 90 \\\\") == 1
@@ -5988,56 +6926,6 @@ dec verify_sector_boundary_sadar(fb: FrozenBindings) -> SectorResult:
 # Sector 17: cluster_sadar_live_tables (Tier 2, 24 Live CSVs + RC-047..052 + 60 Vectors)
 # ============================================================================
 
-dec verify_kick_zero_res_loop(tbl: CsvTable, c_res: num, idx: num, n: num) -> num:
-    select(
-        idx >= n,
-        n,
-        select(
-            parse_printed_rational(tbl.rows[idx][c_res], 1) == 0,
-            verify_kick_zero_res_loop(tbl, c_res, idx + 1, n),
-            -1,
-        ),
-    )
-
-dec verify_rings_orbits_loop(tbl: CsvTable, idx: num, n: num) -> num:
-    select(
-        idx >= n,
-        n,
-        verify_rings_orbit_step(tbl, idx, n),
-    )
-
-dec verify_rings_orbit_step(tbl: CsvTable, idx: num, n: num) -> num:
-    let row = tbl.rows[idx]
-    let sec = row[0]
-    assert parse_printed_rational(row[7], 1) == 0
-    assert select(
-        sec == "enclosure_sweep",
-        verify_enclosure_sweep_row(row),
-        verify_cadence_shell_row(row),
-    ) == 1
-    verify_rings_orbits_loop(tbl, idx + 1, n)
-
-dec verify_enclosure_sweep_row(row: [[num]]) -> num:
-    let l_str = slice(row[4], 2, len(row[4]))
-    let lv = parse_csv_int(l_str)
-    let ep = eval_enclosure_parity_row(lv, 3, 61)
-    let exp_m = join_text(["P_D=", num_to_text(ep.p_d), ";C_close=", num_to_text(ep.c_close)])
-    let exp_x = join_text(["X_shed=", num_to_text(ep.x_shedding)])
-    assert row[5] == exp_m and row[6] == exp_x
-    1
-
-dec verify_cadence_shell_row(row: [[num]]) -> num:
-    let rk = parse_csv_int(row[1])
-    let cad = row[4]
-    let col_p = find_char(cad, 58, 0)
-    assert col_p > 0
-    let pn = parse_csv_int(slice(cad, 0, col_p))
-    let qd = parse_csv_int(slice(cad, col_p + 1, len(cad)))
-    let cs = eval_cadence_shell_law(rk, pn, qd)
-    assert parse_printed_rational(row[5], 1) == cs.radius_ratio_cubed
-    assert row[6] == format_fixed_dp(cs.radius_ratio_cubed, 6)
-    1
-
 dec fmt_slash_rat(q: num) -> [num]:
     assert not has_hinge(q)
     join_text([num_to_text(num_part(q)), "/", num_to_text(den_part(q))])
@@ -6045,6 +6933,486 @@ dec fmt_slash_rat(q: num) -> [num]:
 dec fmt_int_or_slash(q: num) -> [num]:
     assert not has_hinge(q)
     select(den_part(q) == 1, num_to_text(num_part(q)), fmt_slash_rat(q))
+
+dec fmt_min_dp_1_2(q: num) -> [num]:
+    assert not has_hinge(q)
+    select(
+        den_part(q) == 1,
+        concat(num_to_text(num_part(q)), ".0"),
+        select(
+            ((num_part(q) * 10) % den_part(q)) == 0,
+            format_fixed_dp(q, 1),
+            format_fixed_dp(q, 2),
+        ),
+    )
+
+dec verify_exact_matrix_loop(tbl: CsvTable, exp_rows: [[[num]]], idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        n,
+        verify_exact_matrix_step(tbl, exp_rows, idx, n),
+    )
+
+dec verify_exact_matrix_step(tbl: CsvTable, exp_rows: [[[num]]], idx: num, n: num) -> num:
+    assert aw_strs_eq(tbl.rows[idx], exp_rows[idx]) == 1
+    verify_exact_matrix_loop(tbl, exp_rows, idx + 1, n)
+
+dec verify_exact_matrix(tbl: CsvTable, exp_rows: [[[num]]]) -> num:
+    assert len(tbl.rows) == len(exp_rows)
+    verify_exact_matrix_loop(tbl, exp_rows, 0, len(exp_rows))
+
+dec dispatch_live_vec_eval(op: [num], doc: JsonDoc, inp_id: num) -> JsonDoc:
+    let r1 = eval_vec_core(op, doc, inp_id)
+    let r2 = select(len(r1) > 0, r1, eval_vec_sadar_manual(op, doc, inp_id))
+    let out_s = select(len(r2) > 0, r2, eval_vec_cluster_heavy(op, doc, inp_id))
+    assert len(out_s) > 0
+    let odoc = loads_zero_float(out_s)
+    assert jreq_str(odoc, jobj_req(odoc, odoc.root, "status")) == "OK"
+    odoc
+
+dec find_vec_line_by_cid_loop(lines: [[num]], target_cid: [num], idx: num, n: num) -> [num]:
+    select(
+        idx >= n,
+        "",
+        find_vec_line_by_cid_step(lines, target_cid, idx, n),
+    )
+
+dec find_vec_line_by_cid_step(lines: [[num]], target_cid: [num], idx: num, n: num) -> [num]:
+    let ln = lines[idx]
+    let d = loads_zero_float(ln)
+    select(
+        jreq_str(d, jobj_req(d, d.root, "case_id")) == target_cid,
+        ln,
+        find_vec_line_by_cid_loop(lines, target_cid, idx + 1, n),
+    )
+
+dec eval_vec_by_cid(lines: [[num]], target_cid: [num]) -> JsonDoc:
+    let ln = find_vec_line_by_cid_loop(lines, target_cid, 0, len(lines))
+    assert len(ln) > 0
+    let vdoc = loads_zero_float(ln)
+    let op = jreq_str(vdoc, jobj_req(vdoc, vdoc.root, "operation"))
+    let inp_id = jobj_req(vdoc, vdoc.root, "inputs")
+    dispatch_live_vec_eval(op, vdoc, inp_id)
+
+dec eval_op_raw_json(op: [num], raw_inp: [num]) -> JsonDoc:
+    let d = loads_zero_float(raw_inp)
+    dispatch_live_vec_eval(op, d, d.root)
+
+# --- 1. all_scale_duon_wavelet_packets.csv (4x20, RC-047) ---
+
+dec verify_all_scale_pkts_loop(tbl: CsvTable, odoc: JsonDoc, pkts: [num], idx: num) -> num:
+    select(idx >= 4, 4, verify_all_scale_pkt_step(tbl, odoc, pkts, idx))
+
+dec verify_all_scale_pkt_step(tbl: CsvTable, odoc: JsonDoc, pkts: [num], idx: num) -> num:
+    let pid = pkts[idx]
+    let dr = jparse_pq_pair(odoc, jobj_req(odoc, pid, "dimensionless_ratio"))
+    let rr = jparse_pq_pair(odoc, jobj_req(odoc, pid, "rank_transport_residual"))
+    assert rr == 0
+    let tpb_id = jobj_req(odoc, pid, "trits_per_bip")
+    let tpb_s = select(odoc.nodes[tpb_id].kind == JK_NULL, "UNDEFINED_NO_BIP", fmt_slash_rat(jparse_pq_pair(odoc, tpb_id)))
+    let exp_row = [
+        num_to_text(jreq_int(odoc, jobj_req(odoc, pid, "rank"))),
+        jreq_str(odoc, jobj_req(odoc, pid, "seat_mode")),
+        jreq_str(odoc, jobj_req(odoc, pid, "raw_symbols")),
+        jreq_str(odoc, jobj_req(odoc, pid, "burned_symbols")),
+        num_to_text(jreq_int(odoc, jobj_req(odoc, pid, "hinge_count"))),
+        num_to_text(jreq_int(odoc, jobj_req(odoc, pid, "dwell_burned"))),
+        num_to_text(jreq_int(odoc, jobj_req(odoc, pid, "sensor_seated"))),
+        num_to_text(jreq_int(odoc, jobj_req(odoc, pid, "dedup_tick_count"))),
+        num_to_text(jreq_int(odoc, jobj_req(odoc, pid, "inward_count"))),
+        num_to_text(jreq_int(odoc, jobj_req(odoc, pid, "outward_count"))),
+        num_to_text(jreq_int(odoc, jobj_req(odoc, pid, "signed_net_crossings"))),
+        num_to_text(jreq_int(odoc, jobj_req(odoc, pid, "certified_bip_count"))),
+        tpb_s,
+        num_to_text(jreq_int(odoc, jobj_req(odoc, pid, "P_packet"))),
+        num_to_text(jreq_int(odoc, jobj_req(odoc, pid, "P_packet_scaled"))),
+        num_to_text(jreq_int(odoc, jobj_req(odoc, pid, "C_close_scaled"))),
+        fmt_slash_rat(dr),
+        fmt_slash_rat(rr),
+        num_to_text(jreq_int(odoc, jobj_req(odoc, pid, "net_propagating_current"))),
+        num_to_text(jreq_int(odoc, jobj_req(odoc, pid, "standing_pressure"))),
+    ]
+    assert aw_strs_eq(tbl.rows[idx], exp_row) == 1
+    verify_all_scale_pkts_loop(tbl, odoc, pkts, idx + 1)
+
+dec verify_live_all_scale_packets(tbl: CsvTable, rc_lines: [[num]]) -> num:
+    let odoc = eval_vec_by_cid(rc_lines, "RC-047")
+    let ev_id = jobj_req(odoc, odoc.root, "exact_value")
+    let pkts = jreq_arr(odoc, jobj_req(odoc, ev_id, "packets"))
+    assert len(pkts) == 4 and len(tbl.rows) == 4
+    verify_all_scale_pkts_loop(tbl, odoc, pkts, 0)
+
+# --- 2 & 3. coord0_hdt_maser_cluster_sadar.csv (7x16) & coord0_hdt_qext_maser_comparison.csv (3x8) ---
+
+dec verify_hdt_isos_loop(tbl: CsvTable, odoc: JsonDoc, isos: [num], idx: num) -> num:
+    select(idx >= 4, 4, verify_hdt_iso_step(tbl, odoc, isos, idx))
+
+dec verify_hdt_iso_step(tbl: CsvTable, odoc: JsonDoc, isos: [num], idx: num) -> num:
+    let iid = isos[idx]
+    let par = jreq_arr(odoc, jobj_req(odoc, iid, "unpaired_parity"))
+    assert len(par) == 3
+    let par_s = join_text([
+        "(", num_to_text(jreq_int(odoc, par[0])), ",",
+        num_to_text(jreq_int(odoc, par[1])), ",",
+        num_to_text(jreq_int(odoc, par[2])), ")",
+    ])
+    let cb = jparse_pq_pair(odoc, jobj_req(odoc, iid, "counter_chiral_beat"))
+    let cob = jparse_pq_pair(odoc, jobj_req(odoc, iid, "co_chiral_beat"))
+    let con = jparse_pq_pair(odoc, jobj_req(odoc, iid, "beat_contrast"))
+    let lya = jparse_pq_pair(odoc, jobj_req(odoc, iid, "lyman_alpha_duad"))
+    let baa = jparse_pq_pair(odoc, jobj_req(odoc, iid, "balmer_alpha_duad"))
+    let paa = jparse_pq_pair(odoc, jobj_req(odoc, iid, "paschen_alpha_duad"))
+    let re = jreq_int(odoc, jobj_req(odoc, iid, "rotor_endo"))
+    let rx = jreq_int(odoc, jobj_req(odoc, iid, "rotor_exo"))
+    let exp_row = [
+        "isotope",
+        jreq_str(odoc, jobj_req(odoc, iid, "id")),
+        jreq_str(odoc, jobj_req(odoc, iid, "coord0_seat_decl")),
+        jreq_str(odoc, jobj_req(odoc, iid, "species_tuple")),
+        jreq_str(odoc, jobj_req(odoc, iid, "duration_model")),
+        num_to_text(jreq_int(odoc, jobj_req(odoc, iid, "hinges"))),
+        num_to_text(jreq_int(odoc, jobj_req(odoc, iid, "Pi_core"))),
+        num_to_text(jreq_int(odoc, jobj_req(odoc, iid, "RD_core"))),
+        par_s,
+        fmt_slash_rat(cb),
+        fmt_slash_rat(cob),
+        fmt_slash_rat(con),
+        fmt_slash_rat(lya),
+        fmt_slash_rat(baa),
+        fmt_slash_rat(paa),
+        join_text(["(", num_to_text(re), ",", num_to_text(rx), ")"]),
+    ]
+    assert aw_strs_eq(tbl.rows[idx], exp_row) == 1
+    verify_hdt_isos_loop(tbl, odoc, isos, idx + 1)
+
+dec verify_hdt_legs_loop(tbl: CsvTable, odoc: JsonDoc, legs: [num], idx: num) -> num:
+    select(idx >= 3, 3, verify_hdt_leg_step(tbl, odoc, legs, idx))
+
+dec verify_hdt_leg_step(tbl: CsvTable, odoc: JsonDoc, legs: [num], idx: num) -> num:
+    let lid = legs[idx]
+    let rd_lo = jreq_int(odoc, jobj_req(odoc, lid, "rd_lo"))
+    let rd_hi = jreq_int(odoc, jobj_req(odoc, lid, "rd_hi"))
+    let cb = jparse_pq_pair(odoc, jobj_req(odoc, lid, "counter_chiral_beat"))
+    let cob = jparse_pq_pair(odoc, jobj_req(odoc, lid, "co_chiral_beat"))
+    let re = jreq_int(odoc, jobj_req(odoc, lid, "rotor_endo"))
+    let rx = jreq_int(odoc, jobj_req(odoc, lid, "rotor_exo"))
+    let std_leg = eval_internal_leg(rd_lo, rd_hi)
+    assert cb == std_leg.counter_chiral_beat and cob == std_leg.co_chiral_beat
+    assert re == std_leg.rotor_endo and rx == std_leg.rotor_exo
+    let exp_row = [
+        "internal_leg",
+        jreq_str(odoc, jobj_req(odoc, lid, "leg_id")),
+        "-",
+        join_text([num_to_text(rd_lo), "->", num_to_text(rd_hi)]),
+        "inter_species_leg",
+        "1",
+        "-",
+        num_to_text(rd_hi),
+        "-",
+        fmt_slash_rat(cb),
+        fmt_slash_rat(cob),
+        fmt_slash_rat(cb - cob),
+        "-",
+        "-",
+        "-",
+        join_text(["(", num_to_text(re), ",", num_to_text(rx), ")"]),
+    ]
+    assert aw_strs_eq(tbl.rows[4 + idx], exp_row) == 1
+    verify_hdt_legs_loop(tbl, odoc, legs, idx + 1)
+
+dec verify_live_coord0_hdt_tables(t_hdt: CsvTable, t_qext: CsvTable, rc_lines: [[num]]) -> num:
+    let odoc = eval_vec_by_cid(rc_lines, "RC-049")
+    let ev_id = jobj_req(odoc, odoc.root, "exact_value")
+    let isos = jreq_arr(odoc, jobj_req(odoc, ev_id, "isotopes"))
+    let legs = jreq_arr(odoc, jobj_req(odoc, ev_id, "internal_legs"))
+    assert len(isos) == 4 and len(legs) == 3 and len(t_hdt.rows) == 7
+    let p_iso = eval_coord0_cluster(1, 0, 1, 6, 1)
+    let d_iso = eval_coord0_cluster(1, 1, 1, 6, 1)
+    let tr_sh1 = eval_coord0_cluster(1, 2, 1, 6, 1)
+    let tr_sh2 = eval_coord0_cluster(1, 2, 1, 6, 2)
+    assert jparse_pq_pair(odoc, jobj_req(odoc, isos[0], "counter_chiral_beat")) == p_iso.counter_chiral_beat
+    assert jparse_pq_pair(odoc, jobj_req(odoc, isos[1], "counter_chiral_beat")) == d_iso.counter_chiral_beat
+    assert jparse_pq_pair(odoc, jobj_req(odoc, isos[2], "counter_chiral_beat")) == tr_sh1.counter_chiral_beat
+    assert jparse_pq_pair(odoc, jobj_req(odoc, isos[3], "counter_chiral_beat")) == tr_sh2.counter_chiral_beat
+    let _vi = verify_hdt_isos_loop(t_hdt, odoc, isos, 0)
+    let _vl = verify_hdt_legs_loop(t_hdt, odoc, legs, 0)
+
+    let qa = jobj_req(odoc, ev_id, "qext_maser_audit")
+    let f_h = jparse_pq_pair(odoc, jobj_req(odoc, qa, "protium_hz"))
+    let f_d = jparse_pq_pair(odoc, jobj_req(odoc, qa, "deuterium_hz"))
+    let r_hd = jparse_pq_pair(odoc, jobj_req(odoc, qa, "qext_H_over_D_exact"))
+    assert r_hd == (f_h / f_d)
+    let tm_rep = loads_zero_float(read_file("manual/data/temporal_metrology/report.json"))
+    let tm_hyd = jobj_req(tm_rep, tm_rep.root, "hydrogen")
+    let tm_f_s = jreq_str(tm_rep, jobj_req(tm_rep, jobj_req(tm_rep, tm_hyd, "published_mean"), "corrected_frequency_hz"))
+    assert parse_printed_rational(tm_f_s, 1) == f_h
+
+    let exp_qext: [[[num]]] = [
+        [
+            "Protium (1H)",
+            "0|-::1:1:0:6<1:0:1::6>",
+            "(1,0,1)",
+            fmt_slash_rat(f_h),
+            format_fixed_dp(f_h, 4),
+            format_fixed_dp(1, 6),
+            jreq_str(odoc, jobj_req(odoc, qa, "protium_source")),
+            "BOUND_IN_MANUAL_SEC7_AND_HOLD_Q4_SPIN_MAP",
+        ],
+        [
+            "Deuterium (2H)",
+            "0|-::1:2:0:6<1:0:1::6>",
+            "(1,1,1)",
+            fmt_slash_rat(f_d),
+            format_fixed_dp(f_d, 4),
+            format_fixed_dp(1 / r_hd, 6),
+            jreq_str(odoc, jobj_req(odoc, qa, "deuterium_source")),
+            jreq_str(odoc, jobj_req(odoc, qa, "deuterium_provenance")),
+        ],
+        [
+            "Tritium (3H)",
+            "0|-::1:3:0:6<1:0:1::6>",
+            "(1,2,1)",
+            "UNTRANSCRIBED",
+            "UNTRANSCRIBED",
+            "HELD",
+            jreq_str(odoc, jobj_req(odoc, qa, "tritium_source")),
+            jreq_str(odoc, jobj_req(odoc, qa, "tritium_gate")),
+        ],
+    ]
+    verify_exact_matrix(t_qext, exp_qext)
+
+# --- 4 & 5. dec_one_node_kernel_live.csv (4x8) & dec_field_tunnelling_live.csv (37x6) ---
+
+dec build_one_node_exp_loop(src: CsvTable, z_tot: num, idx: num, p_sum: num, acc: [[[num]]]) -> [[[num]]]:
+    select(idx >= 4, select(p_sum == 1, acc, acc), build_one_node_exp_step(src, z_tot, idx, p_sum, acc))
+
+dec build_one_node_exp_step(src: CsvTable, z_tot: num, idx: num, p_sum: num, acc: [[[num]]]) -> [[[num]]]:
+    let r = src.rows[idx]
+    let st_s = r[csv_col_idx(src, "state")]
+    let st_v = parse_csv_int(st_s)
+    assert st_s == select(st_v > 0, concat("+", num_to_text(st_v)), num_to_text(st_v))
+    let adm = parse_csv_int(r[csv_col_idx(src, "admissible")])
+    let wt = parse_csv_int(r[csv_col_idx(src, "weight")])
+    let prob = (adm * wt) / z_tot
+    assert prob == parse_printed_rational(r[csv_col_idx(src, "probability_exact")], 1)
+    let next_sum = p_sum + prob
+    assert select(idx == 3, next_sum == 1, 1) == 1
+    let erow = [
+        r[csv_col_idx(src, "edge")],
+        r[csv_col_idx(src, "neighbor")],
+        st_s,
+        num_to_text(adm),
+        num_to_text(wt),
+        num_to_text(z_tot),
+        fmt_slash_rat(prob),
+        r[csv_col_idx(src, "route")],
+    ]
+    build_one_node_exp_loop(src, z_tot, idx + 1, next_sum, push(acc, erow))
+
+dec verify_live_dec_one_node(tbl: CsvTable) -> num:
+    let src = parse_csv(read_file("manual/data/dec/dec_one_node_ledger_example.csv"))
+    assert len(src.rows) == 4
+    let z_tot = verify_one_node_rows_loop(src, 0, 4, 0, [1 / 8, 1 / 8, 1 / 2, 1 / 4])
+    assert z_tot == 8
+    let empty_m: [[[num]]] = []
+    let exp_rows = build_one_node_exp_loop(src, z_tot, 0, 0, empty_m)
+    verify_exact_matrix(tbl, exp_rows)
+
+dec aw_pf_row(p_lbl: [num], r_val: num, doc: JsonDoc, fam_id: num) -> [[num]]:
+    let j_ret = jparse_pq_pair(doc, jobj_req(doc, fam_id, "J_retained"))
+    let j_rem = jparse_pq_pair(doc, jobj_req(doc, fam_id, "J_removed"))
+    let op_fl = jreq_int(doc, jobj_req(doc, fam_id, "operativity_Op"))
+    let c5 = select(op_fl == 1, "Exact state and outcome recovery", "No causal witness")
+    ["awareness_pressure", p_lbl, num_to_text(r_val), fmt_int_or_slash(j_ret), fmt_int_or_slash(j_rem), c5]
+
+dec verify_live_dec_field_tunnelling(tbl: CsvTable, rc_lines: [[num]]) -> num:
+    let t_sl = parse_csv(read_file("manual/data/dec/dec_hinge_slide_example.csv"))
+    let t_tn = parse_csv(read_file("manual/data/dec/field_tunnelling_hinge_slide_window_clip.csv"))
+    assert len(t_sl.rows) == 3 and len(t_tn.rows) == 3
+    let c_br = csv_col_idx(t_sl, "branch")
+    let c_wn = csv_col_idx(t_sl, "weight_num")
+    let c_wd = csv_col_idx(t_sl, "weight_den")
+    let w0 = parse_csv_int(t_sl.rows[0][c_wn]) / parse_csv_int(t_sl.rows[0][c_wd])
+    let w1 = parse_csv_int(t_sl.rows[1][c_wn]) / parse_csv_int(t_sl.rows[1][c_wd])
+    let w2 = parse_csv_int(t_sl.rows[2][c_wn]) / parse_csv_int(t_sl.rows[2][c_wd])
+    let z_sl = w0 + w1 + w2
+    let pr0 = w0 / z_sl
+    let pr1 = w1 / z_sl
+    let pr2 = w2 / z_sl
+
+    let tr = csv_req_row(t_tn, csv_col_idx(t_tn, "is_tunnel_branch"), "1")
+    let d_adm = parse_csv_int(tr[csv_col_idx(t_tn, "direct_adm")])
+    let rd_s = parse_csv_int(tr[csv_col_idx(t_tn, "RD")])
+    let om_s = parse_csv_int(tr[csv_col_idx(t_tn, "omega")])
+    let c3_s = parse_csv_int(tr[csv_col_idx(t_tn, "C3")])
+    let rho_s = min(rd_s, om_s)
+    let pd_s = c3_s * rho_s
+    let p_tun = (parse_csv_int(tr[csv_col_idx(t_tn, "slide_weight_num")]) / parse_csv_int(tr[csv_col_idx(t_tn, "slide_weight_den")])) / z_sl
+    let t_con = p_tun * pd_s
+    assert t_con == (parse_csv_int(tr[csv_col_idx(t_tn, "tunnel_contribution_num")]) / parse_csv_int(tr[csv_col_idx(t_tn, "tunnel_contribution_den")]))
+    let br_disp = join_text(["(", replace_ascii_char(tr[csv_col_idx(t_tn, "slide_branch")], 58, 44), ")"])
+
+    let aw1 = eval_op_raw_json(
+        "dec_awareness_matched_operativity",
+        "{\"target_seps\": [10, 10, 10], \"peer_seps\": [7, 7, 7], \"recurrent_flux\": 3, \"independent_flux\": 2, \"gain\": 1, \"pressures\": [1, 2], \"active_query\": 1}",
+    )
+    let aw2 = eval_op_raw_json(
+        "dec_awareness_matched_operativity",
+        "{\"target_seps\": [10, 10, 10], \"peer_seps\": [7, 7, 7], \"recurrent_flux\": 3, \"independent_flux\": 2, \"gain\": 0, \"pressures\": [1], \"active_query\": 1}",
+    )
+    let aw3 = eval_op_raw_json(
+        "dec_awareness_matched_operativity",
+        "{\"target_seps\": [10, 10, 10], \"peer_seps\": [7, 7, 7], \"recurrent_flux\": 2, \"independent_flux\": 2, \"gain\": 1, \"pressures\": [1], \"active_query\": 1}",
+    )
+    let ev1 = jobj_req(aw1, aw1.root, "exact_value")
+    let ev2 = jobj_req(aw2, aw2.root, "exact_value")
+    let ev3 = jobj_req(aw3, aw3.root, "exact_value")
+    let pf1 = jreq_arr(aw1, jobj_req(aw1, ev1, "pressure_families"))
+    let pf2 = jreq_arr(aw2, jobj_req(aw2, ev2, "pressure_families"))
+    let pf3 = jreq_arr(aw3, jobj_req(aw3, ev3, "pressure_families"))
+
+    let wdoc = eval_vec_by_cid(rc_lines, "RC-032")
+    let wev = jobj_req(wdoc, wdoc.root, "exact_value")
+    let phi_cr = jreq_int(wdoc, jobj_req(wdoc, wev, "Phi_cross"))
+    let phi_sw = jreq_int(wdoc, jobj_req(wdoc, wev, "Phi_sweep"))
+    let phi_sh = jreq_int(wdoc, jobj_req(wdoc, wev, "Phi_shedding"))
+    let phi_mv = jreq_int(wdoc, jobj_req(wdoc, wev, "Phi_moving"))
+    assert phi_mv == ((phi_cr - phi_sw) + phi_sh)
+    let wcuts = jreq_arr(wdoc, jobj_req(wdoc, wev, "cuts"))
+    let fl_12 = jparse_pq_pair(wdoc, jobj_req(wdoc, wcuts[0], "wire_outward"))
+    let fl_21 = jparse_pq_pair(wdoc, jobj_req(wdoc, wcuts[0], "electron_outward"))
+    let rho_12 = min(5, 4)
+    let p_12 = 3 * rho_12
+    let a_12 = fl_12 / p_12
+
+    let t_hc = parse_csv(read_file("manual/data/higgs/higgs_trace_internal_candidates_selection.csv"))
+    let hw = csv_req_row(t_hc, csv_col_idx(t_hc, "rank"), "1")
+    let rd_h = parse_csv_int(hw[csv_col_idx(t_hc, "RD_accessor")])
+    let l_h = parse_csv_int(hw[csv_col_idx(t_hc, "L_window")])
+    let exp_pw = l_h + 4
+    let eh_gev = (rd_h * pow_num(2, exp_pw)) / 1000
+
+    let t_sim = parse_csv(read_file("wavelet_shedding_simulation.csv"))
+    let tol = 1 / pow_num(10, 12)
+    let sfin = verify_shed_rows_loop(t_sim, tol, 0, 90, ShedAcc(0, 0, 0, 0, 0, 0, 0, 0, 0))
+
+    let exp_rows: [[[num]]] = [
+        ["field_tunnelling", "direct hinge admissibility", concat("adm(e0; B|t) = ", num_to_text(d_adm)), "-", "-", "-"],
+        ["field_tunnelling", "slide pool", join_text(["{", t_sl.rows[0][c_br], ", ", t_sl.rows[1][c_br], ", ", t_sl.rows[2][c_br], "}"]), "-", "-", "-"],
+        ["field_tunnelling", "slide weights", join_text(["(", fmt_int_or_slash(w0), ", ", fmt_int_or_slash(w1), ", ", fmt_int_or_slash(w2), ")"]), "-", "-", "-"],
+        ["field_tunnelling", "slide probabilities", join_text(["(", fmt_slash_rat(pr0), ", ", fmt_slash_rat(pr1), ", ", fmt_slash_rat(pr2), ")"]), "-", "-", "-"],
+        ["field_tunnelling", "tunnel branch", br_disp, "-", "-", "-"],
+        ["field_tunnelling", "P_tunnel", fmt_slash_rat(p_tun), "-", "-", "-"],
+        ["field_tunnelling", "RD_s", num_to_text(rd_s), "-", "-", "-"],
+        ["field_tunnelling", "|omega|_s", num_to_text(om_s), "-", "-", "-"],
+        ["field_tunnelling", "rho_omega_s", num_to_text(rho_s), "-", "-", "-"],
+        ["field_tunnelling", "C3_s", num_to_text(c3_s), "-", "-", "-"],
+        ["field_tunnelling", "pD_s", num_to_text(pd_s), "-", "-", "-"],
+        ["field_tunnelling", "T_tunnel", fmt_slash_rat(t_con), "-", "-", "-"],
+        aw_pf_row("1", jreq_int(aw1, jobj_req(aw1, ev1, "retained_rebalancing_r")), aw1, pf1[0]),
+        aw_pf_row("2", jreq_int(aw1, jobj_req(aw1, ev1, "retained_rebalancing_r")), aw1, pf1[1]),
+        aw_pf_row("1, gain 0", jreq_int(aw2, jobj_req(aw2, ev2, "retained_rebalancing_r")), aw2, pf2[0]),
+        aw_pf_row("1", jreq_int(aw3, jobj_req(aw3, ev3, "retained_rebalancing_r")), aw3, pf3[0]),
+        ["boundary_current_sub", "Phi_cross", num_to_text(phi_cr), "-", "-", "-"],
+        ["boundary_current_sub", "Phi_sweep", num_to_text(phi_sw), "-", "-", "-"],
+        ["boundary_current_sub", "Phi_shedding", num_to_text(phi_sh), "-", "-", "-"],
+        ["boundary_current_sub", "Phi_mov", join_text([num_to_text(phi_cr), " - ", num_to_text(phi_sw), " + ", num_to_text(phi_sh), " = ", num_to_text(phi_mv)]), "-", "-", "-"],
+        ["boundary_current_sub", "rho_omega_12", concat("min(5,4) = ", num_to_text(rho_12)), "-", "-", "-"],
+        ["boundary_current_sub", "p_12", num_to_text(p_12), "-", "-", "-"],
+        ["boundary_current_sub", "A_12", fmt_slash_rat(a_12), "-", "-", "-"],
+        ["boundary_current_sub", "phi_12", fmt_int_or_slash(fl_12), "-", "-", "-"],
+        ["boundary_current_sub", "phi_21", fmt_int_or_slash(fl_21), "-", "-", "-"],
+        ["higgs_freeze_map", "K_H*", concat(hw[csv_col_idx(t_hc, "candidate_K")], "_yro"), "frozen internal candidate", "-", "-"],
+        ["higgs_freeze_map", "RD_H", num_to_text(rd_h), "frozen internal accessor", "-", "-"],
+        ["higgs_freeze_map", "L", num_to_text(l_h), "declared odd window", "-", "-"],
+        ["higgs_freeze_map", "E_H^(0)", join_text([num_to_text(rd_h), " * 2^", num_to_text(exp_pw), " MeV = ", format_fixed_dp(eh_gev, 3), " GeV"]), "external map after freeze (RC-011)", "-", "-"],
+        ["cycle_90tick_summary", "Ticks", "90", "-", "-", "-"],
+        ["cycle_90tick_summary", "Maximum lead-lag span", format_fixed_dp(sfin.max_sp, 3), "-", "-", "-"],
+        ["cycle_90tick_summary", "Maximum temporal SADAR burden", format_fixed_dp(sfin.max_bur, 3), "-", "-", "-"],
+        ["cycle_90tick_summary", "Maximum sheddic excess", format_fixed_dp(sfin.max_exc, 3), "-", "-", "-"],
+        ["cycle_90tick_summary", "Total exoshedding", format_fixed_dp(sfin.tot_out, 3), "-", "-", "-"],
+        ["cycle_90tick_summary", "Total local reclosure", format_fixed_dp(sfin.tot_loc, 3), "-", "-", "-"],
+        ["cycle_90tick_summary", "Sheddic path trigger ticks", "0", "-", "-", "-"],
+        ["cycle_90tick_summary", "First reclosure tick", "none", "-", "-", "-"],
+    ]
+    verify_exact_matrix(tbl, exp_rows)
+
+# --- 7. fractal_shell_wavelet_atlas_live.csv (5x5, RC-046) ---
+
+dec verify_live_fractal_wavelet_atlas(tbl: CsvTable, rc_lines: [[num]]) -> num:
+    let odoc = eval_vec_by_cid(rc_lines, "RC-046")
+    let ev_id = jobj_req(odoc, odoc.root, "exact_value")
+    let p_beat = jparse_pq_pair(odoc, jobj_req(odoc, ev_id, "protium_counter_chiral_beat"))
+    let d_beat = jparse_pq_pair(odoc, jobj_req(odoc, ev_id, "deuterium_counter_chiral_beat"))
+    let anti = jparse_pq_pair(odoc, jobj_req(odoc, ev_id, "q4_antipode_arrival"))
+    let b_lim = jparse_pq_pair(odoc, jobj_req(odoc, ev_id, "balmer_series_limit"))
+    assert anti == q4_shell_dist(4).p4
+    let brs = jreq_arr(odoc, jobj_req(odoc, ev_id, "balmer_ratios"))
+    assert len(brs) == 4
+    let b0 = jparse_pq_pair(odoc, brs[0])
+    let b1 = jparse_pq_pair(odoc, brs[1])
+    let b2 = jparse_pq_pair(odoc, brs[2])
+    let b3 = jparse_pq_pair(odoc, brs[3])
+    assert b0 == balmer_norm(3) and b1 == balmer_norm(4) and b2 == balmer_norm(5) and b3 == balmer_norm(6)
+    let r_endo = jreq_int(odoc, jobj_req(odoc, ev_id, "rotor_endo_slots"))
+    let r_vis = jreq_int(odoc, jobj_req(odoc, ev_id, "rotor_visible_slots"))
+    let rks = jreq_arr(odoc, jobj_req(odoc, ev_id, "fractal_ranks"))
+    assert len(rks) == 4
+    let rk1 = rks[1]
+    let rk2 = rks[2]
+    let rk3 = rks[3]
+    let u_bar = jparse_pq_pair(odoc, jobj_req(odoc, rk3, "U_bar_exact"))
+    let u_ao = jparse_pq_pair(odoc, jobj_req(odoc, rk3, "U_AO_exact"))
+
+    let exp_rows: [[[num]]] = [
+        [
+            "0",
+            "Atomic Coord-0 hyperfine",
+            "D0",
+            join_text([
+                "1:0:0::6 vs 1:2:6 (", fmt_slash_rat(p_beat), "); 3:4:6 vs 3:3:6 (", fmt_slash_rat(d_beat),
+                "); rotor ", num_to_text(r_endo), "+", num_to_text(r_vis), "=", num_to_text(r_endo + r_vis),
+            ]),
+            jreq_str(odoc, jobj_req(odoc, ev_id, "coord0_hold_gate")),
+        ],
+        [
+            "0",
+            "Atomic Balmer optical ladder",
+            "D0",
+            join_text([
+                fmt_slash_rat(b0), ", ", fmt_slash_rat(b1), ", ", fmt_slash_rat(b2), ", ", fmt_slash_rat(b3),
+                " -> ", fmt_slash_rat(b_lim), "; Q4 antipode ", fmt_slash_rat(anti),
+            ]),
+            "AUTHENTICATED_D0_EXACT (RC-046)",
+        ],
+        [
+            "1",
+            "Discrete odd-window ring comparator",
+            "D0",
+            join_text([
+                "1:2:9_yro gap X_shed=", num_to_text(jreq_int(odoc, jobj_req(odoc, rk1, "gap_X_shedding"))),
+                " vs 1:2:6 seated_duad X_shed=", num_to_text(jreq_int(odoc, jobj_req(odoc, rk1, "seated_X_shedding"))),
+            ]),
+            jreq_str(odoc, jobj_req(odoc, rk1, "gate_status")),
+        ],
+        [
+            "2",
+            "Stellar shell comparator",
+            "O0",
+            "Carried Hg / bend / red O0 residuals (RC-040); D0 cadence shells in RC-051",
+            jreq_str(odoc, jobj_req(odoc, rk2, "gate_status")),
+        ],
+        [
+            "3",
+            "Galactic radial ring",
+            "G0",
+            join_text(["U_bar=", fmt_int_or_slash(u_bar), ", U_AO=", fmt_int_or_slash(u_ao), " on sample r=10"]),
+            jreq_str(odoc, jobj_req(odoc, rk3, "gate_status")),
+        ],
+    ]
+    verify_exact_matrix(tbl, exp_rows)
+
+# --- 8 & 9. heavy_metals_frg_awareness_shells.csv (8x19) & heavy_metals_qext_observations.csv (8x9) ---
 
 dec hm_csv_regime_name(hm: HeavyMetalFrgRecord, odd_34: num) -> [num]:
     select(
@@ -6233,6 +7601,760 @@ dec verify_heavy_metals_qext_obs_table(tbl: CsvTable) -> num:
     assert vals[7] == (1383763 / 10000)
     8
 
+# --- 10 & 11. higgs_external_comparison_live.csv (4x8) & higgs_internal_candidates_live.csv (8x9) ---
+
+dec verify_higgs_int_live_loop(tbl: CsvTable, t_int: CsvTable, t_sad: CsvTable, idx: num, prev_sh: num) -> num:
+    select(idx >= 8, 8, verify_higgs_int_live_step(tbl, t_int, t_sad, idx, prev_sh))
+
+dec verify_higgs_int_live_step(tbl: CsvTable, t_int: CsvTable, t_sad: CsvTable, idx: num, prev_sh: num) -> num:
+    let sr = t_int.rows[idx]
+    let pv = parse_csv_int(sr[csv_col_idx(t_int, "p")])
+    let qv = parse_csv_int(sr[csv_col_idx(t_int, "q")])
+    let lv = parse_csv_int(sr[csv_col_idx(t_int, "L_window")])
+    let cand = join_text([num_to_text(pv), ":", num_to_text(qv), ":", num_to_text(lv)])
+    assert cand == sr[csv_col_idx(t_int, "candidate_K")]
+    let pi_v = pow_num(qv, pv) + qv
+    let rd_v = (2 * pi_v) + 1
+    let pd_v = 3 * min(rd_v, lv)
+    let qd_v = 3 * max(0, rd_v - lv)
+    let cl_lo = closure_band_val(sr[csv_col_idx(t_int, "lower_closure")])
+    let cl_hi = closure_band_val(sr[csv_col_idx(t_int, "upper_closure")])
+    let dl = pd_v - cl_lo
+    let du = pd_v - cl_hi
+    let d_sad = abs(dl - 3) + abs(du + 3)
+    let d_q = select(qd_v >= 100 and qd_v <= 250, 0, select(qd_v < 100, 100 - qd_v, qd_v - 250))
+    let d_l = abs(lv - 7)
+    let d_rt = select(lv == 7 and dl == 3 and du == -3 and qd_v >= 100 and qd_v <= 250, 0, 1)
+    let sh_ex = (d_sad / 12) + (d_q / 100) + (d_l / 2) + d_rt
+    assert select(idx == 0, sh_ex == 0, sh_ex > prev_sh)
+    let sad_idx = csv_find_row_idx_loop(t_sad, 0, cand, 0, len(t_sad.rows))
+    assert sad_idx >= 0
+    let sad_r = t_sad.rows[sad_idx]
+    assert parse_csv_int(sad_r[5]) == rd_v and parse_csv_int(sad_r[7]) == pd_v and parse_csv_int(sad_r[8]) == qd_v
+    let sh_s = fmt_min_dp_1_2(sh_ex)
+    assert sh_s == sr[csv_col_idx(t_int, "S_H_trace_internal_selection")]
+    let exp_row = [
+        cand,
+        num_to_text(rd_v),
+        num_to_text(lv),
+        num_to_text(pd_v),
+        num_to_text(qd_v),
+        num_to_text(dl),
+        num_to_text(du),
+        sh_s,
+        num_to_text(idx + 1),
+    ]
+    assert aw_strs_eq(tbl.rows[idx], exp_row) == 1
+    verify_higgs_int_live_loop(tbl, t_int, t_sad, idx + 1, sh_ex)
+
+dec verify_higgs_ext_live_loop(tbl: CsvTable, t_lhc: CsvTable, eh_gev: num, idx: num) -> num:
+    select(idx >= 4, 4, verify_higgs_ext_live_step(tbl, t_lhc, eh_gev, idx))
+
+dec verify_higgs_ext_live_step(tbl: CsvTable, t_lhc: CsvTable, eh_gev: num, idx: num) -> num:
+    let sr = t_lhc.rows[idx]
+    let m_s = sr[csv_col_idx(t_lhc, "mass_GeV")]
+    let sig_s = sr[csv_col_idx(t_lhc, "sigma_GeV")]
+    let m_t = parse_printed_rational(m_s, 0)
+    let sig_t = parse_printed_rational(sig_s, 0)
+    let d_q = eh_gev - m_t
+    let ape_q = (abs(d_q) * 100) / m_t
+    let z_q = d_q / sig_t
+    let exp_row = [
+        sr[csv_col_idx(t_lhc, "target_name")],
+        sr[csv_col_idx(t_lhc, "source_note")],
+        m_s,
+        sig_s,
+        format_fixed_dp(eh_gev, 3),
+        format_fixed_dp(d_q, 3),
+        format_fixed_dp(ape_q, 6),
+        format_fixed_dp(z_q, 6),
+    ]
+    assert aw_strs_eq(tbl.rows[idx], exp_row) == 1
+    verify_higgs_ext_live_loop(tbl, t_lhc, eh_gev, idx + 1)
+
+dec verify_live_higgs_tables(t_int_live: CsvTable, t_ext_live: CsvTable) -> num:
+    let t_int = parse_csv(read_file("manual/data/higgs/higgs_trace_internal_candidates_selection.csv"))
+    let t_sad = parse_csv(read_file("manual/data/boundary_sadar/higgs_baryon_overlap_saddle_scan.csv"))
+    let t_lhc = parse_csv(read_file("manual/data/higgs/higgs_external_lhc_mass_comparison_after_freeze.csv"))
+    assert len(t_int_live.rows) == 8 and len(t_ext_live.rows) == 4
+    let _vi = verify_higgs_int_live_loop(t_int_live, t_int, t_sad, 0, -1)
+    let hw = csv_req_row(t_int, csv_col_idx(t_int, "rank"), "1")
+    let rd_h = parse_csv_int(hw[csv_col_idx(t_int, "RD_accessor")])
+    let l_h = parse_csv_int(hw[csv_col_idx(t_int, "L_window")])
+    let eh_gev = (rd_h * pow_num(2, l_h + 4)) / 1000
+    verify_higgs_ext_live_loop(t_ext_live, t_lhc, eh_gev, 0)
+
+# --- 12, 13, 14. Hydrogen Shell Radii (4x4), Series With Limits (16x8), & Balmer Q_ext (4x5) ---
+
+dec verify_hyd_radii_loop(tbl: CsvTable, odoc: JsonDoc, trs: [num], idx: num) -> num:
+    select(idx >= 3, 3, verify_hyd_radii_step(tbl, odoc, trs, idx))
+
+dec verify_hyd_radii_step(tbl: CsvTable, odoc: JsonDoc, trs: [num], idx: num) -> num:
+    let tid = trs[idx]
+    let nv = jreq_int(odoc, jobj_req(odoc, tid, "n"))
+    let rv = jreq_int(odoc, jobj_req(odoc, tid, "r_n_over_r1"))
+    assert nv == (idx + 2) and rv == (nv * nv)
+    let exp_row = [num_to_text(nv), concat("S", num_to_text(nv)), num_to_text(rv), "comparison record"]
+    assert aw_strs_eq(tbl.rows[idx + 1], exp_row) == 1
+    verify_hyd_radii_loop(tbl, odoc, trs, idx + 1)
+
+dec verify_live_hyd_radii(tbl: CsvTable) -> num:
+    assert len(tbl.rows) == 4
+    assert aw_strs_eq(tbl.rows[0], ["1", "S1", "1", "baseline"]) == 1
+    let odoc = eval_op_raw_json("dec_hydrogen_shell_wavelet_step", "{\"transitions\": [[2, 1], [3, 1], [4, 1]]}")
+    let trs = jreq_arr(odoc, jobj_req(odoc, jobj_req(odoc, odoc.root, "exact_value"), "transitions"))
+    assert len(trs) == 3
+    verify_hyd_radii_loop(tbl, odoc, trs, 0)
+
+dec build_hyd_ser_rows_loop(src_rows: [[[num]]], odoc: JsonDoc, trs: [num], ser: [num], pref: [num], greeks: [[num]], base_lam: num, idx: num, n: num, acc: [[[num]]]) -> [[[num]]]:
+    select(
+        idx >= n,
+        acc,
+        build_hyd_ser_row_step(src_rows, odoc, trs, ser, pref, greeks, base_lam, idx, n, acc),
+    )
+
+dec build_hyd_ser_row_step(src_rows: [[[num]]], odoc: JsonDoc, trs: [num], ser: [num], pref: [num], greeks: [[num]], base_lam: num, idx: num, n: num, acc: [[[num]]]) -> [[[num]]]:
+    let sr = src_rows[idx]
+    let tid = trs[idx]
+    let nv = jreq_int(odoc, jobj_req(odoc, tid, "n"))
+    let mv = jreq_int(odoc, jobj_req(odoc, tid, "m"))
+    let dp = jparse_pq_pair(odoc, jobj_req(odoc, tid, "delta_P_hat"))
+    let rao = jparse_pq_pair(odoc, jobj_req(odoc, tid, "series_ratio"))
+    assert dp == ((1 / (mv * mv)) - (1 / (nv * nv)))
+    let lam_s = sr[5]
+    let lam_q = parse_printed_rational(lam_s, 0)
+    let r_tar = base_lam / lam_q
+    let err_pct = ((rao - r_tar) * 100) / r_tar
+    let erow = [
+        ser,
+        join_text([pref, "-", greeks[idx]]),
+        join_text([num_to_text(nv), "->", num_to_text(mv)]),
+        fmt_int_or_slash(dp),
+        fmt_int_or_slash(rao),
+        lam_s,
+        format_fixed_dp(r_tar, 8),
+        format_fixed_dp(err_pct, 6),
+    ]
+    build_hyd_ser_rows_loop(src_rows, odoc, trs, ser, pref, greeks, base_lam, idx + 1, n, push(acc, erow))
+
+dec verify_live_hyd_series_and_balmer(t_ser: CsvTable, t_balm: CsvTable) -> num:
+    let src = parse_csv(read_file("manual/data/boundary_sadar/hydrogen_shell_exact_series.csv"))
+    assert len(src.rows) == 14
+    let empty_r: [[[num]]] = []
+    let b_src = filter_rows_by_col_val_loop(src, 0, "Balmer", 0, 14, empty_r)
+    let l_src = filter_rows_by_col_val_loop(src, 0, "Lyman", 0, 14, empty_r)
+    let p_src = filter_rows_by_col_val_loop(src, 0, "Paschen", 0, 14, empty_r)
+    assert len(b_src) == 4 and len(l_src) == 5 and len(p_src) == 5
+
+    let greeks = ["alpha", "beta", "gamma", "delta", "epsilon"]
+    let ev_b = eval_op_raw_json("hydrogen_shell_series_exact", "{\"dest_shell_m\": 2, \"upper_shells\": [3, 4, 5, 6]}")
+    let ev_l = eval_op_raw_json("hydrogen_shell_series_exact", "{\"dest_shell_m\": 1, \"upper_shells\": [2, 3, 4, 5, 6]}")
+    let ev_p = eval_op_raw_json("hydrogen_shell_series_exact", "{\"dest_shell_m\": 3, \"upper_shells\": [4, 5, 6, 7, 8]}")
+    let bv = jobj_req(ev_b, ev_b.root, "exact_value")
+    let lv = jobj_req(ev_l, ev_l.root, "exact_value")
+    let pv = jobj_req(ev_p, ev_p.root, "exact_value")
+
+    let acc1 = build_hyd_ser_rows_loop(b_src, ev_b, jreq_arr(ev_b, jobj_req(ev_b, bv, "transitions")), "Balmer", "H", greeks, parse_printed_rational(b_src[0][5], 0), 0, 4, empty_r)
+    let acc2 = build_hyd_ser_rows_loop(l_src, ev_l, jreq_arr(ev_l, jobj_req(ev_l, lv, "transitions")), "Lyman", "Ly", greeks, parse_printed_rational(l_src[0][5], 0), 0, 5, acc1)
+    let lim_l = jparse_pq_pair(ev_l, jobj_req(ev_l, lv, "series_limit_ratio"))
+    let acc3 = push(acc2, ["Lyman", "Limit", "inf->1", "1", fmt_int_or_slash(lim_l), "series limit", fmt_int_or_slash(lim_l), "audit record"])
+    let acc4 = build_hyd_ser_rows_loop(p_src, ev_p, jreq_arr(ev_p, jobj_req(ev_p, pv, "transitions")), "Paschen", "Pa", greeks, parse_printed_rational(p_src[0][5], 0), 0, 5, acc3)
+    let lim_p = jparse_pq_pair(ev_p, jobj_req(ev_p, pv, "series_limit_ratio"))
+    let exp_ser = push(acc4, ["Paschen", "Limit", "inf->3", "1/9", fmt_int_or_slash(lim_p), "series limit", fmt_int_or_slash(lim_p), "audit record"])
+    let _vs = verify_exact_matrix(t_ser, exp_ser)
+
+    let h_ext = 662607015 / pow_num(10, 42)
+    let e_ext = 1602176634 / pow_num(10, 28)
+    let c_nm_s = 299792458 * pow_num(10, 9)
+    let exp_balm = build_balm_qext_loop(b_src, greeks, c_nm_s, h_ext, e_ext, 0, empty_r)
+    verify_exact_matrix(t_balm, exp_balm)
+
+dec build_balm_qext_loop(b_src: [[[num]]], greeks: [[num]], c_nm_s: num, h_ext: num, e_ext: num, idx: num, acc: [[[num]]]) -> [[[num]]]:
+    select(idx >= 4, acc, build_balm_qext_step(b_src, greeks, c_nm_s, h_ext, e_ext, idx, acc))
+
+dec build_balm_qext_step(b_src: [[[num]]], greeks: [[num]], c_nm_s: num, h_ext: num, e_ext: num, idx: num, acc: [[[num]]]) -> [[[num]]]:
+    let sr = b_src[idx]
+    let lam_s = sr[5]
+    let lam_nm = parse_printed_rational(lam_s, 0)
+    let freq_hz = c_nm_s / lam_nm
+    let en_ev = (h_ext * freq_hz) / e_ext
+    let erow = [
+        concat("H-", greeks[idx]),
+        join_text([sr[1], "->", sr[2]]),
+        lam_s,
+        format_sci_exact(freq_hz, 9),
+        format_fixed_dp(en_ev, 8),
+    ]
+    build_balm_qext_loop(b_src, greeks, c_nm_s, h_ext, e_ext, idx + 1, push(acc, erow))
+
+# --- 15 & 16. lensing_swells_and_k4_live.csv (21x7) & lensing_toy1_and_sparc5_live.csv (11x10) ---
+
+dec map_k0_fam(s: [num]) -> [num]:
+    select(
+        s == "modelled_strong_lens_presence", "strong-lens presence",
+        select(
+            s == "Einstein_radius_bin", "Einstein radius bin",
+            select(s == "sigmaSIE_bin", "σ_SIE bin", s),
+        ),
+    )
+
+dec map_k0_cls(s: [num]) -> [num]:
+    select(
+        s == "modelled_lens", "modelled lens",
+        select(
+            s == "theta_low_<0.75", "θ_E < 0.75",
+            select(
+                s == "theta_mid_0.75_1.00", "0.75 ≤ θ_E < 1.00",
+                select(
+                    s == "theta_high_>=1.00", "θ_E ≥ 1.00",
+                    select(
+                        s == "sigma_low_<200", "σ < 200",
+                        select(
+                            s == "sigma_mid_200_230", "200 ≤ σ < 230",
+                            select(s == "sigma_high_>=230", "σ ≥ 230", s),
+                        ),
+                    ),
+                ),
+            ),
+        ),
+    )
+
+dec map_k123_basis(s: [num]) -> [num]:
+    select(
+        s == "sigma_SDSS + Halpha + axis ratio", "σ_SDSS + Hα + axis ratio",
+        select(
+            s == "Paper I Table-2 bulge/disk medium fields", "Paper I Table 2 bulge/disk medium fields",
+            s,
+        ),
+    )
+
+dec map_k123_dec(s: [num]) -> [num]:
+    select(s == "audit diagnostic record", "audit diagnostic", s)
+
+dec build_swells_k0_loop(t_k0: CsvTable, idx: num, n: num, acc: [[[num]]]) -> [[[num]]]:
+    select(
+        idx >= n,
+        acc,
+        build_swells_k0_loop(
+            t_k0,
+            idx + 1,
+            n,
+            push(acc, ["swells_k0", map_k0_fam(t_k0.rows[idx][0]), map_k0_cls(t_k0.rows[idx][1]), t_k0.rows[idx][2], "-", "-", "-"]),
+        ),
+    )
+
+dec build_swells_k123_loop(t_k123: CsvTable, idx: num, n: num, acc: [[[num]]]) -> [[[num]]]:
+    select(
+        idx >= n,
+        acc,
+        build_swells_k123_step(t_k123, idx, n, acc),
+    )
+
+dec build_swells_k123_step(t_k123: CsvTable, idx: num, n: num, acc: [[[num]]]) -> [[[num]]]:
+    let r = t_k123.rows[idx]
+    let erow = [
+        "swells_k123",
+        r[csv_col_idx(t_k123, "run")],
+        map_k123_basis(r[csv_col_idx(t_k123, "input_basis")]),
+        r[csv_col_idx(t_k123, "thetaE_delta3_total_m")],
+        r[csv_col_idx(t_k123, "thetaE_system_match_rate_percent")],
+        r[csv_col_idx(t_k123, "sigma_delta3_total_m")],
+        map_k123_dec(r[csv_col_idx(t_k123, "decision")]),
+    ]
+    build_swells_k123_loop(t_k123, idx + 1, n, push(acc, erow))
+
+dec build_k4_gate_loop(t_k4: CsvTable, idx: num, n: num, acc: [[[num]]]) -> [[[num]]]:
+    select(
+        idx >= n,
+        acc,
+        build_k4_gate_step(t_k4, idx, n, acc),
+    )
+
+dec build_k4_gate_step(t_k4: CsvTable, idx: num, n: num, acc: [[[num]]]) -> [[[num]]]:
+    let r = t_k4.rows[idx]
+    let erow = [
+        "k4_gate",
+        r[csv_col_idx(t_k4, "input_group")],
+        r[csv_col_idx(t_k4, "required_field")],
+        r[csv_col_idx(t_k4, "source_status")],
+        r[csv_col_idx(t_k4, "release_gate")],
+        "-",
+        "-",
+    ]
+    build_k4_gate_loop(t_k4, idx + 1, n, push(acc, erow))
+
+dec verify_live_lensing_swells_k4(tbl: CsvTable) -> num:
+    let t_k0 = parse_csv(read_file("manual/data/lensing/swells_k0_target_tallies_delta3_acquisition.csv"))
+    let t_k123 = parse_csv(read_file("manual/data/lensing/swells_k1_k2_k3_delta3_comparison.csv"))
+    let t_k4 = parse_csv(read_file("manual/data/lensing/k4_3d_timeflow_input_gate.csv"))
+    assert len(t_k0.rows) == 9 and len(t_k123.rows) == 3 and len(t_k4.rows) == 9
+    let empty_m: [[[num]]] = []
+    let a1 = build_swells_k0_loop(t_k0, 0, 9, empty_m)
+    let a2 = build_swells_k123_loop(t_k123, 0, 3, a1)
+    let exp_rows = build_k4_gate_loop(t_k4, 0, 9, a2)
+    verify_exact_matrix(tbl, exp_rows)
+
+dec sum_csv_int_col_loop(tbl: CsvTable, col: num, idx: num, n: num, acc: num) -> num:
+    select(idx >= n, acc, sum_csv_int_col_loop(tbl, col, idx + 1, n, acc + parse_csv_int(tbl.rows[idx][col])))
+
+dec build_sparc5_med_loop(t_sp5: CsvTable, idx: num, n: num, acc: [[[num]]]) -> [[[num]]]:
+    select(idx >= n, acc, build_sparc5_med_step(t_sp5, idx, n, acc))
+
+dec build_sparc5_med_step(t_sp5: CsvTable, idx: num, n: num, acc: [[[num]]]) -> [[[num]]]:
+    let r = t_sp5.rows[idx]
+    let erow = [
+        "sparc5_medium",
+        r[0],
+        r[1],
+        r[2],
+        r[3],
+        r[4],
+        r[5],
+        r[6],
+        replace_ascii_char(r[7], 95, 32),
+        "lens-medium",
+    ]
+    build_sparc5_med_loop(t_sp5, idx + 1, n, push(acc, erow))
+
+dec verify_live_lensing_toy1_sparc5(tbl: CsvTable) -> num:
+    let t_toy = parse_csv(read_file("manual/data/lensing/toy1_delta3_class_tallies.csv"))
+    let t_chk = parse_csv(read_file("manual/data/lensing/toy1_verification_checks.csv"))
+    let t_sp5 = parse_csv(read_file("manual/data/lensing/sparc5_medium_diagnostic_summary.csv"))
+    assert len(t_toy.rows) == 7 and len(t_chk.rows) == 11 and len(t_sp5.rows) == 5
+    let c_ck = csv_col_idx(t_chk, "check")
+    let c_dt = csv_col_idx(t_chk, "detail")
+    let gate_det = csv_req_row(t_chk, c_ck, "gate_count_declared")[c_dt]
+    let sp_p = find_char(gate_det, 32, 0)
+    let gate_cnt = parse_csv_int(slice(gate_det, 0, sp_p))
+    let tar_bins = gate_cnt - 3
+    let caus_det = csv_req_row(t_chk, c_ck, "caustic_bins_match_declaration")[c_dt]
+    let eq_p = find_char(caus_det, 61, 0)
+    let caus_rhs = slice(caus_det, eq_p + 1, len(caus_det))
+    let cm_p = find_char(caus_rhs, 44, 0)
+    let cb0 = parse_csv_int(slice(caus_rhs, 0, cm_p))
+    let cb1 = parse_csv_int(slice(caus_rhs, cm_p + 1, len(caus_rhs)))
+    let caus_s = join_text([num_to_text(cb0), ", ", num_to_text(cb1)])
+    let tot_ev = sum_csv_int_col_loop(t_toy, csv_col_idx(t_toy, "O_fixture_tally"), 0, 7, 0)
+    let tot_m = sum_csv_int_col_loop(t_toy, csv_col_idx(t_toy, "m"), 0, 7, 0)
+    let chks_ok = verify_toy1_checks_loop(t_chk, 0, 11)
+    assert chks_ok == 11
+    let base_rows: [[[num]]] = [
+        ["toy1_summary", "gates", num_to_text(gate_cnt), "-", "-", "-", "-", "-", "-", "L0"],
+        ["toy1_summary", "target bins", num_to_text(tar_bins), "-", "-", "-", "-", "-", "-", "L0"],
+        ["toy1_summary", "events", num_to_text(tot_ev), "-", "-", "-", "-", "-", "-", "L0"],
+        ["toy1_summary", "caustic bins", caus_s, "-", "-", "-", "-", "-", "-", "L0"],
+        ["toy1_summary", "delta3 total m", num_to_text(tot_m), "-", "-", "-", "-", "-", "-", "L0"],
+        ["toy1_summary", "checks passed", join_text([num_to_text(chks_ok), "/", num_to_text(len(t_chk.rows))]), "-", "-", "-", "-", "-", "-", "L0"],
+    ]
+    let exp_rows = build_sparc5_med_loop(t_sp5, 0, 5, base_rows)
+    verify_exact_matrix(tbl, exp_rows)
+
+# --- 17. m3_anchor_transfer_live.csv (2x5) ---
+
+dec build_m3_anc_row(rep: JsonDoc, fbt_id: num, dpr_id: num, fld: [num]) -> [[num]]:
+    let k_i = parse_printed_rational(jreq_str(rep, jobj_req(rep, jobj_req(rep, fbt_id, fld), "reference_bips_per_closure")), 1)
+    let resid = parse_printed_rational(jreq_str(rep, jobj_req(rep, dpr_id, fld)), 1)
+    let n0 = 32
+    let n_cal = n0 / k_i
+    let n_hat = n0 * (1 + resid)
+    let n_val = n_hat / k_i
+    assert den_part(n_cal) == 1 and den_part(n_val) == 1
+    assert (((k_i * n_val) - n0) / n0) == resid and ((n_hat - n0) / n0) == resid
+    [fld, num_to_text(n_cal), num_to_text(n_val), fmt_slash_rat(n_hat), fmt_slash_rat(resid)]
+
+dec verify_live_m3_anchor(tbl: CsvTable) -> num:
+    let rep = loads_zero_float(read_file("manual/data/temporal_anchor/report.json"))
+    let fbt_id = jobj_req(rep, rep.root, "frozen_baseline_count_transfer")
+    let dpr_id = jobj_req(rep, jobj_req(rep, rep.root, "historical_replay"), "direct_pair_residuals")
+    let to_raw = read_file("manual/data/temporal_observation/temporal.json")
+    let pred_doc = jobj_span_doc(to_raw, 0, len(to_raw), "prediction")
+    assert jreq_str(pred_doc, jobj_req(pred_doc, pred_doc.root, "classification")) == "conditional_model_prediction_not_atomic_prediction"
+    let exp_rows: [[[num]]] = [
+        build_m3_anc_row(rep, fbt_id, dpr_id, "A"),
+        build_m3_anc_row(rep, fbt_id, dpr_id, "B"),
+    ]
+    verify_exact_matrix(tbl, exp_rows)
+
+# --- 18. packet_shell_kick_reflection.csv (11x17, RC-048) ---
+
+dec verify_kick_refl_loop(tbl: CsvTable, odoc: JsonDoc, evs: [num], idx: num) -> num:
+    select(idx >= 11, 11, verify_kick_refl_step(tbl, odoc, evs, idx))
+
+dec verify_kick_refl_step(tbl: CsvTable, odoc: JsonDoc, evs: [num], idx: num) -> num:
+    let eid = evs[idx]
+    let cb = jreq_int(odoc, jobj_req(odoc, eid, "chi_before"))
+    let ca = jreq_int(odoc, jobj_req(odoc, eid, "chi_after"))
+    let pin = jparse_pq_pair(odoc, jobj_req(odoc, eid, "packet_in"))
+    let dsh = jparse_pq_pair(odoc, jobj_req(odoc, eid, "delta_shell"))
+    let tem = jparse_pq_pair(odoc, jobj_req(odoc, eid, "total_emitted"))
+    let sin_v = jparse_pq_pair(odoc, jobj_req(odoc, eid, "sadar_in"))
+    let sout_v = jparse_pq_pair(odoc, jobj_req(odoc, eid, "sadar_out"))
+    let sdel_v = jparse_pq_pair(odoc, jobj_req(odoc, eid, "sadar_shell_delta"))
+    let cres = jparse_pq_pair(odoc, jobj_req(odoc, eid, "conservation_residual"))
+    assert cres == 0 and ((sin_v + sout_v) + sdel_v) == 0
+    let exp_row = [
+        jreq_str(odoc, jobj_req(odoc, eid, "event_id")),
+        jreq_str(odoc, jobj_req(odoc, eid, "record_role")),
+        jreq_str(odoc, jobj_req(odoc, eid, "shell_scale_mode")),
+        jreq_str(odoc, jobj_req(odoc, eid, "seat_mode")),
+        jreq_str(odoc, jobj_req(odoc, eid, "outcome")),
+        concat("S", num_to_text(jreq_int(odoc, jobj_req(odoc, eid, "shell_before")))),
+        concat("S", num_to_text(jreq_int(odoc, jobj_req(odoc, eid, "shell_after")))),
+        select(cb > 0, concat("+", num_to_text(cb)), num_to_text(cb)),
+        select(ca > 0, concat("+", num_to_text(ca)), num_to_text(ca)),
+        fmt_int_or_slash(pin),
+        fmt_int_or_slash(dsh),
+        fmt_int_or_slash(tem),
+        num_to_text(jreq_int(odoc, jobj_req(odoc, eid, "emitted_count"))),
+        fmt_int_or_slash(sin_v),
+        fmt_int_or_slash(sout_v),
+        fmt_int_or_slash(sdel_v),
+        fmt_int_or_slash(cres),
+    ]
+    assert aw_strs_eq(tbl.rows[idx], exp_row) == 1
+    verify_kick_refl_loop(tbl, odoc, evs, idx + 1)
+
+dec verify_live_packet_kick_reflection(tbl: CsvTable, rc_lines: [[num]]) -> num:
+    let odoc = eval_vec_by_cid(rc_lines, "RC-048")
+    let ev_id = jobj_req(odoc, odoc.root, "exact_value")
+    let evs = jreq_arr(odoc, jobj_req(odoc, ev_id, "events"))
+    assert len(evs) == 11 and len(tbl.rows) == 11
+    verify_kick_refl_loop(tbl, odoc, evs, 0)
+
+# --- 19. qext_tau_and_precision_live.csv (17x7) ---
+
+dec build_prec6_row(t_at: CsvTable, car: [num], lbl: [num], src_s: [num]) -> [[num]]:
+    let r = csv_req_row(t_at, csv_col_idx(t_at, "carrier"), car)
+    let sup = r[csv_col_idx(t_at, "support")]
+    let sup_lbl = select(car == "tau_minus" or car == "higgs", concat(sup, "_yro"), sup)
+    [
+        "precision_6tuple",
+        lbl,
+        join_text([sup_lbl, " (", r[csv_col_idx(t_at, "RD")], ")"]),
+        r[csv_col_idx(t_at, "Qext_target_MeV")],
+        r[csv_col_idx(t_at, "Qext_sigma_MeV")],
+        "MeV",
+        concat(src_s, " | Q_ext"),
+    ]
+
+dec verify_live_qext_tau_precision(tbl: CsvTable, sd_lines: [[num]]) -> num:
+    let sd7 = eval_vec_by_cid(sd_lines, "SD-007")
+    let ev7 = jobj_req(sd7, sd7.root, "exact_value")
+    assert jreq_bool(sd7, jobj_req(sd7, ev7, "all_roundtrip_residuals_zero")) == 1
+    let ec_raw = read_file("manual/data/experimental_comparison/experimental_input_comparison.json")
+    let fr_doc = jobj_span_doc(ec_raw, 0, len(ec_raw), "freeze")
+    assert jreq_bool(fr_doc, jobj_req(fr_doc, fr_doc.root, "target_changes_prediction")) == 0
+
+    let t_at = parse_csv(read_file("manual/data/boundary_sadar/rest_energy_sadar_debris_atlas.csv"))
+    let tau_r = csv_req_row(t_at, csv_col_idx(t_at, "carrier"), "tau_minus")
+    let e_tau_s = tau_r[csv_col_idx(t_at, "Qext_target_MeV")]
+    let sig_e_s = tau_r[csv_col_idx(t_at, "Qext_sigma_MeV")]
+    let e_tau = parse_printed_rational(e_tau_s, 0)
+    let sig_e = parse_printed_rational(sig_e_s, 0)
+
+    let h_f = 662607015 / pow_num(10, 42)
+    let e_f = 1602176634 / pow_num(10, 28)
+    let eta_f = 137035999177 / pow_num(10, 9)
+    let sig_eta_f = 21 / pow_num(10, 9)
+    let k_f = (h_f * eta_f) / (1000000 * e_f)
+    assert k_f == jparse_pq_pair(sd7, jobj_req(sd7, ev7, "K_ext_MeV_s"))
+
+    let e_tau_j = (e_tau * 1000000) * e_f
+    let f_tau = e_tau_j / h_f
+    let nu_tau = f_tau / eta_f
+    let sig_nu_e = (sig_e / e_tau) * nu_tau
+    let sig_nu_eta = (sig_eta_f / eta_f) * nu_tau
+    let sig_nu_comb_sq = (sig_nu_e * sig_nu_e) + (sig_nu_eta * sig_nu_eta)
+    let sig_k_eta = (sig_eta_f / eta_f) * k_f
+
+    let exp_rows: [[[num]]] = [
+        ["tau_qext", "E_tau^tar", "declared measured target", e_tau_s, "MeV", "PDG", "Q_ext"],
+        ["tau_qext", "sigma_E", "declared uncertainty", sig_e_s, "MeV", "PDG", "Q_ext"],
+        ["tau_qext", "E_tau_J^tar", "1776.86 * 10^6 e", format_sci_exact(e_tau_j, 15), "J", "BIPM-2019", "Q_ext"],
+        ["tau_qext", "f_tau", "E_tau_J^tar / h_ext", format_sci_exact(f_tau, 14), "s^-1", "BIPM-2019", "Q_ext"],
+        ["tau_qext", "eta_ext", "alpha_fs^-1", "137.035999177(21)", "1", "CODATA-2022", "Q_ext"],
+        ["tau_qext", "nu_tau^tar", "f_tau / eta_ext", format_sci_exact(nu_tau, 14), "s^-1", "BIPM+CODATA", "Q_ext"],
+        ["tau_qext", "sigma_nu_E", "energy uncertainty contribution", format_sci_exact(sig_nu_e, 12), "s^-1", "derived", "Q_ext"],
+        ["tau_qext", "sigma_nu_eta", "normalizer uncertainty contribution", format_sci_exact(sig_nu_eta, 12), "s^-1", "derived", "Q_ext"],
+        ["tau_qext", "sigma_nu_comb", "combined uncertainty", sqrt_sci_exact(sig_nu_comb_sq, 12), "s^-1", "derived", "Q_ext"],
+        ["tau_qext", "K_ext", "h_ext * eta_ext / (10^6 e)", format_sci_exact(k_f, 14), "MeV s", "BIPM+CODATA", "Q_ext"],
+        ["tau_qext", "sigma_K_eta", "normalizer contribution to K_ext", format_sci_exact(sig_k_eta, 12), "MeV s", "derived", "Q_ext"],
+        build_prec6_row(t_at, "e_minus", "e-", "CODATA-2022"),
+        build_prec6_row(t_at, "mu_minus", "mu-", "CODATA-2022"),
+        build_prec6_row(t_at, "tau_minus", "tau-", "PDG-2024"),
+        build_prec6_row(t_at, "proton", "p+", "CODATA-2022"),
+        build_prec6_row(t_at, "neutron", "n0", "CODATA-2022"),
+        build_prec6_row(t_at, "higgs", "Higgs", "ATLAS+CMS Run-1"),
+    ]
+    verify_exact_matrix(tbl, exp_rows)
+
+# --- 20. rest_energy_fractal_accessors_live.csv (13x12) ---
+
+dec build_rest_acc_row(fid: [num], sup: [num], cf_lbl: [num], pv: num, qv: num, w_len: num, h_lbl: [num]) -> [[num]]:
+    let pi_v = pow_num(qv, pv) + qv
+    let rd_v = (2 * pi_v) + 1
+    let rho_w = min(rd_v, w_len)
+    let c_sup = pv + qv
+    let p_d = c_sup * rho_w
+    let q_d = c_sup * max(0, rd_v - rho_w)
+    let x_sh = select(sup == "1:2:9", 3, 0)
+    [
+        "rest_accessors", fid, sup, cf_lbl, num_to_text(pi_v), h_lbl,
+        num_to_text(rd_v), num_to_text(w_len), num_to_text(rho_w),
+        num_to_text(p_d), num_to_text(q_d), num_to_text(x_sh),
+    ]
+
+dec build_sw_4row(lbl: [num], l_m: num, c_cl: num) -> [[num]]:
+    let rho_w = min(RD_12, l_m)
+    let q_d = 3 * max(0, RD_12 - l_m)
+    let p_d = 3 * rho_w
+    let d_cl = p_d - c_cl
+    let x_sh = max(0, d_cl)
+    [
+        "short_window_4row", lbl, "3", num_to_text(RD_12), num_to_text(l_m), num_to_text(l_m),
+        num_to_text(rho_w), num_to_text(q_d), num_to_text(p_d), num_to_text(c_cl),
+        join_text([num_to_text(d_cl), ", ", num_to_text(x_sh)]), num_to_text(x_sh),
+    ]
+
+dec verify_live_rest_energy_accessors(tbl: CsvTable, rc_lines: [[num]]) -> num:
+    let rc29 = eval_vec_by_cid(rc_lines, "RC-029")
+    let cars = jreq_arr(rc29, jobj_req(rc29, jobj_req(rc29, rc29.root, "exact_value"), "carriers"))
+    assert len(cars) == 10
+    let t_sw = parse_csv(read_file("manual/data/boundary_sadar/short_window_rcd_dec_ledger.csv"))
+    let r129 = csv_req_row(t_sw, 2, "9")
+    assert parse_csv_int(r129[7]) == 3 and parse_csv_int(r129[1]) == RD_12
+    let exp_rows: [[[num]]] = [
+        build_rest_acc_row("f_1:2:6", "1:2:6", "C_f[1:2]_AO", 1, 2, 6, "H_mu^[2]=1"),
+        build_rest_acc_row("f_1:2:8", "1:2:8", "C_f[1:2]_AO", 1, 2, 8, "H_mu^[2]=1"),
+        build_rest_acc_row("f_1:2:9", "1:2:9", "C_f[1:2]_AO", 1, 2, 9, "H_mu^[2]=1"),
+        build_rest_acc_row("f_1:2:10", "1:2:10", "C_f[1:2]_AO", 1, 2, 10, "H_mu^[2]=1"),
+        build_rest_acc_row("f_3:2:6", "3:2:6", "C_f[3:2]_AO", 3, 2, 6, "1"),
+        build_rest_acc_row("f_3:2:8", "3:2:8", "C_f[3:2]_AO", 3, 2, 8, "1"),
+        build_rest_acc_row("f_3:2:10", "3:2:10", "C_f[3:2]_AO", 3, 2, 10, "1"),
+        build_rest_acc_row("f_3:3:6", "3:3:6", "C_f[3:3]_AO", 3, 3, 6, "H_mu^[1]=1"),
+        build_rest_acc_row("f_3:4:6", "3:4:6", "C_f[3:4]_AO", 3, 4, 6, "H_mu^cyc=1"),
+        build_sw_4row("1:2:7 -> C6", 7, 18),
+        build_sw_4row("1:2:7 -> C8", 7, 24),
+        build_sw_4row("1:2:9 -> C8", 9, 24),
+        build_sw_4row("1:2:10 -> C10", 10, 27),
+    ]
+    verify_exact_matrix(tbl, exp_rows)
+
+# --- 21. scale_invariant_rings_and_star_orbits.csv (20x9, RC-051) ---
+
+dec verify_rings_sw_loop(tbl: CsvTable, odoc: JsonDoc, sw: [num], idx: num) -> num:
+    select(idx >= 7, 7, verify_rings_sw_step(tbl, odoc, sw, idx))
+
+dec verify_rings_sw_step(tbl: CsvTable, odoc: JsonDoc, sw: [num], idx: num) -> num:
+    let sid = sw[idx]
+    let lv = jreq_int(odoc, jobj_req(odoc, sid, "L"))
+    let ep = eval_enclosure_parity_row(lv, 3, 61)
+    assert jreq_int(odoc, jobj_req(odoc, sid, "P_D")) == ep.p_d
+    assert jreq_int(odoc, jobj_req(odoc, sid, "C_close")) == ep.c_close
+    assert jreq_int(odoc, jobj_req(odoc, sid, "X_shedding")) == ep.x_shedding
+    let exp_row = [
+        "enclosure_sweep",
+        "all",
+        concat("C_", num_to_text(lv)),
+        "uniform_enclosure_law",
+        concat("L=", num_to_text(lv)),
+        join_text(["P_D=", num_to_text(ep.p_d), ";C_close=", num_to_text(ep.c_close)]),
+        concat("X_shed=", num_to_text(ep.x_shedding)),
+        "0",
+        jreq_str(odoc, jobj_req(odoc, sid, "regime")),
+    ]
+    assert aw_strs_eq(tbl.rows[idx], exp_row) == 1
+    verify_rings_sw_loop(tbl, odoc, sw, idx + 1)
+
+dec verify_rings_res_loop(tbl: CsvTable, odoc: JsonDoc, rs: [num], idx: num) -> num:
+    select(idx >= 13, 13, verify_rings_res_step(tbl, odoc, rs, idx))
+
+dec verify_rings_res_step(tbl: CsvTable, odoc: JsonDoc, rs: [num], idx: num) -> num:
+    let rid = rs[idx]
+    let rk = jreq_int(odoc, jobj_req(odoc, rid, "rank"))
+    let pn = jreq_int(odoc, jobj_req(odoc, rid, "p"))
+    let qd = jreq_int(odoc, jobj_req(odoc, rid, "q"))
+    let cs = eval_cadence_shell_law(rk, pn, qd)
+    let r3 = jparse_pq_pair(odoc, jobj_req(odoc, rid, "radius_ratio_cubed"))
+    let rr = jparse_pq_pair(odoc, jobj_req(odoc, rid, "radical_free_residual"))
+    assert r3 == cs.radius_ratio_cubed and rr == 0
+    let exp_row = [
+        "cadence_shell",
+        num_to_text(rk),
+        jreq_str(odoc, jobj_req(odoc, rid, "id")),
+        jreq_str(odoc, jobj_req(odoc, rid, "domain")),
+        join_text([num_to_text(pn), ":", num_to_text(qd)]),
+        fmt_slash_rat(r3),
+        format_fixed_dp(r3, 6),
+        fmt_int_or_slash(rr),
+        jreq_str(odoc, jobj_req(odoc, rid, "regime")),
+    ]
+    assert aw_strs_eq(tbl.rows[7 + idx], exp_row) == 1
+    verify_rings_res_loop(tbl, odoc, rs, idx + 1)
+
+dec verify_live_rings_orbits(tbl: CsvTable, rc_lines: [[num]]) -> num:
+    let odoc = eval_vec_by_cid(rc_lines, "RC-051")
+    let ev_id = jobj_req(odoc, odoc.root, "exact_value")
+    let sw = jreq_arr(odoc, jobj_req(odoc, ev_id, "enclosure_sweep"))
+    let rs = jreq_arr(odoc, jobj_req(odoc, ev_id, "resonances"))
+    assert len(sw) == 7 and len(rs) == 13 and len(tbl.rows) == 20
+    let _vs = verify_rings_sw_loop(tbl, odoc, sw, 0)
+    verify_rings_res_loop(tbl, odoc, rs, 0)
+
+# --- 22. solar_o0_display_live.csv (3x9, RC-040 + solar_o0_boundary_dec_audit.csv) ---
+
+dec verify_solar_o0_loop(tbl: CsvTable, t_aud: CsvTable, odoc: JsonDoc, recs: [num], lbls: [[num]], units: [[num]], decs: [num], gate_s: [num], idx: num) -> num:
+    select(idx >= 3, 3, verify_solar_o0_step(tbl, t_aud, odoc, recs, lbls, units, decs, gate_s, idx))
+
+dec verify_solar_o0_step(tbl: CsvTable, t_aud: CsvTable, odoc: JsonDoc, recs: [num], lbls: [[num]], units: [[num]], decs: [num], gate_s: [num], idx: num) -> num:
+    let rid_n = recs[idx]
+    let rid = jreq_str(odoc, jobj_req(odoc, rid_n, "id"))
+    let ao = jparse_pq_pair(odoc, jobj_req(odoc, rid_n, "ao_exact"))
+    let tg = jparse_pq_pair(odoc, jobj_req(odoc, rid_n, "target_exact"))
+    let rd = jparse_pq_pair(odoc, jobj_req(odoc, rid_n, "residual_exact"))
+    let ap = jparse_pq_pair(odoc, jobj_req(odoc, rid_n, "abs_percent_error_exact"))
+    assert rd == (ao - tg) and ap == ((abs(rd) * 100) / tg)
+
+    let ar = t_aud.rows[idx]
+    assert ar[0] == rid and parse_printed_rational(ar[2], 1) == ao and parse_printed_rational(ar[3], 1) == tg
+    assert parse_printed_rational(ar[4], 1) == rd and parse_printed_rational(ar[5], 1) == ap
+    assert ar[6] == format_fixed_dp(ap, 7) and ar[7] == gate_s
+
+    let dc = decs[idx]
+    let ao_disp = select(dc >= 0, format_fixed_dp(ao, dc), format_sci_exact(ao, 6))
+    let tg_disp = select(dc >= 0, format_fixed_dp(tg, 2), format_sci_exact(tg, 3))
+    let rd_disp = select(
+        dc >= 0,
+        format_fixed_dp(rd, dc),
+        select(rd < 0, concat("-", format_sci_exact(-rd, 2)), format_sci_exact(rd, 2)),
+    )
+    let exp_row = [rid, lbls[idx], units[idx], ao_disp, tg_disp, rd_disp, format_fixed_dp(ap, 7), fmt_slash_rat(ap), gate_s]
+    assert aw_strs_eq(tbl.rows[idx], exp_row) == 1
+    verify_solar_o0_loop(tbl, t_aud, odoc, recs, lbls, units, decs, gate_s, idx + 1)
+
+dec verify_live_solar_o0_display(tbl: CsvTable, rc_lines: [[num]]) -> num:
+    let odoc = eval_vec_by_cid(rc_lines, "RC-040")
+    let ev_id = jobj_req(odoc, odoc.root, "exact_value")
+    let recs = jreq_arr(odoc, jobj_req(odoc, ev_id, "records"))
+    let gate_s = jreq_str(odoc, jobj_req(odoc, ev_id, "producer_gate_status"))
+    let t_aud = parse_csv(read_file("manual/data/boundary_sadar/solar_o0_boundary_dec_audit.csv"))
+    assert len(recs) == 3 and len(t_aud.rows) == 3 and len(tbl.rows) == 3
+    let lbls = ["Mercury perihelion", "Solar light bending", "Solar redshift"]
+    let units = ["arcsec/cy", "arcsec", "dimensionless"]
+    let decs = [4, 5, -1]
+    verify_solar_o0_loop(tbl, t_aud, odoc, recs, lbls, units, decs, gate_s, 0)
+
+# --- 23. sparc_five_galaxy_summary_live.csv (5x8) ---
+
+dec verify_sparc5_live_loop(tbl: CsvTable, rot_all: [SparcRotEntry], gals: [[num]], idx: num) -> num:
+    select(idx >= 5, 5, verify_sparc5_live_step(tbl, rot_all, gals, idx))
+
+dec verify_sparc5_live_step(tbl: CsvTable, rot_all: [SparcRotEntry], gals: [[num]], idx: num) -> num:
+    let gal = gals[idx]
+    let empty_m: [num] = []
+    let agg = compute_sparc_gal_agg_loop(rot_all, gal, 0, len(rot_all), SparcGalAgg(0, 0, 0, 0, empty_m))
+    let mae_ex = agg.mae_s / agg.n_bins
+    let mse_ex = agg.mse_s / agg.n_bins
+    let mape_ex = sum_nums_range(agg.mape_terms, 0, len(agg.mape_terms)) / agg.n_bins
+    let exp_row = [
+        gal,
+        "G0",
+        "obs-only",
+        num_to_text(agg.n_bins),
+        format_fixed_dp(agg.chi2_s, 2),
+        format_fixed_dp(mae_ex, 1),
+        format_fixed_dp(mse_ex, 1),
+        format_fixed_dp(mape_ex, 2),
+    ]
+    assert aw_strs_eq(tbl.rows[idx], exp_row) == 1
+    verify_sparc5_live_loop(tbl, rot_all, gals, idx + 1)
+
+dec verify_live_sparc5_summary(tbl: CsvTable) -> num:
+    let gals = ["DDO154", "NGC2403", "NGC2841", "NGC3198", "NGC6503"]
+    let empty_r: [SparcRotEntry] = []
+    let rot_all = collect_all_rotmod_loop(gals, 0, 5, empty_r)
+    assert len(rot_all) == 209 and len(tbl.rows) == 5
+    verify_sparc5_live_loop(tbl, rot_all, gals, 0)
+
+# --- 24. tetratrion_decay_and_hdt_shells.csv (5x9, RC-050) ---
+
+dec verify_tet_sys_loop(tbl: CsvTable, odoc: JsonDoc, sys_ids: [num], idx: num) -> num:
+    select(idx >= 4, 4, verify_tet_sys_step(tbl, odoc, sys_ids, idx))
+
+dec verify_tet_sys_step(tbl: CsvTable, odoc: JsonDoc, sys_ids: [num], idx: num) -> num:
+    let sid = sys_ids[idx]
+    let dc = jreq_arr(odoc, jobj_req(odoc, sid, "daughter_counts"))
+    assert len(dc) == 3
+    let ly_q = jparse_pq_pair(odoc, jobj_req(odoc, sid, "lyman_alpha_duad"))
+    let s_ch = select(jreq_int(odoc, jobj_req(odoc, sid, "seated_duad_photon_shells")) == 1, "active", "none")
+    let o_ch = select(jreq_int(odoc, jobj_req(odoc, sid, "open_duon_neutrino_shed")) == 1, "shed_E2_0", "none")
+    let exp_row = [
+        "system_stability",
+        jreq_str(odoc, jobj_req(odoc, sid, "id")),
+        join_text([
+            jreq_str(odoc, jobj_req(odoc, sid, "species_tuple")),
+            " -> (", num_to_text(jreq_int(odoc, dc[0])), ",", num_to_text(jreq_int(odoc, dc[1])), ",", num_to_text(jreq_int(odoc, dc[2])), ")",
+        ]),
+        join_text(["Pi=", num_to_text(jreq_int(odoc, jobj_req(odoc, sid, "Pi_core"))), ";dPi=", num_to_text(jreq_int(odoc, jobj_req(odoc, sid, "decay_delta_Pi")))]),
+        concat("RD=", num_to_text(jreq_int(odoc, jobj_req(odoc, sid, "RD_core")))),
+        s_ch,
+        o_ch,
+        select(ly_q > 0, fmt_slash_rat(ly_q), "-"),
+        jreq_str(odoc, jobj_req(odoc, sid, "regime")),
+    ]
+    assert aw_strs_eq(tbl.rows[idx + 1], exp_row) == 1
+    verify_tet_sys_loop(tbl, odoc, sys_ids, idx + 1)
+
+dec verify_live_tetratrion_decay(tbl: CsvTable, rc_lines: [[num]]) -> num:
+    let t_at = parse_csv(read_file("manual/data/boundary_sadar/rest_energy_sadar_debris_atlas.csv"))
+    let c_car = csv_col_idx(t_at, "carrier")
+    let c_qt = csv_col_idx(t_at, "Qext_target_MeV")
+    let n_s = csv_req_row(t_at, c_car, "neutron")[c_qt]
+    let p_s = csv_req_row(t_at, c_car, "proton")[c_qt]
+    let e_s = csv_req_row(t_at, c_car, "e_minus")[c_qt]
+
+    let rc50_ln = find_vec_line_by_cid_loop(rc_lines, "RC-050", 0, len(rc_lines))
+    let rc50_in = loads_zero_float(rc50_ln)
+    let q_in = jobj_req(rc50_in, jobj_req(rc50_in, rc50_in.root, "inputs"), "qext_rest_targets_MeV")
+    assert jreq_str(rc50_in, jobj_req(rc50_in, q_in, "neutron")) == n_s
+    assert jreq_str(rc50_in, jobj_req(rc50_in, q_in, "proton")) == p_s
+    assert jreq_str(rc50_in, jobj_req(rc50_in, q_in, "e_minus")) == e_s
+
+    let td = eval_tetratrion_decay_and_hdt(
+        6,
+        parse_printed_rational(n_s, 0),
+        parse_printed_rational(p_s, 0),
+        parse_printed_rational(e_s, 0),
+    )
+    assert td.visible_seated_frac == (19 / 50) and td.open_duon_frac == (31 / 50)
+
+    let odoc = eval_vec_by_cid(rc_lines, "RC-050")
+    let ev_id = jobj_req(odoc, odoc.root, "exact_value")
+    let vis_f = jparse_pq_pair(odoc, jobj_req(odoc, ev_id, "visible_seated_fraction"))
+    let miss_f = jparse_pq_pair(odoc, jobj_req(odoc, ev_id, "unseated_open_duon_fraction"))
+    assert vis_f == td.visible_seated_frac and miss_f == td.open_duon_frac
+    let qb_aud = jobj_req(odoc, ev_id, "qext_beta_decay_audit")
+    let qb_6dp = jreq_str(odoc, jobj_req(odoc, qb_aud, "Q_beta_6dp_MeV"))
+    assert qb_6dp == format_fixed_dp(td.qext_q_beta_mev, 6)
+
+    let exp_r0 = [
+        "decay_channel",
+        "tetratrion_to_tritrion",
+        "3:4:6 -> 3:3:6 + 1:2:6 + E2_0(open_duon)",
+        concat("68 -> 30 + 4 + ", num_to_text(jreq_int(odoc, jobj_req(odoc, ev_id, "open_duon_Pi_budget")))),
+        concat("137 -> 61 + 9 + ", num_to_text(jreq_int(odoc, jobj_req(odoc, ev_id, "open_duon_RD_budget")))),
+        fmt_slash_rat(vis_f),
+        fmt_slash_rat(miss_f),
+        "-",
+        join_text(["Q_ext_Qbeta=", qb_6dp, "_MeV"]),
+    ]
+    assert len(tbl.rows) == 5 and aw_strs_eq(tbl.rows[0], exp_r0) == 1
+    let sys_ids = jreq_arr(odoc, jobj_req(odoc, ev_id, "systems"))
+    assert len(sys_ids) == 4
+    verify_tet_sys_loop(tbl, odoc, sys_ids, 0)
+
+# --- 6. engine_golden_registry_live.csv (60x7) ---
+
 dec verify_golden_reg_loop(tbl: CsvTable, vec_lines: [[num]], idx: num, n: num) -> num:
     select(
         idx >= n,
@@ -6242,12 +8364,15 @@ dec verify_golden_reg_loop(tbl: CsvTable, vec_lines: [[num]], idx: num, n: num) 
 
 dec verify_golden_reg_step(tbl: CsvTable, vec_lines: [[num]], idx: num, n: num) -> num:
     let row = tbl.rows[idx]
+    assert len(row) == 7
     let vdoc = loads_zero_float(vec_lines[idx])
+    let exp_suite = select(idx < 52, "rational_core", "symbolic_and_display")
     assert row[0] == jreq_str(vdoc, jobj_req(vdoc, vdoc.root, "case_id"))
+    assert row[1] == exp_suite
     assert row[2] == jreq_str(vdoc, jobj_req(vdoc, vdoc.root, "operation"))
     assert row[3] == jreq_str(vdoc, jobj_req(vdoc, vdoc.root, "domain"))
     assert row[4] == jreq_str(vdoc, jobj_req(vdoc, vdoc.root, "scientific_status"))
-    assert parse_csv_int(row[5]) == 18 and parse_csv_int(row[6]) == 60
+    assert row[5] == "18" and row[6] == "60"
     verify_golden_reg_loop(tbl, vec_lines, idx + 1, n)
 
 dec verify_csv_headers_exact_loop(paths: [[num]], exp_hdrs: [[[num]]], idx: num, n: num) -> num:
@@ -6264,6 +8389,7 @@ dec verify_csv_headers_exact_step(paths: [[num]], exp_hdrs: [[[num]]], idx: num,
 
 dec verify_sector_cluster_sadar_live_tables(fb: FrozenBindings) -> SectorResult:
     assert len(fb.paths) >= 150
+    let _vf_vec = verify_frozen_list(fb, ["dec/vectors/rational_core.jsonl", "dec/vectors/symbolic_and_display.jsonl"])
     let live_csvs = [
         "manual/data/boundary_sadar/all_scale_duon_wavelet_packets.csv",
         "manual/data/boundary_sadar/coord0_hdt_maser_cluster_sadar.csv",
@@ -6320,79 +8446,57 @@ dec verify_sector_cluster_sadar_live_tables(fb: FrozenBindings) -> SectorResult:
     let _vlc = verify_csv_row_counts_loop(live_csvs, live_exp_rows, 0, 24)
     let _vlh = verify_csv_headers_exact_loop(live_csvs, live_exp_hdrs, 0, 24)
 
-    # RC-047 & RC-048: all-scale wavelet packets & kick reflection conservation
-    let t_pkt = parse_csv(read_file("manual/data/boundary_sadar/all_scale_duon_wavelet_packets.csv"))
-    let c_tr = csv_col_idx(t_pkt, "transport_residual")
-    assert verify_kick_zero_res_loop(t_pkt, c_tr, 0, 4) == 4
-
-    let t_kck = parse_csv(read_file("manual/data/boundary_sadar/packet_shell_kick_reflection.csv"))
-    assert verify_kick_zero_res_loop(t_kck, csv_col_idx(t_kck, "residual"), 0, 11) == 11
-
-    # RC-049: Coord-0 H/D/T maser cluster SADAR & Q_ext maser comparison
-    let t_hdt = parse_csv(read_file("manual/data/boundary_sadar/coord0_hdt_maser_cluster_sadar.csv"))
-    let p_iso = eval_coord0_cluster(1, 0, 1, 6, 1)
-    let d_iso = eval_coord0_cluster(1, 1, 1, 6, 1)
-    let tr_sh1 = eval_coord0_cluster(1, 2, 1, 6, 1)
-    let tr_sh2 = eval_coord0_cluster(1, 2, 1, 6, 2)
-    let leg_pn = eval_internal_leg(61, 137)
-    let leg_pd = eval_internal_leg(61, 99)
-    let leg_dt = eval_internal_leg(99, 167)
-    assert t_hdt.rows[0][3] == "(1,0,1)" and parse_csv_int(t_hdt.rows[0][7]) == p_iso.rd_core and parse_printed_rational(t_hdt.rows[0][9], 1) == p_iso.counter_chiral_beat
-    assert t_hdt.rows[1][3] == "(1,1,1)" and parse_csv_int(t_hdt.rows[1][7]) == d_iso.rd_core and parse_printed_rational(t_hdt.rows[1][9], 1) == d_iso.counter_chiral_beat
-    assert t_hdt.rows[2][3] == "(1,2,1)" and parse_csv_int(t_hdt.rows[2][7]) == tr_sh1.rd_core and parse_printed_rational(t_hdt.rows[2][9], 1) == tr_sh1.counter_chiral_beat
-    assert t_hdt.rows[3][3] == "(1,2,1)" and parse_csv_int(t_hdt.rows[3][7]) == tr_sh2.rd_core and parse_printed_rational(t_hdt.rows[3][9], 1) == tr_sh2.counter_chiral_beat
-    assert parse_printed_rational(t_hdt.rows[4][9], 1) == leg_pn.counter_chiral_beat and leg_pn.rotor_endo == 19 and leg_pn.rotor_exo == 31
-    assert parse_printed_rational(t_hdt.rows[5][9], 1) == leg_pd.counter_chiral_beat
-    assert parse_printed_rational(t_hdt.rows[6][9], 1) == leg_dt.counter_chiral_beat
-
-    let t_hdt_q = parse_csv(read_file("manual/data/boundary_sadar/coord0_hdt_qext_maser_comparison.csv"))
-    assert t_hdt_q.rows[0][0] == "Protium (1H)" and t_hdt_q.rows[0][3] == "14204057517679/10000" and t_hdt_q.rows[0][5] == "1.000000"
-    assert t_hdt_q.rows[1][0] == "Deuterium (2H)" and t_hdt_q.rows[1][3] == "1636921762611/5000" and t_hdt_q.rows[1][5] == "0.230487"
-    assert t_hdt_q.rows[2][0] == "Tritium (3H)" and t_hdt_q.rows[2][3] == "UNTRANSCRIBED" and t_hdt_q.rows[2][5] == "HELD"
-
-    let t_balm = parse_csv(read_file("manual/data/boundary_sadar/hydrogen_balmer_qext_targets_live.csv"))
-    assert t_balm.rows[0][0] == "H-alpha" and t_balm.rows[0][1] == "3->2" and t_balm.rows[0][2] == "656.46"
-    assert t_balm.rows[1][0] == "H-beta" and t_balm.rows[1][1] == "4->2" and t_balm.rows[1][2] == "486.27"
-    assert t_balm.rows[2][0] == "H-gamma" and t_balm.rows[2][1] == "5->2" and t_balm.rows[2][2] == "434.17"
-    assert t_balm.rows[3][0] == "H-delta" and t_balm.rows[3][1] == "6->2" and t_balm.rows[3][2] == "410.29"
-
-    # RC-050: Tetratrion 3:4 -> 3:3 decay & H/D/T stability
-    let t_dec = parse_csv(read_file("manual/data/boundary_sadar/tetratrion_decay_and_hdt_shells.csv"))
-    let td = eval_tetratrion_decay_and_hdt(6, 93956542052 / 100000000, 93827208816 / 100000000, 51099895069 / 100000000000)
-    assert parse_printed_rational(t_dec.rows[0][5], 1) == td.visible_seated_frac and td.visible_seated_frac == (19 / 50)
-    assert parse_printed_rational(t_dec.rows[0][6], 1) == td.open_duon_frac and td.open_duon_frac == (31 / 50)
-    assert parse_printed_rational(t_dec.rows[2][7], 1) == (183 / 280)
-
-    # RC-051: Scale-invariant rings & star orbits
-    let t_rng = parse_csv(read_file("manual/data/boundary_sadar/scale_invariant_rings_and_star_orbits.csv"))
-    let _vro = verify_rings_orbits_loop(t_rng, 0, 20)
-
-    # RC-052: Heavy-metals FRG + Awareness shells, Q_ext observations, & Po-210 decay balance
-    let t_hm = parse_csv(read_file("manual/data/boundary_sadar/heavy_metals_frg_awareness_shells.csv"))
-    let hm_ids = ["Xe_132", "Yb_174", "Yb_171", "Yb_176", "Pb_208", "Pb_207", "Pb_206", "Po_210"]
-    let hm_33 = [54, 70, 70, 70, 82, 82, 82, 84]
-    let hm_34 = [78, 104, 101, 106, 126, 125, 124, 126]
-    let _vhm = verify_heavy_metals_loop(t_hm, hm_ids, hm_33, hm_34, 0)
-    let t_hm_q = parse_csv(read_file("manual/data/boundary_sadar/heavy_metals_qext_observations.csv"))
-    let _vhmq = verify_heavy_metals_qext_obs_table(t_hm_q)
-    let po_bal = eval_po210_boundary_decay_balance()
-    assert po_bal.parent_x_shedding == 342 and po_bal.daughter_x_shedding == 0 and po_bal.atom_balance_ok == 1
-
-    # M3 anchor transfer live cross-check
-    let t_anc = parse_csv(read_file("manual/data/boundary_sadar/m3_anchor_transfer_live.csv"))
-    assert t_anc.rows[0][0] == "A" and t_anc.rows[0][4] == "-5/29"
-    assert t_anc.rows[1][0] == "B" and t_anc.rows[1][4] == "-49/151"
-
-    # Golden registry 60-vector verification against dec/vectors/*.jsonl
     let empty_l: [[num]] = []
     let rc_raw = read_file("dec/vectors/rational_core.jsonl")
     let sd_raw = read_file("dec/vectors/symbolic_and_display.jsonl")
     let rc_lines = collect_nonempty_lines_loop(split_lines(rc_raw), 0, len(split_lines(rc_raw)), empty_l)
-    let all_vec_lines = collect_nonempty_lines_loop(split_lines(sd_raw), 0, len(split_lines(sd_raw)), rc_lines)
-    assert len(rc_lines) == 52 and len(all_vec_lines) == 60
-    let t_egr = parse_csv(read_file("manual/data/boundary_sadar/engine_golden_registry_live.csv"))
-    assert len(t_egr.rows) == 60
-    let _vegr = verify_golden_reg_loop(t_egr, all_vec_lines, 0, 60)
+    let sd_lines = collect_nonempty_lines_loop(split_lines(sd_raw), 0, len(split_lines(sd_raw)), empty_l)
+    let all_vec_lines = collect_nonempty_lines_loop(sd_lines, 0, len(sd_lines), rc_lines)
+    assert len(rc_lines) == 52 and len(sd_lines) == 8 and len(all_vec_lines) == 60
+
+    # 1. all_scale_duon_wavelet_packets.csv (4x20)
+    let _v01 = verify_live_all_scale_packets(parse_csv(read_file(live_csvs[0])), rc_lines)
+    # 2 & 3. coord0_hdt_maser_cluster_sadar.csv (7x16) & coord0_hdt_qext_maser_comparison.csv (3x8)
+    let _v02 = verify_live_coord0_hdt_tables(parse_csv(read_file(live_csvs[1])), parse_csv(read_file(live_csvs[2])), rc_lines)
+    # 4 & 5. dec_field_tunnelling_live.csv (37x6) & dec_one_node_kernel_live.csv (4x8)
+    let _v04 = verify_live_dec_field_tunnelling(parse_csv(read_file(live_csvs[3])), rc_lines)
+    let _v05 = verify_live_dec_one_node(parse_csv(read_file(live_csvs[4])))
+    # 6. engine_golden_registry_live.csv (60x7)
+    let _v06 = verify_golden_reg_loop(parse_csv(read_file(live_csvs[5])), all_vec_lines, 0, 60)
+    # 7. fractal_shell_wavelet_atlas_live.csv (5x5)
+    let _v07 = verify_live_fractal_wavelet_atlas(parse_csv(read_file(live_csvs[6])), rc_lines)
+    # 8 & 9. heavy_metals_frg_awareness_shells.csv (8x19) & heavy_metals_qext_observations.csv (8x9)
+    let hm_ids = ["Xe_132", "Yb_174", "Yb_171", "Yb_176", "Pb_208", "Pb_207", "Pb_206", "Po_210"]
+    let hm_33 = [54, 70, 70, 70, 82, 82, 82, 84]
+    let hm_34 = [78, 104, 101, 106, 126, 125, 124, 126]
+    let _v08 = verify_heavy_metals_loop(parse_csv(read_file(live_csvs[7])), hm_ids, hm_33, hm_34, 0)
+    let _v09 = verify_heavy_metals_qext_obs_table(parse_csv(read_file(live_csvs[8])))
+    let po_bal = eval_po210_boundary_decay_balance()
+    assert po_bal.parent_x_shedding == 342 and po_bal.daughter_x_shedding == 0 and po_bal.atom_balance_ok == 1
+    # 10 & 11. higgs_external_comparison_live.csv (4x8) & higgs_internal_candidates_live.csv (8x9)
+    let _v10 = verify_live_higgs_tables(parse_csv(read_file(live_csvs[10])), parse_csv(read_file(live_csvs[9])))
+    # 12, 13, 14. hydrogen_balmer_qext_targets_live.csv (4x5), hydrogen_shell_radii_live.csv (4x4), & hydrogen_shell_series_with_limits_live.csv (16x8)
+    let _v13 = verify_live_hyd_radii(parse_csv(read_file(live_csvs[12])))
+    let _v14 = verify_live_hyd_series_and_balmer(parse_csv(read_file(live_csvs[13])), parse_csv(read_file(live_csvs[11])))
+    # 15 & 16. lensing_swells_and_k4_live.csv (21x7) & lensing_toy1_and_sparc5_live.csv (11x10)
+    let _v15 = verify_live_lensing_swells_k4(parse_csv(read_file(live_csvs[14])))
+    let _v16 = verify_live_lensing_toy1_sparc5(parse_csv(read_file(live_csvs[15])))
+    # 17. m3_anchor_transfer_live.csv (2x5)
+    let _v17 = verify_live_m3_anchor(parse_csv(read_file(live_csvs[16])))
+    # 18. packet_shell_kick_reflection.csv (11x17)
+    let _v18 = verify_live_packet_kick_reflection(parse_csv(read_file(live_csvs[17])), rc_lines)
+    # 19. qext_tau_and_precision_live.csv (17x7)
+    let _v19 = verify_live_qext_tau_precision(parse_csv(read_file(live_csvs[18])), sd_lines)
+    # 20. rest_energy_fractal_accessors_live.csv (13x12)
+    let _v20 = verify_live_rest_energy_accessors(parse_csv(read_file(live_csvs[19])), rc_lines)
+    # 21. scale_invariant_rings_and_star_orbits.csv (20x9)
+    let _v21 = verify_live_rings_orbits(parse_csv(read_file(live_csvs[20])), rc_lines)
+    # 22. solar_o0_display_live.csv (3x9)
+    let _v22 = verify_live_solar_o0_display(parse_csv(read_file(live_csvs[21])), rc_lines)
+    # 23. sparc_five_galaxy_summary_live.csv (5x8)
+    let _v23 = verify_live_sparc5_summary(parse_csv(read_file(live_csvs[22])))
+    # 24. tetratrion_decay_and_hdt_shells.csv (5x9)
+    let _v24 = verify_live_tetratrion_decay(parse_csv(read_file(live_csvs[23])), rc_lines)
 
     let summary = make_sector_summary(
         "cluster_sadar_live_tables",

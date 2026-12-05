@@ -5,7 +5,7 @@
       "fields_amended": [
         "source_anchor_bindings[*].path (8 entries remapped to typst/)"
       ],
-      "new_sha256": "0ae19a0bf9575f89c43798f6020039475c65f3dc643e7f91d120f55f444d5dae",
+      "new_sha256": "76964f3d130b51a249b81d8cae414dfce2b24e87c46a85e348ae91969b94119c",
       "old_sha256": "ad4070efbdc8ca584812a1a947d083d2f6f4676f2aef22638dfb7f5854da4f27",
       "scientific_substance_changed": false,
       "scope": "representation_path_only"
@@ -76,7 +76,7 @@
         "formulas (81 entries): UNCHANGED",
         "frozen_sha256: 6 relocated to archive/latex_baseline_98ddfa0/, 6 canonical typst/ counterparts + 20 boundary_sadar CSVs added, 18 representation/tooling/test digests updated"
       ],
-      "new_sha256": "8deddd19f04bb88f2b7af8a9ec174f6be32807504e318acf3140b4ab4d55d5e4",
+      "new_sha256": "7cd849d0f6bb4468f90e7647c291a17359e7c3cbe026222c33f01137de8e9bf8",
       "old_sha256": "10ee953f5005054e639993d97d1b1b20bbc4b8b1e0c079d22d9156fd07efbc24",
       "scientific_substance_changed": false,
       "scope": "representation_path_and_frozen_ledger_only"
@@ -95,6 +95,11 @@
   ],
   "frozen_sha256_additions": [
     {
+      "path": "contracts/scientific/CELL_MEASURE_SPEC.json",
+      "reason": "Frozen scientific cell-measure contract bound in CANONICAL_BINDINGS.json and verified in Sector 3 (cell_measures)",
+      "sha256": "3c3e495357606a73a9bb2a142ec08dd102472eaf455a74e4626960e464ca61c2"
+    },
+    {
       "path": "dec/BOOTSTRAP_SEED.json",
       "reason": "Pure self-hosted dec compiler, standard library, and canonical 18-sector / 60-vector AOD reference engine",
       "sha256": "457298169b39d12f77133936c7e8378a39104ff4c52430a3c2a88e5fb53ec65a"
@@ -112,7 +117,7 @@
     {
       "path": "dec/engine/sectors.dec",
       "reason": "Pure self-hosted dec compiler, standard library, and canonical 18-sector / 60-vector AOD reference engine",
-      "sha256": "0e15035e6464f2953fd2ce6da41cbfe5b1bdd21c2c8f46fb01dee13ba32e807c"
+      "sha256": "aece9fe402bd13612776395e75cce7aa0e27f42f263e9af2e26a3b3ac45a2bb0"
     },
     {
       "path": "dec/engine/vec_cluster_heavy.dec",
@@ -198,6 +203,11 @@
       "path": "dec/vectors/symbolic_and_display.jsonl",
       "reason": "Pure self-hosted dec compiler, standard library, and canonical 18-sector / 60-vector AOD reference engine",
       "sha256": "47a26be8abd0e64102a58e22e273e219ded36867a29dac5dd004a7f913a143bb"
+    },
+    {
+      "path": "manual/data/awareness/awareness_octave_reos_cases.jsonl",
+      "reason": "Frozen Manual §3 iterated-octave & REOS JSONL fixture ledger verified row-by-row in Sector 2 (awareness)",
+      "sha256": "37bab705e1ba606c4e33cac6c675aeb11b47ac2a5b6e447e2ab2a3ad5642ba49"
     },
     {
       "path": "manual/data/boundary_sadar/awareness_operativity_dec_walk.csv",
@@ -300,6 +310,31 @@
       "sha256": "72a99b58deb5488f1fc60a3f654d7ebc07203765297bc0afbf87d06bfc59f6e4"
     },
     {
+      "path": "manual/data/cell_measures/cells_geometry.json",
+      "reason": "Frozen Manual §4 exact rational cell-measures & G6 tesseract geometry ledger verified in Sector 3 (cell_measures)",
+      "sha256": "8cf56dd67221bdd1f3af7a15aae4dc9aed972e7a3d683c0d9b19371051baea7b"
+    },
+    {
+      "path": "manual/data/experimental_comparison/experimental_input_comparison.json",
+      "reason": "Frozen Manual §7 experimental input comparison & freeze ledger verified in Sector 7 (experimental_comparison)",
+      "sha256": "4fb7bfdcbad9dde5e17ea7b659605347f6c923bbcc5397762fc8621cf94219ae"
+    },
+    {
+      "path": "manual/data/historical_metrology/source_bindings.json",
+      "reason": "Frozen Manual §5 historical metrology source bindings verified in Sector 4 (mapping_error)",
+      "sha256": "4a2d545cb0b7cef68357c926b95bf676f7f3458cbc9b5e4b3e168562c6cd6463"
+    },
+    {
+      "path": "manual/data/mapping_error/mapping_error.json",
+      "reason": "Frozen Manual §5 finite-support mapping-error ledger verified in Sector 4 (mapping_error)",
+      "sha256": "70b73da7fc198ab4172c59b73c5e6e0d058a65063071a7353365dcb4537e1ace"
+    },
+    {
+      "path": "manual/data/temporal_observation/temporal.json",
+      "reason": "Frozen Manual §6 temporal observation & gain-countermodel ledger verified in Sector 5 (temporal_observation)",
+      "sha256": "fbb2c38c1bb2ad7151a4d261ba975799a1aa2657716594f439d7d895dfc09554"
+    },
+    {
       "path": "typst/main.typ",
       "reason": "Canonical Typst authority counterpart for relocated baseline main.tex",
       "sha256": "fc8d4cb59c86b59f0a6ee6fe1b0ea968edcf00f2e84d05e2cfcfb25abf57db70"
@@ -328,11 +363,16 @@
       "path": "typst/sections/01_abstract.typ",
       "reason": "Canonical Typst authority counterpart for relocated baseline sections/01_abstract.tex",
       "sha256": "567d74bd51d4198f264d43dcb5781767a66fd6c9b0627e5031299f29ea3875cd"
+    },
+    {
+      "path": "wavelet_shedding_simulation.csv",
+      "reason": "Frozen 90-tick wavelet disturbance-shedding trajectory CSV verified cell-by-cell in Sector 13 (cycle_shedding)",
+      "sha256": "d7b0592997d47b2b550508d663afe8943a98ba9d58d087ce77e9d4d0a0c3ff40"
     }
   ],
   "frozen_sha256_amendments": [
     {
-      "new_sha256": "0ae19a0bf9575f89c43798f6020039475c65f3dc643e7f91d120f55f444d5dae",
+      "new_sha256": "76964f3d130b51a249b81d8cae414dfce2b24e87c46a85e348ae91969b94119c",
       "old_sha256": "ad4070efbdc8ca584812a1a947d083d2f6f4676f2aef22638dfb7f5854da4f27",
       "path": "contracts/scientific/AWARENESS_ACTIVE_CAUSAL_SPEC.json",
       "reason": "Representation/tooling update for Typst primary authority and pure self-hosted dec reference engine (scientific formulas/values unchanged)"
@@ -601,10 +641,10 @@
   "summary": {
     "contracts_amended": 8,
     "contracts_untouched": 9,
-    "frozen_additions": 47,
+    "frozen_additions": 55,
     "frozen_amendments": 18,
     "frozen_relocations": 6,
     "frozen_retirements": 19,
-    "frozen_total_after": 194
+    "frozen_total_after": 202
   }
 }

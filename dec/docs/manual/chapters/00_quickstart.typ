@@ -8,10 +8,11 @@ The `dec/` subsystem of `rpoyau/aod` implements the self-hosted, pure-`num` bala
 library, and sole canonical executable reference engine for Alpha$arrow.l.r$Omega Dynamics
 (#mainsection("main:sec:introduction"), #aod-cite("aod-main-v41, afc-foundation")). Under the pure-`num`
 foundational surface contract, the architecture enforces four permanent boundaries:
-1. *External Frozen Stage-0 Seed Only:* `rpoyau/aod` contains *zero* Rust and *zero* Python inside `dec/` and
-   `manual/`. The frozen, zero-dependency, `#![forbid(unsafe_code)]` bootstrap crate `stage0_bootstrap/` resides
-   solely in `rpoyau/aod-dec` (pinned via `dec/BOOTSTRAP_SEED.json`), whose sole function is emitting the seed
-   binary that compiles `dec/src/dec.dec` to `stage1`.
+1. *External Frozen Stage-0 Seed Only:* `rpoyau/aod` contains *zero* Rust and *zero* active Python inside `dec/` and
+   `manual/` (outside preserved read-only historical baseline archives under
+   `manual/data/{historical_metrology,temporal_anchor/source}/`). The frozen, zero-dependency, `#![forbid(unsafe_code)]`
+   bootstrap crate `stage0_bootstrap/` resides solely in `rpoyau/aod-dec` (pinned via `dec/BOOTSTRAP_SEED.json`), whose
+   sole function is emitting the seed binary that compiles `dec/src/dec.dec` to `stage1`.
 2. *3-Stage Self-Hosting Fixed Point:* `dec/bootstrap.sh` compiles `dec/src/dec.dec` via `stage1` to `stage2`, and
    `stage2` compiles `dec/src/dec.dec` to `stage3`, proving `SHA256(stage2) == SHA256(stage3)` as standalone
    static libc-free Linux x86-64 ELF64 executables (`ldd`: not a dynamic executable).
@@ -48,13 +49,14 @@ foundational surface contract, the architecture enforces four permanent boundari
 
 #aod-paragraph("Derivation.")
 Execution flows top-down as shown in #figref("fig:arch-firewalls") and #tabref("tab:crate-boundaries").
-Running `./dec/bootstrap.sh` establishes the self-hosted fixed point `stage1 -> stage2 == stage3`, compiles
-`dec/engine/cli.dec` (`dec-engine`) and all eight self-hosted tools directly via `dec`, checks canonical formatting
-and 6-hook `strict_num` compliance across every `.dec` file (including `dec/src/dec.dec`) plus `pure_math`
-isolation across all `7` math stdlib modules, verifies `18/18` Manual I sectors and `60/60` golden vectors with
-zero floats, checks live JSON witness parity (`dec_manual_data check`), and executes all six Phase S1--S4
-witnesses, all twelve Manual fixtures (`dec/examples/manual/01..12.dec`), and all thirty-seven fail-closed
-negative controls natively on `dec`.
+Running `./dec/bootstrap.sh <dec-seed-elf64> <output-dec-bin>` proves the `stage1 -> stage2 == stage3` compiler fixed
+point and emits the standalone `_build/bin/dec` binary; `dec build dec/engine/cli.dec -o _build/bin/dec-engine` and
+`dec-engine --verify-all --verify-vectors --check-zero-float` then verify all `18/18` Manual I sectors and `60/60`
+golden vectors with zero floats, while `dec_fmt` and `dec_audit` check canonical formatting, 6-hook `strict_num`
+compliance across every `.dec` file, and `pure_math` isolation across all `7` math stdlib modules, `dec_manual_data`
+checks live JSON witness parity, and `dec run dec/tools/dec_manual_verify.dec -- _build/bin/dec _build/mv_work`
+executes all six Phase S1--S4 witnesses, all twelve Manual fixtures (`dec/examples/manual/01..12.dec`), all
+thirty-seven fail-closed negative controls, and the `16`-file zero-raster `.typ` audit natively on `dec`.
 
 #figure(
   kind: image,
@@ -77,7 +79,7 @@ dec main() -> num:
 ```
 
 #aod-paragraph("Falsification.")
-Any Rust or Python file inside `dec/` or `manual/`, any non-`num` scalar primitive token (`bool`, `true`, `false`,
+Any Rust or active Python file inside `dec/` or `manual/`, any non-`num` scalar primitive token (`bool`, `true`, `false`,
 `bytes`, `trit`, `int`, `float`), any mismatch between `SHA256(stage2)` and `SHA256(stage3)`, any sector or
 golden-vector parity failure in `dec-engine`, or any dynamic library link (`libc.so`, `libLLVM`, `libgmp`) causes
 `dec/bootstrap.sh`, `dec-engine --verify-all --verify-vectors --check-zero-float`, and `dec_manual_verify` to fail

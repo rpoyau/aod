@@ -277,7 +277,7 @@ Every worked example across this manual instantiates one uniform five-boundary e
 
 #math.equation(block: true, numbering: none, $ B_(upright("in")) arrow.r B_(upright("core")) arrow.r B_(upright("shed") slash upright("slide")) arrow.r B_(upright("sensor")) arrow.r B_(upright("ext")) = sans("Q")_(upright("ext")). $)
 
-Zero-float evaluations execute in the self-hosted #raw("dec") reference engine (#raw("dec-engine --verify-all --verify-vectors --check-zero-float"), covering #raw("--sector boundary_sadar") and Sector 18 #raw("--sector cluster_sadar_live_tables")) across all sixty locked golden vectors—#raw("RC-001") through #raw("RC-052") ($52$ #raw("rational_core")) and #raw("SD-001") through #raw("SD-008") ($8$ #raw("symbolic_and_display")). No floating-point value, background continuum clock, or external SI constant enters $B_(upright("in")) arrow.r B_(upright("sensor"))$.
+Zero-float evaluations execute in the self-hosted #raw("dec") reference engine (#raw("dec-engine --verify-all --verify-vectors --check-zero-float"), covering Sector 16 #raw("--sector boundary_sadar") and Sector 17 #raw("--sector cluster_sadar_live_tables")) across all sixty locked golden vectors—#raw("RC-001") through #raw("RC-052") ($52$ #raw("rational_core")) and #raw("SD-001") through #raw("SD-008") ($8$ #raw("symbolic_and_display")). No floating-point value, background continuum clock, or external SI constant enters $B_(upright("in")) arrow.r B_(upright("sensor"))$.
 
 
 #figure(
@@ -325,6 +325,6 @@ Zero-float evaluations execute in the self-hosted #raw("dec") reference engine (
   caption: [Uniform five-boundary D.E.C. calculation index across Manual sections and appendices.],
 ) <tab:manual-chapter-dec-boundary-index>
 
-Companion pre-existing core and display vectors indexed alongside these primary boundary-SADAR rows in #tabref("tab:manual-engine-dec-master-registry") are #raw("RC-001")--#raw("RC-003") (§4), #raw("RC-004")--#raw("RC-008") (Main algebraic oracles), #raw("RC-011") and #raw("SD-004")--#raw("SD-005") (§9), and #raw("RC-012")--#raw("RC-013") plus #raw("RC-015")--#raw("RC-016") (§13 and App. C octant cross-checks), completing all $59$ locked vectors across $18$ reference-engine sectors and $42$ CSV artifacts under #raw("manual/data/boundary_sadar/").
+Companion pre-existing core and display vectors indexed alongside these primary boundary-SADAR rows in #tabref("tab:manual-engine-dec-master-registry") are #raw("RC-001")--#raw("RC-003") (§4), #raw("RC-004")--#raw("RC-008") (Main algebraic oracles), #raw("RC-011") and #raw("SD-004")--#raw("SD-005") (§9), and #raw("RC-012")--#raw("RC-013") plus #raw("RC-015")--#raw("RC-016") (§13 and App. C octant cross-checks), completing all $60$ locked vectors across $18$ reference-engine sectors and $44$ CSV artifacts under #raw("manual/data/boundary_sadar/").
 
 

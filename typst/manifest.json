@@ -189,7 +189,7 @@
       "surface": "manual",
       "tex_sha256": "8e5d10ce8eee0afab0be9e32458408d67cd0facd52ef4a3fc209d7cbbb269b09",
       "tex_source": "manual/sections/00_scope.tex",
-      "typst_sha256": "a694433674bb4b392dc65c133a09803603713cd2d142ec580dd360807299f5f7",
+      "typst_sha256": "485d49665848b49b67fea490c4f4bfdda0776072a29ce7b1fb9af7a091512268",
       "typst_target": "typst/manual/sections/00_scope.typ"
     },
     {
@@ -349,7 +349,7 @@
       "surface": "manual",
       "tex_sha256": "60ad7f188f2a6a1c43fda9e589f942c9dcda04543383217fb9225a671baed08e",
       "tex_source": "manual/sections/09_prediction_test_fixture_registry.tex",
-      "typst_sha256": "b62a5224567b4259b803a00fa199b0c106fe15670544f77db1a1a84f272cca5c",
+      "typst_sha256": "ab1bc2582ce2362c7feb195b0077ccbbaf26c415aa52cc1829f23c3dd245d3dd",
       "typst_target": "typst/manual/sections/09_prediction_test_fixture_registry.typ"
     },
     {
@@ -612,7 +612,7 @@
     "typst/lib/diagrams/short_window_setup.typ": "3cdb64d913ab775862d82a893550572d4bdfb09e95b6c52e9e18e964a01642c0",
     "typst/lib/diagrams/solar_system_spine.typ": "fb6418553d4ca17aa3ec4fa3cb23b04a13964c1fb8a422351dc069f0c2e6d04d"
   },
-  "figure_inventory_sha256": "473f00bd906f782cc618fedfc7c8545034f8bbc533d65b9d4509e4da5c2d6942",
+  "figure_inventory_sha256": "73eefe4142135a1fdf185ffd3e317ceeb3a271d52d04a48f55cc26a1c589880f",
   "historical_tex_snapshots_excluded": [
     "manual/data/historical_metrology/historical_target/sections/06_wave_state_relational_time.tex",
     "manual/data/temporal_anchor/source/baseline/input/upstream/appendices/H_combinatorics_rd_tests.tex",
@@ -777,7 +777,7 @@
     "typst/lib/figures/manual/lensing_ray_boundary_feynman.typ": "c5d00e968f537f5502a567075a375fb8daca779095c440ea7eaa2ec7e9ec6c71",
     "typst/lib/figures/manual/native_closure_q4_dec_walk.typ": "6b5af5448e23cbf0cf449115fa2fca935e45f30abd739b7f96f7c672c997964f",
     "typst/lib/figures/manual/qext_quarantine_firewall.typ": "76bfdcf1fc9c9ee4333175ce766993c75a0c76d18f8e2aee3a861e1f16443865",
-    "typst/lib/figures/manual/registry_engine_coverage_atlas.typ": "014be9b4af836e481b57e83189625ce7dc7b161c1cdccd76b066b227eb375097",
+    "typst/lib/figures/manual/registry_engine_coverage_atlas.typ": "c5eee188aeb65371c80e9d2cfa9cce55fa7aab27da891524bd2690a22b8a003e",
     "typst/lib/figures/manual/rest_energy_stability_debris_atlas.typ": "11e640423ce2b6ed28db4c7ab89e5fff137c598abfe791ed8e8210e794c56ab7",
     "typst/lib/figures/manual/rings_and_star_orbits_shell_seating.typ": "6c8390811ce83a8915c32ac5ff1478fd7dbe85a1e978176350bf7e45038a0b40",
     "typst/lib/figures/manual/run_tumble_trace_3d_projection.typ": "9e84d6d17e0eba18af34b5d5847611095c90baeed57b08440056b5a56c71bc76",

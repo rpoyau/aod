@@ -1945,9 +1945,9 @@
       "target_typst_component": "typst/lib/figures/manual/registry_engine_coverage_atlas.typ",
       "target_exported_pdf": "latex/manual/figures/generated/registry-engine-coverage-atlas.pdf",
       "conversion_status": "AUTHORED_NATIVE_VECTOR",
-      "typst_component_sha256": "014be9b4af836e481b57e83189625ce7dc7b161c1cdccd76b066b227eb375097",
-      "exported_pdf_sha256": "aa5ee01d9f7caf2ee657359762233fcb3187fa598c05b74a3e315f82c1effa95",
-      "exported_pdf_bytes": 32896,
+      "typst_component_sha256": "c5eee188aeb65371c80e9d2cfa9cce55fa7aab27da891524bd2690a22b8a003e",
+      "exported_pdf_sha256": "8e773bee8053e122bc2da1be175486afd4f723170311a15be9702538cd85fd76",
+      "exported_pdf_bytes": 32863,
       "exported_page_points": [
         425.197,
         266.457

@@ -68,7 +68,7 @@ by a source-only replay.
     [K4 galactic lensing gate], [L3], [higher-resolution input manifest], [independent medium data and target quarantine], [K4 input-gate table],
     [L3 lensing input package], [L3], [L3 input manifest], [independent 3D medium fields, time-flow inputs, radiation-current gates, target-side quarantine, null controls], [lens residuals after A$Omega$ values freeze],
     [Tritrioseptyro Higgs-support fixture], [D0/O0], [AFC trace rows + route detector], [candidate: $3":"3":"7_(upright("yro"))$; frozen map: $R D thin 2^(L + 4)$; mapped mass: $124.928$ GeV; comparison layer: declared Higgs mass targets], [next layer: production-channel and decay-channel residual tables],
-    [Boundary-full SADAR & D.E.C. suite], [D0/O0/G0/L0], [5-boundary cavity, $Q_4$ walks, 10-carrier debris, pooled SPARC, SWAR ternary codec, fractal wavelets], [zero-float self-hosted #raw("dec") #raw("boundary_sadar") & #raw("manual_dec_examples") evaluators (#raw("RC-025")--#raw("RC-046"), #raw("SD-007")--#raw("SD-008"))], [20 frozen CSVs under #aod-raw-wrap("manual/data/boundary_sadar") + #aod-raw-wrap("dec/engine/")],
+    [Boundary-full SADAR & D.E.C. suite], [D0/O0/G0/L0], [5-boundary cavity, $Q_4$ walks, 10-carrier debris, pooled SPARC, balanced-ternary #raw("num") codec, fractal wavelets], [zero-float self-hosted #raw("dec") #raw("boundary_sadar") & #raw("cluster_sadar_live_tables") evaluators (#raw("RC-025")--#raw("RC-052"), #raw("SD-007")--#raw("SD-008"))], [44 CSVs under #aod-raw-wrap("manual/data/boundary_sadar") + #aod-raw-wrap("dec/engine/")],
     bottomrule,
   )
 },
@@ -196,7 +196,7 @@ and #raw("SD-001") through #raw("SD-008") ($8$ #raw("symbolic_and_display"))—v
 across all $18$ sectors by the self-hosted #raw("dec") reference engine
 (#raw("dec-engine --verify-all --verify-vectors --check-zero-float")),
 backed by all $44$ deterministic CSVs under #raw("manual/data/boundary_sadar/") ($20$
-frozen Sector 17 tables plus $24$ live zero-hardcoding Sector 18 tables) and the pure-#raw("num")
+frozen Sector 16 #raw("boundary_sadar") tables plus $24$ live zero-hardcoding Sector 17 #raw("cluster_sadar_live_tables") tables) and the pure-#raw("num")
 modules under #raw("dec/stdlib/") and #raw("dec/engine/").
 
 

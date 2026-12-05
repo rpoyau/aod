@@ -76,7 +76,7 @@
     [#text(size: 6.8pt)[
       *Golden-vector & live-table invariants:* \
       *(1)* $#n-rc$ rational-core vectors (RC-001..#rc-last) + $#n-sd$ symbolic/display vectors (SD-001..#sd-last) $= #n-total$ locked vectors. \
-      *(2)* $44$ deterministic CSVs under boundary\_sadar ($20$ frozen + $24$ live Sector-$#n-sectors$ tables; $#n-re$ rest-energy carriers, $#n-so$ solar O0 scopes, $53$ live CSV table bindings). \
+      *(2)* $44$ deterministic CSVs under boundary\_sadar ($20$ frozen Sector-16 + $24$ live Sector-17 tables; $#n-re$ rest-energy carriers, $#n-so$ solar O0 scopes, $53$ live CSV table bindings). \
       *(3)* Pre-freeze native candidate selection precedes every $sans("Q")_(upright("ext"))$ target join.
     ]],
     stroke: 0.8pt + aod-pal.navy,

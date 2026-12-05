@@ -232,7 +232,7 @@ dec main() -> num:
     let cs_neg_total = cs_n1 + cs_n2 + cs_n3 + cs_n4 + cs_n5 + cs_n6 + cs_n7 + cs_n8 + cs_n9 + cs_n10 + cs_n11 + cs_n12 + cs_n13
     assert cs_neg_total == 13
 
-    # 4. Verify zero rasters across Manual Typst chapters
+    # 4. Verify zero rasters across all 16 Manual Typst files (main, 9 chapters, 6 figure modules)
     let typ_files = [
         "dec/docs/manual/main.typ",
         "dec/docs/manual/chapters/00_quickstart.typ",
@@ -244,8 +244,15 @@ dec main() -> num:
         "dec/docs/manual/chapters/06_validation_and_limits.typ",
         "dec/docs/manual/chapters/07_api_reference.typ",
         "dec/docs/manual/chapters/08_selfhost_num_api.typ",
+        "dec/docs/manual/figures/fig_architecture_firewalls.typ",
+        "dec/docs/manual/figures/fig_cluster_sadar_shells.typ",
+        "dec/docs/manual/figures/fig_disk_enclosure.typ",
+        "dec/docs/manual/figures/fig_double_slit_delta3.typ",
+        "dec/docs/manual/figures/fig_sandbox_chamber_schematic.typ",
+        "dec/docs/manual/figures/fig_unboxed_pipeline_vs_spill.typ",
     ]
     let typ_checked = verify_typ_no_rasters(typ_files, 0, len(typ_files))
+    assert typ_checked == 16
 
     # 5. Verify self-host witness JSON exists and compute its FIPS 180-4 SHA-256
     let data_json = read_file("dec/docs/manual/data/selfhost_num_witnesses.json")
