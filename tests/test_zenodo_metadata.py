@@ -72,7 +72,7 @@ def test_zenodo_metadata_present_and_title_has_no_revision():
     assert any(c.get("orcid") == "0009-0007-8303-8627" for c in data["creators"])
     assert data["custom"]["code:codeRepository"] == "https://github.com/rpoyau/aod"
     assert "references" in data
-    assert len(data["references"]) == 43
+    assert len(data["references"]) == 48
     assert "Poyau, R. (2025). Axiomatic Fundamentalism Calculus (AFC) (all versions). Zenodo. https://doi.org/10.5281/zenodo.17795590." in data["references"]
     assert "Poyau, R. (2025). Axiomatic Fundamentalism (AF): A Logical Protocol for Traceable Research (all versions). Zenodo. https://doi.org/10.5281/zenodo.17561186." in data["references"]
     assert not any("Alpha–Omega Dynamics Manual" in r or "Alpha--Omega Dynamics Manual" in r for r in data["references"])
@@ -128,8 +128,8 @@ def test_readme_fixture_fences_and_subject_table_are_complete():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     blocks = re.findall(r"^```(\w*)\n(.*?)^```[ \t]*$", readme, re.M | re.S)
     bash = blocks[0][1]
-    assert "python3 manual/scripts/aod_native_closure_wave.py --check-data" in bash
-    assert "python3 manual/scripts/aod_awareness.py --check-data" in bash
+    assert "_build/bin/dec-engine --sector native_closure_wave --check-zero-float" in bash
+    assert "_build/bin/dec-engine --sector awareness --check-zero-float" in bash
     assert not any(re.search(r"^## ", body, re.M) for _, body in blocks)
     table = [line for line in readme.splitlines() if line.startswith("|")]
     assert all(len(line.strip("|").split("|")) == 3 for line in table)

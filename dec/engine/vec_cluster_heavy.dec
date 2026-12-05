@@ -1,0 +1,2915 @@
+# Pure `num`-Only Self-Hosted Reference Engine Module 3 (`dec::engine::vec_cluster_heavy`).
+# Dynamically evaluates golden vectors `RC-047`..`RC-052` (`cluster_sadar` & multi-1:2 heavy-metal FRG/Awareness)
+# with live `sha256_hex` sensor traces, ordered return-certificate checks, and `(Z, A)` catalog validation.
+
+use aod::sys:
+    sha256_hex, num_to_text
+use dec::stdlib::q4:
+    q4_hamming, q4_flip_axis, q4_pick_nonback_axis
+use dec::stdlib::text:
+    join_text, find_char, json_quote, json_kv_str, json_kv_num, json_kv_raw,
+    format_pair_json, format_fixed_dp, parse_printed_rational
+use dec::stdlib::json:
+    JK_NULL, JK_INT, JK_STR, JK_ARR, JK_OBJ, JsonDoc,
+    jobj_get, jobj_req, jreq_int, jreq_str, jreq_arr, jreq_rat_pair, parse_strict_int_str
+use dec::stdlib::cluster_sadar:
+    PI_12, RD_12, PI_33, RD_33, PI_34, RD_34, TAU_ROTOR_MICROSLOTS, TAU_ROTOR_CAP_4D,
+    PacketSeatMode, PacketOutcome, ShellRegime, HeavyMetalRegime,
+    TickInterval, WalkStep, OrientedCrossingWindow, WalkWindowAudit,
+    WaveletPacketAudit, RecipientKickAudit, WitnessedWalkKickAudit,
+    ClusterSadarRecord, InternalLegAudit, TetratrionDecayAudit,
+    EnclosureParityRow, CadenceShellAudit, HeavyMetalFrgRecord,
+    SingleControlReosAudit, Po210BoundaryDecayAudit,
+    cs_min, cs_max, cs_lcm, q4_edge_dist,
+    eval_crossing_window_oriented, eval_walk_window, eval_all_scale_packet,
+    eval_reflect_kick, eval_up_kick, eval_down_kick, eval_chiral_flip_kick,
+    eval_open_duon_pass, eval_witnessed_walk_kick, eval_matched_walk_operativity,
+    eval_sensor_recurrence_ratio, eval_coupled_rotor_demo,
+    eval_coord0_cluster, eval_internal_leg, eval_tetratrion_decay_and_hdt,
+    eval_enclosure_parity_row, eval_cadence_shell_law, coord0_gamma_m,
+    eval_heavy_metal_frg_awareness, eval_single_control_reos,
+    eval_matched_reos_response, eval_po210_boundary_decay_balance
+
+# --- Shared Formatting, List, & JSON Combinators ---
+
+dec vch_join_sep_range(xs: [[num]], sep: [num], lo: num, hi: num) -> [num]:
+    let n = hi - lo
+    select(
+        n <= 0,
+        "",
+        select(
+            n == 1,
+            xs[lo],
+            vch_join_sep_split(xs, sep, lo, hi),
+        ),
+    )
+
+dec vch_join_sep_split(xs: [[num]], sep: [num], lo: num, hi: num) -> [num]:
+    let mid = lo + ((hi - lo) // 2)
+    join_text([vch_join_sep_range(xs, sep, lo, mid), sep, vch_join_sep_range(xs, sep, mid, hi)])
+
+dec vch_json_obj(fields: [[num]]) -> [num]:
+    join_text(["{", vch_join_sep_range(fields, ", ", 0, len(fields)), "}"])
+
+dec vch_json_arr(items: [[num]]) -> [num]:
+    join_text(["[", vch_join_sep_range(items, ", ", 0, len(items)), "]"])
+
+dec vch_quote_list_loop(xs: [[num]], idx: num, n: num, acc: [[num]]) -> [[num]]:
+    select(
+        idx >= n,
+        acc,
+        vch_quote_list_loop(xs, idx + 1, n, push(acc, json_quote(xs[idx]))),
+    )
+
+dec vch_json_arr_str(xs: [[num]]) -> [num]:
+    let empty_s: [[num]] = []
+    vch_json_arr(vch_quote_list_loop(xs, 0, len(xs), empty_s))
+
+dec vch_num_list_loop(xs: [num], idx: num, n: num, acc: [[num]]) -> [[num]]:
+    select(
+        idx >= n,
+        acc,
+        vch_num_list_loop(xs, idx + 1, n, push(acc, num_to_text(xs[idx]))),
+    )
+
+dec vch_json_arr_num(xs: [num]) -> [num]:
+    let empty_s: [[num]] = []
+    vch_json_arr(vch_num_list_loop(xs, 0, len(xs), empty_s))
+
+dec vch_wrap_ok(ev_json: [num]) -> [num]:
+    vch_json_obj([
+        json_kv_str("status", "OK"),
+        json_kv_raw("exact_value", ev_json),
+    ])
+
+dec vch_fmt_pad2(v: num) -> [num]:
+    assert v >= 0 and v <= 99
+    select(v < 10, concat("0", num_to_text(v)), num_to_text(v))
+
+dec vch_fmt_rat_slash(q: num) -> [num]:
+    assert not has_hinge(q)
+    join_text([num_to_text(num_part(q)), "/", num_to_text(den_part(q))])
+
+dec vch_str_in_list_loop(xs: [[num]], target: [num], idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        0,
+        select(xs[idx] == target, 1, vch_str_in_list_loop(xs, target, idx + 1, n)),
+    )
+
+dec vch_str_in_list(xs: [[num]], target: [num]) -> num:
+    vch_str_in_list_loop(xs, target, 0, len(xs))
+
+dec vch_str_list_eq_loop(a: [[num]], b: [[num]], idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        1,
+        select(a[idx] == b[idx], vch_str_list_eq_loop(a, b, idx + 1, n), 0),
+    )
+
+dec vch_str_list_eq(a: [[num]], b: [[num]]) -> num:
+    select(len(a) != len(b), 0, vch_str_list_eq_loop(a, b, 0, len(a)))
+
+dec vch_str_disjoint_loop(a: [[num]], b: [[num]], idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        1,
+        select(vch_str_in_list(b, a[idx]), 0, vch_str_disjoint_loop(a, b, idx + 1, n)),
+    )
+
+dec vch_jopt_str(doc: JsonDoc, obj_id: num, key: [num], def_val: [num]) -> [num]:
+    let cid = jobj_get(doc, obj_id, key)
+    select(
+        cid < 0,
+        def_val,
+        select(doc.nodes[cid].kind == JK_NULL, def_val, jreq_str(doc, cid)),
+    )
+
+dec vch_jopt_int(doc: JsonDoc, obj_id: num, key: [num], def_val: num) -> num:
+    let cid = jobj_get(doc, obj_id, key)
+    select(cid < 0, def_val, jreq_int(doc, cid))
+
+dec vch_jopt_arr(doc: JsonDoc, obj_id: num, key: [num]) -> [num]:
+    let cid = jobj_get(doc, obj_id, key)
+    let empty_ids: [num] = []
+    select(cid < 0, empty_ids, jreq_arr(doc, cid))
+
+dec vch_validate_coord0_seat_decl(decl: [num], exp_z: num, exp_a: num, exp_l: num, exp_s: num) -> num:
+    assert exp_s >= 1 and exp_l >= 6
+    let s_txt = num_to_text(exp_s)
+    let l_txt = num_to_text(exp_l)
+    let exp_decl = join_text([
+        "0|-::",
+        num_to_text(exp_z),
+        ":",
+        num_to_text(exp_a),
+        ":0:",
+        l_txt,
+        "<",
+        s_txt,
+        ":0:",
+        s_txt,
+        "::",
+        l_txt,
+        ">",
+    ])
+    assert decl == exp_decl
+    1
+
+# --- Live Passive Q4 x mu Edge-Stream Replay & SHA-256 Passivity Builder (RC-049 & RC-052) ---
+
+struct VchPassivityResult:
+    edge_count: num
+    edge_bytes: num
+    sha_on: [num]
+    sha_off: [num]
+    byte_eq: num
+    sensor_in: num
+    sensor_out: num
+    sensor_net: num
+    sensor_bips: num
+    json_text: [num]
+
+struct VchCarrierReplaySt:
+    tag: [num]
+    cid: num
+    steps: num
+    threshold: num
+    trace_on: num
+    k: num
+    v: num
+    anc: num
+    chi_mu: num
+    prev_inside: num
+    visited_sensor: num
+    start_v: num
+    phase_legs: num
+    hinge_seen: num
+    edge_cnt: num
+    sensor_in: num
+    sensor_out: num
+    sensor_bips: num
+    lines: [[num]]
+
+dec vch_carrier_step_loop(st: VchCarrierReplaySt) -> VchCarrierReplaySt:
+    select(
+        st.k > st.steps,
+        st,
+        vch_carrier_step_body(st),
+    )
+
+dec vch_carrier_step_body(st: VchCarrierReplaySt) -> VchCarrierReplaySt:
+    let slot = (st.cid + st.k) % 3
+    let edge_bit = q4_pick_nonback_axis(st.anc, slot)
+    let v_next = q4_flip_axis(st.v, edge_bit)
+    let role_s = select(st.k % 3 == 1, "+1", select(st.k % 3 == 2, "0_H", "-1"))
+    let pres_s = select(st.chi_mu > 0, "AO", "OA")
+    let line = join_text([
+        st.tag,
+        "|k=",
+        num_to_text(st.k),
+        "|c=",
+        num_to_text(st.cid),
+        "|v=",
+        vch_fmt_pad2(st.v),
+        "->e",
+        num_to_text(edge_bit),
+        "->",
+        vch_fmt_pad2(v_next),
+        "|role=",
+        role_s,
+        "|chi=",
+        pres_s,
+        "\n",
+    ])
+    let next_lines = push(st.lines, line)
+    select(
+        st.trace_on == 1,
+        vch_carrier_step_traced(st, edge_bit, v_next, role_s, next_lines),
+        vch_carrier_step_loop(
+            VchCarrierReplaySt(
+                st.tag,
+                st.cid,
+                st.steps,
+                st.threshold,
+                0,
+                st.k + 1,
+                v_next,
+                edge_bit,
+                st.chi_mu,
+                st.prev_inside,
+                st.visited_sensor,
+                st.start_v,
+                st.phase_legs,
+                st.hinge_seen,
+                st.edge_cnt + 1,
+                st.sensor_in,
+                st.sensor_out,
+                st.sensor_bips,
+                next_lines,
+            ),
+        ),
+    )
+
+dec vch_carrier_step_traced(st: VchCarrierReplaySt, edge_bit: num, v_next: num, role_s: [num], next_lines: [[num]]) -> VchCarrierReplaySt:
+    let was_in = st.prev_inside
+    let now_in = select(q4_hamming(v_next) >= st.threshold, 1, 0)
+    let add_in = select(was_in == 0 and now_in == 1, 1, 0)
+    let add_out = select(was_in == 1 and now_in == 0, 1, 0)
+    let vis1 = select(now_in == 1, 1, st.visited_sensor)
+    let is_h = role_s == "0_H"
+    let h_seen1 = select(is_h, 1, st.hinge_seen)
+    let p_legs1 = st.phase_legs + select(is_h, 0, 1)
+    let closed_bip = (v_next == st.start_v) and (p_legs1 >= 2) and (h_seen1 == 1)
+    let add_bip = select(closed_bip and vis1 == 1, 1, 0)
+    vch_carrier_step_loop(
+        VchCarrierReplaySt(
+            st.tag,
+            st.cid,
+            st.steps,
+            st.threshold,
+            1,
+            st.k + 1,
+            v_next,
+            edge_bit,
+            st.chi_mu,
+            now_in,
+            select(closed_bip, now_in, vis1),
+            st.start_v,
+            select(closed_bip, 0, p_legs1),
+            select(closed_bip, 0, h_seen1),
+            st.edge_cnt + 1,
+            st.sensor_in + add_in,
+            st.sensor_out + add_out,
+            st.sensor_bips + add_bip,
+            next_lines,
+        ),
+    )
+
+dec vch_finish_passivity_audit(on_st: VchCarrierReplaySt, off_st: VchCarrierReplaySt) -> VchPassivityResult:
+    let raw_on = join_text(on_st.lines)
+    let raw_off = join_text(off_st.lines)
+    let sha_on = sha256_hex(raw_on)
+    let sha_off = sha256_hex(raw_off)
+    let byte_eq = select((raw_on == raw_off) and (sha_on == sha_off), 1, 0)
+    assert byte_eq == 1
+    let s_net = on_st.sensor_out - on_st.sensor_in
+    let jtxt = vch_json_obj([
+        json_kv_num("committed_edge_count", on_st.edge_cnt),
+        json_kv_num("committed_edge_bytes", len(raw_on)),
+        json_kv_str("committed_edges_trace_on_sha256", sha_on),
+        json_kv_str("committed_edges_trace_off_sha256", sha_off),
+        json_kv_num("byte_for_byte_identical", byte_eq),
+        json_kv_num("traced_sensor_inward", on_st.sensor_in),
+        json_kv_num("traced_sensor_outward", on_st.sensor_out),
+        json_kv_num("traced_sensor_signed_net_outward", s_net),
+        json_kv_num("traced_sensor_bips", on_st.sensor_bips),
+    ])
+    VchPassivityResult(
+        on_st.edge_cnt,
+        len(raw_on),
+        sha_on,
+        sha_off,
+        byte_eq,
+        on_st.sensor_in,
+        on_st.sensor_out,
+        s_net,
+        on_st.sensor_bips,
+        jtxt,
+    )
+
+dec vch_replay_uniform_carriers_loop(tag: [num], cid: num, carrier_n: num, steps: num, threshold: num, trace_on: num, edge_cnt: num, s_in: num, s_out: num, s_bips: num, lines: [[num]]) -> VchCarrierReplaySt:
+    select(
+        cid >= carrier_n,
+        VchCarrierReplaySt(tag, cid, steps, threshold, trace_on, 0, 0, 0, 1, 0, 0, 0, 0, 0, edge_cnt, s_in, s_out, s_bips, lines),
+        vch_replay_uniform_carrier_one(tag, cid, carrier_n, steps, threshold, trace_on, edge_cnt, s_in, s_out, s_bips, lines),
+    )
+
+dec vch_replay_uniform_carrier_one(tag: [num], cid: num, carrier_n: num, steps: num, threshold: num, trace_on: num, edge_cnt: num, s_in: num, s_out: num, s_bips: num, lines: [[num]]) -> VchCarrierReplaySt:
+    let v0 = cid % 16
+    let anc0 = cid % 4
+    let chi0 = select(cid % 2 == 0, 1, -1)
+    let in0 = select(q4_hamming(v0) >= threshold, 1, 0)
+    let st_out = vch_carrier_step_loop(
+        VchCarrierReplaySt(tag, cid, steps, threshold, trace_on, 1, v0, anc0, chi0, in0, in0, v0, 0, 0, edge_cnt, s_in, s_out, s_bips, lines),
+    )
+    vch_replay_uniform_carriers_loop(
+        tag,
+        cid + 1,
+        carrier_n,
+        steps,
+        threshold,
+        trace_on,
+        st_out.edge_cnt,
+        st_out.sensor_in,
+        st_out.sensor_out,
+        st_out.sensor_bips,
+        st_out.lines,
+    )
+
+dec vch_run_committed_edge_passivity(tag: [num], carrier_n: num, steps: num, threshold: num) -> VchPassivityResult:
+    assert carrier_n >= 1 and steps >= 1 and threshold >= 0 and threshold <= 4
+    let empty_l: [[num]] = []
+    let on_st = vch_replay_uniform_carriers_loop(tag, 0, carrier_n, steps, threshold, 1, 0, 0, 0, 0, empty_l)
+    let off_st = vch_replay_uniform_carriers_loop(tag, 0, carrier_n, steps, threshold, 0, 0, 0, 0, 0, empty_l)
+    vch_finish_passivity_audit(on_st, off_st)
+
+# =============================================================================
+# RC-047: All-Scale Two-Channel Shed Duad & Open-Duon Wavelet Packets
+# =============================================================================
+
+struct VchDeclCross:
+    cut: num
+    dir_code: num
+    chi_mu: num
+    lane_v: num
+
+struct VchCrossScanOut:
+    inward: num
+    outward: num
+    has_lin: num
+    lin_id: [num]
+    decl_list: [VchDeclCross]
+    json_items: [[num]]
+
+struct VchCertScanSt:
+    ivs: [TickInterval]
+    has_ivs: num
+    has_lin: num
+    lin_id: [num]
+    prev_v: num
+    cycle_start_v: num
+    prev_inside: num
+    prev_chi: num
+    has_win_chi: num
+    win_chi: num
+    prev_cut: num
+    prev_in_win: num
+    phase_legs: num
+    leg_stage: num
+    outbound_lane: num
+    visited_region: num
+    hinge_flips: num
+    walk_in: num
+    walk_out: num
+    cyc_steps: [[num]]
+    step_cross: [VchDeclCross]
+    certs: [[num]]
+    paths: [[num]]
+
+struct VchCrossLedgerOut:
+    crossings_json: [num]
+    ret_ids_json: [num]
+    inward: num
+    outward: num
+    signed_net: num
+    total_cross: num
+    bip_cnt: num
+    hinge_flips: num
+    final_pres: [num]
+    rate_json: [num]
+
+struct VchWinSummary:
+    normal_orientation: [num]
+    burned_symbols: [num]
+    inward_count: num
+    outward_count: num
+    signed_net: num
+    total_crossings: num
+    hinge_flips: num
+    final_pres: [num]
+    json_text: [num]
+
+dec vch_sym_to_lane(c: num) -> num:
+    select(
+        c == 43,
+        1,
+        select(
+            c == 45,
+            -1,
+            select(
+                c == 48,
+                0_D,
+                vch_sym_req_hinge(c),
+            ),
+        ),
+    )
+
+dec vch_sym_req_hinge(c: num) -> num:
+    assert c == 72
+    0_H
+
+dec vch_parse_sym_lanes_loop(s: [num], pos: num, n: num, acc: [num]) -> [num]:
+    select(
+        pos >= n,
+        acc,
+        vch_parse_sym_lanes_loop(s, pos + 1, n, push(acc, vch_sym_to_lane(s[pos]))),
+    )
+
+dec vch_burn_symbols_loop(s: [num], keep_single: num, pos: num, n: num, prev_zero: num, acc: [[num]]) -> [num]:
+    select(
+        pos >= n,
+        join_text(acc),
+        select(
+            s[pos] == 48,
+            vch_burn_symbols_loop(
+                s,
+                keep_single,
+                pos + 1,
+                n,
+                1,
+                select(keep_single == 1 and prev_zero == 0, push(acc, "0"), acc),
+            ),
+            vch_burn_symbols_loop(s, keep_single, pos + 1, n, 0, push(acc, slice(s, pos, pos + 1))),
+        ),
+    )
+
+dec vch_parse_ivs_loop(doc: JsonDoc, iv_ids: [num], idx: num, n: num, acc: [TickInterval]) -> [TickInterval]:
+    select(
+        idx >= n,
+        acc,
+        vch_parse_ivs_step(doc, iv_ids, idx, n, acc),
+    )
+
+dec vch_parse_ivs_step(doc: JsonDoc, iv_ids: [num], idx: num, n: num, acc: [TickInterval]) -> [TickInterval]:
+    let pair_ids = jreq_arr(doc, iv_ids[idx])
+    assert len(pair_ids) == 2
+    let ws = jreq_int(doc, pair_ids[0])
+    let we = jreq_int(doc, pair_ids[1])
+    assert ws >= 0 and ws <= we and we <= 4096
+    vch_parse_ivs_loop(doc, iv_ids, idx + 1, n, push(acc, TickInterval(ws, we)))
+
+dec vch_tick_in_ivs(ivs: [TickInterval], t: num, idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        0,
+        select(t >= ivs[idx].start and t <= ivs[idx].end, 1, vch_tick_in_ivs(ivs, t, idx + 1, n)),
+    )
+
+dec vch_range_in_ivs(ivs: [TickInterval], t: num, hi_excl: num) -> num:
+    select(
+        t >= hi_excl,
+        1,
+        select(vch_tick_in_ivs(ivs, t, 0, len(ivs)), vch_range_in_ivs(ivs, t + 1, hi_excl), 0),
+    )
+
+dec vch_decl_cross_eq_loop(a: [VchDeclCross], b: [VchDeclCross], idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        1,
+        select(
+            a[idx].cut == b[idx].cut and a[idx].dir_code == b[idx].dir_code and a[idx].chi_mu == b[idx].chi_mu and a[idx].lane_v == b[idx].lane_v,
+            vch_decl_cross_eq_loop(a, b, idx + 1, n),
+            0,
+        ),
+    )
+
+dec vch_decl_cross_eq(a: [VchDeclCross], b: [VchDeclCross]) -> num:
+    select(len(a) != len(b), 0, vch_decl_cross_eq_loop(a, b, 0, len(a)))
+
+dec vch_scan_crossings_loop(doc: JsonDoc, c_ids: [num], idx: num, n: num, norm_sign: num, ivs: [TickInterval], has_ivs: num, prev_cut: num, inward: num, outward: num, has_lin: num, lin_id: [num], decls: [VchDeclCross], jitems: [[num]]) -> VchCrossScanOut:
+    select(
+        idx >= n,
+        VchCrossScanOut(inward, outward, has_lin, lin_id, decls, jitems),
+        vch_scan_crossings_step(doc, c_ids, idx, n, norm_sign, ivs, has_ivs, prev_cut, inward, outward, has_lin, lin_id, decls, jitems),
+    )
+
+dec vch_scan_crossings_step(doc: JsonDoc, c_ids: [num], idx: num, n: num, norm_sign: num, ivs: [TickInterval], has_ivs: num, prev_cut: num, inward: num, outward: num, has_lin: num, lin_id: [num], decls: [VchDeclCross], jitems: [[num]]) -> VchCrossScanOut:
+    let cid = c_ids[idx]
+    let cut = jreq_int(doc, jobj_req(doc, cid, "cut"))
+    let edge = jreq_str(doc, jobj_req(doc, cid, "edge"))
+    let c_dir = jreq_str(doc, jobj_req(doc, cid, "crossing_dir"))
+    let chi_mu = jreq_int(doc, jobj_req(doc, cid, "chi_mu"))
+    let entry_lin = jreq_str(doc, jobj_req(doc, cid, "lineage_id"))
+    let lane_v = jreq_int(doc, jobj_req(doc, cid, "trit"))
+    assert cut >= 0 and cut <= 4096 and cut >= prev_cut
+    assert select(has_ivs == 1, vch_tick_in_ivs(ivs, cut, 0, len(ivs)) == 1, 1)
+    assert len(edge) > 0 and (c_dir == "inward" or c_dir == "outward")
+    assert (chi_mu == 1 or chi_mu == -1) and len(entry_lin) > 0
+    assert lane_v == -1 or lane_v == 0 or lane_v == 1
+    assert select(has_lin == 1, entry_lin == lin_id, 1)
+    let next_lin = select(has_lin == 1, lin_id, entry_lin)
+    let is_in = c_dir == "inward"
+    let dir_code = select(is_in, -1, 1)
+    let rep_sign = norm_sign * dir_code
+    let pres = select(chi_mu == 1, "AO", "OA")
+    let jitem = vch_json_obj([
+        json_kv_num("cut", cut),
+        json_kv_str("edge", edge),
+        json_kv_str("crossing_dir", c_dir),
+        json_kv_num("reported_sign", rep_sign),
+        json_kv_num("chi_mu", chi_mu),
+        json_kv_str("hinge_presentation", pres),
+        json_kv_str("lineage_id", entry_lin),
+        json_kv_num("trit", lane_v),
+    ])
+    vch_scan_crossings_loop(
+        doc,
+        c_ids,
+        idx + 1,
+        n,
+        norm_sign,
+        ivs,
+        has_ivs,
+        cut,
+        inward + select(is_in, 1, 0),
+        outward + select(is_in, 0, 1),
+        1,
+        next_lin,
+        push(decls, VchDeclCross(cut, dir_code, chi_mu, lane_v)),
+        push(jitems, jitem),
+    )
+
+dec vch_parse_unique_strs_loop(doc: JsonDoc, ids: [num], idx: num, n: num, acc: [[num]]) -> [[num]]:
+    select(
+        idx >= n,
+        acc,
+        vch_parse_unique_strs_step(doc, ids, idx, n, acc),
+    )
+
+dec vch_parse_unique_strs_step(doc: JsonDoc, ids: [num], idx: num, n: num, acc: [[num]]) -> [[num]]:
+    let s = jreq_str(doc, ids[idx])
+    assert len(s) > 0 and (not vch_str_in_list(acc, s))
+    vch_parse_unique_strs_loop(doc, ids, idx + 1, n, push(acc, s))
+
+dec vch_parse_nonempty_strs_loop(doc: JsonDoc, ids: [num], idx: num, n: num, acc: [[num]]) -> [[num]]:
+    select(
+        idx >= n,
+        acc,
+        vch_parse_nonempty_strs_step(doc, ids, idx, n, acc),
+    )
+
+dec vch_parse_nonempty_strs_step(doc: JsonDoc, ids: [num], idx: num, n: num, acc: [[num]]) -> [[num]]:
+    let s = jreq_str(doc, ids[idx])
+    assert len(s) > 0
+    vch_parse_nonempty_strs_loop(doc, ids, idx + 1, n, push(acc, s))
+
+dec vch_role_to_lane(role_s: [num]) -> num:
+    select(
+        role_s == "+1",
+        1,
+        select(
+            role_s == "-1",
+            -1,
+            select(
+                role_s == "0_H",
+                0_H,
+                vch_role_req_dwell(role_s),
+            ),
+        ),
+    )
+
+dec vch_role_req_dwell(role_s: [num]) -> num:
+    assert role_s == "0_D"
+    0_D
+
+dec vch_parse_wsteps_loop(doc: JsonDoc, s_ids: [num], idx: num, n: num, acc: [WalkStep]) -> [WalkStep]:
+    select(
+        idx >= n,
+        acc,
+        vch_parse_wsteps_step(doc, s_ids, idx, n, acc),
+    )
+
+dec vch_parse_wsteps_step(doc: JsonDoc, s_ids: [num], idx: num, n: num, acc: [WalkStep]) -> [WalkStep]:
+    let sid = s_ids[idx]
+    let cut = jreq_int(doc, jobj_req(doc, sid, "cut"))
+    let vf = jreq_int(doc, jobj_req(doc, sid, "v_from"))
+    let vt = jreq_int(doc, jobj_req(doc, sid, "v_to"))
+    let role_s = jreq_str(doc, jobj_req(doc, sid, "role"))
+    let s_chi = jreq_int(doc, jobj_req(doc, sid, "chi_mu"))
+    let was_in = jreq_int(doc, jobj_req(doc, sid, "was_inside"))
+    let in_after = jreq_int(doc, jobj_req(doc, sid, "inside_after"))
+    let ws = WalkStep(cut, vf, vt, vch_role_to_lane(role_s), s_chi, was_in, in_after)
+    vch_parse_wsteps_loop(doc, s_ids, idx + 1, n, push(acc, ws))
+
+dec vch_cert_scan_loop(doc: JsonDoc, s_ids: [num], idx: num, n: num, st: VchCertScanSt) -> VchCertScanSt:
+    select(
+        idx >= n,
+        st,
+        vch_cert_scan_step(doc, s_ids, idx, n, st),
+    )
+
+dec vch_cert_scan_step(doc: JsonDoc, s_ids: [num], idx: num, n: num, st: VchCertScanSt) -> VchCertScanSt:
+    let sid = s_ids[idx]
+    let lin_nid = jobj_get(doc, sid, "lineage_id")
+    let step_has_lin = lin_nid >= 0 and doc.nodes[lin_nid].kind != JK_NULL
+    let step_lin = select(step_has_lin, jreq_str(doc, lin_nid), "")
+    assert select(step_has_lin, len(step_lin) > 0, 1)
+    assert select(step_has_lin and st.has_lin == 1, step_lin == st.lin_id, 1)
+    let next_has_lin = select(st.has_lin == 1 or step_has_lin, 1, 0)
+    let next_lin = select(st.has_lin == 1, st.lin_id, step_lin)
+    let s_cut = jreq_int(doc, jobj_req(doc, sid, "cut"))
+    let vf = jreq_int(doc, jobj_req(doc, sid, "v_from"))
+    let vt = jreq_int(doc, jobj_req(doc, sid, "v_to"))
+    let role_s = jreq_str(doc, jobj_req(doc, sid, "role"))
+    let s_chi = jreq_int(doc, jobj_req(doc, sid, "chi_mu"))
+    let was_in = jreq_int(doc, jobj_req(doc, sid, "was_inside"))
+    let in_after = jreq_int(doc, jobj_req(doc, sid, "inside_after"))
+    assert s_cut > st.prev_cut and s_cut >= 0 and s_cut <= 4096
+    assert vf == st.prev_v and vt >= 0 and vt <= 15
+    assert (was_in == 0 or was_in == 1) and (in_after == 0 or in_after == 1) and was_in == st.prev_inside
+    assert s_chi == -1 or s_chi == 1
+    let is_dwell = role_s == "0_D"
+    let is_hinge = role_s == "0_H"
+    let is_polar = (role_s == "+1") or (role_s == "-1")
+    assert is_dwell or is_hinge or is_polar
+    assert select(is_dwell, vt == vf, q4_edge_dist(vf, vt) == 1)
+    let in_win = select(st.has_ivs == 1, vch_tick_in_ivs(st.ivs, s_cut, 0, len(st.ivs)), 1)
+    let chi_flipped = s_chi != st.prev_chi
+    assert select(chi_flipped, is_hinge, 1)
+    let next_hf = st.hinge_flips + select(chi_flipped and in_win == 1, 1, 0)
+    let step_lane_i = select(role_s == "+1", 1, select(role_s == "-1", -1, 0))
+    let empty_cs: [[num]] = []
+    let next_st = select(
+        in_win == 1,
+        vch_cert_scan_in_win(st, next_has_lin, next_lin, s_cut, vf, vt, role_s, s_chi, in_after, is_hinge, is_polar, next_hf, step_lane_i),
+        VchCertScanSt(
+            st.ivs,
+            st.has_ivs,
+            next_has_lin,
+            next_lin,
+            vt,
+            vt,
+            in_after,
+            s_chi,
+            st.has_win_chi,
+            st.win_chi,
+            s_cut,
+            0,
+            0,
+            0,
+            0,
+            select(in_after == 1, 1, 0),
+            next_hf,
+            st.walk_in,
+            st.walk_out,
+            empty_cs,
+            st.step_cross,
+            st.certs,
+            st.paths,
+        ),
+    )
+    vch_cert_scan_loop(doc, s_ids, idx + 1, n, next_st)
+
+dec vch_cert_scan_in_win(st: VchCertScanSt, next_has_lin: num, next_lin: [num], s_cut: num, vf: num, vt: num, role_s: [num], s_chi: num, in_after: num, is_hinge: num, is_polar: num, next_hf: num, step_lane_i: num) -> VchCertScanSt:
+    let has_gap = st.prev_in_win == 1 and st.has_ivs == 1 and (not vch_range_in_ivs(st.ivs, st.prev_cut + 1, s_cut))
+    let empty_cs: [[num]] = []
+    let c_start = select(has_gap, vf, st.cycle_start_v)
+    let p_legs0 = select(has_gap, 0, st.phase_legs)
+    let l_stg0 = select(has_gap, 0, st.leg_stage)
+    let out_l0 = select(has_gap, 0, st.outbound_lane)
+    let cyc0 = select(has_gap, empty_cs, st.cyc_steps)
+    let vis0 = select(has_gap, select(st.prev_inside == 1, 1, 0), st.visited_region)
+    let d_in = select(st.prev_inside == 0 and in_after == 1, 1, 0)
+    let d_out = select(st.prev_inside == 1 and in_after == 0, 1, 0)
+    let sc1 = select(
+        d_in == 1,
+        push(st.step_cross, VchDeclCross(s_cut, -1, s_chi, step_lane_i)),
+        select(
+            d_out == 1,
+            push(st.step_cross, VchDeclCross(s_cut, 1, s_chi, step_lane_i)),
+            st.step_cross,
+        ),
+    )
+    let vis1 = select(vis0 == 1 or st.prev_inside == 1 or in_after == 1, 1, 0)
+    let step_tok = join_text([num_to_text(vf), ">", num_to_text(vt), ":", role_s, "@", num_to_text(s_chi)])
+    let cyc1 = push(cyc0, step_tok)
+    let p_legs1 = p_legs0 + select(is_polar, 1, 0)
+    let out_l1 = select(is_polar and l_stg0 == 0, step_lane_i, out_l0)
+    let l_stg1 = select(
+        is_polar,
+        select(
+            l_stg0 == 0,
+            1,
+            select(l_stg0 == 2 and step_lane_i == (-out_l0), 3, l_stg0),
+        ),
+        select(is_hinge and l_stg0 == 1, 2, l_stg0),
+    )
+    let closed_now = (vt == c_start) and is_polar and (l_stg1 == 3) and (p_legs1 >= 2)
+    let emit_cert = closed_now and (vis1 == 1)
+    let pres = select(s_chi == 1, "AO", "OA")
+    let cert_tok = select(
+        emit_cert,
+        join_text(["cert@k", num_to_text(s_cut), ":v", vch_fmt_pad2(c_start), ":legs", num_to_text(p_legs1), ":", pres]),
+        "",
+    )
+    let path_tok = select(emit_cert, vch_join_sep_range(cyc1, ";", 0, len(cyc1)), "")
+    VchCertScanSt(
+        st.ivs,
+        st.has_ivs,
+        next_has_lin,
+        next_lin,
+        vt,
+        c_start,
+        in_after,
+        s_chi,
+        1,
+        s_chi,
+        s_cut,
+        1,
+        select(closed_now, 0, p_legs1),
+        select(closed_now, 0, l_stg1),
+        select(closed_now, 0, out_l1),
+        select(closed_now, select(in_after == 1, 1, 0), vis1),
+        next_hf,
+        st.walk_in + d_in,
+        st.walk_out + d_out,
+        select(closed_now, empty_cs, cyc1),
+        sc1,
+        select(emit_cert, push(st.certs, cert_tok), st.certs),
+        select(emit_cert, push(st.paths, path_tok), st.paths),
+    )
+
+dec vch_eval_crossing_ledger(doc: JsonDoc, obj_id: num, norm_orient: [num], active_trits: num, ivs: [TickInterval], has_ivs: num, prior_origin: num) -> VchCrossLedgerOut:
+    assert norm_orient == "outward" or norm_orient == "inward"
+    assert active_trits >= 1 and (prior_origin == 0 or prior_origin == 1)
+    let norm_sign = select(norm_orient == "outward", 1, -1)
+    let lin_nid = jobj_get(doc, obj_id, "lineage_id")
+    let init_has_lin = lin_nid >= 0 and doc.nodes[lin_nid].kind != JK_NULL
+    let init_lin = select(init_has_lin, jreq_str(doc, lin_nid), "")
+    assert select(init_has_lin, len(init_lin) > 0, 1)
+    let path_nid = jobj_get(doc, obj_id, "certified_return_paths")
+    let has_paths = path_nid >= 0 and doc.nodes[path_nid].kind != JK_NULL
+    let empty_strs: [[num]] = []
+    let exp_paths = select(has_paths, vch_parse_nonempty_strs_loop(doc, jreq_arr(doc, path_nid), 0, len(jreq_arr(doc, path_nid)), empty_strs), empty_strs)
+    let raw_c_ids = vch_jopt_arr(doc, obj_id, "crossings")
+    let raw_r_ids = vch_jopt_arr(doc, obj_id, "certified_return_ids")
+    let raw_s_ids = vch_jopt_arr(doc, obj_id, "walk_steps")
+    let empty_dc: [VchDeclCross] = []
+    let c_scan = vch_scan_crossings_loop(doc, raw_c_ids, 0, len(raw_c_ids), norm_sign, ivs, has_ivs, -1, 0, 0, select(init_has_lin, 1, 0), init_lin, empty_dc, empty_strs)
+    let ret_ids = vch_parse_unique_strs_loop(doc, raw_r_ids, 0, len(raw_r_ids), empty_strs)
+    select(
+        len(raw_s_ids) == 0,
+        vch_eval_crossing_empty_walk(c_scan, ret_ids, has_paths, exp_paths, norm_sign, active_trits, prior_origin),
+        vch_eval_crossing_with_walk(doc, raw_s_ids, c_scan, ret_ids, has_paths, exp_paths, norm_sign, active_trits, ivs, has_ivs, prior_origin),
+    )
+
+dec vch_eval_crossing_empty_walk(c_scan: VchCrossScanOut, ret_ids: [[num]], has_paths: num, exp_paths: [[num]], norm_sign: num, active_trits: num, prior_origin: num) -> VchCrossLedgerOut:
+    assert c_scan.inward == 0 and c_scan.outward == 0 and len(ret_ids) == 0
+    assert select(has_paths == 1, len(exp_paths) == 0, 1)
+    let ow = eval_crossing_window_oriented(0, 0, norm_sign, 1, 0, 0, active_trits)
+    assert ow.signed_net == 0 and ow.total_crossings == 0
+    VchCrossLedgerOut(
+        vch_json_arr(c_scan.json_items),
+        vch_json_arr_str(ret_ids),
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        "AO",
+        "null",
+    )
+
+dec vch_eval_crossing_with_walk(doc: JsonDoc, raw_s_ids: [num], c_scan: VchCrossScanOut, ret_ids: [[num]], has_paths: num, exp_paths: [[num]], norm_sign: num, active_trits: num, ivs: [TickInterval], has_ivs: num, prior_origin: num) -> VchCrossLedgerOut:
+    let empty_ws: [WalkStep] = []
+    let wsteps = vch_parse_wsteps_loop(doc, raw_s_ids, 0, len(raw_s_ids), empty_ws)
+    let eff_ivs = select(has_ivs == 1, ivs, [TickInterval(0, 4096)])
+    let ww = eval_walk_window(wsteps, eff_ivs, norm_sign, prior_origin)
+    let s0 = wsteps[0]
+    let empty_strs: [[num]] = []
+    let empty_dc: [VchDeclCross] = []
+    let cert_init = VchCertScanSt(
+        ivs,
+        has_ivs,
+        c_scan.has_lin,
+        c_scan.lin_id,
+        s0.v_from,
+        s0.v_from,
+        s0.was_inside,
+        s0.chi_mu,
+        0,
+        1,
+        -1,
+        0,
+        0,
+        0,
+        0,
+        select(s0.was_inside == 1, 1, 0),
+        0,
+        0,
+        0,
+        empty_strs,
+        empty_dc,
+        empty_strs,
+        empty_strs,
+    )
+    let cert_fin = vch_cert_scan_loop(doc, raw_s_ids, 0, len(raw_s_ids), cert_init)
+    assert ww.inward_count == c_scan.inward and ww.outward_count == c_scan.outward
+    assert cert_fin.walk_in == c_scan.inward and cert_fin.walk_out == c_scan.outward
+    assert vch_decl_cross_eq(c_scan.decl_list, cert_fin.step_cross) == 1
+    assert vch_str_list_eq(ret_ids, cert_fin.certs) == 1
+    assert select(has_paths == 1, vch_str_list_eq(exp_paths, cert_fin.paths) == 1, 1)
+    let bip_cnt = select(prior_origin == 1, len(ret_ids), cs_max(0, len(ret_ids) - 1))
+    assert ww.reclosure_bips == bip_cnt and ww.hinge_flips == cert_fin.hinge_flips
+    let ow = eval_crossing_window_oriented(c_scan.inward, c_scan.outward, norm_sign, s0.chi_mu, cert_fin.hinge_flips, bip_cnt, active_trits)
+    assert ow.signed_net == ww.signed_net and ow.total_crossings == ww.total_crossings
+    let final_pres = select(cert_fin.has_win_chi == 0 or cert_fin.win_chi == 1, "AO", "OA")
+    let rate_json = select(bip_cnt >= 1, format_pair_json(active_trits / bip_cnt), "null")
+    VchCrossLedgerOut(
+        vch_json_arr(c_scan.json_items),
+        vch_json_arr_str(ret_ids),
+        c_scan.inward,
+        c_scan.outward,
+        ow.signed_net,
+        ow.total_crossings,
+        bip_cnt,
+        cert_fin.hinge_flips,
+        final_pres,
+        rate_json,
+    )
+
+struct VchPktLoopOut:
+    seated_cnt: num
+    open_cnt: num
+    all_hinges: num
+    all_ratios: num
+    json_items: [[num]]
+
+dec vch_rc047_pkts_loop(doc: JsonDoc, pkt_ids: [num], idx: num, n: num, seated_cnt: num, open_cnt: num, all_hinges: num, all_ratios: num, acc: [[num]]) -> VchPktLoopOut:
+    select(
+        idx >= n,
+        VchPktLoopOut(seated_cnt, open_cnt, all_hinges, all_ratios, acc),
+        vch_rc047_pkt_step(doc, pkt_ids, idx, n, seated_cnt, open_cnt, all_hinges, all_ratios, acc),
+    )
+
+dec vch_rc047_pkt_step(doc: JsonDoc, pkt_ids: [num], idx: num, n: num, seated_cnt: num, open_cnt: num, all_hinges: num, all_ratios: num, acc: [[num]]) -> VchPktLoopOut:
+    let pid = pkt_ids[idx]
+    let rank = jreq_int(doc, jobj_req(doc, pid, "rank"))
+    let seat_s = jreq_str(doc, jobj_req(doc, pid, "seat_mode"))
+    assert seat_s == "seated_duad" or seat_s == "open_duon"
+    let is_duad = seat_s == "seated_duad"
+    let seat_enum = select(is_duad, PacketSeatMode::SeatedDuad, PacketSeatMode::OpenDuon)
+    let keep_single = select(is_duad, 0, 1)
+    let syms = jreq_str(doc, jobj_req(doc, pid, "symbols"))
+    assert len(syms) >= 1
+    let empty_l: [num] = []
+    let lanes = vch_parse_sym_lanes_loop(syms, 0, len(syms), empty_l)
+    let empty_s: [[num]] = []
+    let burned_syms = vch_burn_symbols_loop(syms, keep_single, 0, len(syms), 0, empty_s)
+    let iv_raw = jreq_arr(doc, jobj_req(doc, pid, "tick_intervals"))
+    assert len(iv_raw) >= 1
+    let empty_iv: [TickInterval] = []
+    let ivs = vch_parse_ivs_loop(doc, iv_raw, 0, len(iv_raw), empty_iv)
+    let c3 = jreq_int(doc, jobj_req(doc, pid, "c3"))
+    let c_close = jreq_int(doc, jobj_req(doc, pid, "c_close"))
+    let p_stand = jreq_int(doc, jobj_req(doc, pid, "p_pair_standing"))
+    let chi_a = jreq_int(doc, jobj_req(doc, pid, "chi_a"))
+    let chi_b = jreq_int(doc, jobj_req(doc, pid, "chi_b"))
+    let scale_f = jreq_int(doc, jobj_req(doc, pid, "scale_factor"))
+    let pa = eval_all_scale_packet(rank, seat_enum, lanes, keep_single, ivs, c3, c_close, p_stand, chi_a, chi_b, scale_f)
+    assert len(burned_syms) == pa.burned_len
+    let raw_rets = vch_jopt_arr(doc, pid, "certified_return_ids")
+    assert select(is_duad, 1, len(raw_rets) == 0)
+    let pkt_norm = vch_jopt_str(doc, pid, "normal_orientation", "outward")
+    let pkt_prior = vch_jopt_int(doc, pid, "prior_origin_established", 1)
+    let cl = vch_eval_crossing_ledger(doc, pid, pkt_norm, pa.dedup_tick_count, ivs, 1, pkt_prior)
+    let hinge_ok = select(pa.hinge_preserved, 1, 0)
+    let unseated_pass = select(is_duad, 0, 1)
+    let jpkt = vch_json_obj([
+        json_kv_num("rank", rank),
+        json_kv_str("seat_mode", seat_s),
+        json_kv_str("raw_symbols", syms),
+        json_kv_str("burned_symbols", burned_syms),
+        json_kv_num("hinge_count", pa.hinge_count),
+        json_kv_num("dwell_burned", pa.dwell_burned),
+        json_kv_num("hinge_preserved", hinge_ok),
+        json_kv_num("sensor_seated", pa.sensor_seated),
+        json_kv_num("unseated_pass", unseated_pass),
+        json_kv_num("raw_tick_sum", pa.raw_tick_sum),
+        json_kv_num("dedup_tick_count", pa.dedup_tick_count),
+        json_kv_num("dedup_removed", pa.dedup_removed),
+        json_kv_str("normal_orientation", pkt_norm),
+        json_kv_raw("crossings", cl.crossings_json),
+        json_kv_raw("certified_return_ids", cl.ret_ids_json),
+        json_kv_num("inward_count", cl.inward),
+        json_kv_num("outward_count", cl.outward),
+        json_kv_num("signed_net_crossings", cl.signed_net),
+        json_kv_num("total_crossings", cl.total_cross),
+        json_kv_num("certified_bip_count", cl.bip_cnt),
+        json_kv_num("hinge_flip_count", cl.hinge_flips),
+        json_kv_str("final_hinge_presentation", cl.final_pres),
+        json_kv_raw("trits_per_bip", cl.rate_json),
+        json_kv_num("P_packet", pa.p_packet),
+        json_kv_num("P_packet_scaled", pa.p_packet_scaled),
+        json_kv_num("C_close_scaled", pa.c_close_scaled),
+        json_kv_raw("dimensionless_ratio", format_pair_json(pa.dimensionless_ratio)),
+        json_kv_raw("rank_transport_residual", format_pair_json(pa.rank_transport_residual)),
+        json_kv_num("net_propagating_current", pa.net_propagating_current),
+        json_kv_num("standing_pressure", pa.standing_pressure),
+    ])
+    vch_rc047_pkts_loop(
+        doc,
+        pkt_ids,
+        idx + 1,
+        n,
+        seated_cnt + select(is_duad, 1, 0),
+        open_cnt + select(is_duad, 0, 1),
+        select(hinge_ok == 1, all_hinges, 0),
+        select(pa.rank_transport_residual == 0, all_ratios, 0),
+        push(acc, jpkt),
+    )
+
+dec vch_count_hinge_chars_loop(s: [num], pos: num, n: num, acc: num) -> num:
+    select(
+        pos >= n,
+        acc,
+        vch_count_hinge_chars_loop(s, pos + 1, n, acc + select(s[pos] == 72, 1, 0)),
+    )
+
+dec vch_rc047_wins_loop(doc: JsonDoc, win_ids: [num], idx: num, n: num, seen_wids: [[num]], acc: [VchWinSummary]) -> [VchWinSummary]:
+    select(
+        idx >= n,
+        acc,
+        vch_rc047_win_step(doc, win_ids, idx, n, seen_wids, acc),
+    )
+
+dec vch_rc047_win_step(doc: JsonDoc, win_ids: [num], idx: num, n: num, seen_wids: [[num]], acc: [VchWinSummary]) -> [VchWinSummary]:
+    let wid_node = win_ids[idx]
+    let wid = jreq_str(doc, jobj_req(doc, wid_node, "window_id"))
+    let w_syms = jreq_str(doc, jobj_req(doc, wid_node, "symbols"))
+    let w_norm = vch_jopt_str(doc, wid_node, "normal_orientation", "outward")
+    assert len(wid) > 0 and (not vch_str_in_list(seen_wids, wid))
+    assert len(w_syms) > 0
+    let empty_l: [num] = []
+    let _valid_lanes = vch_parse_sym_lanes_loop(w_syms, 0, len(w_syms), empty_l)
+    let empty_s: [[num]] = []
+    let ww_burn = vch_burn_symbols_loop(w_syms, 0, 0, len(w_syms), 0, empty_s)
+    assert vch_count_hinge_chars_loop(ww_burn, 0, len(ww_burn), 0) >= 1
+    let iv_nid = jobj_get(doc, wid_node, "tick_intervals")
+    let has_ivs = select(iv_nid >= 0 and doc.nodes[iv_nid].kind != JK_NULL, 1, 0)
+    let empty_iv: [TickInterval] = []
+    let w_ivs = select(
+        has_ivs == 1,
+        vch_parse_win_ivs(doc, iv_nid),
+        empty_iv,
+    )
+    let w_prior = vch_jopt_int(doc, wid_node, "prior_origin_established", 1)
+    let cl = vch_eval_crossing_ledger(doc, wid_node, w_norm, len(ww_burn), w_ivs, has_ivs, w_prior)
+    let jwin = vch_json_obj([
+        json_kv_str("window_id", wid),
+        json_kv_str("normal_orientation", w_norm),
+        json_kv_str("raw_symbols", w_syms),
+        json_kv_str("burned_symbols", ww_burn),
+        json_kv_num("burned_trit_count", len(ww_burn)),
+        json_kv_raw("crossings", cl.crossings_json),
+        json_kv_raw("certified_return_ids", cl.ret_ids_json),
+        json_kv_num("inward_count", cl.inward),
+        json_kv_num("outward_count", cl.outward),
+        json_kv_num("signed_net_crossings", cl.signed_net),
+        json_kv_num("total_crossings", cl.total_cross),
+        json_kv_num("certified_bip_count", cl.bip_cnt),
+        json_kv_num("hinge_flip_count", cl.hinge_flips),
+        json_kv_str("final_hinge_presentation", cl.final_pres),
+        json_kv_raw("trits_per_bip", cl.rate_json),
+    ])
+    let wrec = VchWinSummary(w_norm, ww_burn, cl.inward, cl.outward, cl.signed_net, cl.total_cross, cl.hinge_flips, cl.final_pres, jwin)
+    vch_rc047_wins_loop(doc, win_ids, idx + 1, n, push(seen_wids, wid), push(acc, wrec))
+
+dec vch_parse_win_ivs(doc: JsonDoc, iv_nid: num) -> [TickInterval]:
+    let iv_ids = jreq_arr(doc, iv_nid)
+    assert len(iv_ids) >= 1
+    let empty_iv: [TickInterval] = []
+    vch_parse_ivs_loop(doc, iv_ids, 0, len(iv_ids), empty_iv)
+
+dec vch_has_hinge_flip_witness_loop(wins: [VchWinSummary], base_pres: [num], idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        0,
+        select(
+            wins[idx].hinge_flips >= 1 and wins[idx].final_pres != base_pres,
+            1,
+            vch_has_hinge_flip_witness_loop(wins, base_pres, idx + 1, n),
+        ),
+    )
+
+struct VchWinPairFlags:
+    same_dist: num
+    conv_dist: num
+
+dec vch_win_pairs_outer_loop(wins: [VchWinSummary], i_idx: num, n: num, flags: VchWinPairFlags) -> VchWinPairFlags:
+    select(
+        i_idx >= n,
+        flags,
+        vch_win_pairs_outer_loop(wins, i_idx + 1, n, vch_win_pairs_inner_loop(wins, i_idx, i_idx + 1, n, flags)),
+    )
+
+dec vch_win_pairs_inner_loop(wins: [VchWinSummary], i_idx: num, j_idx: num, n: num, flags: VchWinPairFlags) -> VchWinPairFlags:
+    select(
+        j_idx >= n,
+        flags,
+        vch_win_pairs_inner_step(wins, i_idx, j_idx, n, flags),
+    )
+
+dec vch_win_pairs_inner_step(wins: [VchWinSummary], i_idx: num, j_idx: num, n: num, flags: VchWinPairFlags) -> VchWinPairFlags:
+    let wa = wins[i_idx]
+    let wb = wins[j_idx]
+    let hit_same = (wa.burned_symbols == wb.burned_symbols) and (wa.signed_net == 0) and (wb.signed_net == 0) and ((wa.total_crossings == 0 and wb.total_crossings == 2) or (wa.total_crossings == 2 and wb.total_crossings == 0))
+    let hit_conv_pair = (wa.normal_orientation != wb.normal_orientation) and (wa.inward_count == wb.inward_count) and (wa.outward_count == wb.outward_count) and (wa.final_pres == wb.final_pres) and (wa.hinge_flips == 0) and (wb.hinge_flips == 0)
+    let hit_conv = select(hit_conv_pair, vch_has_hinge_flip_witness_loop(wins, wa.final_pres, 0, n), 0)
+    let next_flags = VchWinPairFlags(
+        select(hit_same, 1, flags.same_dist),
+        select(hit_conv == 1, 1, flags.conv_dist),
+    )
+    vch_win_pairs_inner_loop(wins, i_idx, j_idx + 1, n, next_flags)
+
+dec vch_win_jsons_loop(wins: [VchWinSummary], idx: num, n: num, acc: [[num]]) -> [[num]]:
+    select(idx >= n, acc, vch_win_jsons_loop(wins, idx + 1, n, push(acc, wins[idx].json_text)))
+
+dec vch_eval_rc047(doc: JsonDoc, inp_id: num) -> [num]:
+    let pkt_ids = jreq_arr(doc, jobj_req(doc, inp_id, "packets"))
+    assert len(pkt_ids) >= 1
+    let empty_s: [[num]] = []
+    let pk_out = vch_rc047_pkts_loop(doc, pkt_ids, 0, len(pkt_ids), 0, 0, 1, 1, empty_s)
+    let win_ids = vch_jopt_arr(doc, inp_id, "boundary_windows")
+    let empty_w: [VchWinSummary] = []
+    let wins = vch_rc047_wins_loop(doc, win_ids, 0, len(win_ids), empty_s, empty_w)
+    let flags = vch_win_pairs_outer_loop(wins, 0, len(wins), VchWinPairFlags(0, 0))
+    let win_jsons = vch_win_jsons_loop(wins, 0, len(wins), empty_s)
+    let ev_json = vch_json_obj([
+        json_kv_num("packet_count", len(pk_out.json_items)),
+        json_kv_num("seated_duad_count", pk_out.seated_cnt),
+        json_kv_num("open_duon_count", pk_out.open_cnt),
+        json_kv_num("all_hinges_preserved", pk_out.all_hinges),
+        json_kv_num("all_rank_ratios_invariant", pk_out.all_ratios),
+        json_kv_num("same_trits_distinguished_by_crossing_history", flags.same_dist),
+        json_kv_num("convention_vs_hinge_flip_distinguished", flags.conv_dist),
+        json_kv_raw("packets", vch_json_arr(pk_out.json_items)),
+        json_kv_raw("boundary_window_audit", vch_json_arr(win_jsons)),
+    ])
+    vch_wrap_ok(ev_json)
+
+# =============================================================================
+# RC-048: Two-Channel Packet Shell Kick, Reflection, Chiral Flip & Walk Witness
+# =============================================================================
+
+struct VchEventLoopOut:
+    all_conserved: num
+    all_sadar_bal: num
+    json_items: [[num]]
+
+struct VchBipListParse:
+    count: num
+    ret_ids: [[num]]
+    json_text: [num]
+
+struct VchWalkWitnessRec:
+    walk_id: [num]
+    has_igroup: num
+    igroup: [num]
+    coupling_state: [num]
+    wm: num
+    wn: num
+    wp_in: num
+    wq_sadar: num
+    contact_cut: num
+    horizon_cut: num
+    pre_bips_json: [num]
+    has_obs_after: num
+    obs_shell: num
+    audit: WitnessedWalkKickAudit
+    json_text: [num]
+
+dec vch_is_perfect_sq_loop(n: num, lo: num, hi: num) -> num:
+    select(lo > hi, 0, vch_is_perfect_sq_step(n, lo, hi))
+
+dec vch_is_perfect_sq_step(n: num, lo: num, hi: num) -> num:
+    let mid = (lo + hi) // 2
+    let sq = mid * mid
+    select(
+        sq == n,
+        1,
+        select(sq < n, vch_is_perfect_sq_loop(n, mid + 1, hi), vch_is_perfect_sq_loop(n, lo, mid - 1)),
+    )
+
+dec vch_is_perfect_sq(n: num) -> num:
+    select(n < 0, 0, select(n == 0, 1, vch_is_perfect_sq_loop(n, 1, n)))
+
+dec vch_pkt_outcome_text(o: PacketOutcome) -> [num]:
+    select(
+        o == PacketOutcome::Reflect,
+        "unaccepted_pass_reflection",
+        select(
+            o == PacketOutcome::UpKickAbsorb,
+            "upward_kick_absorb",
+            select(
+                o == PacketOutcome::DownKickSpont,
+                "downward_kick_emit",
+                select(
+                    o == PacketOutcome::DownKickStim,
+                    "downward_kick_stimulated_emit",
+                    select(
+                        o == PacketOutcome::ChiralFlipAbsorb0H,
+                        "chiral_flip_absorb_0H",
+                        select(
+                            o == PacketOutcome::ChiralFlipSpont0H,
+                            "chiral_flip_spont_emit_0H",
+                            select(
+                                o == PacketOutcome::ChiralFlipStim0H,
+                                "chiral_flip_maser_stim_0H",
+                                "open_duon_unseated_pass",
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+        ),
+    )
+
+dec vch_check_reflect_unrestricted(m: num, p_in: num, shell_scale: num) -> num:
+    let inv_m2 = shell_scale / (m * m)
+    let rem_up = inv_m2 - p_in
+    let up_bad = select(
+        rem_up > 0,
+        vch_is_res_upper(shell_scale / rem_up),
+        0,
+    )
+    let dn_bad = select(
+        m > 1,
+        vch_is_res_lower(shell_scale / (inv_m2 + p_in), m * m),
+        0,
+    )
+    assert up_bad == 0 and dn_bad == 0
+    1
+
+dec vch_is_res_upper(inv_rem: num) -> num:
+    select(den_part(inv_rem) == 1 and vch_is_perfect_sq(num_part(inv_rem)) == 1, 1, 0)
+
+dec vch_is_res_lower(inv_dn: num, m2: num) -> num:
+    let np = num_part(inv_dn)
+    select(den_part(inv_dn) == 1 and np >= 1 and np < m2 and vch_is_perfect_sq(np) == 1, 1, 0)
+
+dec vch_scale_kick_audit(ka: RecipientKickAudit, shell_scale: num) -> RecipientKickAudit:
+    RecipientKickAudit(
+        ka.outcome,
+        ka.shell_before,
+        ka.shell_after,
+        ka.chi_before,
+        ka.chi_after,
+        ka.hinge_0h_preserved,
+        ka.packet_in * shell_scale,
+        ka.delta_shell * shell_scale,
+        ka.emitted_packet * shell_scale,
+        ka.emitted_count,
+        ka.total_emitted * shell_scale,
+        ka.sadar_in,
+        ka.sadar_out,
+        ka.sadar_shell_delta,
+        ka.sadar_balance_residual,
+        ka.conservation_residual * shell_scale,
+    )
+
+dec vch_rc048_events_loop(doc: JsonDoc, ev_ids: [num], idx: num, n: num, all_cons: num, all_sadar: num, acc: [[num]]) -> VchEventLoopOut:
+    select(
+        idx >= n,
+        VchEventLoopOut(all_cons, all_sadar, acc),
+        vch_rc048_event_step(doc, ev_ids, idx, n, all_cons, all_sadar, acc),
+    )
+
+dec vch_rc048_event_step(doc: JsonDoc, ev_ids: [num], idx: num, n: num, all_cons: num, all_sadar: num, acc: [[num]]) -> VchEventLoopOut:
+    let eid_node = ev_ids[idx]
+    let eid = jreq_str(doc, jobj_req(doc, eid_node, "event_id"))
+    let seat_s = jreq_str(doc, jobj_req(doc, eid_node, "seat_mode"))
+    let kind_s = jreq_str(doc, jobj_req(doc, eid_node, "kind"))
+    assert len(eid) > 0 and (seat_s == "seated_duad" or seat_s == "open_duon")
+    assert kind_s == "reflect" or kind_s == "up_kick" or kind_s == "down_kick" or kind_s == "stimulated_down_kick" or kind_s == "chiral_flip" or kind_s == "open_duon_pass"
+    let m = jreq_int(doc, jobj_req(doc, eid_node, "shell_m"))
+    let n_sh = jreq_int(doc, jobj_req(doc, eid_node, "target_shell_n"))
+    let p_in = jreq_rat_pair(doc, jobj_req(doc, eid_node, "packet_in"))
+    let seat_open = jreq_int(doc, jobj_req(doc, eid_node, "target_seat_open"))
+    let sadar_nid = select(jobj_get(doc, eid_node, "sadar_step") >= 0, jobj_req(doc, eid_node, "sadar_step"), jobj_req(doc, eid_node, "sadar_in"))
+    let q_sadar = jreq_rat_pair(doc, sadar_nid)
+    let chi_before = jreq_int(doc, jobj_req(doc, eid_node, "chi_before"))
+    let core_rd = jreq_int(doc, jobj_req(doc, eid_node, "core_rd"))
+    let carrier_rd = jreq_int(doc, jobj_req(doc, eid_node, "carrier_rd"))
+    assert m >= 1 and n_sh >= 1 and p_in >= 0 and (seat_open == 0 or seat_open == 1)
+    assert (chi_before == -1 or chi_before == 1) and core_rd > carrier_rd and carrier_rd > 0
+    let def_scale_m = select(kind_s == "chiral_flip", "core_dressed_B_plus", "normalized_hat")
+    let scale_mode = vch_jopt_str(doc, eid_node, "shell_scale_mode", def_scale_m)
+    assert scale_mode == "normalized_hat" or scale_mode == "core_dressed_B_plus"
+    let branch_mode = vch_jopt_str(doc, eid_node, "branch_mode", "unrestricted_kernel")
+    assert branch_mode == "unrestricted_kernel" or branch_mode == "partial_kernel_proposal"
+    let co_b = core_rd / (core_rd + carrier_rd)
+    let shell_scale = select(scale_mode == "core_dressed_B_plus", co_b, 1)
+    let ka = select(
+        seat_s == "open_duon",
+        vch_eval_rc048_open_duon(kind_s, m, n_sh, p_in, q_sadar, chi_before),
+        vch_eval_rc048_seated_duad(kind_s, m, n_sh, p_in, seat_open, q_sadar, chi_before, core_rd, carrier_rd, scale_mode, branch_mode, shell_scale),
+    )
+    let sadar_rev_sum = ka.sadar_out + (-ka.sadar_out)
+    let jev = vch_json_obj([
+        json_kv_str("event_id", eid),
+        json_kv_str("record_role", "proposed_conditional_branch"),
+        json_kv_str("boundary_normal", "outward"),
+        json_kv_str("shell_scale_mode", scale_mode),
+        json_kv_str("seat_mode", seat_s),
+        json_kv_str("kind", kind_s),
+        json_kv_str("outcome", vch_pkt_outcome_text(ka.outcome)),
+        json_kv_num("shell_before", ka.shell_before),
+        json_kv_num("shell_after", ka.shell_after),
+        json_kv_num("chi_before", ka.chi_before),
+        json_kv_num("chi_after", ka.chi_after),
+        json_kv_num("hinge_0H_preserved", select(ka.hinge_0h_preserved, 1, 0)),
+        json_kv_raw("packet_in", format_pair_json(ka.packet_in)),
+        json_kv_raw("delta_shell", format_pair_json(ka.delta_shell)),
+        json_kv_raw("emitted_packet", format_pair_json(ka.emitted_packet)),
+        json_kv_num("emitted_count", ka.emitted_count),
+        json_kv_raw("total_emitted", format_pair_json(ka.total_emitted)),
+        json_kv_raw("sadar_in", format_pair_json(ka.sadar_in)),
+        json_kv_raw("sadar_out", format_pair_json(ka.sadar_out)),
+        json_kv_raw("sadar_shell_delta", format_pair_json(ka.sadar_shell_delta)),
+        json_kv_raw("sadar_balance_residual", format_pair_json(ka.sadar_balance_residual)),
+        json_kv_raw("sadar_reverse_view_sum", format_pair_json(sadar_rev_sum)),
+        json_kv_raw("conservation_residual", format_pair_json(ka.conservation_residual)),
+    ])
+    vch_rc048_events_loop(
+        doc,
+        ev_ids,
+        idx + 1,
+        n,
+        select(ka.conservation_residual == 0, all_cons, 0),
+        select(ka.sadar_balance_residual == 0 and sadar_rev_sum == 0, all_sadar, 0),
+        push(acc, jev),
+    )
+
+dec vch_eval_rc048_open_duon(kind_s: [num], m: num, n_sh: num, p_in: num, q_sadar: num, chi_before: num) -> RecipientKickAudit:
+    assert kind_s == "open_duon_pass" and m == n_sh and p_in > 0 and q_sadar == 0
+    eval_open_duon_pass(m, p_in, chi_before)
+
+dec vch_eval_rc048_seated_duad(kind_s: [num], m: num, n_sh: num, p_in: num, seat_open: num, q_sadar: num, chi_before: num, core_rd: num, carrier_rd: num, scale_mode: [num], branch_mode: [num], shell_scale: num) -> RecipientKickAudit:
+    assert kind_s != "open_duon_pass" and q_sadar > 0
+    select(
+        kind_s == "reflect",
+        vch_eval_rc048_reflect(m, n_sh, p_in, seat_open, q_sadar, chi_before, branch_mode, shell_scale),
+        select(
+            kind_s == "up_kick",
+            vch_scale_kick_audit(eval_up_kick(m, n_sh, p_in / shell_scale, seat_open, q_sadar, chi_before), shell_scale),
+            select(
+                kind_s == "down_kick",
+                vch_eval_rc048_spont_down(m, n_sh, p_in, seat_open, q_sadar, chi_before, shell_scale),
+                select(
+                    kind_s == "stimulated_down_kick",
+                    vch_eval_rc048_stim_down(m, n_sh, p_in, seat_open, q_sadar, chi_before, shell_scale),
+                    vch_eval_rc048_chiral_flip(m, n_sh, p_in, seat_open, q_sadar, chi_before, core_rd, carrier_rd, scale_mode),
+                ),
+            ),
+        ),
+    )
+
+dec vch_eval_rc048_reflect(m: num, n_sh: num, p_in: num, seat_open: num, q_sadar: num, chi_before: num, branch_mode: [num], shell_scale: num) -> RecipientKickAudit:
+    assert p_in > 0
+    let _chk = select(seat_open == 1 and branch_mode == "unrestricted_kernel", vch_check_reflect_unrestricted(m, p_in, shell_scale), 1)
+    let eff_open = select(branch_mode == "unrestricted_kernel", seat_open, 0)
+    vch_scale_kick_audit(eval_reflect_kick(m, n_sh, p_in / shell_scale, eff_open, q_sadar, chi_before), shell_scale)
+
+dec vch_eval_rc048_spont_down(m: num, n_sh: num, p_in: num, seat_open: num, q_sadar: num, chi_before: num, shell_scale: num) -> RecipientKickAudit:
+    assert p_in == 0
+    vch_scale_kick_audit(eval_down_kick(m, n_sh, 0, seat_open, q_sadar, chi_before), shell_scale)
+
+dec vch_eval_rc048_stim_down(m: num, n_sh: num, p_in: num, seat_open: num, q_sadar: num, chi_before: num, shell_scale: num) -> RecipientKickAudit:
+    assert p_in > 0
+    vch_scale_kick_audit(eval_down_kick(m, n_sh, p_in / shell_scale, seat_open, q_sadar, chi_before), shell_scale)
+
+dec vch_eval_rc048_chiral_flip(m: num, n_sh: num, p_in: num, seat_open: num, q_sadar: num, chi_before: num, core_rd: num, carrier_rd: num, scale_mode: [num]) -> RecipientKickAudit:
+    assert m == 1 and n_sh == 1 and seat_open == 1 and scale_mode == "core_dressed_B_plus"
+    eval_chiral_flip_kick(p_in, q_sadar, chi_before, core_rd, carrier_rd)
+
+dec vch_parse_bip_list_loop(doc: JsonDoc, b_ids: [num], idx: num, n: num, prev_c: num, max_c: num, exp_period: num, seen_ids: [[num]], jitems: [[num]]) -> VchBipListParse:
+    select(
+        idx >= n,
+        VchBipListParse(len(jitems), seen_ids, vch_json_arr(jitems)),
+        vch_parse_bip_list_step(doc, b_ids, idx, n, prev_c, max_c, exp_period, seen_ids, jitems),
+    )
+
+dec vch_parse_bip_list_step(doc: JsonDoc, b_ids: [num], idx: num, n: num, prev_c: num, max_c: num, exp_period: num, seen_ids: [[num]], jitems: [[num]]) -> VchBipListParse:
+    let bid = b_ids[idx]
+    let rid = jreq_str(doc, jobj_req(doc, bid, "return_id"))
+    let c_cut = jreq_int(doc, jobj_req(doc, bid, "close_cut"))
+    let p_legs = jreq_int(doc, jobj_req(doc, bid, "phase_legs"))
+    let s_per = jreq_int(doc, jobj_req(doc, bid, "shell_period"))
+    assert len(rid) > 0 and (not vch_str_in_list(seen_ids, rid))
+    assert p_legs >= 2 and s_per == exp_period
+    let min_span = cs_max(s_per, p_legs + 1)
+    assert (prev_c + min_span) <= c_cut and c_cut <= max_c
+    let jb = vch_json_obj([
+        json_kv_str("return_id", rid),
+        json_kv_num("close_cut", c_cut),
+        json_kv_num("phase_legs", p_legs),
+        json_kv_num("shell_period", s_per),
+    ])
+    vch_parse_bip_list_loop(doc, b_ids, idx + 1, n, c_cut, max_c, exp_period, push(seen_ids, rid), push(jitems, jb))
+
+dec vch_rc048_walks_loop(doc: JsonDoc, w_ids: [num], idx: num, n: num, seen_wids: [[num]], acc: [VchWalkWitnessRec]) -> [VchWalkWitnessRec]:
+    select(
+        idx >= n,
+        acc,
+        vch_rc048_walk_step(doc, w_ids, idx, n, seen_wids, acc),
+    )
+
+dec vch_rc048_walk_step(doc: JsonDoc, w_ids: [num], idx: num, n: num, seen_wids: [[num]], acc: [VchWalkWitnessRec]) -> [VchWalkWitnessRec]:
+    let wid_node = w_ids[idx]
+    let wid = jreq_str(doc, jobj_req(doc, wid_node, "walk_id"))
+    assert len(wid) > 0 and (not vch_str_in_list(seen_wids, wid))
+    let ig_nid = jobj_get(doc, wid_node, "intervention_group")
+    let has_ig = select(ig_nid >= 0 and doc.nodes[ig_nid].kind != JK_NULL, 1, 0)
+    let ig_s = select(has_ig == 1, jreq_str(doc, ig_nid), "")
+    assert select(has_ig == 1, len(ig_s) > 0, 1)
+    let c_state = jreq_str(doc, jobj_req(doc, wid_node, "coupling_state"))
+    assert c_state == "S_plus_intact" or c_state == "S_plus_minus_e_removed" or c_state == "S_plus_restored"
+    let wm = jreq_int(doc, jobj_req(doc, wid_node, "prepared_shell_m"))
+    let wn = jreq_int(doc, jobj_req(doc, wid_node, "target_shell_n"))
+    assert wm > wn and wn >= 1
+    let wp_in = jreq_rat_pair(doc, jobj_req(doc, wid_node, "packet_in"))
+    let wq_sadar = jreq_rat_pair(doc, jobj_req(doc, wid_node, "sadar_step"))
+    let contact_cut = jreq_int(doc, jobj_req(doc, wid_node, "contact_cut"))
+    let horizon_cut = jreq_int(doc, jobj_req(doc, wid_node, "horizon_cut"))
+    assert contact_cut >= 2 and contact_cut < horizon_cut and horizon_cut <= 4096 and wq_sadar > 0
+    let d_sh = (1 / (wn * wn)) - (1 / (wm * wm))
+    assert wp_in == d_sh
+    let seat_coupled = select(c_state == "S_plus_intact" or c_state == "S_plus_restored", 1, 0)
+    let cand_shell = select(seat_coupled == 1, wn, wm)
+    let empty_s: [[num]] = []
+    let pre_raw = jreq_arr(doc, jobj_req(doc, wid_node, "pre_contact_bips"))
+    let pre_p = vch_parse_bip_list_loop(doc, pre_raw, 0, len(pre_raw), 0, contact_cut - 1, wm * wm, empty_s, empty_s)
+    assert pre_p.count >= 2
+    let post_raw = jreq_arr(doc, jobj_req(doc, wid_node, "post_contact_bips"))
+    let post_p = vch_parse_bip_list_loop(doc, post_raw, 0, len(post_raw), contact_cut, horizon_cut, cand_shell * cand_shell, empty_s, empty_s)
+    assert vch_str_disjoint_loop(pre_p.ret_ids, post_p.ret_ids, 0, len(pre_p.ret_ids)) == 1
+    let w_audit = eval_witnessed_walk_kick(pre_p.count, seat_coupled, post_p.count, wm, wn, wp_in, wq_sadar, 1)
+    let prop_branch = vch_pkt_outcome_text(w_audit.kick.outcome)
+    let obs_ok = select(w_audit.has_observed_after, 1, 0)
+    let rec_role = select(obs_ok == 1, "observed_walk_transition", "unclosed_walk_continuation")
+    let obs_outcome = select(obs_ok == 1, prop_branch, "unclosed_continuation")
+    let obs_sh_json = select(obs_ok == 1, num_to_text(w_audit.observed_shell_after), "null")
+    let ig_json = select(has_ig == 1, json_quote(ig_s), "null")
+    let jw = vch_json_obj([
+        json_kv_str("walk_id", wid),
+        json_kv_raw("intervention_group", ig_json),
+        json_kv_str("record_role", rec_role),
+        json_kv_str("coupling_state", c_state),
+        json_kv_num("contact_cut", contact_cut),
+        json_kv_num("horizon_cut", horizon_cut),
+        json_kv_num("pre_contact_bip_count", pre_p.count),
+        json_kv_num("post_contact_bip_count", post_p.count),
+        json_kv_raw("pre_contact_bips", pre_p.json_text),
+        json_kv_raw("post_contact_bips", post_p.json_text),
+        json_kv_num("shell_observed_before", wm),
+        json_kv_raw("shell_observed_after", obs_sh_json),
+        json_kv_str("proposed_contact_branch", prop_branch),
+        json_kv_str("observed_outcome", obs_outcome),
+        json_kv_num("emitted_count", w_audit.kick.emitted_count),
+        json_kv_raw("total_emitted", format_pair_json(w_audit.kick.total_emitted)),
+        json_kv_raw("sadar_in", format_pair_json(w_audit.kick.sadar_in)),
+        json_kv_raw("sadar_out", format_pair_json(w_audit.kick.sadar_out)),
+        json_kv_raw("sadar_shell_delta", format_pair_json(w_audit.kick.sadar_shell_delta)),
+    ])
+    let wrec = VchWalkWitnessRec(
+        wid,
+        has_ig,
+        ig_s,
+        c_state,
+        wm,
+        wn,
+        wp_in,
+        wq_sadar,
+        contact_cut,
+        horizon_cut,
+        pre_p.json_text,
+        obs_ok,
+        w_audit.observed_shell_after,
+        w_audit,
+        jw,
+    )
+    vch_rc048_walks_loop(doc, w_ids, idx + 1, n, push(seen_wids, wid), push(acc, wrec))
+
+dec vch_collect_igroups_loop(walks: [VchWalkWitnessRec], idx: num, n: num, acc: [[num]]) -> [[num]]:
+    select(
+        idx >= n,
+        acc,
+        vch_collect_igroups_loop(
+            walks,
+            idx + 1,
+            n,
+            select(
+                walks[idx].has_igroup == 1 and (not vch_str_in_list(acc, walks[idx].igroup)),
+                push(acc, walks[idx].igroup),
+                acc,
+            ),
+        ),
+    )
+
+dec vch_find_group_arm_loop(walks: [VchWalkWitnessRec], ig: [num], target_state: [num], idx: num, n: num, found: num) -> num:
+    select(
+        idx >= n,
+        found,
+        vch_find_group_arm_step(walks, ig, target_state, idx, n, found),
+    )
+
+dec vch_find_group_arm_step(walks: [VchWalkWitnessRec], ig: [num], target_state: [num], idx: num, n: num, found: num) -> num:
+    let w = walks[idx]
+    let hit = w.has_igroup == 1 and w.igroup == ig and w.coupling_state == target_state
+    assert select(hit, found < 0, 1)
+    vch_find_group_arm_loop(walks, ig, target_state, idx + 1, n, select(hit, idx, found))
+
+dec vch_verify_group_arms_loop(walks: [VchWalkWitnessRec], ig: [num], base: VchWalkWitnessRec, idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        1,
+        vch_verify_group_arms_step(walks, ig, base, idx, n),
+    )
+
+dec vch_verify_group_arms_step(walks: [VchWalkWitnessRec], ig: [num], base: VchWalkWitnessRec, idx: num, n: num) -> num:
+    let w = walks[idx]
+    let in_ig = w.has_igroup == 1 and w.igroup == ig
+    assert select(
+        in_ig,
+        w.wm == base.wm and w.wn == base.wn and w.wp_in == base.wp_in and w.wq_sadar == base.wq_sadar and w.contact_cut == base.contact_cut and w.horizon_cut == base.horizon_cut and w.pre_bips_json == base.pre_bips_json,
+        1,
+    )
+    vch_verify_group_arms_loop(walks, ig, base, idx + 1, n)
+
+dec vch_first_in_group_loop(walks: [VchWalkWitnessRec], ig: [num], idx: num, n: num) -> num:
+    assert idx < n
+    select(
+        walks[idx].has_igroup == 1 and walks[idx].igroup == ig,
+        idx,
+        vch_first_in_group_loop(walks, ig, idx + 1, n),
+    )
+
+dec vch_eval_igroups_loop(walks: [VchWalkWitnessRec], igs: [[num]], idx: num, n: num, matched_op: num) -> num:
+    select(
+        idx >= n,
+        matched_op,
+        vch_eval_igroup_step(walks, igs, idx, n, matched_op),
+    )
+
+dec vch_eval_igroup_step(walks: [VchWalkWitnessRec], igs: [[num]], idx: num, n: num, matched_op: num) -> num:
+    let ig = igs[idx]
+    let nw = len(walks)
+    let first_i = vch_first_in_group_loop(walks, ig, 0, nw)
+    let _v = vch_verify_group_arms_loop(walks, ig, walks[first_i], 0, nw)
+    let i_intact = vch_find_group_arm_loop(walks, ig, "S_plus_intact", 0, nw, -1)
+    let i_rem = vch_find_group_arm_loop(walks, ig, "S_plus_minus_e_removed", 0, nw, -1)
+    let i_rest = vch_find_group_arm_loop(walks, ig, "S_plus_restored", 0, nw, -1)
+    let hit_op = select(
+        i_intact >= 0 and i_rem >= 0,
+        vch_check_igroup_pair(walks, i_intact, i_rem, i_rest),
+        0,
+    )
+    vch_eval_igroups_loop(walks, igs, idx + 1, n, select(hit_op == 1, 1, matched_op))
+
+dec vch_check_igroup_pair(walks: [VchWalkWitnessRec], i_intact: num, i_rem: num, i_rest: num) -> num:
+    let w_int = walks[i_intact]
+    let w_rem = walks[i_rem]
+    let rest_ok = select(
+        i_rest >= 0,
+        walks[i_rest].has_obs_after == 1 and walks[i_rest].obs_shell == w_int.obs_shell,
+        1,
+    )
+    select(
+        w_int.has_obs_after == 1 and w_rem.has_obs_after == 1 and rest_ok == 1,
+        eval_matched_walk_operativity(w_int.audit, w_rem.audit),
+        0,
+    )
+
+dec vch_walk_jsons_loop(walks: [VchWalkWitnessRec], idx: num, n: num, acc: [[num]]) -> [[num]]:
+    select(idx >= n, acc, vch_walk_jsons_loop(walks, idx + 1, n, push(acc, walks[idx].json_text)))
+
+dec vch_eval_rc048(doc: JsonDoc, inp_id: num) -> [num]:
+    let ev_ids = jreq_arr(doc, jobj_req(doc, inp_id, "events"))
+    assert len(ev_ids) >= 1
+    let empty_s: [[num]] = []
+    let ev_out = vch_rc048_events_loop(doc, ev_ids, 0, len(ev_ids), 1, 1, empty_s)
+    let w_ids = vch_jopt_arr(doc, inp_id, "walk_witnesses")
+    let empty_w: [VchWalkWitnessRec] = []
+    let walks = vch_rc048_walks_loop(doc, w_ids, 0, len(w_ids), empty_s, empty_w)
+    let igs = vch_collect_igroups_loop(walks, 0, len(walks), empty_s)
+    let matched_op = vch_eval_igroups_loop(walks, igs, 0, len(igs), 0)
+    let walk_jsons = vch_walk_jsons_loop(walks, 0, len(walks), empty_s)
+    let ev_json = vch_json_obj([
+        json_kv_str("boundary_normal", "outward"),
+        json_kv_num("event_count", len(ev_out.json_items)),
+        json_kv_num("all_conserved", ev_out.all_conserved),
+        json_kv_num("all_sadar_balanced", ev_out.all_sadar_bal),
+        json_kv_num("matched_walk_operativity_Op", matched_op),
+        json_kv_raw("events", vch_json_arr(ev_out.json_items)),
+        json_kv_raw("witnessed_walk_transitions", vch_json_arr(walk_jsons)),
+    ])
+    vch_wrap_ok(ev_json)
+
+# =============================================================================
+# RC-049: Protium / Deuterium / Tritium Shell Energy Levels, Rotor & Maser Gates
+# =============================================================================
+
+struct VchHdtIsoEntry:
+    iso_id: [num]
+    rec: ClusterSadarRecord
+    json_text: [num]
+
+struct VchHdtIsoLoopOut:
+    all_balmer_27_20: num
+    entries: [VchHdtIsoEntry]
+    json_items: [[num]]
+
+struct VchSensorTraceSt:
+    tag: [num]
+    step_a: num
+    mod_a: num
+    step_b: num
+    mod_b: num
+    total_ticks: num
+    k: num
+    acc_a: num
+    acc_b: num
+    bips_a: num
+    bips_b: num
+    last_a: num
+    last_b: num
+    lines: [[num]]
+
+struct VchSensorTraceOut:
+    bips_a: num
+    bips_b: num
+    digest: [num]
+
+dec vch_check_rc049_known_inv(iid: [num], n_33: num, n_34: num, n_12: num, hinges: num) -> num:
+    assert select(iid == "protium", n_33 == 1 and n_34 == 0 and n_12 == 1 and hinges == 1, 1)
+    assert select(iid == "deuterium", n_33 == 1 and n_34 == 1 and n_12 == 1 and hinges == 1, 1)
+    assert select(iid == "tritium_single_hinge", n_33 == 1 and n_34 == 2 and n_12 == 1 and hinges == 1, 1)
+    assert select(iid == "tritium_two_hinge_witness", n_33 == 1 and n_34 == 2 and n_12 == 1 and hinges == 2, 1)
+    1
+
+dec vch_check_rc049_dur_model(dur_m: [num], baryons: num, hinges: num) -> num:
+    assert dur_m == "single_carrier" or dur_m == "binary_fuse" or dur_m == "conditional_chain"
+    assert select(dur_m == "single_carrier", baryons == 1 and hinges == 1, 1)
+    assert select(dur_m == "binary_fuse", baryons == 2 and hinges == 1, 1)
+    assert select(dur_m == "conditional_chain", baryons >= 3 and hinges >= 1 and hinges <= (baryons - 1), 1)
+    1
+
+dec vch_rc049_isos_loop(doc: JsonDoc, iso_ids: [num], idx: num, n: num, enc_l: num, seen_ids: [[num]], all_b: num, entries: [VchHdtIsoEntry], jitems: [[num]]) -> VchHdtIsoLoopOut:
+    select(
+        idx >= n,
+        VchHdtIsoLoopOut(all_b, entries, jitems),
+        vch_rc049_iso_step(doc, iso_ids, idx, n, enc_l, seen_ids, all_b, entries, jitems),
+    )
+
+dec vch_rc049_iso_step(doc: JsonDoc, iso_ids: [num], idx: num, n: num, enc_l: num, seen_ids: [[num]], all_b: num, entries: [VchHdtIsoEntry], jitems: [[num]]) -> VchHdtIsoLoopOut:
+    let iid_node = iso_ids[idx]
+    let iid = jreq_str(doc, jobj_req(doc, iid_node, "id"))
+    let seat_decl = jreq_str(doc, jobj_req(doc, iid_node, "coord0_seat_decl"))
+    let n_33 = jreq_int(doc, jobj_req(doc, iid_node, "n_33"))
+    let n_34 = jreq_int(doc, jobj_req(doc, iid_node, "n_34"))
+    let n_12 = jreq_int(doc, jobj_req(doc, iid_node, "n_12"))
+    let hinges = jreq_int(doc, jobj_req(doc, iid_node, "hinges"))
+    let dur_m = jreq_str(doc, jobj_req(doc, iid_node, "duration_model"))
+    assert len(iid) > 0 and (not vch_str_in_list(seen_ids, iid))
+    assert n_33 == 1 and n_34 >= 0 and n_12 == 1 and hinges >= 1
+    let _kchk = vch_check_rc049_known_inv(iid, n_33, n_34, n_12, hinges)
+    let _schk = vch_validate_coord0_seat_decl(seat_decl, n_33, n_33 + n_34, enc_l, 1)
+    let _dchk = vch_check_rc049_dur_model(dur_m, n_33 + n_34, hinges)
+    let rec = eval_coord0_cluster(n_33, n_34, n_12, enc_l, hinges)
+    let s1_stand = -rec.co_chiral_beat
+    let s2_stand = (-rec.co_chiral_beat) / 4
+    let s3_stand = (-rec.co_chiral_beat) / 9
+    let sp_tup = join_text(["(", num_to_text(n_33), ",", num_to_text(n_34), ",", num_to_text(n_12), ")"])
+    let jiso = vch_json_obj([
+        json_kv_str("id", iid),
+        json_kv_str("coord0_seat_decl", seat_decl),
+        json_kv_str("species_tuple", sp_tup),
+        json_kv_str("duration_model", dur_m),
+        json_kv_num("n_33", n_33),
+        json_kv_num("n_34", n_34),
+        json_kv_num("n_12", n_12),
+        json_kv_num("hinges", hinges),
+        json_kv_num("Pi_core", rec.pi_core),
+        json_kv_num("RD_core", rec.rd_core),
+        json_kv_num("P_D_core", rec.p_d_core),
+        json_kv_num("Q_D_core", rec.q_d_core),
+        json_kv_num("paired_33_pairs", rec.paired_33),
+        json_kv_num("paired_34_pairs", rec.paired_34),
+        json_kv_num("paired_12_pairs", rec.paired_12),
+        json_kv_num("paired_34_standing_pressure", rec.paired_34_standing),
+        json_kv_raw("unpaired_parity", vch_json_arr_num([rec.parity_a, rec.parity_b, rec.parity_c])),
+        json_kv_raw("counter_chiral_beat", format_pair_json(rec.counter_chiral_beat)),
+        json_kv_raw("co_chiral_beat", format_pair_json(rec.co_chiral_beat)),
+        json_kv_raw("beat_contrast", format_pair_json(rec.beat_contrast)),
+        json_kv_raw("shell_S1_standing", format_pair_json(s1_stand)),
+        json_kv_raw("shell_S2_standing", format_pair_json(s2_stand)),
+        json_kv_raw("shell_S3_standing", format_pair_json(s3_stand)),
+        json_kv_raw("lyman_alpha_duad", format_pair_json(rec.lyman_alpha_duad)),
+        json_kv_raw("balmer_alpha_duad", format_pair_json(rec.balmer_alpha_duad)),
+        json_kv_raw("paschen_alpha_duad", format_pair_json(rec.paschen_alpha_duad)),
+        json_kv_raw("intra_balmer_beta_over_alpha", format_pair_json(rec.intra_balmer_27_20)),
+        json_kv_num("rotor_endo", rec.rotor_endo),
+        json_kv_num("rotor_exo", rec.rotor_exo),
+        json_kv_num("rotor_delta", rec.rotor_delta),
+    ])
+    vch_rc049_isos_loop(
+        doc,
+        iso_ids,
+        idx + 1,
+        n,
+        enc_l,
+        push(seen_ids, iid),
+        select(rec.intra_balmer_27_20 == (27 / 20), all_b, 0),
+        push(entries, VchHdtIsoEntry(iid, rec, jiso)),
+        push(jitems, jiso),
+    )
+
+dec vch_find_hdt_iso_loop(entries: [VchHdtIsoEntry], target: [num], idx: num, n: num) -> ClusterSadarRecord:
+    assert idx < n
+    select(
+        entries[idx].iso_id == target,
+        entries[idx].rec,
+        vch_find_hdt_iso_loop(entries, target, idx + 1, n),
+    )
+
+dec vch_format_internal_leg(leg_id: [num], rd_lo: num, rd_hi: num) -> [num]:
+    let leg = eval_internal_leg(rd_lo, rd_hi)
+    vch_json_obj([
+        json_kv_str("leg_id", leg_id),
+        json_kv_num("rd_lo", leg.rd_lo),
+        json_kv_num("rd_hi", leg.rd_hi),
+        json_kv_num("delta_rd", leg.delta_rd),
+        json_kv_raw("counter_chiral_beat", format_pair_json(leg.counter_chiral_beat)),
+        json_kv_raw("co_chiral_beat", format_pair_json(leg.co_chiral_beat)),
+        json_kv_num("rotor_endo", leg.rotor_endo),
+        json_kv_num("rotor_exo", leg.rotor_exo),
+    ])
+
+dec vch_sensor_trace_loop(st: VchSensorTraceSt) -> VchSensorTraceSt:
+    select(st.k > st.total_ticks, st, vch_sensor_trace_step(st))
+
+dec vch_sensor_trace_step(st: VchSensorTraceSt) -> VchSensorTraceSt:
+    let raw_a = st.acc_a + st.step_a
+    let wrap_a = raw_a >= st.mod_a
+    assert select(wrap_a, (st.k - st.last_a) >= 3, 1)
+    let next_acc_a = select(wrap_a, raw_a - st.mod_a, raw_a)
+    let next_bips_a = st.bips_a + select(wrap_a, 1, 0)
+    let next_last_a = select(wrap_a, st.k, st.last_a)
+    let lines1 = select(
+        wrap_a,
+        push(
+            st.lines,
+            join_text([st.tag, "|k=", num_to_text(st.k), "|ch=A|bip=", num_to_text(next_bips_a), "|rem=", num_to_text(next_acc_a), "\n"]),
+        ),
+        st.lines,
+    )
+    let raw_b = st.acc_b + st.step_b
+    let wrap_b = raw_b >= st.mod_b
+    assert select(wrap_b, (st.k - st.last_b) >= 3, 1)
+    let next_acc_b = select(wrap_b, raw_b - st.mod_b, raw_b)
+    let next_bips_b = st.bips_b + select(wrap_b, 1, 0)
+    let next_last_b = select(wrap_b, st.k, st.last_b)
+    let lines2 = select(
+        wrap_b,
+        push(
+            lines1,
+            join_text([st.tag, "|k=", num_to_text(st.k), "|ch=B|bip=", num_to_text(next_bips_b), "|rem=", num_to_text(next_acc_b), "\n"]),
+        ),
+        lines1,
+    )
+    vch_sensor_trace_loop(
+        VchSensorTraceSt(
+            st.tag,
+            st.step_a,
+            st.mod_a,
+            st.step_b,
+            st.mod_b,
+            st.total_ticks,
+            st.k + 1,
+            next_acc_a,
+            next_acc_b,
+            next_bips_a,
+            next_bips_b,
+            next_last_a,
+            next_last_b,
+            lines2,
+        ),
+    )
+
+dec vch_run_coupled_sensor_trace(tag: [num], step_a: num, mod_a: num, step_b: num, mod_b: num, total_ticks: num) -> VchSensorTraceOut:
+    let std_rat = eval_sensor_recurrence_ratio(step_a, mod_a, step_b, mod_b, total_ticks)
+    let empty_l: [[num]] = []
+    let fin = vch_sensor_trace_loop(
+        VchSensorTraceSt(tag, step_a, mod_a, step_b, mod_b, total_ticks, 1, 0, 0, 0, 0, 0, 0, empty_l),
+    )
+    assert fin.acc_a == 0 and fin.acc_b == 0 and fin.bips_a >= 2 and fin.bips_b >= 2
+    assert (fin.bips_a / fin.bips_b) == std_rat
+    VchSensorTraceOut(fin.bips_a, fin.bips_b, sha256_hex(join_text(fin.lines)))
+
+dec vch_eval_rc049(doc: JsonDoc, inp_id: num) -> [num]:
+    let enc_l = jreq_int(doc, jobj_req(doc, inp_id, "enclosure_L"))
+    assert enc_l >= 6 and (enc_l % 2) == 0
+    let iso_ids = jreq_arr(doc, jobj_req(doc, inp_id, "isotopes"))
+    assert len(iso_ids) >= 1
+    let empty_s: [[num]] = []
+    let empty_e: [VchHdtIsoEntry] = []
+    let iso_out = vch_rc049_isos_loop(doc, iso_ids, 0, len(iso_ids), enc_l, empty_s, 1, empty_e, empty_s)
+    let ne = len(iso_out.entries)
+    let rec_h = vch_find_hdt_iso_loop(iso_out.entries, "protium", 0, ne)
+    let rec_d = vch_find_hdt_iso_loop(iso_out.entries, "deuterium", 0, ne)
+    let rec_trit1 = vch_find_hdt_iso_loop(iso_out.entries, "tritium_single_hinge", 0, ne)
+    let rec_trit2 = vch_find_hdt_iso_loop(iso_out.entries, "tritium_two_hinge_witness", 0, ne)
+    let d_over_h = rec_d.co_chiral_beat / rec_h.co_chiral_beat
+    let trit1_over_h = rec_trit1.co_chiral_beat / rec_h.co_chiral_beat
+    let trit2_over_h = rec_trit2.co_chiral_beat / rec_h.co_chiral_beat
+    let legs_json = vch_json_arr([
+        vch_format_internal_leg("3:3_to_3:4", RD_33, RD_34),
+        vch_format_internal_leg("protium_to_deuterium", rec_h.rd_core, rec_d.rd_core),
+        vch_format_internal_leg("deuterium_to_tritium_single_hinge", rec_d.rd_core, rec_trit1.rd_core),
+    ])
+    let qext_id = jobj_req(doc, inp_id, "qext_maser_hz")
+    let f_h = jreq_rat_pair(doc, jobj_req(doc, qext_id, "protium"))
+    let f_d = jreq_rat_pair(doc, jobj_req(doc, qext_id, "deuterium"))
+    let t_gate = jreq_str(doc, jobj_req(doc, qext_id, "tritium_gate"))
+    assert t_gate == "HOLD_PRIMARY_SOURCE_TRANSCRIPTION" and f_h > 0 and f_d > 0
+    let h_over_d = f_h / f_d
+    let qext_json = vch_json_obj([
+        json_kv_str("boundary_scope", "B_ext=Q_ext"),
+        json_kv_raw("protium_hz", format_pair_json(f_h)),
+        json_kv_str("protium_source", "Hellwig_1970"),
+        json_kv_raw("deuterium_hz", format_pair_json(f_d)),
+        json_kv_str("deuterium_source", "Wineland_Ramsey_1972"),
+        json_kv_str("deuterium_provenance", "H_REFERENCED_NOT_INDEPENDENT"),
+        json_kv_raw("qext_H_over_D_exact", format_pair_json(h_over_d)),
+        json_kv_str("qext_H_over_D_6dp", format_fixed_dp(h_over_d, 6)),
+        json_kv_raw("tritium_hz", "null"),
+        json_kv_str("tritium_source", "Mathur_1967_untranscribed"),
+        json_kv_str("tritium_gate", t_gate),
+        json_kv_str("spin_multiplet_gate", "HOLD_UNCALIBRATED_Q4_SPIN_MULTIPLET_MAP"),
+    ])
+    let opt_nid = jobj_get(doc, inp_id, "qext_optical_nm")
+    let s_ha = select(opt_nid >= 0 and doc.nodes[opt_nid].kind != JK_NULL, vch_jopt_str(doc, opt_nid, "protium_balmer_alpha_vac_nm", "656.46"), "656.46")
+    let s_hb = select(opt_nid >= 0 and doc.nodes[opt_nid].kind != JK_NULL, vch_jopt_str(doc, opt_nid, "protium_balmer_beta_vac_nm", "486.27"), "486.27")
+    let lam_ha = parse_printed_rational(s_ha, 0)
+    let lam_hb = parse_printed_rational(s_hb, 0)
+    assert lam_ha > lam_hb and lam_hb > 0
+    let qext_intra_h = lam_ha / lam_hb
+    let bal_b_hat = (1 / 4) - (1 / 16)
+    let bal_a_hat = (1 / 4) - (1 / 9)
+    let native_intra = bal_b_hat / bal_a_hat
+    let b_mod_a = 2 * den_part(bal_b_hat)
+    let b_mod_b = 2 * den_part(bal_a_hat)
+    let base_tb = cs_lcm(b_mod_a, b_mod_b)
+    let ticks_balmer = select(
+        (base_tb * num_part(bal_b_hat)) < (2 * b_mod_a) or (base_tb * num_part(bal_a_hat)) < (2 * b_mod_b),
+        2 * base_tb,
+        base_tb,
+    )
+    let tr_balmer = vch_run_coupled_sensor_trace("balmer_beta_vs_alpha", num_part(bal_b_hat), b_mod_a, num_part(bal_a_hat), b_mod_b, ticks_balmer)
+    let sensor_intra = tr_balmer.bips_a / tr_balmer.bips_b
+    let co_d = rec_d.co_chiral_beat
+    let co_h = rec_h.co_chiral_beat
+    let demo_dh = eval_coupled_rotor_demo(num_part(co_d), den_part(co_d), num_part(co_h), den_part(co_h))
+    let dh_mod_a = 3 * den_part(co_d)
+    let dh_mod_b = 3 * den_part(co_h)
+    let base_tdh = cs_lcm(dh_mod_a, dh_mod_b)
+    let ticks_dh = select(
+        (base_tdh * num_part(co_d)) < (2 * dh_mod_a) or (base_tdh * num_part(co_h)) < (2 * dh_mod_b),
+        2 * base_tdh,
+        base_tdh,
+    )
+    let tr_dh = vch_run_coupled_sensor_trace("coord0_D_vs_H", num_part(co_d), dh_mod_a, num_part(co_h), dh_mod_b, ticks_dh)
+    let sensor_dh = tr_dh.bips_a / tr_dh.bips_b
+    assert sensor_dh == demo_dh
+    let err_pct = ((native_intra - qext_intra_h) * 100) / qext_intra_h
+    let abs_err = abs(err_pct)
+    let opt_src = select(s_ha == "656.46" and s_hb == "486.27", "hydrogen_shell_exact_series.csv#NIST_ASD_vac_nm", "CUSTOM_QEXT_OPTICAL_OVERRIDE")
+    let opt_status = select(
+        abs_err <= (7 / 10000),
+        "AGREES_WITHIN_7E_MINUS_4_PCT",
+        select(
+            abs_err <= (1 / 10),
+            "WITHIN_1E_MINUS_1_PCT_EXCEEDS_7E_MINUS_4_PCT",
+            "DISCREPANT_EXCEEDS_1E_MINUS_1_PCT",
+        ),
+    )
+    let trace_id_balmer = join_text([
+        "RC-049#coupled_rotor_w",
+        num_to_text(ticks_balmer),
+        "_",
+        num_to_text(tr_balmer.bips_a),
+        "v",
+        num_to_text(tr_balmer.bips_b),
+        "_sha256:",
+        slice(tr_balmer.digest, 0, 16),
+    ])
+    let trace_id_dh = join_text([
+        "RC-049#coupled_rotor_w",
+        num_to_text(ticks_dh),
+        "_",
+        num_to_text(tr_dh.bips_a),
+        "v",
+        num_to_text(tr_dh.bips_b),
+        "_sha256:",
+        slice(tr_dh.digest, 0, 16),
+    ])
+    let readout_json = vch_json_arr([
+        vch_json_obj([
+            json_kv_str("comparison_id", "intra_isotope_H_D_T_balmer_beta_over_alpha_table"),
+            json_kv_str("readout_kind", "shell_table_ratio"),
+            json_kv_str("boundary_scope", "B_shell_D0"),
+            json_kv_raw("value_exact", format_pair_json(native_intra)),
+            json_kv_str("value_6dp", format_fixed_dp(native_intra, 6)),
+            json_kv_str("source_or_trace_id", "RC-049#closed_form_shell_table"),
+            json_kv_str("agreement_status", "EXACT_ACROSS_PROTIUM_DEUTERIUM_TRITIUM"),
+        ]),
+        vch_json_obj([
+            json_kv_str("comparison_id", "intra_isotope_H_D_T_balmer_beta_over_alpha_sensor"),
+            json_kv_str("readout_kind", "declared_coupled_rotor_demo"),
+            json_kv_str("boundary_scope", "B_sensor_D0"),
+            json_kv_raw("value_exact", format_pair_json(sensor_intra)),
+            json_kv_str("value_6dp", format_fixed_dp(sensor_intra, 6)),
+            json_kv_num("bips_numerator", tr_balmer.bips_a),
+            json_kv_num("bips_denominator", tr_balmer.bips_b),
+            json_kv_num("window_ticks", ticks_balmer),
+            json_kv_str("source_or_trace_id", trace_id_balmer),
+            json_kv_str("agreement_status", select(sensor_intra == native_intra, "EXACT_MATCH_TO_SHELL_TABLE", "SENSOR_TABLE_MISMATCH")),
+        ]),
+        vch_json_obj([
+            json_kv_str("comparison_id", "protium_balmer_beta_over_alpha_qext_nm"),
+            json_kv_str("readout_kind", "qext_wavelength_nm"),
+            json_kv_str("boundary_scope", "B_ext=Q_ext"),
+            json_kv_raw("value_exact", format_pair_json(qext_intra_h)),
+            json_kv_str("value_6dp", format_fixed_dp(qext_intra_h, 6)),
+            json_kv_str("signed_pct_error_vs_table_6dp", format_fixed_dp(err_pct, 6)),
+            json_kv_str("source_or_trace_id", opt_src),
+            json_kv_str("agreement_status", opt_status),
+        ]),
+        vch_json_obj([
+            json_kv_str("comparison_id", "cross_isotope_D_over_H_coord0_table"),
+            json_kv_str("readout_kind", "shell_table_ratio"),
+            json_kv_str("boundary_scope", "B_shell_D0"),
+            json_kv_raw("value_exact", format_pair_json(d_over_h)),
+            json_kv_str("value_6dp", format_fixed_dp(d_over_h, 6)),
+            json_kv_str("source_or_trace_id", "RC-049#coord0_chiral_beat_table"),
+            json_kv_str("agreement_status", "BARE_COORD0_CHIRAL_BEAT_RATIO"),
+        ]),
+        vch_json_obj([
+            json_kv_str("comparison_id", "cross_isotope_D_over_H_sensor_bip"),
+            json_kv_str("readout_kind", "declared_coupled_rotor_demo"),
+            json_kv_str("boundary_scope", "B_sensor_D0"),
+            json_kv_raw("value_exact", format_pair_json(sensor_dh)),
+            json_kv_str("value_6dp", format_fixed_dp(sensor_dh, 6)),
+            json_kv_num("bips_numerator", tr_dh.bips_a),
+            json_kv_num("bips_denominator", tr_dh.bips_b),
+            json_kv_num("window_ticks", ticks_dh),
+            json_kv_str("source_or_trace_id", trace_id_dh),
+            json_kv_str("agreement_status", select(sensor_dh == d_over_h, "EXACT_MATCH_TO_BARE_COORD0_TABLE", "SENSOR_TABLE_MISMATCH")),
+        ]),
+        vch_json_obj([
+            json_kv_str("comparison_id", "cross_isotope_D_T_over_H_qext_nm"),
+            json_kv_str("readout_kind", "qext_wavelength_nm"),
+            json_kv_str("boundary_scope", "B_ext=Q_ext"),
+            json_kv_raw("value_exact", "null"),
+            json_kv_raw("value_6dp", "null"),
+            json_kv_str("source_or_trace_id", "UNTRANSCRIBED_NIST_ISOTOPE_NM"),
+            json_kv_str("agreement_status", "HOLD_UNFOLDED_CORE_SHELL_MASS_OCTAVE"),
+        ]),
+    ])
+    let pass_res = vch_run_committed_edge_passivity("rc049_hdt_sensor", 4, 12, 2)
+    let ev_json = vch_json_obj([
+        json_kv_num("enclosure_L", enc_l),
+        json_kv_num("carrier_RD", RD_12),
+        json_kv_num("all_intra_isotope_balmer_27_20", iso_out.all_balmer_27_20),
+        json_kv_raw("D_over_H_shell_ratio", format_pair_json(d_over_h)),
+        json_kv_raw("T1_over_H_shell_ratio", format_pair_json(trit1_over_h)),
+        json_kv_raw("T2_over_H_shell_ratio", format_pair_json(trit2_over_h)),
+        json_kv_raw("isotopes", vch_json_arr(iso_out.json_items)),
+        json_kv_raw("internal_legs", legs_json),
+        json_kv_raw("qext_maser_audit", qext_json),
+        json_kv_raw("wavelength_readout_ledger", readout_json),
+        json_kv_raw("passivity_audit", pass_res.json_text),
+    ])
+    vch_wrap_ok(ev_json)
+
+# =============================================================================
+# RC-050: 3:4 -> 3:3 Tetratrion Decay, Two-Channel Partition & H/D/T Stability
+# =============================================================================
+
+dec vch_check_pq_pair(doc: JsonDoc, obj_id: num, key: [num], exp_p: num, exp_q: num) -> num:
+    let arr = jreq_arr(doc, jobj_req(doc, obj_id, key))
+    assert len(arr) == 2
+    let pv = jreq_int(doc, arr[0])
+    let qv = jreq_int(doc, arr[1])
+    assert pv == exp_p and qv == exp_q
+    1
+
+dec vch_check_rc050_known_inv(sid: [num], n_33: num, n_34: num, n_12: num, hinges: num) -> num:
+    assert select(sid == "free_neutron", n_33 == 0 and n_34 == 1 and n_12 == 0 and hinges == 1, 1)
+    assert select(sid == "protium", n_33 == 1 and n_34 == 0 and n_12 == 1 and hinges == 1, 1)
+    assert select(sid == "deuterium", n_33 == 1 and n_34 == 1 and n_12 == 1 and hinges == 1, 1)
+    assert select(sid == "tritium", n_33 == 1 and n_34 == 2 and n_12 == 1 and hinges == 1, 1)
+    1
+
+dec vch_rc050_sys_loop(doc: JsonDoc, sys_ids: [num], idx: num, n: num, enc_l: num, seen_sids: [[num]], acc: [[num]]) -> [[num]]:
+    select(
+        idx >= n,
+        acc,
+        vch_rc050_sys_step(doc, sys_ids, idx, n, enc_l, seen_sids, acc),
+    )
+
+dec vch_rc050_sys_step(doc: JsonDoc, sys_ids: [num], idx: num, n: num, enc_l: num, seen_sids: [[num]], acc: [[num]]) -> [[num]]:
+    let sid_node = sys_ids[idx]
+    let sid = jreq_str(doc, jobj_req(doc, sid_node, "id"))
+    let n_33 = jreq_int(doc, jobj_req(doc, sid_node, "n_33"))
+    let n_34 = jreq_int(doc, jobj_req(doc, sid_node, "n_34"))
+    let n_12 = jreq_int(doc, jobj_req(doc, sid_node, "n_12"))
+    let hinges = jreq_int(doc, jobj_req(doc, sid_node, "hinges"))
+    assert len(sid) > 0 and (not vch_str_in_list(seen_sids, sid))
+    let _kchk = vch_check_rc050_known_inv(sid, n_33, n_34, n_12, hinges)
+    let baryons = n_33 + n_34
+    let max_h = select(baryons <= 2, 1, baryons - 1)
+    assert n_33 >= 0 and n_33 <= 2 and n_34 >= 0 and n_12 >= 0 and n_12 <= 2 and baryons >= 1 and hinges >= 1 and hinges <= max_h
+    let pi_c = (n_33 * PI_33) + (n_34 * PI_34)
+    let rd_c = select(baryons == 1, (2 * pi_c) + hinges, pi_c + hinges)
+    let _cchk = select(
+        n_33 >= 1 and n_12 >= 1,
+        vch_verify_rc050_cluster(n_33, n_34, n_12, enc_l, hinges, pi_c, rd_c),
+        1,
+    )
+    let excess_34 = cs_max(0, n_34 - n_33)
+    let photon_shells = select(n_12 >= 1, 1, 0)
+    let beta_active = select(excess_34 > 0, 1, 0)
+    let d0 = select(beta_active == 1, n_33 + 1, n_33)
+    let d1 = select(beta_active == 1, n_34 - 1, n_34)
+    let d2 = select(beta_active == 1, n_12 + 1, n_12)
+    let d_pi = select(beta_active == 1, (d0 * PI_33) + (d1 * PI_34), pi_c)
+    let dec_dpi = select(beta_active == 1, pi_c - d_pi, 0)
+    let open_shed = beta_active
+    let regime = select(
+        beta_active == 1,
+        select(n_33 == 0, "BETA_DECAY_TO_PROTIUM", "BETA_DECAY_AND_PHOTON_SHELLS"),
+        select(n_34 == 0, "CORE_STABLE_PHOTON_SHELLS", "FUSION_STABILIZED_PHOTON_SHELLS"),
+    )
+    let co_beat = select(n_12 >= 1, rd_c / (rd_c + RD_12), 0)
+    let ly_duad = (3 / 4) * co_beat
+    let sp_tup = join_text(["(", num_to_text(n_33), ",", num_to_text(n_34), ",", num_to_text(n_12), ")"])
+    let jsys = vch_json_obj([
+        json_kv_str("id", sid),
+        json_kv_str("species_tuple", sp_tup),
+        json_kv_num("hinges", hinges),
+        json_kv_num("Pi_core", pi_c),
+        json_kv_num("RD_core", rd_c),
+        json_kv_num("excess_34_over_33", excess_34),
+        json_kv_num("beta_decay_active", beta_active),
+        json_kv_raw("daughter_counts", vch_json_arr_num([d0, d1, d2])),
+        json_kv_num("daughter_Pi_core", d_pi),
+        json_kv_num("decay_delta_Pi", dec_dpi),
+        json_kv_num("open_duon_neutrino_shed", open_shed),
+        json_kv_num("seated_duad_photon_shells", photon_shells),
+        json_kv_raw("co_chiral_beat", format_pair_json(co_beat)),
+        json_kv_raw("lyman_alpha_duad", format_pair_json(ly_duad)),
+        json_kv_str("regime", regime),
+    ])
+    vch_rc050_sys_loop(doc, sys_ids, idx + 1, n, enc_l, push(seen_sids, sid), push(acc, jsys))
+
+dec vch_verify_rc050_cluster(n_33: num, n_34: num, n_12: num, enc_l: num, hinges: num, pi_c: num, rd_c: num) -> num:
+    let cr = eval_coord0_cluster(n_33, n_34, n_12, enc_l, hinges)
+    assert cr.pi_core == pi_c and cr.rd_core == rd_c
+    1
+
+dec vch_eval_rc050(doc: JsonDoc, inp_id: num) -> [num]:
+    let enc_l = jreq_int(doc, jobj_req(doc, inp_id, "enclosure_L"))
+    assert enc_l >= 6 and (enc_l % 2) == 0
+    let _p1 = vch_check_pq_pair(doc, inp_id, "parent_pq", 3, 4)
+    let _p2 = vch_check_pq_pair(doc, inp_id, "daughter_core_pq", 3, 3)
+    let _p3 = vch_check_pq_pair(doc, inp_id, "shell_carrier_pq", 1, 2)
+    let sys_ids = jreq_arr(doc, jobj_req(doc, inp_id, "systems"))
+    assert len(sys_ids) >= 1
+    let qext_id = jobj_req(doc, inp_id, "qext_rest_targets_MeV")
+    let e_n = parse_printed_rational(jreq_str(doc, jobj_req(doc, qext_id, "neutron")), 0)
+    let e_p = parse_printed_rational(jreq_str(doc, jobj_req(doc, qext_id, "proton")), 0)
+    let e_e = parse_printed_rational(jreq_str(doc, jobj_req(doc, qext_id, "e_minus")), 0)
+    let td = eval_tetratrion_decay_and_hdt(enc_l, e_n, e_p, e_e)
+    let l_txt = num_to_text(enc_l)
+    let qd_34 = 7 * cs_max(0, RD_34 - enc_l)
+    let qd_33 = 6 * cs_max(0, RD_33 - enc_l)
+    let pd_12 = 3 * cs_min(RD_12, enc_l)
+    let qd_12 = 3 * cs_max(0, RD_12 - enc_l)
+    let empty_s: [[num]] = []
+    let sys_jsons = vch_rc050_sys_loop(doc, sys_ids, 0, len(sys_ids), enc_l, empty_s, empty_s)
+    let qb = td.qext_q_beta_mev
+    let ev_json = vch_json_obj([
+        json_kv_num("enclosure_L", enc_l),
+        json_kv_str("closure_rule_scope", "single_c6_unscreened"),
+        json_kv_raw("parent_motif", vch_json_obj([
+            json_kv_str("support", concat("3:4:", l_txt)),
+            json_kv_str("shell_state", "E2_0_hexon"),
+            json_kv_num("chi", 0),
+            json_kv_num("Pi", td.pi_parent),
+            json_kv_num("RD", td.rd_parent),
+            json_kv_num("PD_sup", td.pd_sup_parent),
+            json_kv_num("QD_sup", qd_34),
+        ])),
+        json_kv_raw("daughter_core_motif", vch_json_obj([
+            json_kv_str("support", concat("3:3:", l_txt)),
+            json_kv_str("shell_state", "E2_pm_hexon"),
+            json_kv_num("chi", 1),
+            json_kv_num("Pi", td.pi_daughter),
+            json_kv_num("RD", td.rd_daughter),
+            json_kv_num("PD_sup", td.pd_sup_daughter),
+            json_kv_num("QD_sup", qd_33),
+        ])),
+        json_kv_raw("co_created_shell_carrier", vch_json_obj([
+            json_kv_str("support", concat("1:2:", l_txt)),
+            json_kv_str("shell_state", "E2_pm_hexon"),
+            json_kv_num("chi", -1),
+            json_kv_num("Pi", td.pi_carrier),
+            json_kv_num("RD", td.rd_carrier),
+            json_kv_num("PD_sup", pd_12),
+            json_kv_num("QD_sup", qd_12),
+        ])),
+        json_kv_num("chiral_charge_conserved", select(td.chiral_conserved, 1, 0)),
+        json_kv_num("delta_Pi_core", td.delta_pi_core),
+        json_kv_num("delta_RD_core", td.delta_rd_core),
+        json_kv_num("open_duon_Pi_budget", td.open_duon_pi_budget),
+        json_kv_num("open_duon_RD_budget", td.open_duon_rd_budget),
+        json_kv_num("c6_core_pressure_drop", td.c6_pressure_drop),
+        json_kv_str("open_duon_seat_mode", "open_duon"),
+        json_kv_num("passive_sensor_unseated_pass", 1),
+        json_kv_num("rotor_endo_slots", td.rotor_endo_slots),
+        json_kv_num("rotor_exo_slots", td.rotor_exo_slots),
+        json_kv_num("rotor_remainder", td.rotor_remainder),
+        json_kv_raw("visible_seated_fraction", format_pair_json(td.visible_seated_frac)),
+        json_kv_raw("unseated_open_duon_fraction", format_pair_json(td.open_duon_frac)),
+        json_kv_num("matches_tau_rc027_partition", select(td.matches_tau_rc027, 1, 0)),
+        json_kv_raw("systems", vch_json_arr(sys_jsons)),
+        json_kv_raw("qext_beta_decay_audit", vch_json_obj([
+            json_kv_str("boundary_scope", "B_ext=Q_ext"),
+            json_kv_raw("Q_beta_exact_MeV", format_pair_json(qb)),
+            json_kv_str("Q_beta_6dp_MeV", format_fixed_dp(qb, 6)),
+            json_kv_str("visible_19_50_6dp_MeV", format_fixed_dp(qb * td.visible_seated_frac, 6)),
+            json_kv_str("open_duon_31_50_6dp_MeV", format_fixed_dp(qb * td.open_duon_frac, 6)),
+            json_kv_str("spin_multiplet_gate", "HOLD_UNCALIBRATED_Q4_SPIN_MULTIPLET_MAP"),
+        ])),
+    ])
+    vch_wrap_ok(ev_json)
+
+# =============================================================================
+# RC-051: Conditional Scale-Invariant Planetary Rings (r=1) & Star Orbits (r=2)
+# =============================================================================
+
+struct VchSweepLoopOut:
+    even_all_zero: num
+    odd_all_shed: num
+    json_items: [[num]]
+
+struct VchResLoopOut:
+    all_rad_free: num
+    json_items: [[num]]
+
+dec vch_shell_regime_text(r: ShellRegime) -> [num]:
+    select(
+        r == ShellRegime::SeatedEvenShell,
+        "SEATED_EVEN_SHELL",
+        select(
+            r == ShellRegime::YroGapClearingKick,
+            "YRO_GAP_CLEARING_KICK",
+            "DEFICIT_UNSEATED",
+        ),
+    )
+
+dec vch_rc051_sweep_loop(doc: JsonDoc, sw_ids: [num], idx: num, n: num, c3: num, carrier_rd: num, ev_ok: num, odd_ok: num, acc: [[num]]) -> VchSweepLoopOut:
+    select(
+        idx >= n,
+        VchSweepLoopOut(ev_ok, odd_ok, acc),
+        vch_rc051_sweep_step(doc, sw_ids, idx, n, c3, carrier_rd, ev_ok, odd_ok, acc),
+    )
+
+dec vch_rc051_sweep_step(doc: JsonDoc, sw_ids: [num], idx: num, n: num, c3: num, carrier_rd: num, ev_ok: num, odd_ok: num, acc: [[num]]) -> VchSweepLoopOut:
+    let l_val = jreq_int(doc, sw_ids[idx])
+    let row = eval_enclosure_parity_row(l_val, c3, carrier_rd)
+    let is_ev = select(row.is_even, 1, 0)
+    let next_ev_ok = select(is_ev == 1 and (row.x_shedding != 0 or row.delta_close != 0), 0, ev_ok)
+    let next_odd_ok = select(is_ev == 0 and row.x_shedding <= 0, 0, odd_ok)
+    let jrow = vch_json_obj([
+        json_kv_num("L", row.enclosure_l),
+        json_kv_num("is_even", is_ev),
+        json_kv_num("rho_omega", row.rho_omega),
+        json_kv_num("P_D", row.p_d),
+        json_kv_num("C_close", row.c_close),
+        json_kv_num("delta_close", row.delta_close),
+        json_kv_num("X_shedding", row.x_shedding),
+        json_kv_str("regime", vch_shell_regime_text(row.regime)),
+    ])
+    vch_rc051_sweep_loop(doc, sw_ids, idx + 1, n, c3, carrier_rd, next_ev_ok, next_odd_ok, push(acc, jrow))
+
+dec vch_rc051_res_loop(doc: JsonDoc, res_ids: [num], idx: num, n: num, all_rf: num, acc: [[num]]) -> VchResLoopOut:
+    select(
+        idx >= n,
+        VchResLoopOut(all_rf, acc),
+        vch_rc051_res_step(doc, res_ids, idx, n, all_rf, acc),
+    )
+
+dec vch_rc051_res_step(doc: JsonDoc, res_ids: [num], idx: num, n: num, all_rf: num, acc: [[num]]) -> VchResLoopOut:
+    let rid_node = res_ids[idx]
+    let rid = jreq_str(doc, jobj_req(doc, rid_node, "id"))
+    let rank = jreq_int(doc, jobj_req(doc, rid_node, "rank"))
+    let dom = jreq_str(doc, jobj_req(doc, rid_node, "domain"))
+    let p_num = jreq_int(doc, jobj_req(doc, rid_node, "p"))
+    let q_den = jreq_int(doc, jobj_req(doc, rid_node, "q"))
+    let comp_k = jreq_str(doc, jobj_req(doc, rid_node, "comparison_kind"))
+    assert len(rid) > 0 and len(dom) > 0
+    assert comp_k == "gap_locator" or comp_k == "ring_boundary" or comp_k == "orbital_commensurability"
+    let cad = eval_cadence_shell_law(rank, p_num, q_den)
+    let check_resid = (cad.radius_ratio_cubed * (q_den * q_den)) - (p_num * p_num)
+    let reg = select(
+        comp_k == "gap_locator",
+        "YRO_GAP_CLEARING_LOCATOR",
+        select(
+            comp_k == "ring_boundary",
+            "BOUNDARY_CADENCE_STEP",
+            select(rank == 1, "SEATED_COMMENSURABLE_SHELL", "SEATED_CONCENTRIC_SHELL"),
+        ),
+    )
+    let jres = vch_json_obj([
+        json_kv_str("id", rid),
+        json_kv_num("rank", rank),
+        json_kv_str("domain", dom),
+        json_kv_str("comparison_kind", comp_k),
+        json_kv_num("p", p_num),
+        json_kv_num("q", q_den),
+        json_kv_raw("biz_TF", format_pair_json(cad.biz_tf)),
+        json_kv_raw("radius_ratio_cubed", format_pair_json(cad.radius_ratio_cubed)),
+        json_kv_str("radius_ratio_cubed_6dp", format_fixed_dp(cad.radius_ratio_cubed, 6)),
+        json_kv_raw("radical_free_residual", format_pair_json(check_resid)),
+        json_kv_str("regime", reg),
+    ])
+    vch_rc051_res_loop(
+        doc,
+        res_ids,
+        idx + 1,
+        n,
+        select(check_resid == 0 and cad.radical_free_residual == 0, all_rf, 0),
+        push(acc, jres),
+    )
+
+dec vch_eval_rc051(doc: JsonDoc, inp_id: num) -> [num]:
+    let c3 = jreq_int(doc, jobj_req(doc, inp_id, "c3"))
+    let carrier_rd = jreq_int(doc, jobj_req(doc, inp_id, "carrier_rd"))
+    let sw_ids = jreq_arr(doc, jobj_req(doc, inp_id, "enclosure_sweep"))
+    let res_ids = jreq_arr(doc, jobj_req(doc, inp_id, "resonances"))
+    assert c3 > 0 and carrier_rd >= 1 and len(sw_ids) >= 1 and len(res_ids) >= 1
+    let empty_s: [[num]] = []
+    let sw_out = vch_rc051_sweep_loop(doc, sw_ids, 0, len(sw_ids), c3, carrier_rd, 1, 1, empty_s)
+    let res_out = vch_rc051_res_loop(doc, res_ids, 0, len(res_ids), 1, empty_s)
+    let ev_json = vch_json_obj([
+        json_kv_num("carrier_rd", carrier_rd),
+        json_kv_num("sweep_count", len(sw_out.json_items)),
+        json_kv_num("resonance_count", len(res_out.json_items)),
+        json_kv_num("even_enclosures_all_seated", sw_out.even_all_zero),
+        json_kv_num("odd_enclosures_all_yro_clearing", sw_out.odd_all_shed),
+        json_kv_num("all_radical_free_exact", res_out.all_rad_free),
+        json_kv_raw("enclosure_sweep", vch_json_arr(sw_out.json_items)),
+        json_kv_raw("resonances", vch_json_arr(res_out.json_items)),
+        json_kv_str("o0_solar_gate", "PRESERVED_SEPARATE_IN_RC040"),
+        json_kv_str("empirical_ephemeris_quarantine", "Q_EXT_SEPARATE_FROM_D0_CADENCE_LAW"),
+    ])
+    vch_wrap_ok(ev_json)
+
+# =============================================================================
+# RC-052: Multi-1:2 Heavy-Metal FRG (RG1-RG12) & Awareness Shells (Xe, Yb, Pb, Po)
+# =============================================================================
+
+struct VchHeavyIsoEntry:
+    iso_id: [num]
+    seat_decl: [num]
+    n_33: num
+    n_34: num
+    n_12: num
+    c_close_frg: num
+    sp_tuple: [num]
+    hm: HeavyMetalFrgRecord
+    json_text: [num]
+
+struct VchHeavyIsoLoopOut:
+    stabilized_cnt: num
+    expose_cnt: num
+    overload_cnt: num
+    all_rg8: num
+    all_frg_op: num
+    entries: [VchHeavyIsoEntry]
+    json_items: [[num]]
+
+dec vch_heavy_elem_syms() -> [[num]]:
+    [
+        "N", "O", "F", "Ne", "Na", "Mg", "Al", "Si", "P", "S",
+        "Cl", "Ar", "K", "Ca", "Sc", "Ti", "V", "Cr", "Mn", "Fe",
+        "Co", "Ni", "Cu", "Zn", "Ga", "Ge", "As", "Se", "Br", "Kr",
+        "Rb", "Sr", "Y", "Zr", "Nb", "Mo", "Tc", "Ru", "Rh", "Pd",
+        "Ag", "Cd", "In", "Sn", "Sb", "Te", "I", "Xe", "Cs", "Ba",
+        "La", "Ce", "Pr", "Nd", "Pm", "Sm", "Eu", "Gd", "Tb", "Dy",
+        "Ho", "Er", "Tm", "Yb", "Lu", "Hf", "Ta", "W", "Re", "Os",
+        "Ir", "Pt", "Au", "Hg", "Tl", "Pb", "Bi", "Po", "At", "Rn",
+        "Fr", "Ra", "Ac", "Th", "Pa", "U", "Np", "Pu", "Am", "Cm",
+        "Bk", "Cf", "Es", "Fm", "Md", "No", "Lr", "Rf", "Db", "Sg",
+        "Bh", "Hs", "Mt", "Ds", "Rg", "Cn", "Nh", "Fl", "Mc", "Lv",
+        "Ts", "Og",
+    ]
+
+dec vch_is_alpha_c(c: num) -> num:
+    (c >= 65 and c <= 90) or (c >= 97 and c <= 122)
+
+dec vch_is_alpha_str_loop(s: [num], pos: num, n: num) -> num:
+    select(pos >= n, 1, select(vch_is_alpha_c(s[pos]), vch_is_alpha_str_loop(s, pos + 1, n), 0))
+
+dec vch_is_alpha_str(s: [num]) -> num:
+    select(len(s) == 0, 0, vch_is_alpha_str_loop(s, 0, len(s)))
+
+dec vch_is_digit_str_loop(s: [num], pos: num, n: num) -> num:
+    select(pos >= n, 1, select(s[pos] >= 48 and s[pos] <= 57, vch_is_digit_str_loop(s, pos + 1, n), 0))
+
+dec vch_is_digit_str(s: [num]) -> num:
+    select(len(s) == 0, 0, vch_is_digit_str_loop(s, 0, len(s)))
+
+dec vch_parse_uint_digits_loop(s: [num], pos: num, n: num, acc: num) -> num:
+    select(pos >= n, acc, vch_parse_uint_digits_loop(s, pos + 1, n, (acc * 10) + (s[pos] - 48)))
+
+dec vch_to_upper_c(c: num) -> num:
+    select(c >= 97 and c <= 122, c - 32, c)
+
+dec vch_to_lower_c(c: num) -> num:
+    select(c >= 65 and c <= 90, c + 32, c)
+
+dec vch_norm_elem_sym(head: [num]) -> [num]:
+    let nh = len(head)
+    select(
+        nh == 1 and vch_is_alpha_c(head[0]),
+        [vch_to_upper_c(head[0])],
+        select(
+            nh == 2 and vch_is_alpha_c(head[0]) and vch_is_alpha_c(head[1]),
+            [vch_to_upper_c(head[0]), vch_to_lower_c(head[1])],
+            head,
+        ),
+    )
+
+dec vch_find_elem_idx_loop(elems: [[num]], sym: [num], idx: num, n: num) -> num:
+    select(idx >= n, -1, select(elems[idx] == sym, idx, vch_find_elem_idx_loop(elems, sym, idx + 1, n)))
+
+dec vch_validate_heavy_iso_id(elems: [[num]], iid: [num], z_val: num, a_val: num) -> num:
+    let us1 = find_char(iid, 95, 0)
+    let head = select(us1 < 0, iid, slice(iid, 0, us1))
+    let us2 = select(us1 < 0, -1, find_char(iid, 95, us1 + 1))
+    let tok1 = select(us1 < 0, "", slice(iid, us1 + 1, select(us2 < 0, len(iid), us2)))
+    let has_mass_tok = select(us1 >= 0 and vch_is_digit_str(tok1) == 1, 1, 0)
+    let norm_sym = vch_norm_elem_sym(head)
+    let eidx = vch_find_elem_idx_loop(elems, norm_sym, 0, len(elems))
+    select(
+        eidx >= 0,
+        vch_validate_known_elem_id(head, norm_sym, z_val, eidx + 7, has_mass_tok, tok1, a_val),
+        vch_validate_unknown_elem_id(head, has_mass_tok),
+    )
+
+dec vch_validate_known_elem_id(head: [num], norm_sym: [num], z_val: num, exp_z: num, has_mass_tok: num, tok1: [num], a_val: num) -> num:
+    assert head == norm_sym and z_val == exp_z
+    assert select(has_mass_tok == 1, a_val == vch_parse_uint_digits_loop(tok1, 0, len(tok1), 0), 1)
+    1
+
+dec vch_validate_unknown_elem_id(head: [num], has_mass_tok: num) -> num:
+    assert not (has_mass_tok == 1 and vch_is_alpha_str(head) == 1)
+    1
+
+dec vch_has_za_dup_loop(entries: [VchHeavyIsoEntry], z_v: num, a_v: num, idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        0,
+        select(
+            entries[idx].hm.z_num == z_v and entries[idx].hm.a_mass == a_v,
+            1,
+            vch_has_za_dup_loop(entries, z_v, a_v, idx + 1, n),
+        ),
+    )
+
+dec vch_hm_regime_text(r: HeavyMetalRegime) -> [num]:
+    select(
+        r == HeavyMetalRegime::CeilingSaturatedExposeTopShedding,
+        "CEILING_SATURATED_EXPOSE_TOP_SHEDDING",
+        select(
+            r == HeavyMetalRegime::Core34ExcessOverloadOpenValence,
+            "CORE_34_EXCESS_OVERLOAD_OPEN_VALENCE",
+            select(
+                r == HeavyMetalRegime::FrgStabilizedUnpaired34Hyperfine,
+                "FRG_STABILIZED_UNPAIRED_34_HYPERFINE",
+                "FRG_STABILIZED_PAIRED_CLOCK_SHELL",
+            ),
+        ),
+    )
+
+dec vch_build_enclosure_ladder_loop(m_idx: num, max_m: num, run_sum: num, acc: [[num]]) -> [[num]]:
+    select(
+        m_idx > max_m,
+        acc,
+        vch_build_enclosure_ladder_step(m_idx, max_m, run_sum, acc),
+    )
+
+dec vch_build_enclosure_ladder_step(m_idx: num, max_m: num, run_sum: num, acc: [[num]]) -> [[num]]:
+    let l_k = 2 * m_idx
+    let next_sum = run_sum + l_k
+    let closed_g = coord0_gamma_m(m_idx)
+    assert next_sum == closed_g
+    let jrow = vch_json_obj([
+        json_kv_num("group_m", m_idx),
+        json_kv_num("enclosure_L", l_k),
+        json_kv_num("ring_capacity", l_k),
+        json_kv_num("cumulative_Gamma_m", closed_g),
+    ])
+    vch_build_enclosure_ladder_loop(m_idx + 1, max_m, next_sum, push(acc, jrow))
+
+dec vch_rc052_isos_loop(doc: JsonDoc, iso_ids: [num], idx: num, n: num, max_m: num, elems: [[num]], seen_ids: [[num]], stab_cnt: num, exp_cnt: num, ovl_cnt: num, all_rg8: num, all_op: num, entries: [VchHeavyIsoEntry], jitems: [[num]]) -> VchHeavyIsoLoopOut:
+    select(
+        idx >= n,
+        VchHeavyIsoLoopOut(stab_cnt, exp_cnt, ovl_cnt, all_rg8, all_op, entries, jitems),
+        vch_rc052_iso_step(doc, iso_ids, idx, n, max_m, elems, seen_ids, stab_cnt, exp_cnt, ovl_cnt, all_rg8, all_op, entries, jitems),
+    )
+
+dec vch_rc052_iso_step(doc: JsonDoc, iso_ids: [num], idx: num, n: num, max_m: num, elems: [[num]], seen_ids: [[num]], stab_cnt: num, exp_cnt: num, ovl_cnt: num, all_rg8: num, all_op: num, entries: [VchHeavyIsoEntry], jitems: [[num]]) -> VchHeavyIsoLoopOut:
+    let iid_node = iso_ids[idx]
+    let iid = jreq_str(doc, jobj_req(doc, iid_node, "id"))
+    let seat_decl = jreq_str(doc, jobj_req(doc, iid_node, "coord0_seat_decl"))
+    let n_33 = jreq_int(doc, jobj_req(doc, iid_node, "n_33"))
+    let n_34 = jreq_int(doc, jobj_req(doc, iid_node, "n_34"))
+    let n_12 = jreq_int(doc, jobj_req(doc, iid_node, "n_12"))
+    assert len(iid) > 0 and (not vch_str_in_list(seen_ids, iid))
+    let a_mass = n_33 + n_34
+    let _idchk = vch_validate_heavy_iso_id(elems, iid, n_33, a_mass)
+    assert vch_has_za_dup_loop(entries, n_33, a_mass, 0, len(entries)) == 0
+    let hm = eval_heavy_metal_frg_awareness(n_33, n_34, n_12)
+    assert hm.group_m <= max_m
+    let _schk = vch_validate_coord0_seat_decl(seat_decl, n_33, a_mass, hm.outer_enclosure_l, hm.outer_seats_s)
+    let p_gate_12 = 3 * cs_min(RD_12, hm.outer_enclosure_l)
+    let kappa_ring = hm.outer_enclosure_l / (hm.outer_enclosure_l + RD_12)
+    let single_edge_id = select(hm.outer_seats_s >= 2, "e_outer_peer_0", "e_inner_shield_0")
+    let single_w = select(hm.outer_seats_s >= 2, -(kappa_ring * p_gate_12), -p_gate_12)
+    let t_val_m1 = hm.t_val_recurrent - single_w
+    let s12_m1 = (3 / 4) * (t_val_m1 / (t_val_m1 + p_gate_12))
+    let t_val_rest = t_val_m1 + single_w
+    let s12_rest = (3 / 4) * (t_val_rest / (t_val_rest + p_gate_12))
+    let rest_resid = s12_rest - hm.valence_s1_s2_duad
+    let c6_drop = (7 * cs_min(RD_34, 6)) - (6 * cs_min(RD_33, 6))
+    let c_close_frg = c6_drop * hm.inner_filled_12_gates
+    let p_load_tot = c_close_frg + hm.delta_close_frg
+    let tot_rungs = hm.group_m - 2
+    let exp_trig = select(hm.expose_top_rung > 0, 1, 0)
+    let ret_rungs = select(exp_trig == 1, tot_rungs - 1, tot_rungs)
+    let is_ceil = hm.regime == HeavyMetalRegime::CeilingSaturatedExposeTopShedding
+    let is_ovl = hm.regime == HeavyMetalRegime::Core34ExcessOverloadOpenValence
+    let sp_tup = join_text(["(", num_to_text(n_33), ",", num_to_text(n_34), ",", num_to_text(n_12), ")"])
+    let jiso = vch_json_obj([
+        json_kv_str("id", iid),
+        json_kv_str("coord0_seat_decl", seat_decl),
+        json_kv_str("species_tuple", sp_tup),
+        json_kv_num("Z", hm.z_num),
+        json_kv_num("A", hm.a_mass),
+        json_kv_num("excess_34", hm.excess_34),
+        json_kv_num("group_m", hm.group_m),
+        json_kv_num("inner_filled_12_gates", hm.inner_filled_12_gates),
+        json_kv_num("outer_enclosure_L", hm.outer_enclosure_l),
+        json_kv_num("outer_seats_s", hm.outer_seats_s),
+        json_kv_num("open_valence_gates", hm.open_valence_gates),
+        json_kv_num("outer_dwell_admissible", hm.outer_dwell_admissible),
+        json_kv_num("inner_ring_L", 2 * (hm.group_m - 1)),
+        json_kv_num("inner_ring_seat_admissible", 0),
+        json_kv_num("outer_paired_12_duads", hm.outer_paired_12_duads),
+        json_kv_num("outer_net_chiral_current", hm.outer_net_chiral_current),
+        json_kv_num("outer_standing_pressure", hm.outer_standing_pressure),
+        json_kv_num("rg1_direct_edge_count", n_33),
+        json_kv_num("rg4_return_edge_count", hm.inner_filled_12_gates + (hm.outer_seats_s - 1)),
+        json_kv_raw("unpaired_parity", vch_json_arr_num([n_33 % 2, n_34 % 2, n_12 % 2])),
+        json_kv_num("Pi_core_coord0", hm.rd_core_coord0 - 1),
+        json_kv_num("RD_core_coord0", hm.rd_core_coord0),
+        json_kv_raw("conditional_core_co_beat", format_pair_json(hm.cond_core_co_beat)),
+        json_kv_raw("T_val_independent", format_pair_json(hm.t_val_independent)),
+        json_kv_raw("C_val_cross_return", format_pair_json(hm.c_val_cross_return)),
+        json_kv_raw("T_val_recurrent", format_pair_json(hm.t_val_recurrent)),
+        json_kv_raw("rg8_identity_residual", format_pair_json(hm.rg8_identity_residual)),
+        json_kv_raw("frg_screening_ratio", format_pair_json(hm.frg_screening_ratio)),
+        json_kv_raw("frg_valence_co_beat", format_pair_json(hm.frg_co_beat)),
+        json_kv_raw("valence_S1_S2_duad", format_pair_json(hm.valence_s1_s2_duad)),
+        json_kv_str("single_edge_removed_id", single_edge_id),
+        json_kv_raw("T_val_single_edge_removed", format_pair_json(t_val_m1)),
+        json_kv_raw("valence_S1_S2_single_edge_removed", format_pair_json(s12_m1)),
+        json_kv_raw("valence_S1_S2_restored_residual", format_pair_json(rest_resid)),
+        json_kv_num("single_edge_operativity_Op", hm.single_edge_op),
+        json_kv_str("single_edge_operativity_mode", "occupancy_assigned_algebraic_sensitivity"),
+        json_kv_num("grouped_all_returns_active", hm.grouped_all_returns_active),
+        json_kv_num("frg_operativity_Op", hm.frg_op),
+        json_kv_raw("unpaired_34_hyperfine_contrast", format_pair_json(hm.unpaired_34_contrast)),
+        json_kv_num("P_load_total", p_load_tot),
+        json_kv_num("C_close_FRG", c_close_frg),
+        json_kv_num("delta_close_FRG", hm.delta_close_frg),
+        json_kv_num("X_shedding", hm.x_shedding),
+        json_kv_num("expose_top_triggered", exp_trig),
+        json_kv_num("exposed_outer_rung", hm.expose_top_rung),
+        json_kv_num("retained_inner_rungs", ret_rungs),
+        json_kv_raw("outer_gate_density", format_pair_json(hm.rho_gate_outer)),
+        json_kv_raw("intra_prep_radial_occupancy_slope", format_pair_json(hm.radial_occ_slope)),
+        json_kv_num("ring_inward_crossings", hm.ring_inward_crossings),
+        json_kv_num("ring_outward_crossings", hm.ring_outward_crossings),
+        json_kv_num("ring_signed_net_crossings", hm.ring_net_stokes),
+        json_kv_str("readout_kind", "frg_screened_ring_ratio"),
+        json_kv_str("regime", vch_hm_regime_text(hm.regime)),
+    ])
+    let ent = VchHeavyIsoEntry(iid, seat_decl, n_33, n_34, n_12, c_close_frg, sp_tup, hm, jiso)
+    vch_rc052_isos_loop(
+        doc,
+        iso_ids,
+        idx + 1,
+        n,
+        max_m,
+        elems,
+        push(seen_ids, iid),
+        stab_cnt + select((not is_ceil) and (not is_ovl), 1, 0),
+        exp_cnt + select(is_ceil, 1, 0),
+        ovl_cnt + select(is_ovl, 1, 0),
+        select(hm.rg8_identity_residual == 0, all_rg8, 0),
+        select(hm.frg_op == 1, all_op, 0),
+        push(entries, ent),
+        push(jitems, jiso),
+    )
+
+dec vch_resolve_verified_iso_loop(entries: [VchHeavyIsoEntry], cid: [num], exp_z: num, exp_a: num, idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        -1,
+        select(
+            entries[idx].iso_id == cid,
+            vch_verify_iso_za_match(entries[idx], exp_z, exp_a, idx),
+            vch_resolve_verified_iso_loop(entries, cid, exp_z, exp_a, idx + 1, n),
+        ),
+    )
+
+dec vch_verify_iso_za_match(ent: VchHeavyIsoEntry, exp_z: num, exp_a: num, idx: num) -> num:
+    assert ent.hm.z_num == exp_z and ent.hm.a_mass == exp_a
+    idx
+
+dec vch_resolve_verified_iso(entries: [VchHeavyIsoEntry], cid: [num], exp_z: num, exp_a: num) -> num:
+    vch_resolve_verified_iso_loop(entries, cid, exp_z, exp_a, 0, len(entries))
+
+dec vch_push_single_reos_if_present(entries: [VchHeavyIsoEntry], ref_id: [num], ref_z: num, ref_a: num, acc: [[num]]) -> [[num]]:
+    let ridx = vch_resolve_verified_iso(entries, ref_id, ref_z, ref_a)
+    select(
+        ridx < 0,
+        acc,
+        push(acc, vch_build_single_reos_json(entries[ridx], ref_id)),
+    )
+
+dec vch_build_single_reos_json(ent: VchHeavyIsoEntry, ref_id: [num]) -> [num]:
+    let sc = eval_single_control_reos(ent.n_33, ent.n_34, ent.n_12, ent.hm.outer_enclosure_l + 2)
+    vch_json_obj([
+        json_kv_str("audit_id", concat(ref_id, "_fixed_inventory_enclosure_step")),
+        json_kv_str("comparison_kind", "single_control_reos"),
+        json_kv_str("fixed_species_tuple", ent.sp_tuple),
+        json_kv_num("fixed_outer_seats_s", sc.outer_seats_s),
+        json_kv_str("control_name", "outer_enclosure_L"),
+        json_kv_raw("control_1", format_pair_json(sc.l_1)),
+        json_kv_raw("control_2", format_pair_json(sc.l_2)),
+        json_kv_raw("density_1", format_pair_json(sc.rho_1)),
+        json_kv_raw("density_2", format_pair_json(sc.rho_2)),
+        json_kv_raw("reos_lambda_a", format_pair_json(sc.reos_lambda_rho)),
+        json_kv_raw("shedding_1", format_pair_json(sc.x_shedding_1)),
+        json_kv_raw("shedding_2", format_pair_json(sc.x_shedding_2)),
+        json_kv_raw("shedding_reos_lambda_a", format_pair_json(sc.reos_lambda_shedding)),
+    ])
+
+dec vch_push_xe_yb_diff(entries: [VchHeavyIsoEntry], i_xe: num, i_yb: num, acc: [[num]]) -> [[num]]:
+    select(
+        i_xe < 0 or i_yb < 0,
+        acc,
+        push(acc, vch_build_xe_yb_diff_json(entries[i_xe], entries[i_yb])),
+    )
+
+dec vch_build_xe_yb_diff_json(xe: VchHeavyIsoEntry, yb: VchHeavyIsoEntry) -> [num]:
+    let slope_l = eval_matched_reos_response(xe.hm.rho_gate_outer, xe.hm.outer_enclosure_l, yb.hm.rho_gate_outer, yb.hm.outer_enclosure_l)
+    vch_json_obj([
+        json_kv_str("pair_id", "Xe_132_to_Yb_174_fixed_s4_cross_species"),
+        json_kv_str("comparison_kind", "descriptive_cross_species_finite_difference"),
+        json_kv_str("index_name", "outer_enclosure_L"),
+        json_kv_raw("index_1", format_pair_json(xe.hm.outer_enclosure_l)),
+        json_kv_raw("index_2", format_pair_json(yb.hm.outer_enclosure_l)),
+        json_kv_raw("density_1", format_pair_json(xe.hm.rho_gate_outer)),
+        json_kv_raw("density_2", format_pair_json(yb.hm.rho_gate_outer)),
+        json_kv_raw("density_slope", format_pair_json(slope_l)),
+    ])
+
+dec vch_push_c18_seat_diff(entries: [VchHeavyIsoEntry], ia: num, ib: num, pid: [num], acc: [[num]]) -> [[num]]:
+    select(
+        ia < 0 or ib < 0,
+        acc,
+        push(acc, vch_build_c18_seat_diff_json(entries[ia], entries[ib], pid)),
+    )
+
+dec vch_build_c18_seat_diff_json(ea: VchHeavyIsoEntry, eb: VchHeavyIsoEntry, pid: [num]) -> [num]:
+    let slope_occ = eval_matched_reos_response(ea.hm.rho_gate_outer, ea.hm.outer_seats_s, eb.hm.rho_gate_outer, eb.hm.outer_seats_s)
+    let slope_shed = eval_matched_reos_response(ea.hm.x_shedding, ea.hm.outer_seats_s, eb.hm.x_shedding, eb.hm.outer_seats_s)
+    vch_json_obj([
+        json_kv_str("pair_id", pid),
+        json_kv_str("comparison_kind", "descriptive_cross_species_finite_difference"),
+        json_kv_str("index_name", "outer_seats_s_on_C18"),
+        json_kv_raw("index_1", format_pair_json(ea.hm.outer_seats_s)),
+        json_kv_raw("index_2", format_pair_json(eb.hm.outer_seats_s)),
+        json_kv_raw("density_1", format_pair_json(ea.hm.rho_gate_outer)),
+        json_kv_raw("density_2", format_pair_json(eb.hm.rho_gate_outer)),
+        json_kv_raw("density_slope", format_pair_json(slope_occ)),
+        json_kv_raw("shedding_slope", format_pair_json(slope_shed)),
+    ])
+
+dec vch_build_even_even_yb_json(entries: [VchHeavyIsoEntry], i_174: num, i_176: num) -> [num]:
+    select(
+        i_174 < 0 or i_176 < 0,
+        "null",
+        vch_format_even_even_yb_obj(entries[i_174], entries[i_176]),
+    )
+
+dec vch_format_even_even_yb_obj(yb174: VchHeavyIsoEntry, yb176: VchHeavyIsoEntry) -> [num]:
+    let shift_b = yb176.hm.cond_core_co_beat - yb174.hm.cond_core_co_beat
+    vch_json_obj([
+        json_kv_raw("yb174_unpaired_34_contrast", format_pair_json(yb174.hm.unpaired_34_contrast)),
+        json_kv_raw("yb176_unpaired_34_contrast", format_pair_json(yb176.hm.unpaired_34_contrast)),
+        json_kv_num("parity_contrast_identical_zero", 1),
+        json_kv_num("yb174_RD_core_coord0", yb174.hm.rd_core_coord0),
+        json_kv_num("yb176_RD_core_coord0", yb176.hm.rd_core_coord0),
+        json_kv_raw("conditional_core_co_beat_shift_176_minus_174", format_pair_json(shift_b)),
+        json_kv_str("qext_398nm_shift_MHz", "-509.98 +- 0.75"),
+        json_kv_str("observation_map_status", "UNBOUND_M1_CORE_DRESSED_EVEN_EVEN_SHIFT_MAP"),
+        json_kv_raw("signed_residual", "null"),
+    ])
+
+dec vch_build_po210_decay_json(entries: [VchHeavyIsoEntry], i_po: num, i_pb206: num) -> [num]:
+    select(
+        i_po < 0 or i_pb206 < 0,
+        "null",
+        vch_format_po210_decay_obj(entries[i_po], entries[i_pb206]),
+    )
+
+dec vch_format_po210_decay_obj(po: VchHeavyIsoEntry, pb: VchHeavyIsoEntry) -> [num]:
+    let bal = eval_po210_boundary_decay_balance()
+    let po_n34 = po.hm.a_mass - po.hm.z_num
+    let pb_n34 = pb.hm.a_mass - pb.hm.z_num
+    let nuc_r0 = po.hm.z_num - pb.hm.z_num - 2
+    let nuc_r1 = po_n34 - pb_n34 - 2
+    let at_r0 = po.hm.z_num - pb.hm.z_num - 2 - 0
+    let at_r1 = po_n34 - pb_n34 - 2 - 0
+    let at_r2 = po.hm.z_num - pb.hm.z_num - bal.alpha_core_12 - bal.boundary_dimons_12
+    assert nuc_r0 == 0 and nuc_r1 == 0 and at_r0 == 0 and at_r1 == 0 and at_r2 == 0 and bal.atom_balance_ok
+    vch_json_obj([
+        json_kv_str("channel_assignment_mode", "declared_stoichiometric_decomposition"),
+        json_kv_raw("parent_atom", vch_json_obj([
+            json_kv_str("id", "Po_210"),
+            json_kv_raw("species_tuple", vch_json_arr_num([po.hm.z_num, po_n34, po.hm.z_num])),
+            json_kv_str("coord0_seat_decl", po.seat_decl),
+        ])),
+        json_kv_raw("daughter_neutral_atom", vch_json_obj([
+            json_kv_str("id", "Pb_206"),
+            json_kv_raw("species_tuple", vch_json_arr_num([pb.hm.z_num, pb_n34, pb.hm.z_num])),
+            json_kv_str("coord0_seat_decl", pb.seat_decl),
+            json_kv_str("channel_role", "measured_alpha_daughter_and_neutral_atom"),
+        ])),
+        json_kv_raw("emitted_alpha_core_channel", vch_json_obj([
+            json_kv_str("id", "He4_bare_core"),
+            json_kv_raw("species_tuple", vch_json_arr_num([2, 2, 0])),
+            json_kv_str("channel_role", "measured_alpha_core_stoichiometry"),
+        ])),
+        json_kv_raw("boundary_shed_dimon_carriers", vch_json_obj([
+            json_kv_str("id", "shed_C18_valence_12_duad_pair"),
+            json_kv_raw("species_tuple", vch_json_arr_num([0, 0, bal.boundary_dimons_12])),
+            json_kv_raw("released_gates", vch_json_arr_str(["C18_g16_AO", "C18_g17_OA"])),
+            json_kv_num("paired_net_chiral_current", 0),
+            json_kv_str("channel_role", "native_atom_boundary_accounting"),
+        ])),
+        json_kv_raw("nuclear_balance_residual", vch_json_arr_num([nuc_r0, nuc_r1])),
+        json_kv_raw("atomic_species_balance_residual", vch_json_arr_num([at_r0, at_r1, at_r2])),
+        json_kv_num("all_three_channel_inventories_balanced", 1),
+        json_kv_num("dynamical_decay_trace_witnessed", 0),
+        json_kv_str("external_record_scope", "ALPHA_DAUGHTER_AND_HALF_LIFE_ONLY_DIMONS_NATIVE_ACCOUNTING"),
+        json_kv_str("half_life_ensemble_map_status", "UNBOUND_SINGLE_ATOM_SURPLUS_DOES_NOT_FIX_DECAY_RATE"),
+    ])
+
+dec vch_format_qext_obs_row(obs_id: [num], pair_lbl: [num], app_obs: [num], val_s: [num], unc_s: [num], unit_s: [num], src_cit: [num], nat_cand: [num], map_stat: [num]) -> [num]:
+    let val_q = parse_printed_rational(val_s, 0)
+    let unc_q = parse_printed_rational(unc_s, 0)
+    assert unc_q > 0
+    vch_json_obj([
+        json_kv_str("observation_id", obs_id),
+        json_kv_str("boundary_scope", "B_ext=Q_ext"),
+        json_kv_str("isotope_comparison", pair_lbl),
+        json_kv_str("apparatus_observable", app_obs),
+        json_kv_str("measured_value_str", val_s),
+        json_kv_raw("measured_value_exact", format_pair_json(val_q)),
+        json_kv_str("uncertainty_str", unc_s),
+        json_kv_raw("uncertainty_exact", format_pair_json(unc_q)),
+        json_kv_str("unit", unit_s),
+        json_kv_str("source_citation", src_cit),
+        json_kv_str("native_d0_candidate", nat_cand),
+        json_kv_str("observation_map_status", map_stat),
+        json_kv_raw("signed_residual", "null"),
+        json_kv_str("comparison_status", "MEASUREMENT_AVAILABLE_RESIDUAL_UNCOMPUTED"),
+    ])
+
+dec vch_build_qext_heavy_obs_json(entries: [VchHeavyIsoEntry], i_yb171: num, i_yb174: num, i_yb176: num, i_pb206: num, i_pb207: num, i_pb208: num, i_po210: num) -> [num]:
+    let has_yb_odd = i_yb171 >= 0 and i_yb174 >= 0
+    let yb171_hyp = select(has_yb_odd, vch_fmt_rat_slash(entries[i_yb171].hm.unpaired_34_contrast), "")
+    let yb_c_nat = select(has_yb_odd, concat("unpaired_34_contrast=", yb171_hyp), "UNCOMPUTED_MISSING_PREPARATION")
+    let yb_c_map = select(has_yb_odd, "UNBOUND_M1_OPTICAL_ISOTOPE_CENTROID_MAP", "MISSING_NATIVE_PREPARATION_IN_RUN")
+    let yb_u_nat = select(has_yb_odd, join_text(["unpaired_34_contrast=", yb171_hyp, " (unsplit)"]), "UNCOMPUTED_MISSING_PREPARATION")
+    let yb_u_map = select(has_yb_odd, "UNBOUND_M1_HYPERFINE_DOUBLET_SPLITTING_MAP", "MISSING_NATIVE_PREPARATION_IN_RUN")
+    let has_yb_ee = i_yb174 >= 0 and i_yb176 >= 0
+    let yb_ee_nat = select(
+        has_yb_ee,
+        concat("parity_contrast=0/1;delta_B_plus_core=", vch_fmt_rat_slash(entries[i_yb176].hm.cond_core_co_beat - entries[i_yb174].hm.cond_core_co_beat)),
+        "UNCOMPUTED_MISSING_PREPARATION",
+    )
+    let yb_ee_map = select(has_yb_ee, "UNBOUND_M1_CORE_DRESSED_EVEN_EVEN_SHIFT_MAP", "MISSING_NATIVE_PREPARATION_IN_RUN")
+    let has_pb_odd = i_pb207 >= 0 and i_pb208 >= 0
+    let pb207_hyp = select(has_pb_odd, vch_fmt_rat_slash(entries[i_pb207].hm.unpaired_34_contrast), "")
+    let pb_c_nat = select(has_pb_odd, concat("unpaired_34_contrast=", pb207_hyp), "UNCOMPUTED_MISSING_PREPARATION")
+    let pb_c_map = select(has_pb_odd, "UNBOUND_M1_OPTICAL_ISOTOPE_CENTROID_MAP", "MISSING_NATIVE_PREPARATION_IN_RUN")
+    let pb_u_nat = select(has_pb_odd, join_text(["unpaired_34_contrast=", pb207_hyp, " (unsplit)"]), "UNCOMPUTED_MISSING_PREPARATION")
+    let pb_u_map = select(has_pb_odd, "UNBOUND_M1_HYPERFINE_SHARED_SCALE_MAP", "MISSING_NATIVE_PREPARATION_IN_RUN")
+    let has_po_pb = i_po210 >= 0 and i_pb206 >= 0
+    let po_nat = select(
+        has_po_pb,
+        join_text(["X_shedding=", num_to_text(entries[i_po210].hm.x_shedding), ";atom_stoich=(82,124,82)+(2,2,0)+(0,0,2)"]),
+        "UNCOMPUTED_MISSING_PREPARATION",
+    )
+    let po_map = select(has_po_pb, "STOICHIOMETRY_BALANCED_DECAY_TRACE_AND_SURVIVAL_MAP_UNBOUND", "MISSING_NATIVE_PREPARATION_IN_RUN")
+    let v_cen = parse_printed_rational("+939.78", 0)
+    let v_f32 = parse_printed_rational("+833.24", 0)
+    let v_f12 = parse_printed_rational("+1152.86", 0)
+    assert (((2 * v_f32) + v_f12) / 3) == v_cen
+    vch_json_arr([
+        vch_format_qext_obs_row(
+            "yb_398nm_171_centroid_vs_174",
+            "Yb-171 vs Yb-174",
+            "398.8 nm (6s2 1S0 -> 6s6p 1P1) centroid",
+            "+939.78",
+            "0.54",
+            "MHz",
+            "Banerjee_et_al_2003_EPL63_340",
+            yb_c_nat,
+            yb_c_map,
+        ),
+        vch_format_qext_obs_row(
+            "yb_398nm_171_F3_2_vs_174",
+            "Yb-171(F'=3/2) vs Yb-174",
+            "398.8 nm inverted HFS lower component",
+            "+833.24",
+            "0.75",
+            "MHz",
+            "Banerjee_et_al_2003_EPL63_340",
+            yb_u_nat,
+            yb_u_map,
+        ),
+        vch_format_qext_obs_row(
+            "yb_398nm_171_F1_2_vs_174",
+            "Yb-171(F'=1/2) vs Yb-174",
+            "398.8 nm inverted HFS upper component",
+            "+1152.86",
+            "0.60",
+            "MHz",
+            "Banerjee_et_al_2003_EPL63_340",
+            yb_u_nat,
+            yb_u_map,
+        ),
+        vch_format_qext_obs_row(
+            "yb_398nm_176_even_even_vs_174",
+            "Yb-176 vs Yb-174",
+            "398.8 nm even-even centroid shift",
+            "-509.98",
+            "0.75",
+            "MHz",
+            "Banerjee_et_al_2003_EPL63_340",
+            yb_ee_nat,
+            yb_ee_map,
+        ),
+        vch_format_qext_obs_row(
+            "pb_283nm_207_centroid_vs_208",
+            "Pb-207 vs Pb-208",
+            "283.3 nm (6p2 3P0 -> 6p7s 3P1) centroid",
+            "-46.6",
+            "0.6",
+            "10^-3 cm^-1",
+            "Moscatelli_et_al_1982_JOSA72_918",
+            pb_c_nat,
+            pb_c_map,
+        ),
+        vch_format_qext_obs_row(
+            "pb_283nm_207_low_comp_vs_208",
+            "Pb-207(low) vs Pb-208",
+            "283.3 nm hyperfine lower component (shared HFS scale)",
+            "-340.2",
+            "0.7",
+            "10^-3 cm^-1",
+            "Moscatelli_et_al_1982_JOSA72_918",
+            pb_u_nat,
+            pb_u_map,
+        ),
+        vch_format_qext_obs_row(
+            "pb_283nm_207_high_comp_vs_208",
+            "Pb-207(high) vs Pb-208",
+            "283.3 nm hyperfine upper component (shared HFS scale)",
+            "+100.1",
+            "0.7",
+            "10^-3 cm^-1",
+            "Moscatelli_et_al_1982_JOSA72_918",
+            pb_u_nat,
+            pb_u_map,
+        ),
+        vch_format_qext_obs_row(
+            "po210_alpha_decay_daughter_and_t12",
+            "Po-210 -> Pb-206 + alpha",
+            "alpha-decay daughter & parent half-life",
+            "138.3763",
+            "0.0025",
+            "d",
+            "Kondev_2025_NDS201_346_ENSDF",
+            po_nat,
+            po_map,
+        ),
+    ])
+
+dec vch_replay_heavy_isos_loop(entries: [VchHeavyIsoEntry], iso_idx: num, n_isos: num, trace_on: num, edge_cnt: num, s_in: num, s_out: num, s_bips: num, lines: [[num]]) -> VchCarrierReplaySt:
+    select(
+        iso_idx >= n_isos,
+        VchCarrierReplaySt("", 0, 12, 2, trace_on, 0, 0, 0, 1, 0, 0, 0, 0, 0, edge_cnt, s_in, s_out, s_bips, lines),
+        vch_replay_heavy_iso_step(entries, iso_idx, n_isos, trace_on, edge_cnt, s_in, s_out, s_bips, lines),
+    )
+
+dec vch_replay_heavy_iso_step(entries: [VchHeavyIsoEntry], iso_idx: num, n_isos: num, trace_on: num, edge_cnt: num, s_in: num, s_out: num, s_bips: num, lines: [[num]]) -> VchCarrierReplaySt:
+    let ent = entries[iso_idx]
+    let carrier_n = ent.hm.outer_seats_s + (ent.n_34 % 2)
+    let iso_st = vch_replay_heavy_carriers_loop(ent.iso_id, ent.hm.z_num, ent.hm.a_mass, 0, carrier_n, trace_on, edge_cnt, s_in, s_out, s_bips, lines)
+    vch_replay_heavy_isos_loop(
+        entries,
+        iso_idx + 1,
+        n_isos,
+        trace_on,
+        iso_st.edge_cnt,
+        iso_st.sensor_in,
+        iso_st.sensor_out,
+        iso_st.sensor_bips,
+        iso_st.lines,
+    )
+
+dec vch_replay_heavy_carriers_loop(iid: [num], z_v: num, a_v: num, cid: num, carrier_n: num, trace_on: num, edge_cnt: num, s_in: num, s_out: num, s_bips: num, lines: [[num]]) -> VchCarrierReplaySt:
+    select(
+        cid >= carrier_n,
+        VchCarrierReplaySt(iid, cid, 12, 2, trace_on, 0, 0, 0, 1, 0, 0, 0, 0, 0, edge_cnt, s_in, s_out, s_bips, lines),
+        vch_replay_heavy_carrier_one(iid, z_v, a_v, cid, carrier_n, trace_on, edge_cnt, s_in, s_out, s_bips, lines),
+    )
+
+dec vch_replay_heavy_carrier_one(iid: [num], z_v: num, a_v: num, cid: num, carrier_n: num, trace_on: num, edge_cnt: num, s_in: num, s_out: num, s_bips: num, lines: [[num]]) -> VchCarrierReplaySt:
+    let v0 = (z_v + a_v + cid) % 16
+    let anc0 = (z_v + cid) % 4
+    let chi0 = select(cid % 2 == 0, 1, -1)
+    let in0 = select(q4_hamming(v0) >= 2, 1, 0)
+    let st_out = vch_carrier_step_loop(
+        VchCarrierReplaySt(iid, cid, 12, 2, trace_on, 1, v0, anc0, chi0, in0, in0, v0, 0, 0, edge_cnt, s_in, s_out, s_bips, lines),
+    )
+    vch_replay_heavy_carriers_loop(
+        iid,
+        z_v,
+        a_v,
+        cid + 1,
+        carrier_n,
+        trace_on,
+        st_out.edge_cnt,
+        st_out.sensor_in,
+        st_out.sensor_out,
+        st_out.sensor_bips,
+        st_out.lines,
+    )
+
+dec vch_run_heavy_passivity(entries: [VchHeavyIsoEntry]) -> VchPassivityResult:
+    assert len(entries) >= 1
+    let empty_l: [[num]] = []
+    let on_st = vch_replay_heavy_isos_loop(entries, 0, len(entries), 1, 0, 0, 0, 0, empty_l)
+    let off_st = vch_replay_heavy_isos_loop(entries, 0, len(entries), 0, 0, 0, 0, 0, empty_l)
+    vch_finish_passivity_audit(on_st, off_st)
+
+dec vch_eval_rc052(doc: JsonDoc, inp_id: num) -> [num]:
+    let c3 = jreq_int(doc, jobj_req(doc, inp_id, "c3"))
+    let max_m = jreq_int(doc, jobj_req(doc, inp_id, "max_group_m"))
+    let iso_ids = jreq_arr(doc, jobj_req(doc, inp_id, "isotopes"))
+    assert c3 == 3 and max_m >= 3 and max_m <= 12 and len(iso_ids) >= 1
+    let empty_s: [[num]] = []
+    let ladder_jsons = vch_build_enclosure_ladder_loop(3, max_m, 0, empty_s)
+    let elems = vch_heavy_elem_syms()
+    let empty_e: [VchHeavyIsoEntry] = []
+    let iso_out = vch_rc052_isos_loop(doc, iso_ids, 0, len(iso_ids), max_m, elems, empty_s, 0, 0, 0, 1, 1, empty_e, empty_s)
+    let ents = iso_out.entries
+    let i_xe132 = vch_resolve_verified_iso(ents, "Xe_132", 54, 132)
+    let i_yb171 = vch_resolve_verified_iso(ents, "Yb_171", 70, 171)
+    let i_yb174 = vch_resolve_verified_iso(ents, "Yb_174", 70, 174)
+    let i_yb176 = vch_resolve_verified_iso(ents, "Yb_176", 70, 176)
+    let i_pb206 = vch_resolve_verified_iso(ents, "Pb_206", 82, 206)
+    let i_pb207 = vch_resolve_verified_iso(ents, "Pb_207", 82, 207)
+    let i_pb208 = vch_resolve_verified_iso(ents, "Pb_208", 82, 208)
+    let i_po210 = vch_resolve_verified_iso(ents, "Po_210", 84, 210)
+    let sc0 = vch_push_single_reos_if_present(ents, "Xe_132", 54, 132, empty_s)
+    let sc1 = vch_push_single_reos_if_present(ents, "Yb_174", 70, 174, sc0)
+    let sc2 = vch_push_single_reos_if_present(ents, "Pb_208", 82, 208, sc1)
+    let sc3 = vch_push_single_reos_if_present(ents, "Po_210", 84, 210, sc2)
+    let cs0 = vch_push_xe_yb_diff(ents, i_xe132, i_yb174, empty_s)
+    let cs1 = vch_push_c18_seat_diff(ents, i_yb174, i_pb208, "Yb_174_to_Pb_208_C18_cross_species", cs0)
+    let cs2 = vch_push_c18_seat_diff(ents, i_pb208, i_po210, "Pb_208_to_Po_210_C18_cross_species", cs1)
+    let ee_yb_json = vch_build_even_even_yb_json(ents, i_yb174, i_yb176)
+    let po_dec_json = vch_build_po210_decay_json(ents, i_po210, i_pb206)
+    let qext_obs_json = vch_build_qext_heavy_obs_json(ents, i_yb171, i_yb174, i_yb176, i_pb206, i_pb207, i_pb208, i_po210)
+    let pass_res = vch_run_heavy_passivity(ents)
+    let ev_json = vch_json_obj([
+        json_kv_str("boundary_normal", "outward"),
+        json_kv_num("carrier_12_RD", RD_12),
+        json_kv_num("max_group_m", max_m),
+        json_kv_num("isotope_count", len(iso_out.json_items)),
+        json_kv_num("frg_stabilized_count", iso_out.stabilized_cnt),
+        json_kv_num("expose_top_shedding_count", iso_out.expose_cnt),
+        json_kv_num("core_34_overload_open_count", iso_out.overload_cnt),
+        json_kv_num("all_rg8_identities_exact", iso_out.all_rg8),
+        json_kv_num("all_frg_operativity_active", iso_out.all_frg_op),
+        json_kv_raw("enclosure_ladder", vch_json_arr(ladder_jsons)),
+        json_kv_raw("isotopes", vch_json_arr(iso_out.json_items)),
+        json_kv_raw("single_control_reos_audits", vch_json_arr(sc3)),
+        json_kv_raw("cross_species_finite_differences", vch_json_arr(cs2)),
+        json_kv_raw("even_even_yb_audit", ee_yb_json),
+        json_kv_raw("po210_boundary_decay_audit", po_dec_json),
+        json_kv_raw("qext_heavy_isotope_observations", qext_obs_json),
+        json_kv_raw("passivity_audit", pass_res.json_text),
+        json_kv_str("model_scope_gate", "DECLARED_MULTI_SHELL_FRG_AWARENESS_MODEL"),
+        json_kv_str("volume_ii_hold_gate", "HOLD_MATTER_I_FULL_NUCLEAR_CHAIN_WITNESS"),
+        json_kv_str("qext_clock_gate", "QUARANTINED_QEXT_OBSERVATIONS_RECORDED_RESIDUAL_UNCOMPUTED"),
+    ])
+    vch_wrap_ok(ev_json)
+
+# =============================================================================
+# Exported Module 3 Dispatcher (`RC-047` .. `RC-052`)
+# =============================================================================
+
+dec eval_vec_cluster_heavy(op: [num], doc: JsonDoc, inp_id: num) -> [num]:
+    select(
+        op == "dec_all_scale_duon_wavelet_packets" or op == "RC-047",
+        vch_eval_rc047(doc, inp_id),
+        select(
+            op == "dec_packet_shell_kick_reflection" or op == "RC-048",
+            vch_eval_rc048(doc, inp_id),
+            select(
+                op == "dec_coord0_hdt_maser_cluster_sadar" or op == "RC-049",
+                vch_eval_rc049(doc, inp_id),
+                select(
+                    op == "dec_tetratrion_decay_and_hdt_stability" or op == "RC-050",
+                    vch_eval_rc050(doc, inp_id),
+                    select(
+                        op == "dec_scale_invariant_rings_and_star_orbits" or op == "RC-051",
+                        vch_eval_rc051(doc, inp_id),
+                        select(
+                            op == "dec_heavy_metals_frg_and_awareness_shells" or op == "RC-052",
+                            vch_eval_rc052(doc, inp_id),
+                            "",
+                        ),
+                    ),
+                ),
+            ),
+        ),
+    )

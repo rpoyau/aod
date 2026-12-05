@@ -2,62 +2,225 @@ name: build
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, dev ]
   pull_request:
   release:
     types: [published]
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  TYPST_VERSION: "0.15.1"
+  TYPST_TARBALL: "typst-x86_64-unknown-linux-musl.tar.xz"
+  TYPST_TARBALL_SHA256: "a6d077d0a95eed5a2eba715b2dae06be954f624ccbf85758a03f389ded33118c"
+
 jobs:
-  build:
+  publication-and-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install pinned Typst, fonts, and Python dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fonts-lmodern poppler-utils python3 python3-pip
+          curl -fsSL "https://github.com/typst/typst/releases/download/v${TYPST_VERSION}/${TYPST_TARBALL}" -o "/tmp/${TYPST_TARBALL}"
+          echo "${TYPST_TARBALL_SHA256}  /tmp/${TYPST_TARBALL}" | sha256sum -c -
+          tar -xf "/tmp/${TYPST_TARBALL}" -C /tmp
+          mkdir -p "$HOME/.local/bin"
+          install -m 755 "/tmp/typst-x86_64-unknown-linux-musl/typst" "$HOME/.local/bin/typst"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/typst" --version
+          python3 -m pip install --upgrade pip
+          if [ -f requirements-ci.txt ]; then python3 -m pip install -r requirements-ci.txt; fi
+          python3 -m pip install pypdf
+
+      - name: Build canonical Typst primary PDFs
+        run: |
+          python3 scripts/build_publication.py --outdir _build/pub --check-registry
+          cp _build/pub/main.pdf main.pdf
+          cp _build/pub/manual.pdf manual.pdf
+          typst compile --root . --creation-timestamp 0 dec/docs/manual/main.typ _build/pub/dec1.pdf
+          typst compile --root . --creation-timestamp 0 dec/docs/manual/main.typ _build/pub/dec2.pdf
+          cmp _build/pub/dec1.pdf _build/pub/dec2.pdf
+          cp _build/pub/dec1.pdf dec.pdf
+
+      - name: Audit executed scientific sources (canonical Typst, normal and -O)
+        run: |
+          python3 scripts/audit_scientific_sources.py . > _build/pub/audit_norm.json
+          python3 -O scripts/audit_scientific_sources.py . > _build/pub/audit_opt.json
+          cmp _build/pub/audit_norm.json _build/pub/audit_opt.json
+
+      - name: Check Zenodo references
+        run: |
+          python3 scripts/sync_zenodo_references.py --check
+
+      - name: Upload canonical Typst PDFs for release packaging
+        uses: actions/upload-artifact@v4
+        with:
+          name: canonical-pdfs
+          retention-days: 1
+          path: |
+            main.pdf
+            manual.pdf
+            dec.pdf
+
+  dec-reference-engine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install pinned Typst and fonts for zero-raster PDF audit
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fonts-lmodern poppler-utils
+          curl -fsSL "https://github.com/typst/typst/releases/download/v${TYPST_VERSION}/${TYPST_TARBALL}" -o "/tmp/${TYPST_TARBALL}"
+          echo "${TYPST_TARBALL_SHA256}  /tmp/${TYPST_TARBALL}" | sha256sum -c -
+          tar -xf "/tmp/${TYPST_TARBALL}" -C /tmp
+          mkdir -p "$HOME/.local/bin"
+          install -m 755 "/tmp/typst-x86_64-unknown-linux-musl/typst" "$HOME/.local/bin/typst"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/typst" --version
+
+      - name: Emit frozen Stage-0 seed outside workspace, bootstrap self-hosted dec, and verify 18 sectors + 60 vectors
+        run: |
+          test ! -d crates -a ! -d manual/engine -a ! -d manual/scripts
+          test -z "$(find . -path './.git' -prune -o -name '*.rs' -print)"
+          test -z "$(find dec -name '*.py' -o -name '*.rs' -print)"
+          test -z "$(find manual \( -path 'manual/data/temporal_anchor/source' -o -path 'manual/data/historical_metrology' \) -prune -o \( -name '*.py' -o -name '*.rs' \) -print)"
+          SEED_COMMIT="$(python3 -c 'import json; print(json.load(open("dec/BOOTSTRAP_SEED.json"))["origin_commit"])')"
+          rm -rf /tmp/aod-dec-seed /tmp/dec-seed-linux-x86_64
+          git init /tmp/aod-dec-seed
+          git -C /tmp/aod-dec-seed fetch --depth 1 https://github.com/rpoyau/aod-dec.git "$SEED_COMMIT"
+          git -C /tmp/aod-dec-seed checkout FETCH_HEAD
+          CARGO_TARGET_DIR=/tmp/aod-dec-seed-target cargo run --release --manifest-path /tmp/aod-dec-seed/Cargo.toml --offline --locked -- bootstrap-verify --compiler /tmp/aod-dec-seed/self_host/dec_seed.dec --emit-stage2 /tmp/dec-seed-linux-x86_64
+          rm -rf /tmp/aod-dec-seed /tmp/aod-dec-seed-target
+          mkdir -p _build/bin _build/dec/mv_work
+          ./dec/bootstrap.sh /tmp/dec-seed-linux-x86_64 _build/bin/dec
+          _build/bin/dec version
+          _build/bin/dec build dec/engine/cli.dec -o _build/bin/dec-engine
+          _build/bin/dec-engine --verify-all --verify-vectors --check-zero-float --report _build/dec/engine_run1.json
+          _build/bin/dec-engine --verify-all --verify-vectors --check-zero-float --report _build/dec/engine_run2.json
+          _build/bin/dec-engine --sector awareness --check-zero-float > /dev/null
+          _build/bin/dec-engine --sector awareness_octaves_reos --check-zero-float > /dev/null
+          cmp _build/dec/engine_run1.json _build/dec/engine_run2.json
+          ALL_DEC="$(find dec -name '*.dec' | sort)"
+          test "$(echo "$ALL_DEC" | wc -w)" -eq 50
+          _build/bin/dec run dec/tools/dec_fmt.dec -- check $ALL_DEC
+          _build/bin/dec build dec/tools/dec_audit.dec -o _build/bin/dec-audit
+          for f in $ALL_DEC; do _build/bin/dec-audit "$f" strict_num > /dev/null; done
+          for m in chamber cluster_sadar cyclotomic markov q4 support wavelet; do _build/bin/dec-audit "dec/stdlib/${m}.dec" pure_math > /dev/null; done
+          _build/bin/dec run dec/tools/dec_docgen.dec -- check dec/docs/manual/chapters/08_selfhost_num_api.typ dec/stdlib/*.dec
+          _build/bin/dec run dec/tools/dec_manual_data.dec -- check dec/docs/manual/data/selfhost_num_witnesses.json
+          _build/bin/dec run dec/tools/dec_manual_verify.dec -- _build/bin/dec _build/dec/mv_work
+          _build/bin/dec run dec/tools/test_sys_primitives.dec -- unit /tmp/dec_sys_unit.tmp
+          rm -f /tmp/dec_sys_unit.tmp
+          python3 scripts/build_publication.py --outdir _build/dec/pub1 --check-registry
+          python3 scripts/build_publication.py --outdir _build/dec/pub2 --check-registry
+          typst compile --root . --creation-timestamp 0 dec/docs/manual/main.typ _build/dec/dec1.pdf
+          typst compile --root . --creation-timestamp 0 dec/docs/manual/main.typ _build/dec/dec2.pdf
+          _build/bin/dec build dec/tools/dec_audit_pdf.dec -o _build/bin/dec-audit-pdf
+          _build/bin/dec-audit-pdf _build/dec/pub1/main.pdf _build/dec/pub2/main.pdf
+          _build/bin/dec-audit-pdf _build/dec/pub1/manual.pdf _build/dec/pub2/manual.pdf
+          _build/bin/dec-audit-pdf _build/dec/dec1.pdf _build/dec/dec2.pdf
+          test "$(pdfimages -list _build/dec/dec1.pdf | wc -l)" -le 2
+
+      - name: Upload self-hosted dec binaries and verification report
+        uses: actions/upload-artifact@v4
+        with:
+          name: dec-binaries
+          retention-days: 1
+          path: |
+            _build/bin/dec
+            _build/bin/dec-engine
+            _build/dec/engine_run1.json
+
+  test-suite:
+    needs:
+      - dec-reference-engine
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download self-hosted dec binaries
+        uses: actions/download-artifact@v4
+        with:
+          name: dec-binaries
+          path: _build
+
+      - name: Install pinned Typst, fonts, and Python test dependencies
+        run: |
+          chmod +x _build/bin/dec _build/bin/dec-engine
+          sudo apt-get update
+          sudo apt-get install -y fonts-lmodern poppler-utils python3 python3-pip zip unzip
+          curl -fsSL "https://github.com/typst/typst/releases/download/v${TYPST_VERSION}/${TYPST_TARBALL}" -o "/tmp/${TYPST_TARBALL}"
+          echo "${TYPST_TARBALL_SHA256}  /tmp/${TYPST_TARBALL}" | sha256sum -c -
+          tar -xf "/tmp/${TYPST_TARBALL}" -C /tmp
+          mkdir -p "$HOME/.local/bin"
+          install -m 755 "/tmp/typst-x86_64-unknown-linux-musl/typst" "$HOME/.local/bin/typst"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/typst" --version
+          python3 -m pip install --upgrade pip
+          if [ -f requirements-ci.txt ]; then python3 -m pip install -r requirements-ci.txt; fi
+          python3 -m pip install pytest pypdf
+
+      - name: Run canonical test suite (no optional LaTeX export)
+        run: |
+          mkdir -p _build
+          set -o pipefail
+          if [ -d tests ]; then
+            pytest -q --durations=30 --junitxml=_build/pytest_junit.xml | tee tests.txt
+          else
+            echo "pytest: tests directory not present" | tee tests.txt
+          fi
+
+      - name: Upload test results and timing report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-suite-outputs
+          retention-days: 7
+          path: |
+            tests.txt
+            _build/pytest_junit.xml
+
+  package-release:
+    needs:
+      - publication-and-audit
+      - dec-reference-engine
+      - test-suite
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install TeX and Python dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y latexmk texlive-xetex texlive-bibtex-extra texlive-latex-extra python3 python3-pip zip unzip
-          python3 -m pip install --upgrade pip
-          if [ -f requirements-ci.txt ]; then python3 -m pip install -r requirements-ci.txt; fi
-          python3 -m pip install pytest sympy pandas matplotlib
+      - name: Download canonical PDFs and test log
+        uses: actions/download-artifact@v4
+        with:
+          name: canonical-pdfs
+          path: .
 
-      - name: Build main note
-        run: |
-          latexmk -xelatex -interaction=nonstopmode -halt-on-error main.tex
+      - name: Download test log
+        uses: actions/download-artifact@v4
+        with:
+          name: test-suite-outputs
+          path: _build/test_outputs
 
-      - name: Build manual
+      - name: Check Zenodo references and build release artifacts
         run: |
-          latexmk -cd -xelatex -interaction=nonstopmode -halt-on-error manual/main.tex
-          cp manual/main.pdf manual.pdf
-
-      - name: Audit executed scientific sources
-        run: |
-          python3 scripts/audit_scientific_sources.py . --build-root .
-
-      - name: Run test suite
-        run: |
-          set -o pipefail
-          if [ -d tests ]; then
-            pytest -q | tee tests.txt
-          else
-            echo "pytest: tests directory not present" | tee tests.txt
-          fi
-
-      - name: Check Zenodo references
-        run: |
+          cp _build/test_outputs/tests.txt tests.txt
           python3 scripts/sync_zenodo_references.py --check
-
-      - name: Build release artifacts
-        run: |
-          python3 scripts/build_release_bundle.py --outdir dist --tests tests.txt --main main.pdf --manual manual.pdf
+          python3 scripts/build_release_bundle.py --outdir dist --tests tests.txt --main main.pdf --manual manual.pdf --dec dec.pdf
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
           name: aod-temporal-dynamics
-          path: dist/*
+          path: |
+            dist/*
 
       - name: Upload release assets
         if: github.event_name == 'release'
@@ -67,6 +230,7 @@ jobs:
           gh release upload "${{ github.event.release.tag_name }}" \
             dist/main.pdf \
             dist/manual.pdf \
+            dist/dec.pdf \
             dist/source.zip \
             dist/bundle.zip \
             dist/tests.txt \

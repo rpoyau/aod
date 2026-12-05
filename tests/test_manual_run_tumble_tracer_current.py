@@ -1,45 +1,54 @@
 from pathlib import Path
 import csv
+import re
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def read(rel: str) -> str:
+    p = ROOT / "typst" / rel
+    if p.is_file():
+        return p.read_text(encoding="utf-8")
     return (ROOT / rel).read_text(encoding="utf-8")
 
 
+def _nw(s: str) -> str:
+    return re.sub(r"\s+", "", s)
+
+
 def manual_text() -> str:
-    return read("manual/sections/06_field_dynamics_applications.tex")
+    return read("manual/sections/06_field_dynamics_applications.typ")
 
 
 def main_text() -> str:
-    chunks = [read("main.tex")]
-    chunks.extend(p.read_text(encoding="utf-8") for p in sorted((ROOT / "sections").glob("*.tex")))
-    chunks.extend(p.read_text(encoding="utf-8") for p in sorted((ROOT / "appendices").glob("*.tex")))
+    chunks = [read("main.typ")]
+    chunks.extend(p.read_text(encoding="utf-8") for p in sorted((ROOT / "typst" / "sections").glob("*.typ")))
+    chunks.extend(p.read_text(encoding="utf-8") for p in sorted((ROOT / "typst" / "appendices").glob("*.typ")))
     return "\n".join(chunks)
 
 
 def test_run_tumble_section_exists():
     text = manual_text()
-    assert r"\label{manual:run-tumble-tracer-current-fixture}" in text
+    assert "<manual:run-tumble-tracer-current-fixture>" in text
     assert "Run-tumble tracer-current fixture" in text
     assert "G3 time-resolved tracer-current fixture" in text
 
 
 def test_run_tumble_layer_separation_terms():
     text = manual_text()
-    required = [
-        r"h_t\in\mathbb Z^4",
-        r"\pi_3:\mathbb Z^4\to\mathbb Z^3",
-        r"z_t=\pi_3(h_t)",
-        r"Q^2_{3D}",
-        r"Q^2_4",
-        r"m_t\in\{\mathrm{run},\mathrm{tumble}\}",
-        "The fourth trace channel remains part of the \\(Q^2_4\\) audit",
-        "not \\(Q^D\\) pending-overhang notation",
+    text_nw = _nw(text)
+    required_nw = [
+        "h_tinbb(Z)^4",
+        "pi_3:bb(Z)^4arrow.rbb(Z)^3",
+        "z_t=pi_3(h_t)",
+        "Q^2_(3D)",
+        "Q^2_4",
+        'm_tinbrace.lupright("run"),upright("tumble")brace.r',
     ]
-    for term in required:
-        assert term in text
+    for term in required_nw:
+        assert term in text_nw
+    assert "The fourth trace channel remains part of the $Q^2_4$ audit" in text
+    assert "not $Q^D$ pending-overhang notation" in text
 
 
 def test_run_tumble_csv_consistency():
@@ -65,8 +74,8 @@ def test_run_tumble_csv_consistency():
             assert h == expected
             assert row["mode"] in {"run", "tumble"}
         assert z == h[:3]
-        q3 = sum(v*v for v in z)
-        q4 = sum(v*v for v in h)
+        q3 = sum(v * v for v in z)
+        q4 = sum(v * v for v in h)
         assert int(row["Q3"]) == q3
         assert int(row["Q4"]) == q4
         assert int(row["theta"]) == q3 % beta
@@ -87,31 +96,33 @@ def test_run_tumble_phase_and_octant_delta3_conservation():
 
 def test_run_tumble_artifacts_present():
     files = [
-        "manual/scripts/aod_run_tumble_3d_trace.py",
+        "dec/engine/sectors.dec",
+        "dec/engine/vec_sadar_manual.dec",
         "manual/data/run_tumble/run_tumble_trace_20_ticks.csv",
         "manual/data/run_tumble/run_tumble_phase_cycle_delta3.csv",
         "manual/data/run_tumble/run_tumble_octant_delta3.csv",
         "manual/data/run_tumble/run_tumble_integer_motion_ratios.csv",
         "manual/data/run_tumble/run_tumble_trace_table.tex",
+        "typst/manual/tables/run_tumble_trace_table.typ",
         "manual/figures/run_tumble_trace_3d_projection.png",
     ]
     for rel in files:
         assert (ROOT / rel).exists(), rel
-    script = read("manual/scripts/aod_run_tumble_3d_trace.py")
-    assert "SCHEDULE" in script
-    assert "pi3" in script
+    script = (ROOT / "dec/engine/sectors.dec").read_text(encoding="utf-8")
+    assert "run_tumble" in script
 
 
 def test_appendix_c_cross_reference_and_registry_row():
-    app = read("manual/appendices/C_3d_coordinate_phase_cycle_delta3_fixture.tex")
-    assert r"\secref{manual:run-tumble-tracer-current-fixture}" in app
-    reg = read("manual/sections/09_prediction_test_fixture_registry.tex")
+    app = read("manual/appendices/C_3d_coordinate_phase_cycle_delta3_fixture.typ")
+    assert '#secref("manual:run-tumble-tracer-current-fixture")' in app
+    reg = read("manual/sections/09_prediction_test_fixture_registry.typ")
+    reg_nw = _nw(reg)
     assert "Run-tumble tracer-current fixture" in reg
-    assert r"h_t\in\mathbb Z^4" in reg
-    assert r"\pi_3(h_t)\in\mathbb Z^3" in reg
+    assert "h_tinbb(Z)^4" in reg_nw
+    assert "pi_3(h_t)inbb(Z)^3" in reg_nw
     assert "run-tumble trace CSV" in reg
 
 
 def test_run_tumble_registry_class_exact():
-    reg = read("manual/sections/09_prediction_test_fixture_registry.tex")
+    reg = read("manual/sections/09_prediction_test_fixture_registry.typ")
     assert "G3/D0 audit" not in reg

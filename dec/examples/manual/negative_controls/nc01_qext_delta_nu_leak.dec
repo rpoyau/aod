@@ -1,0 +1,3 @@
+# Negative Control nc01 — Division by 0_H carry-barrier hinge MUST fail closed on stage2!
+dec main() -> num:
+    1 / 0_H

@@ -1,0 +1,2877 @@
+{
+  "entries": {
+    "app:ao-field-fractal-properties": {
+      "display": "J",
+      "kind": "appendix",
+      "number": "J",
+      "page": 67
+    },
+    "app:ao-field-fractal-properties:accessor": {
+      "display": "J.2",
+      "kind": "appendix-subsection",
+      "number": "J.2",
+      "page": 67
+    },
+    "app:ao-field-fractal-properties:scope": {
+      "display": "J.1",
+      "kind": "appendix-subsection",
+      "number": "J.1",
+      "page": 67
+    },
+    "app:cc-active-naming-set": {
+      "display": "B.5",
+      "kind": "appendix-subsection",
+      "number": "B.5",
+      "page": 59
+    },
+    "app:cc-basic-shared-hexon": {
+      "display": "B.4.2",
+      "kind": "appendix-subsubsection",
+      "number": "B.4.2",
+      "page": 59
+    },
+    "app:cc-count-basis": {
+      "display": "B.4.1",
+      "kind": "appendix-subsubsection",
+      "number": "B.4.1",
+      "page": 59
+    },
+    "app:cc-count-compression": {
+      "display": "B.4",
+      "kind": "appendix-subsection",
+      "number": "B.4",
+      "page": 59
+    },
+    "app:cc-curl": {
+      "display": "B.1",
+      "kind": "appendix-subsection",
+      "number": "B.1",
+      "page": 58
+    },
+    "app:cc-curling-curls": {
+      "display": "B.1",
+      "kind": "appendix-subsection",
+      "number": "B.1",
+      "page": 58
+    },
+    "app:cc-dion": {
+      "display": "B.1",
+      "kind": "appendix-subsection",
+      "number": "B.1",
+      "page": 58
+    },
+    "app:cc-duad": {
+      "display": "B.1",
+      "kind": "appendix-subsection",
+      "number": "B.1",
+      "page": 58
+    },
+    "app:cc-duon-duad-cycle": {
+      "display": "B.1",
+      "kind": "appendix-subsection",
+      "number": "B.1",
+      "page": 58
+    },
+    "app:cc-families": {
+      "display": "B.2",
+      "kind": "appendix-subsection",
+      "number": "B.2",
+      "page": 59
+    },
+    "app:cc-filled-shared-enclosures": {
+      "display": "B.4.3",
+      "kind": "appendix-subsubsection",
+      "number": "B.4.3",
+      "page": 59
+    },
+    "app:cc-hinge-triad": {
+      "display": "B.1",
+      "kind": "appendix-subsection",
+      "number": "B.1",
+      "page": 58
+    },
+    "app:cc-monon": {
+      "display": "B.1",
+      "kind": "appendix-subsection",
+      "number": "B.1",
+      "page": 58
+    },
+    "app:cc-naming-conventions": {
+      "display": "B.1",
+      "kind": "appendix-subsection",
+      "number": "B.1",
+      "page": 58
+    },
+    "app:cc-nested-curl": {
+      "display": "B.1",
+      "kind": "appendix-subsection",
+      "number": "B.1",
+      "page": 58
+    },
+    "app:cc-pin-curl": {
+      "display": "B.1",
+      "kind": "appendix-subsection",
+      "number": "B.1",
+      "page": 58
+    },
+    "app:cc-standalone-enclosed-names": {
+      "display": "B.5",
+      "kind": "appendix-subsection",
+      "number": "B.5",
+      "page": 59
+    },
+    "app:cc-support-enclosure-names": {
+      "display": "B.3",
+      "kind": "appendix-subsection",
+      "number": "B.3",
+      "page": 59
+    },
+    "app:cc-tetrion-tetron-tetratrion": {
+      "display": "B.1.1",
+      "kind": "appendix-subsubsection",
+      "number": "B.1.1",
+      "page": 58
+    },
+    "app:closure-role-separation": {
+      "display": "E",
+      "kind": "appendix",
+      "number": "E",
+      "page": 64
+    },
+    "app:combinatorics-rd-tests": {
+      "display": "H",
+      "kind": "appendix",
+      "number": "H",
+      "page": 65
+    },
+    "app:curling-curls": {
+      "display": "B",
+      "kind": "appendix",
+      "number": "B",
+      "page": 58
+    },
+    "app:cycle-shedding-demo-falsification": {
+      "display": "D.3",
+      "kind": "appendix-subsection",
+      "number": "D.3",
+      "page": 62
+    },
+    "app:cycle-shedding-demo-scope": {
+      "display": "D.1",
+      "kind": "appendix-subsection",
+      "number": "D.1",
+      "page": 61
+    },
+    "app:cycle-shedding-demo-setup": {
+      "display": "D.1",
+      "kind": "appendix-subsection",
+      "number": "D.1",
+      "page": 61
+    },
+    "app:cycle-shedding-demo-statements": {
+      "display": "D.2",
+      "kind": "appendix-subsection",
+      "number": "D.2",
+      "page": 61
+    },
+    "app:cycle-shedding-demonstration": {
+      "display": "D",
+      "kind": "appendix",
+      "number": "D",
+      "page": 61
+    },
+    "app:fractal-address-bip-biz": {
+      "display": "A",
+      "kind": "appendix",
+      "number": "A",
+      "page": 58
+    },
+    "app:fractal-address:scope": {
+      "display": "A.1",
+      "kind": "appendix-subsection",
+      "number": "A.1",
+      "page": 58
+    },
+    "app:fractal-address:setup": {
+      "display": "A.2",
+      "kind": "appendix-subsection",
+      "number": "A.2",
+      "page": 58
+    },
+    "app:fractal-address:statements": {
+      "display": "A.3",
+      "kind": "appendix-subsection",
+      "number": "A.3",
+      "page": 58
+    },
+    "app:glossary": {
+      "display": "E",
+      "kind": "appendix",
+      "number": "E",
+      "page": 62
+    },
+    "app:index-discipline": {
+      "display": "E",
+      "kind": "appendix",
+      "number": "E",
+      "page": 64
+    },
+    "app:path-complexity-quarantine": {
+      "display": "I",
+      "kind": "appendix",
+      "number": "I",
+      "page": 66
+    },
+    "app:proto:eq:four-step-load": {
+      "display": "(199)",
+      "kind": "equation",
+      "number": "199",
+      "page": 66
+    },
+    "app:proto:falsification": {
+      "display": "I.4",
+      "kind": "appendix-subsection",
+      "number": "I.4",
+      "page": 67
+    },
+    "app:proto:path-growth": {
+      "display": "I.3",
+      "kind": "appendix-subsection",
+      "number": "I.3",
+      "page": 66
+    },
+    "app:proto:scope": {
+      "display": "I.1",
+      "kind": "appendix-subsection",
+      "number": "I.1",
+      "page": 66
+    },
+    "app:proto:statements": {
+      "display": "I.2",
+      "kind": "appendix-subsection",
+      "number": "I.2",
+      "page": 66
+    },
+    "app:rd-tests:audit": {
+      "display": "H.6",
+      "kind": "appendix-subsection",
+      "number": "H.6",
+      "page": 66
+    },
+    "app:rd-tests:corollaries": {
+      "display": "H.5",
+      "kind": "appendix-subsection",
+      "number": "H.5",
+      "page": 65
+    },
+    "app:rd-tests:markov-kernel": {
+      "display": "H.3",
+      "kind": "appendix-subsection",
+      "number": "H.3",
+      "page": 65
+    },
+    "app:rd-tests:scope": {
+      "display": "H.1",
+      "kind": "appendix-subsection",
+      "number": "H.1",
+      "page": 65
+    },
+    "app:rd-tests:setup": {
+      "display": "H.2",
+      "kind": "appendix-subsection",
+      "number": "H.2",
+      "page": 65
+    },
+    "app:rd-tests:statements": {
+      "display": "H.4",
+      "kind": "appendix-subsection",
+      "number": "H.4",
+      "page": 65
+    },
+    "app:rd:eq:branch-hinge-rd": {
+      "display": "(195)",
+      "kind": "equation",
+      "number": "195",
+      "page": 65
+    },
+    "app:rd:eq:path-support": {
+      "display": "(196)",
+      "kind": "equation",
+      "number": "196",
+      "page": 65
+    },
+    "app:rd:eq:reflected-return": {
+      "display": "(197)",
+      "kind": "equation",
+      "number": "197",
+      "page": 66
+    },
+    "app:rd:eq:single-hinge-return": {
+      "display": "(198)",
+      "kind": "equation",
+      "number": "198",
+      "page": 66
+    },
+    "app:scoped-flux-cancellation": {
+      "display": "G",
+      "kind": "appendix",
+      "number": "G",
+      "page": 64
+    },
+    "app:scoped-flux:eq:afc-pairing": {
+      "display": "(193)",
+      "kind": "equation",
+      "number": "193",
+      "page": 64
+    },
+    "app:scoped-flux:eq:residual": {
+      "display": "(194)",
+      "kind": "equation",
+      "number": "194",
+      "page": 65
+    },
+    "app:scoped-flux:falsification": {
+      "display": "G.3",
+      "kind": "appendix-subsection",
+      "number": "G.3",
+      "page": 65
+    },
+    "app:scoped-flux:scope": {
+      "display": "G.1",
+      "kind": "appendix-subsection",
+      "number": "G.1",
+      "page": 64
+    },
+    "app:scoped-flux:statements": {
+      "display": "G.2",
+      "kind": "appendix-subsection",
+      "number": "G.2",
+      "page": 64
+    },
+    "app:stoch-alpha-advantage": {
+      "display": "C.3.3",
+      "kind": "appendix-subsubsection",
+      "number": "C.3.3",
+      "page": 60
+    },
+    "app:stoch-crowning": {
+      "display": "C.3.2",
+      "kind": "appendix-subsubsection",
+      "number": "C.3.2",
+      "page": 60
+    },
+    "app:stoch-derivation": {
+      "display": "C.4",
+      "kind": "appendix-subsection",
+      "number": "C.4",
+      "page": 61
+    },
+    "app:stoch-falsification": {
+      "display": "C.5",
+      "kind": "appendix-subsection",
+      "number": "C.5",
+      "page": 61
+    },
+    "app:stoch-history-family": {
+      "display": "C.3.1",
+      "kind": "appendix-subsubsection",
+      "number": "C.3.1",
+      "page": 60
+    },
+    "app:stoch-retained-history-family": {
+      "display": "C.3.4",
+      "kind": "appendix-subsubsection",
+      "number": "C.3.4",
+      "page": 60
+    },
+    "app:stoch-scope": {
+      "display": "C.1",
+      "kind": "appendix-subsection",
+      "number": "C.1",
+      "page": 60
+    },
+    "app:stoch-setup": {
+      "display": "C.2",
+      "kind": "appendix-subsection",
+      "number": "C.2",
+      "page": 60
+    },
+    "app:stoch-statements": {
+      "display": "C.3",
+      "kind": "appendix-subsection",
+      "number": "C.3",
+      "page": 60
+    },
+    "app:stochastic-crowning": {
+      "display": "C",
+      "kind": "appendix",
+      "number": "C",
+      "page": 60
+    },
+    "app:stochastic:eq:alpha-advantage": {
+      "display": "(189)",
+      "kind": "equation",
+      "number": "189",
+      "page": 60
+    },
+    "app:stochastic:eq:ret-alpha-advantage": {
+      "display": "(190)",
+      "kind": "equation",
+      "number": "190",
+      "page": 61
+    },
+    "app:wave": {
+      "display": "F",
+      "kind": "appendix",
+      "number": "F",
+      "page": 64
+    },
+    "app:wave:cycle-wave-identity": {
+      "display": "F.1",
+      "kind": "appendix-subsection",
+      "number": "F.1",
+      "page": 64
+    },
+    "app:wave:eq:wave-sadar-presentation": {
+      "display": "(192)",
+      "kind": "equation",
+      "number": "192",
+      "page": 64
+    },
+    "app:wave:falsification": {
+      "display": "F.2",
+      "kind": "appendix-subsection",
+      "number": "F.2",
+      "page": 64
+    },
+    "app:wave:flux-current": {
+      "display": "F.1",
+      "kind": "appendix-subsection",
+      "number": "F.1",
+      "page": 64
+    },
+    "app:wave:fractal-growth-temporal-direction": {
+      "display": "F.1",
+      "kind": "appendix-subsection",
+      "number": "F.1",
+      "page": 64
+    },
+    "app:wave:scope": {
+      "display": "F.1",
+      "kind": "appendix-subsection",
+      "number": "F.1",
+      "page": 64
+    },
+    "def:m3-cell-complex": {
+      "display": "7.1",
+      "kind": "subsection",
+      "number": "7.1",
+      "page": 55
+    },
+    "def:m3-map": {
+      "display": "7.3",
+      "kind": "subsection",
+      "number": "7.3",
+      "page": 56
+    },
+    "eq:adar-channel": {
+      "display": "(105)",
+      "kind": "equation",
+      "number": "105",
+      "page": 30
+    },
+    "eq:admitted-kernel": {
+      "display": "(74)",
+      "kind": "equation",
+      "number": "74",
+      "page": 24
+    },
+    "eq:afc-flux-ao-resolution": {
+      "display": "(83)",
+      "kind": "equation",
+      "number": "83",
+      "page": 25
+    },
+    "eq:afc-stokes-used": {
+      "display": "(82)",
+      "kind": "equation",
+      "number": "82",
+      "page": 25
+    },
+    "eq:ao-chiral-cycle-presentation": {
+      "display": "(147)",
+      "kind": "equation",
+      "number": "147",
+      "page": 46
+    },
+    "eq:ao-kernel": {
+      "display": "(45)",
+      "kind": "equation",
+      "number": "45",
+      "page": 18
+    },
+    "eq:ao-oa-oriented-value": {
+      "display": "5.5.4",
+      "kind": "subsubsection",
+      "number": "5.5.4",
+      "page": 31
+    },
+    "eq:ao-rd-accessor-kernel": {
+      "display": "(50)",
+      "kind": "equation",
+      "number": "50",
+      "page": 18
+    },
+    "eq:aod-wavelet-continuation": {
+      "display": "(57)",
+      "kind": "equation",
+      "number": "57",
+      "page": 19
+    },
+    "eq:atomic-h1": {
+      "display": "(8)",
+      "kind": "equation",
+      "number": "8",
+      "page": 8
+    },
+    "eq:atomic-probability-one": {
+      "display": "(9)",
+      "kind": "equation",
+      "number": "9",
+      "page": 9
+    },
+    "eq:awareness-active": {
+      "display": "(172)",
+      "kind": "equation",
+      "number": "172",
+      "page": 52
+    },
+    "eq:awareness-carriage": {
+      "display": "(176)",
+      "kind": "equation",
+      "number": "176",
+      "page": 53
+    },
+    "eq:awareness-cell-density": {
+      "display": "(178)",
+      "kind": "equation",
+      "number": "178",
+      "page": 54
+    },
+    "eq:awareness-iterated-carriage": {
+      "display": "(177)",
+      "kind": "equation",
+      "number": "177",
+      "page": 53
+    },
+    "eq:awareness-operative-set": {
+      "display": "(173)",
+      "kind": "equation",
+      "number": "173",
+      "page": 52
+    },
+    "eq:awareness-reos-response": {
+      "display": "(179)",
+      "kind": "equation",
+      "number": "179",
+      "page": 54
+    },
+    "eq:awareness-state-factorization": {
+      "display": "(170)",
+      "kind": "equation",
+      "number": "170",
+      "page": 51
+    },
+    "eq:b-scoped-channel-attention": {
+      "display": "(87)",
+      "kind": "equation",
+      "number": "87",
+      "page": 26
+    },
+    "eq:b-scoped-channel-pressure": {
+      "display": "(86)",
+      "kind": "equation",
+      "number": "86",
+      "page": 26
+    },
+    "eq:b-scoped-divergence": {
+      "display": "(81)",
+      "kind": "equation",
+      "number": "81",
+      "page": 25
+    },
+    "eq:b-scoped-flux": {
+      "display": "(88)",
+      "kind": "equation",
+      "number": "88",
+      "page": 26
+    },
+    "eq:b-scoped-flux-antisymmetry": {
+      "display": "(90)",
+      "kind": "equation",
+      "number": "90",
+      "page": 26
+    },
+    "eq:b-scoped-flux-expanded": {
+      "display": "(89)",
+      "kind": "equation",
+      "number": "89",
+      "page": 26
+    },
+    "eq:b-scoped-stokes": {
+      "display": "(91)",
+      "kind": "equation",
+      "number": "91",
+      "page": 26
+    },
+    "eq:beat-count": {
+      "display": "(149)",
+      "kind": "equation",
+      "number": "149",
+      "page": 47
+    },
+    "eq:beat-reclosure": {
+      "display": "(21)",
+      "kind": "equation",
+      "number": "21",
+      "page": 11
+    },
+    "eq:branch-hinge-rd": {
+      "display": "(31)",
+      "kind": "equation",
+      "number": "31",
+      "page": 14
+    },
+    "eq:branch-hinge-rd-symmetric": {
+      "display": "(32)",
+      "kind": "equation",
+      "number": "32",
+      "page": 14
+    },
+    "eq:burden-overhang": {
+      "display": "(113)",
+      "kind": "equation",
+      "number": "113",
+      "page": 31
+    },
+    "eq:cadence-ratio": {
+      "display": "(68)",
+      "kind": "equation",
+      "number": "68",
+      "page": 22
+    },
+    "eq:causal-update": {
+      "display": "(109)",
+      "kind": "equation",
+      "number": "109",
+      "page": 31
+    },
+    "eq:closure-certificate": {
+      "display": "(13)",
+      "kind": "equation",
+      "number": "13",
+      "page": 10
+    },
+    "eq:closure-memory": {
+      "display": "(19)",
+      "kind": "equation",
+      "number": "19",
+      "page": 11
+    },
+    "eq:closure-not-isotropy": {
+      "display": "(17)",
+      "kind": "equation",
+      "number": "17",
+      "page": 10
+    },
+    "eq:closure-phase": {
+      "display": "(16)",
+      "kind": "equation",
+      "number": "16",
+      "page": 10
+    },
+    "eq:closure-phase-step-count": {
+      "display": "(15)",
+      "kind": "equation",
+      "number": "15",
+      "page": 10
+    },
+    "eq:closure-phase-window": {
+      "display": "(23)",
+      "kind": "equation",
+      "number": "23",
+      "page": 11
+    },
+    "eq:closure-residual": {
+      "display": "(117)",
+      "kind": "equation",
+      "number": "117",
+      "page": 34
+    },
+    "eq:closure-trace": {
+      "display": "(12)",
+      "kind": "equation",
+      "number": "12",
+      "page": 10
+    },
+    "eq:cluster-chiral-parity-split": {
+      "display": "(115)",
+      "kind": "equation",
+      "number": "115",
+      "page": 32
+    },
+    "eq:cluster-core-shell-chiral-beat": {
+      "display": "(128)",
+      "kind": "equation",
+      "number": "128",
+      "page": 39
+    },
+    "eq:cluster-sadar-balance": {
+      "display": "(114)",
+      "kind": "equation",
+      "number": "114",
+      "page": 32
+    },
+    "eq:complete-coupling-state": {
+      "display": "(54)",
+      "kind": "equation",
+      "number": "54",
+      "page": 19
+    },
+    "eq:complete-wave-state": {
+      "display": "(53)",
+      "kind": "equation",
+      "number": "53",
+      "page": 19
+    },
+    "eq:continuation-domain-split": {
+      "display": "(73)",
+      "kind": "equation",
+      "number": "73",
+      "page": 24
+    },
+    "eq:count-comparator-realization": {
+      "display": "(70)",
+      "kind": "equation",
+      "number": "70",
+      "page": 22
+    },
+    "eq:coupling-trace": {
+      "display": "(56)",
+      "kind": "equation",
+      "number": "56",
+      "page": 19
+    },
+    "eq:crown-advance": {
+      "display": "(18)",
+      "kind": "equation",
+      "number": "18",
+      "page": 11
+    },
+    "eq:cumulative-closure-counts": {
+      "display": "(22)",
+      "kind": "equation",
+      "number": "22",
+      "page": 11
+    },
+    "eq:curling-support-model": {
+      "display": "(36)",
+      "kind": "equation",
+      "number": "36",
+      "page": 16
+    },
+    "eq:current-magnitude-split": {
+      "display": "(96)",
+      "kind": "equation",
+      "number": "96",
+      "page": 28
+    },
+    "eq:cut-running-form": {
+      "display": "(4)",
+      "kind": "equation",
+      "number": "4",
+      "page": 7
+    },
+    "eq:cycle-rd-accessor": {
+      "display": "(44)",
+      "kind": "equation",
+      "number": "44",
+      "page": 18
+    },
+    "eq:cycle-valued-field-compression": {
+      "display": "(41)",
+      "kind": "equation",
+      "number": "41",
+      "page": 17
+    },
+    "eq:directed-leg-operands": {
+      "display": "(25)",
+      "kind": "equation",
+      "number": "25",
+      "page": 12
+    },
+    "eq:duad-same-current": {
+      "display": "(33)",
+      "kind": "equation",
+      "number": "33",
+      "page": 14
+    },
+    "eq:duon-current": {
+      "display": "(30)",
+      "kind": "equation",
+      "number": "30",
+      "page": 13
+    },
+    "eq:duon-wavelet-packet": {
+      "display": "(60)",
+      "kind": "equation",
+      "number": "60",
+      "page": 20
+    },
+    "eq:duonic-pressure": {
+      "display": "(100)",
+      "kind": "equation",
+      "number": "100",
+      "page": 29
+    },
+    "eq:duration-overhang": {
+      "display": "(112)",
+      "kind": "equation",
+      "number": "112",
+      "page": 31
+    },
+    "eq:entropic-duon-current": {
+      "display": "(123)",
+      "kind": "equation",
+      "number": "123",
+      "page": 35
+    },
+    "eq:equal-leg-factorization": {
+      "display": "(29)",
+      "kind": "equation",
+      "number": "29",
+      "page": 12
+    },
+    "eq:exoshedding-lift": {
+      "display": "(135)",
+      "kind": "equation",
+      "number": "135",
+      "page": 41
+    },
+    "eq:expose-inner-lineage": {
+      "display": "(43)",
+      "kind": "equation",
+      "number": "43",
+      "page": 18
+    },
+    "eq:field-count": {
+      "display": "(98)",
+      "kind": "equation",
+      "number": "98",
+      "page": 29
+    },
+    "eq:field-count-term": {
+      "display": "(99)",
+      "kind": "equation",
+      "number": "99",
+      "page": 29
+    },
+    "eq:field-organization": {
+      "display": "(39)",
+      "kind": "equation",
+      "number": "39",
+      "page": 16
+    },
+    "eq:first-anchor": {
+      "display": "(3)",
+      "kind": "equation",
+      "number": "3",
+      "page": 7
+    },
+    "eq:flux-types": {
+      "display": "(80)",
+      "kind": "equation",
+      "number": "80",
+      "page": 25
+    },
+    "eq:fold-outer-closure": {
+      "display": "(42)",
+      "kind": "equation",
+      "number": "42",
+      "page": 18
+    },
+    "eq:fourier-convolution-product": {
+      "display": "(159)",
+      "kind": "equation",
+      "number": "159",
+      "page": 49
+    },
+    "eq:fourier-correlation-power": {
+      "display": "(160)",
+      "kind": "equation",
+      "number": "160",
+      "page": 49
+    },
+    "eq:fourier-inversion": {
+      "display": "(156)",
+      "kind": "equation",
+      "number": "156",
+      "page": 49
+    },
+    "eq:fourier-linearity": {
+      "display": "(157)",
+      "kind": "equation",
+      "number": "157",
+      "page": 49
+    },
+    "eq:fourier-orthogonality": {
+      "display": "(155)",
+      "kind": "equation",
+      "number": "155",
+      "page": 49
+    },
+    "eq:fourier-parseval": {
+      "display": "(161)",
+      "kind": "equation",
+      "number": "161",
+      "page": 49
+    },
+    "eq:fourier-product-factorization": {
+      "display": "(165)",
+      "kind": "equation",
+      "number": "165",
+      "page": 50
+    },
+    "eq:fourier-real-symmetry": {
+      "display": "(162)",
+      "kind": "equation",
+      "number": "162",
+      "page": 49
+    },
+    "eq:fourier-recurrence-support": {
+      "display": "(164)",
+      "kind": "equation",
+      "number": "164",
+      "page": 50
+    },
+    "eq:fourier-running-standing": {
+      "display": "(163)",
+      "kind": "equation",
+      "number": "163",
+      "page": 49
+    },
+    "eq:fourier-shift-modulation": {
+      "display": "(158)",
+      "kind": "equation",
+      "number": "158",
+      "page": 49
+    },
+    "eq:fourier-transform": {
+      "display": "(154)",
+      "kind": "equation",
+      "number": "154",
+      "page": 48
+    },
+    "eq:fractal-cycle-finite-accumulation": {
+      "display": "(151)",
+      "kind": "equation",
+      "number": "151",
+      "page": 48
+    },
+    "eq:fractal-tesseract-cycle-range": {
+      "display": "(148)",
+      "kind": "equation",
+      "number": "148",
+      "page": 47
+    },
+    "eq:free-seat-hinge-provenance": {
+      "display": "(52)",
+      "kind": "equation",
+      "number": "52",
+      "page": 19
+    },
+    "eq:frg-adjacent-only-condition": {
+      "display": "(144)",
+      "kind": "equation",
+      "number": "144",
+      "page": 42
+    },
+    "eq:frg-admission-order": {
+      "display": "(145)",
+      "kind": "equation",
+      "number": "145",
+      "page": 42
+    },
+    "eq:frg-cross-return-contribution": {
+      "display": "(RG4)",
+      "kind": "rg-equation",
+      "number": "RG4",
+      "page": 43
+    },
+    "eq:frg-cross-return-two-gate": {
+      "display": "(RG5)",
+      "kind": "rg-equation",
+      "number": "RG5",
+      "page": 43
+    },
+    "eq:frg-distinctions": {
+      "display": "(141)",
+      "kind": "equation",
+      "number": "141",
+      "page": 42
+    },
+    "eq:frg-gate-contribution": {
+      "display": "(RG1)",
+      "kind": "rg-equation",
+      "number": "RG1",
+      "page": 42
+    },
+    "eq:frg-identity": {
+      "display": "(RG8)",
+      "kind": "rg-equation",
+      "number": "RG8",
+      "page": 43
+    },
+    "eq:frg-identity-two-gate": {
+      "display": "(RG9)",
+      "kind": "rg-equation",
+      "number": "RG9",
+      "page": 43
+    },
+    "eq:frg-independent-gate-sum": {
+      "display": "(RG2)",
+      "kind": "rg-equation",
+      "number": "RG2",
+      "page": 42
+    },
+    "eq:frg-independent-two-gate": {
+      "display": "(RG3)",
+      "kind": "rg-equation",
+      "number": "RG3",
+      "page": 42
+    },
+    "eq:frg-recurrent-ring-value": {
+      "display": "(RG6)",
+      "kind": "rg-equation",
+      "number": "RG6",
+      "page": 43
+    },
+    "eq:frg-recurrent-two-gate": {
+      "display": "(RG7)",
+      "kind": "rg-equation",
+      "number": "RG7",
+      "page": 43
+    },
+    "eq:frg-return-relation": {
+      "display": "(143)",
+      "kind": "equation",
+      "number": "143",
+      "page": 42
+    },
+    "eq:frg-ring-adjacency": {
+      "display": "(142)",
+      "kind": "equation",
+      "number": "142",
+      "page": 42
+    },
+    "eq:frg-scope": {
+      "display": "(140)",
+      "kind": "equation",
+      "number": "140",
+      "page": 41
+    },
+    "eq:frg-value-map": {
+      "display": "(RG12)",
+      "kind": "rg-equation",
+      "number": "RG12",
+      "page": 43
+    },
+    "eq:frg-value-package": {
+      "display": "(RG11)",
+      "kind": "rg-equation",
+      "number": "RG11",
+      "page": 43
+    },
+    "eq:fusion-branch-hinge-duration": {
+      "display": "(131)",
+      "kind": "equation",
+      "number": "131",
+      "page": 41
+    },
+    "eq:fusion-closure": {
+      "display": "(130)",
+      "kind": "equation",
+      "number": "130",
+      "page": 40
+    },
+    "eq:fusion-ladder-rung": {
+      "display": "(132)",
+      "kind": "equation",
+      "number": "132",
+      "page": 41
+    },
+    "eq:fusion-rung-residual": {
+      "display": "(133)",
+      "kind": "equation",
+      "number": "133",
+      "page": 41
+    },
+    "eq:fusion-rung-shedding-surplus": {
+      "display": "(134)",
+      "kind": "equation",
+      "number": "134",
+      "page": 41
+    },
+    "eq:higher-scope-fusion": {
+      "display": "(137)",
+      "kind": "equation",
+      "number": "137",
+      "page": 41
+    },
+    "eq:hinge-admissible-family": {
+      "display": "(75)",
+      "kind": "equation",
+      "number": "75",
+      "page": 24
+    },
+    "eq:hinge-chirality-flip": {
+      "display": "(48)",
+      "kind": "equation",
+      "number": "48",
+      "page": 18
+    },
+    "eq:hinge-chirality-tag": {
+      "display": "(47)",
+      "kind": "equation",
+      "number": "47",
+      "page": 18
+    },
+    "eq:hinge-grammar": {
+      "display": "(5)",
+      "kind": "equation",
+      "number": "5",
+      "page": 7
+    },
+    "eq:hinge-positive-support": {
+      "display": "(76)",
+      "kind": "equation",
+      "number": "76",
+      "page": 24
+    },
+    "eq:hinge-reflection-involution": {
+      "display": "(6)",
+      "kind": "equation",
+      "number": "6",
+      "page": 7
+    },
+    "eq:hinge-saturation": {
+      "display": "(77)",
+      "kind": "equation",
+      "number": "77",
+      "page": 24
+    },
+    "eq:hinge-saturation-branch-continuation": {
+      "display": "(79)",
+      "kind": "equation",
+      "number": "79",
+      "page": 24
+    },
+    "eq:hinge-saturation-weighted": {
+      "display": "(78)",
+      "kind": "equation",
+      "number": "78",
+      "page": 24
+    },
+    "eq:hinge-triad": {
+      "display": "(7)",
+      "kind": "equation",
+      "number": "7",
+      "page": 8
+    },
+    "eq:incident-return-shift": {
+      "display": "(110)",
+      "kind": "equation",
+      "number": "110",
+      "page": 31
+    },
+    "eq:key-proposed-admitted-trace": {
+      "display": "(38)",
+      "kind": "equation",
+      "number": "38",
+      "page": 16
+    },
+    "eq:lifted-support-admission": {
+      "display": "(136)",
+      "kind": "equation",
+      "number": "136",
+      "page": 41
+    },
+    "eq:link-closure-ladder": {
+      "display": "(138)",
+      "kind": "equation",
+      "number": "138",
+      "page": 41
+    },
+    "eq:link-closure-residual": {
+      "display": "(139)",
+      "kind": "equation",
+      "number": "139",
+      "page": 41
+    },
+    "eq:m3-chain-map": {
+      "display": "(182)",
+      "kind": "equation",
+      "number": "182",
+      "page": 56
+    },
+    "eq:m3-composed-bound": {
+      "display": "(183)",
+      "kind": "equation",
+      "number": "183",
+      "page": 56
+    },
+    "eq:m3-conditional-si-anchor": {
+      "display": "(187)",
+      "kind": "equation",
+      "number": "187",
+      "page": 57
+    },
+    "eq:m3-cs133-tau-interface": {
+      "display": "(188)",
+      "kind": "equation",
+      "number": "188",
+      "page": 57
+    },
+    "eq:m3-cubical-boundary": {
+      "display": "(181)",
+      "kind": "equation",
+      "number": "181",
+      "page": 55
+    },
+    "eq:m3-finite-law": {
+      "display": "(184)",
+      "kind": "equation",
+      "number": "184",
+      "page": 56
+    },
+    "eq:m3-linear-covariance": {
+      "display": "(185)",
+      "kind": "equation",
+      "number": "185",
+      "page": 56
+    },
+    "eq:m3-observation-map": {
+      "display": "(186)",
+      "kind": "equation",
+      "number": "186",
+      "page": 57
+    },
+    "eq:m3-support-measure": {
+      "display": "(180)",
+      "kind": "equation",
+      "number": "180",
+      "page": 55
+    },
+    "eq:magnitude-current": {
+      "display": "(95)",
+      "kind": "equation",
+      "number": "95",
+      "page": 28
+    },
+    "eq:matched-return-cancellation": {
+      "display": "(111)",
+      "kind": "equation",
+      "number": "111",
+      "page": 31
+    },
+    "eq:minimal-phase-quantum-bound": {
+      "display": "(28)",
+      "kind": "equation",
+      "number": "28",
+      "page": 12
+    },
+    "eq:monon-cycle": {
+      "display": "(14)",
+      "kind": "equation",
+      "number": "14",
+      "page": 10
+    },
+    "eq:motif-admission": {
+      "display": "(34)",
+      "kind": "equation",
+      "number": "34",
+      "page": 14
+    },
+    "eq:motif-grammar": {
+      "display": "(35)",
+      "kind": "equation",
+      "number": "35",
+      "page": 14
+    },
+    "eq:moving-boundary": {
+      "display": "(97)",
+      "kind": "equation",
+      "number": "97",
+      "page": 28
+    },
+    "eq:native-comparator": {
+      "display": "(69)",
+      "kind": "equation",
+      "number": "69",
+      "page": 22
+    },
+    "eq:native-running-standing": {
+      "display": "2.3",
+      "kind": "subsection",
+      "number": "2.3",
+      "page": 11
+    },
+    "eq:null-axiom": {
+      "display": "(1)",
+      "kind": "equation",
+      "number": "1",
+      "page": 7
+    },
+    "eq:null-presentation": {
+      "display": "(2)",
+      "kind": "equation",
+      "number": "2",
+      "page": 7
+    },
+    "eq:odd-support-index": {
+      "display": "(191)",
+      "kind": "equation",
+      "number": "191",
+      "page": 64
+    },
+    "eq:omega-alpha-hinge-kernel": {
+      "display": "(46)",
+      "kind": "equation",
+      "number": "46",
+      "page": 18
+    },
+    "eq:omega-close": {
+      "display": "(49)",
+      "kind": "equation",
+      "number": "49",
+      "page": 18
+    },
+    "eq:operative-self": {
+      "display": "(175)",
+      "kind": "equation",
+      "number": "175",
+      "page": 52
+    },
+    "eq:operative-source-removal": {
+      "display": "(174)",
+      "kind": "equation",
+      "number": "174",
+      "page": 52
+    },
+    "eq:packet-rank-transport": {
+      "display": "(62)",
+      "kind": "equation",
+      "number": "62",
+      "page": 21
+    },
+    "eq:packet-recipient-three-outcomes": {
+      "display": "(127)",
+      "kind": "equation",
+      "number": "127",
+      "page": 38
+    },
+    "eq:packet-shedding-conservation": {
+      "display": "(126)",
+      "kind": "equation",
+      "number": "126",
+      "page": 37
+    },
+    "eq:packet-standing-propagating-split": {
+      "display": "(61)",
+      "kind": "equation",
+      "number": "61",
+      "page": 20
+    },
+    "eq:path-history-compression": {
+      "display": "(85)",
+      "kind": "equation",
+      "number": "85",
+      "page": 26
+    },
+    "eq:path-history-pressure": {
+      "display": "(84)",
+      "kind": "equation",
+      "number": "84",
+      "page": 26
+    },
+    "eq:phase-unit-embedding": {
+      "display": "(26)",
+      "kind": "equation",
+      "number": "26",
+      "page": 12
+    },
+    "eq:polyrhythm-phase-coordinate": {
+      "display": "(152)",
+      "kind": "equation",
+      "number": "152",
+      "page": 48
+    },
+    "eq:polyrhythm-sadar-coupling": {
+      "display": "(153)",
+      "kind": "equation",
+      "number": "153",
+      "page": 48
+    },
+    "eq:raw-capacity-crossing-count": {
+      "display": "(94)",
+      "kind": "equation",
+      "number": "94",
+      "page": 27
+    },
+    "eq:rcd-additive-realization": {
+      "display": "(65)",
+      "kind": "equation",
+      "number": "65",
+      "page": 21
+    },
+    "eq:rcd-coupling": {
+      "display": "(63)",
+      "kind": "equation",
+      "number": "63",
+      "page": 21
+    },
+    "eq:rcd-duration-participation": {
+      "display": "(64)",
+      "kind": "equation",
+      "number": "64",
+      "page": 21
+    },
+    "eq:recipient-event-lattice": {
+      "display": "(122)",
+      "kind": "equation",
+      "number": "122",
+      "page": 35
+    },
+    "eq:reflected-leg-bound": {
+      "display": "(27)",
+      "kind": "equation",
+      "number": "27",
+      "page": 12
+    },
+    "eq:relational-time": {
+      "display": "(71)",
+      "kind": "equation",
+      "number": "71",
+      "page": 22
+    },
+    "eq:retained-lineage-field-separation": {
+      "display": "(40)",
+      "kind": "equation",
+      "number": "40",
+      "page": 16
+    },
+    "eq:retained-rebalancing": {
+      "display": "(171)",
+      "kind": "equation",
+      "number": "171",
+      "page": 51
+    },
+    "eq:return-identity": {
+      "display": "(20)",
+      "kind": "equation",
+      "number": "20",
+      "page": 11
+    },
+    "eq:returned-duration": {
+      "display": "(66)",
+      "kind": "equation",
+      "number": "66",
+      "page": 21
+    },
+    "eq:sadar-attention-vector": {
+      "display": "(107)",
+      "kind": "equation",
+      "number": "107",
+      "page": 30
+    },
+    "eq:sadar-attention-vector-expanded": {
+      "display": "(108)",
+      "kind": "equation",
+      "number": "108",
+      "page": 31
+    },
+    "eq:sadar-field": {
+      "display": "(106)",
+      "kind": "equation",
+      "number": "106",
+      "page": 30
+    },
+    "eq:sadar-operator-beat-coupling": {
+      "display": "(103)",
+      "kind": "equation",
+      "number": "103",
+      "page": 30
+    },
+    "eq:sadar-operator-cycle": {
+      "display": "(101)",
+      "kind": "equation",
+      "number": "101",
+      "page": 30
+    },
+    "eq:sadar-operator-expanded": {
+      "display": "(102)",
+      "kind": "equation",
+      "number": "102",
+      "page": 30
+    },
+    "eq:sadar-orientation-antisymmetry": {
+      "display": "(104)",
+      "kind": "equation",
+      "number": "104",
+      "page": 30
+    },
+    "eq:scale-invariant-cadence-shell-law": {
+      "display": "(129)",
+      "kind": "equation",
+      "number": "129",
+      "page": 39
+    },
+    "eq:shed-continuation-witness": {
+      "display": "(121)",
+      "kind": "equation",
+      "number": "121",
+      "page": 34
+    },
+    "eq:sheddic-path": {
+      "display": "(119)",
+      "kind": "equation",
+      "number": "119",
+      "page": 34
+    },
+    "eq:shedding-excess": {
+      "display": "(118)",
+      "kind": "equation",
+      "number": "118",
+      "page": 34
+    },
+    "eq:shedding-route-partition": {
+      "display": "(120)",
+      "kind": "equation",
+      "number": "120",
+      "page": 34
+    },
+    "eq:single-hinge-symmetric-fixture": {
+      "display": "(51)",
+      "kind": "equation",
+      "number": "51",
+      "page": 19
+    },
+    "eq:slice-flux": {
+      "display": "(92)",
+      "kind": "equation",
+      "number": "92",
+      "page": 27
+    },
+    "eq:stokes-audit-internal": {
+      "display": "(166)",
+      "kind": "equation",
+      "number": "166",
+      "page": 50
+    },
+    "eq:stokes-audit-internal-zero": {
+      "display": "(168)",
+      "kind": "equation",
+      "number": "168",
+      "page": 50
+    },
+    "eq:stokes-audit-residual": {
+      "display": "(169)",
+      "kind": "equation",
+      "number": "169",
+      "page": 50
+    },
+    "eq:stokes-audit-sums": {
+      "display": "(167)",
+      "kind": "equation",
+      "number": "167",
+      "page": 50
+    },
+    "eq:support-enclosure-excess": {
+      "display": "(124)",
+      "kind": "equation",
+      "number": "124",
+      "page": 36
+    },
+    "eq:support-enclosure-retention": {
+      "display": "(125)",
+      "kind": "equation",
+      "number": "125",
+      "page": 36
+    },
+    "eq:support-expression": {
+      "display": "(37)",
+      "kind": "equation",
+      "number": "37",
+      "page": 16
+    },
+    "eq:support-trace-spine": {
+      "display": "(150)",
+      "kind": "equation",
+      "number": "150",
+      "page": 47
+    },
+    "eq:temporal-sadar-burden": {
+      "display": "(116)",
+      "kind": "equation",
+      "number": "116",
+      "page": 34
+    },
+    "eq:ternary-capacity": {
+      "display": "(10)",
+      "kind": "equation",
+      "number": "10",
+      "page": 9
+    },
+    "eq:tesseract-admissible-boundary": {
+      "display": "(11)",
+      "kind": "equation",
+      "number": "11",
+      "page": 9
+    },
+    "eq:wave-identity": {
+      "display": "(24)",
+      "kind": "equation",
+      "number": "24",
+      "page": 11
+    },
+    "eq:wave-sadar-presentation": {
+      "display": "(146)",
+      "kind": "equation",
+      "number": "146",
+      "page": 46
+    },
+    "eq:wave-update-trace": {
+      "display": "(55)",
+      "kind": "equation",
+      "number": "55",
+      "page": 19
+    },
+    "eq:wavelet-cancellation-retention": {
+      "display": "(59)",
+      "kind": "equation",
+      "number": "59",
+      "page": 20
+    },
+    "eq:wavelet-overlap-dedup": {
+      "display": "(58)",
+      "kind": "equation",
+      "number": "58",
+      "page": 20
+    },
+    "eq:wavelet-reference-timing": {
+      "display": "(72)",
+      "kind": "equation",
+      "number": "72",
+      "page": 22
+    },
+    "eq:window-clipped-rho": {
+      "display": "(67)",
+      "kind": "equation",
+      "number": "67",
+      "page": 21
+    },
+    "eq:window-current": {
+      "display": "(93)",
+      "kind": "equation",
+      "number": "93",
+      "page": 27
+    },
+    "fig:all-scale-packet-kick-reflection": {
+      "display": "11",
+      "kind": "figure",
+      "number": "11",
+      "page": 39
+    },
+    "fig:closure-ladder": {
+      "display": "4",
+      "kind": "figure",
+      "number": "4",
+      "page": 15
+    },
+    "fig:curl-to-duon-current-support": {
+      "display": "3",
+      "kind": "figure",
+      "number": "3",
+      "page": 15
+    },
+    "fig:curling-curl-shell-families": {
+      "display": "5",
+      "kind": "figure",
+      "number": "5",
+      "page": 17
+    },
+    "fig:cycle-wave-identity": {
+      "display": "15",
+      "kind": "figure",
+      "number": "15",
+      "page": 47
+    },
+    "fig:field-dynamics-layered": {
+      "display": "13",
+      "kind": "figure",
+      "number": "13",
+      "page": 45
+    },
+    "fig:fractal-calculus-spine": {
+      "display": "14",
+      "kind": "figure",
+      "number": "14",
+      "page": 46
+    },
+    "fig:null-four-edge-x-witness": {
+      "display": "1",
+      "kind": "figure",
+      "number": "1",
+      "page": 8
+    },
+    "fig:sadar-b-scoped-afc-flux": {
+      "display": "6",
+      "kind": "figure",
+      "number": "6",
+      "page": 27
+    },
+    "fig:sadar-boundary-relative-balance": {
+      "display": "8",
+      "kind": "figure",
+      "number": "8",
+      "page": 33
+    },
+    "fig:scale-invariant-concentric-shells-r0-to-r3": {
+      "display": "12",
+      "kind": "figure",
+      "number": "12",
+      "page": 40
+    },
+    "fig:support-enclosure-retention": {
+      "display": "10",
+      "kind": "figure",
+      "number": "10",
+      "page": 37
+    },
+    "fig:v39-cycle-disturbance-shedding": {
+      "display": "9",
+      "kind": "figure",
+      "number": "9",
+      "page": 36
+    },
+    "fig:v39-duon-current-boundary-accounting": {
+      "display": "7",
+      "kind": "figure",
+      "number": "7",
+      "page": 28
+    },
+    "fig:v39-fractal-tesseract-q4-witness": {
+      "display": "2",
+      "kind": "figure",
+      "number": "2",
+      "page": 9
+    },
+    "prop:m3-atomic-gain": {
+      "display": "7.5",
+      "kind": "subsection",
+      "number": "7.5",
+      "page": 57
+    },
+    "prop:m3-cell-boundary": {
+      "display": "7.1",
+      "kind": "subsection",
+      "number": "7.1",
+      "page": 55
+    },
+    "prop:m3-composed-bound": {
+      "display": "7.3",
+      "kind": "subsection",
+      "number": "7.3",
+      "page": 56
+    },
+    "prop:m3-finite-law": {
+      "display": "7.4",
+      "kind": "subsection",
+      "number": "7.4",
+      "page": 56
+    },
+    "prop:m3-fold-support": {
+      "display": "7.2",
+      "kind": "subsection",
+      "number": "7.2",
+      "page": 56
+    },
+    "sec:afc-basis": {
+      "display": "1",
+      "kind": "section",
+      "number": "1",
+      "page": 7
+    },
+    "sec:afc-stokes-seed": {
+      "display": "5",
+      "kind": "section",
+      "number": "5",
+      "page": 25
+    },
+    "sec:audit-hooks": {
+      "display": "5.16",
+      "kind": "subsection",
+      "number": "5.16",
+      "page": 50
+    },
+    "sec:awareness-learning": {
+      "display": "6",
+      "kind": "section",
+      "number": "6",
+      "page": 51
+    },
+    "sec:boundary-accounting": {
+      "display": "4.3",
+      "kind": "subsection",
+      "number": "4.3",
+      "page": 21
+    },
+    "sec:closure-phase-wave": {
+      "display": "2",
+      "kind": "section",
+      "number": "2",
+      "page": 10
+    },
+    "sec:curl-closure-duon-current": {
+      "display": "3",
+      "kind": "section",
+      "number": "3",
+      "page": 13
+    },
+    "sec:cut-running-fractal-tesseract": {
+      "display": "1.3",
+      "kind": "subsection",
+      "number": "1.3",
+      "page": 7
+    },
+    "sec:cycle-shedding-temporal-sadar-burden": {
+      "display": "5.6",
+      "kind": "subsection",
+      "number": "5.6",
+      "page": 33
+    },
+    "sec:duonic-pressure-inertia": {
+      "display": "5.3",
+      "kind": "subsection",
+      "number": "5.3",
+      "page": 29
+    },
+    "sec:entropic-duon-current": {
+      "display": "5.6.7",
+      "kind": "subsubsection",
+      "number": "5.6.7",
+      "page": 35
+    },
+    "sec:field": {
+      "display": "3.6",
+      "kind": "subsection",
+      "number": "3.6",
+      "page": 16
+    },
+    "sec:field-count-sadar-scope": {
+      "display": "5.2",
+      "kind": "subsection",
+      "number": "5.2",
+      "page": 28
+    },
+    "sec:field-disposition": {
+      "display": "3.6",
+      "kind": "subsection",
+      "number": "3.6",
+      "page": 16
+    },
+    "sec:field-dynamics": {
+      "display": "5.10",
+      "kind": "subsection",
+      "number": "5.10",
+      "page": 43
+    },
+    "sec:field:sadar": {
+      "display": "5.5",
+      "kind": "subsection",
+      "number": "5.5",
+      "page": 30
+    },
+    "sec:finite-harmonics": {
+      "display": "5.15",
+      "kind": "subsection",
+      "number": "5.15",
+      "page": 48
+    },
+    "sec:fusion-closure-chain-reclosure": {
+      "display": "5.8",
+      "kind": "subsection",
+      "number": "5.8",
+      "page": 40
+    },
+    "sec:introduction": {
+      "display": "1",
+      "kind": "section",
+      "number": "1",
+      "page": 7
+    },
+    "sec:m3-cells": {
+      "display": "7",
+      "kind": "section",
+      "number": "7",
+      "page": 55
+    },
+    "sec:m3-maps": {
+      "display": "7.3",
+      "kind": "subsection",
+      "number": "7.3",
+      "page": 56
+    },
+    "sec:motif-field-folding": {
+      "display": "3",
+      "kind": "section",
+      "number": "3",
+      "page": 13
+    },
+    "sec:seat-shell-enclosure-routing": {
+      "display": "5.7",
+      "kind": "subsection",
+      "number": "5.7",
+      "page": 36
+    },
+    "sec:shell-paths": {
+      "display": "5.7.6",
+      "kind": "subsubsection",
+      "number": "5.7.6",
+      "page": 37
+    },
+    "sec:specific-distinction": {
+      "display": "1",
+      "kind": "section",
+      "number": "1",
+      "page": 7
+    },
+    "sec:stokes-sadar-harmonic": {
+      "display": "5",
+      "kind": "section",
+      "number": "5",
+      "page": 25
+    },
+    "sec:wave-state-relational-time": {
+      "display": "4",
+      "kind": "section",
+      "number": "4",
+      "page": 19
+    },
+    "subsec:active-awareness": {
+      "display": "6.2",
+      "kind": "subsection",
+      "number": "6.2",
+      "page": 52
+    },
+    "subsec:adar-channel": {
+      "display": "5.5.1",
+      "kind": "subsubsection",
+      "number": "5.5.1",
+      "page": 30
+    },
+    "subsec:afc-boundary-accounting": {
+      "display": "1.5",
+      "kind": "subsection",
+      "number": "1.5",
+      "page": 9
+    },
+    "subsec:afc-flux-stokes-audit": {
+      "display": "5.15.4",
+      "kind": "subsubsection",
+      "number": "5.15.4",
+      "page": 50
+    },
+    "subsec:afc-fractal-address": {
+      "display": "1.2",
+      "kind": "subsection",
+      "number": "1.2",
+      "page": 7
+    },
+    "subsec:afc-null-potential": {
+      "display": "1.1",
+      "kind": "subsection",
+      "number": "1.1",
+      "page": 7
+    },
+    "subsec:afc-stokes-identity": {
+      "display": "5",
+      "kind": "section",
+      "number": "5",
+      "page": 25
+    },
+    "subsec:all-scale-duon-wavelet-packets": {
+      "display": "4.2.1",
+      "kind": "subsubsection",
+      "number": "4.2.1",
+      "page": 20
+    },
+    "subsec:ao-kernel": {
+      "display": "3.9",
+      "kind": "subsection",
+      "number": "3.9",
+      "page": 18
+    },
+    "subsec:aod-wavelet-continuation": {
+      "display": "4.2",
+      "kind": "subsection",
+      "number": "4.2",
+      "page": 19
+    },
+    "subsec:awareness-crescendo": {
+      "display": "6.5",
+      "kind": "subsection",
+      "number": "6.5",
+      "page": 53
+    },
+    "subsec:awareness-density-reos": {
+      "display": "6.7",
+      "kind": "subsection",
+      "number": "6.7",
+      "page": 54
+    },
+    "subsec:awareness-octaves": {
+      "display": "6.6",
+      "kind": "subsection",
+      "number": "6.6",
+      "page": 53
+    },
+    "subsec:awareness-state": {
+      "display": "6.1",
+      "kind": "subsection",
+      "number": "6.1",
+      "page": 51
+    },
+    "subsec:b-scoped-flux-contents": {
+      "display": "5.1.2",
+      "kind": "subsubsection",
+      "number": "5.1.2",
+      "page": 25
+    },
+    "subsec:boundary-audit": {
+      "display": "5.16.1",
+      "kind": "subsubsection",
+      "number": "5.16.1",
+      "page": 50
+    },
+    "subsec:boundary-relative-simultaneity": {
+      "display": "5.5.5",
+      "kind": "subsubsection",
+      "number": "5.5.5",
+      "page": 31
+    },
+    "subsec:boundary-scope": {
+      "display": "4.3",
+      "kind": "subsection",
+      "number": "4.3",
+      "page": 21
+    },
+    "subsec:branch-hinge-branch": {
+      "display": "1.3",
+      "kind": "subsection",
+      "number": "1.3",
+      "page": 7
+    },
+    "subsec:branch-hinge-rd": {
+      "display": "3.3.2",
+      "kind": "subsubsection",
+      "number": "3.3.2",
+      "page": 14
+    },
+    "subsec:capacity-residual-exoshedding-lift": {
+      "display": "5.10.5",
+      "kind": "subsubsection",
+      "number": "5.10.5",
+      "page": 44
+    },
+    "subsec:cluster-sadar-scale-invariant": {
+      "display": "5.5.5",
+      "kind": "subsubsection",
+      "number": "5.5.5",
+      "page": 31
+    },
+    "subsec:component-projection": {
+      "display": "5.5.5",
+      "kind": "subsubsection",
+      "number": "5.5.5",
+      "page": 31
+    },
+    "subsec:coord-zero-support-enclosure-grouping": {
+      "display": "5.7.5",
+      "kind": "subsubsection",
+      "number": "5.7.5",
+      "page": 37
+    },
+    "subsec:crown": {
+      "display": "2.2",
+      "kind": "subsection",
+      "number": "2.2",
+      "page": 11
+    },
+    "subsec:curl": {
+      "display": "3.1.1",
+      "kind": "subsubsection",
+      "number": "3.1.1",
+      "page": 13
+    },
+    "subsec:curl-closure": {
+      "display": "3.1",
+      "kind": "subsection",
+      "number": "3.1",
+      "page": 13
+    },
+    "subsec:curling-curl-support-forms": {
+      "display": "3.5",
+      "kind": "subsection",
+      "number": "3.5",
+      "page": 16
+    },
+    "subsec:curling-curls": {
+      "display": "3.1.4",
+      "kind": "subsubsection",
+      "number": "3.1.4",
+      "page": 13
+    },
+    "subsec:cut-running": {
+      "display": "1.3",
+      "kind": "subsection",
+      "number": "1.3",
+      "page": 7
+    },
+    "subsec:cycle-beat-resolution-gate": {
+      "display": "5.10.2",
+      "kind": "subsubsection",
+      "number": "5.10.2",
+      "page": 43
+    },
+    "subsec:cycle-polyrhythm-audit": {
+      "display": "5.16.2",
+      "kind": "subsubsection",
+      "number": "5.16.2",
+      "page": 50
+    },
+    "subsec:cycle-valued-field-compression": {
+      "display": "3.8",
+      "kind": "subsection",
+      "number": "3.8",
+      "page": 17
+    },
+    "subsec:cycle-wave-identity": {
+      "display": "5.11",
+      "kind": "subsection",
+      "number": "5.11",
+      "page": 46
+    },
+    "subsec:declared-field-choice": {
+      "display": "3.6",
+      "kind": "subsection",
+      "number": "3.6",
+      "page": 16
+    },
+    "subsec:decon": {
+      "display": "5.7.1",
+      "kind": "subsubsection",
+      "number": "5.7.1",
+      "page": 36
+    },
+    "subsec:dion": {
+      "display": "3.2",
+      "kind": "subsection",
+      "number": "3.2",
+      "page": 13
+    },
+    "subsec:duad": {
+      "display": "3.4",
+      "kind": "subsection",
+      "number": "3.4",
+      "page": 14
+    },
+    "subsec:duon": {
+      "display": "3.3",
+      "kind": "subsection",
+      "number": "3.3",
+      "page": 13
+    },
+    "subsec:duon-continuity": {
+      "display": "4.4.2",
+      "kind": "subsubsection",
+      "number": "4.4.2",
+      "page": 23
+    },
+    "subsec:duon-current-cell": {
+      "display": "3.3.1",
+      "kind": "subsubsection",
+      "number": "3.3.1",
+      "page": 13
+    },
+    "subsec:duon-tick-click": {
+      "display": "4.4.1",
+      "kind": "subsubsection",
+      "number": "4.4.1",
+      "page": 22
+    },
+    "subsec:duonic-pressure-scalar-burden": {
+      "display": "5.3.1",
+      "kind": "subsubsection",
+      "number": "5.3.1",
+      "page": 29
+    },
+    "subsec:duonic-pressure-weighting": {
+      "display": "5.3.2",
+      "kind": "subsubsection",
+      "number": "5.3.2",
+      "page": 29
+    },
+    "subsec:e2-duad": {
+      "display": "5.7.2",
+      "kind": "subsubsection",
+      "number": "5.7.2",
+      "page": 36
+    },
+    "subsec:e2-duon": {
+      "display": "5.7.1",
+      "kind": "subsubsection",
+      "number": "5.7.1",
+      "page": 36
+    },
+    "subsec:e4-tetron": {
+      "display": "5.7.1",
+      "kind": "subsubsection",
+      "number": "5.7.1",
+      "page": 36
+    },
+    "subsec:exoshedding-lift": {
+      "display": "5.8.2",
+      "kind": "subsubsection",
+      "number": "5.8.2",
+      "page": 41
+    },
+    "subsec:external-comparison-quarantine": {
+      "display": "5.15.4",
+      "kind": "subsubsection",
+      "number": "5.15.4",
+      "page": 50
+    },
+    "subsec:field-as-monon-compression": {
+      "display": "3.7",
+      "kind": "subsection",
+      "number": "3.7",
+      "page": 17
+    },
+    "subsec:field-boundary": {
+      "display": "3.6.2",
+      "kind": "subsubsection",
+      "number": "3.6.2",
+      "page": 16
+    },
+    "subsec:field-count-fixed-scope": {
+      "display": "5.2.1",
+      "kind": "subsubsection",
+      "number": "5.2.1",
+      "page": 28
+    },
+    "subsec:field-count-term": {
+      "display": "5.2.4",
+      "kind": "subsubsection",
+      "number": "5.2.4",
+      "page": 29
+    },
+    "subsec:field-fluid-regime": {
+      "display": "5.10.1",
+      "kind": "subsubsection",
+      "number": "5.10.1",
+      "page": 43
+    },
+    "subsec:field-memorum": {
+      "display": "3.6",
+      "kind": "subsection",
+      "number": "3.6",
+      "page": 16
+    },
+    "subsec:field-region": {
+      "display": "3.6.1",
+      "kind": "subsubsection",
+      "number": "3.6.1",
+      "page": 16
+    },
+    "subsec:filled-shared-enclosures": {
+      "display": "5.7.1",
+      "kind": "subsubsection",
+      "number": "5.7.1",
+      "page": 36
+    },
+    "subsec:finite-q4-witness": {
+      "display": "3.3.1",
+      "kind": "subsubsection",
+      "number": "3.3.1",
+      "page": 13
+    },
+    "subsec:finite-sadar-moving-boundary-dictionary": {
+      "display": "5.10.7",
+      "kind": "subsubsection",
+      "number": "5.10.7",
+      "page": 45
+    },
+    "subsec:four-edge-ancestor": {
+      "display": "1.4",
+      "kind": "subsection",
+      "number": "1.4",
+      "page": 8
+    },
+    "subsec:four-edge-x-witness": {
+      "display": "1.4",
+      "kind": "subsection",
+      "number": "1.4",
+      "page": 8
+    },
+    "subsec:fractal-cycle-finite-accumulation": {
+      "display": "5.13",
+      "kind": "subsection",
+      "number": "5.13",
+      "page": 48
+    },
+    "subsec:fractal-field-ring-gate": {
+      "display": "5.9",
+      "kind": "subsection",
+      "number": "5.9",
+      "page": 41
+    },
+    "subsec:fractal-field-ring-gate-audit": {
+      "display": "5.16.2",
+      "kind": "subsubsection",
+      "number": "5.16.2",
+      "page": 50
+    },
+    "subsec:fractal-jitter": {
+      "display": "4.5.1",
+      "kind": "subsubsection",
+      "number": "4.5.1",
+      "page": 24
+    },
+    "subsec:fractal-recursive-support": {
+      "display": "1.4",
+      "kind": "subsection",
+      "number": "1.4",
+      "page": 8
+    },
+    "subsec:fractal-tesseract": {
+      "display": "1.4",
+      "kind": "subsection",
+      "number": "1.4",
+      "page": 8
+    },
+    "subsec:fractal-tesseract-cycle-range": {
+      "display": "5.12",
+      "kind": "subsection",
+      "number": "5.12",
+      "page": 47
+    },
+    "subsec:frg-cross-return-contribution": {
+      "display": "5.9.5",
+      "kind": "subsubsection",
+      "number": "5.9.5",
+      "page": 42
+    },
+    "subsec:frg-distinctions": {
+      "display": "5.9.1",
+      "kind": "subsubsection",
+      "number": "5.9.1",
+      "page": 42
+    },
+    "subsec:frg-gate-contribution": {
+      "display": "5.9.3",
+      "kind": "subsubsection",
+      "number": "5.9.3",
+      "page": 42
+    },
+    "subsec:frg-identity": {
+      "display": "5.9.7",
+      "kind": "subsubsection",
+      "number": "5.9.7",
+      "page": 43
+    },
+    "subsec:frg-independent-gate-sum": {
+      "display": "5.9.4",
+      "kind": "subsubsection",
+      "number": "5.9.4",
+      "page": 42
+    },
+    "subsec:frg-nested-boundary": {
+      "display": "5.10.6",
+      "kind": "subsubsection",
+      "number": "5.10.6",
+      "page": 45
+    },
+    "subsec:frg-recurrent-ring-value": {
+      "display": "5.9.6",
+      "kind": "subsubsection",
+      "number": "5.9.6",
+      "page": 43
+    },
+    "subsec:frg-relations": {
+      "display": "5.9.2",
+      "kind": "subsubsection",
+      "number": "5.9.2",
+      "page": 42
+    },
+    "subsec:frg-value-package": {
+      "display": "5.9.8",
+      "kind": "subsubsection",
+      "number": "5.9.8",
+      "page": 43
+    },
+    "subsec:fusion-closure": {
+      "display": "5.8.1",
+      "kind": "subsubsection",
+      "number": "5.8.1",
+      "page": 40
+    },
+    "subsec:fusion-closure-audit": {
+      "display": "5.16.2",
+      "kind": "subsubsection",
+      "number": "5.16.2",
+      "page": 50
+    },
+    "subsec:hexon": {
+      "display": "5.7.1",
+      "kind": "subsubsection",
+      "number": "5.7.1",
+      "page": 36
+    },
+    "subsec:higher-even-enclosures": {
+      "display": "5.7.1",
+      "kind": "subsubsection",
+      "number": "5.7.1",
+      "page": 36
+    },
+    "subsec:hinge-slide": {
+      "display": "4.5",
+      "kind": "subsection",
+      "number": "4.5",
+      "page": 23
+    },
+    "subsec:hinge-triad": {
+      "display": "1.3",
+      "kind": "subsection",
+      "number": "1.3",
+      "page": 7
+    },
+    "subsec:inertial-burden": {
+      "display": "5.3.3",
+      "kind": "subsubsection",
+      "number": "5.3.3",
+      "page": 30
+    },
+    "subsec:interlayer-sadar-coupling": {
+      "display": "5.10.4",
+      "kind": "subsubsection",
+      "number": "5.10.4",
+      "page": 44
+    },
+    "subsec:intro-aim-stance": {
+      "display": "1.1",
+      "kind": "subsection",
+      "number": "1.1",
+      "page": 7
+    },
+    "subsec:intro-scope": {
+      "display": "1.1",
+      "kind": "subsection",
+      "number": "1.1",
+      "page": 7
+    },
+    "subsec:intro-use": {
+      "display": "1.1",
+      "kind": "subsection",
+      "number": "1.1",
+      "page": 7
+    },
+    "subsec:lead-lag-burden": {
+      "display": "5.6.2",
+      "kind": "subsubsection",
+      "number": "5.6.2",
+      "page": 33
+    },
+    "subsec:link-closure-ladder": {
+      "display": "5.8.3",
+      "kind": "subsubsection",
+      "number": "5.8.3",
+      "page": 41
+    },
+    "subsec:local-cut-running-form": {
+      "display": "1.3",
+      "kind": "subsection",
+      "number": "1.3",
+      "page": 7
+    },
+    "subsec:localized-wavelet": {
+      "display": "2.3",
+      "kind": "subsection",
+      "number": "2.3",
+      "page": 12
+    },
+    "subsec:m3-conditional-si-interface": {
+      "display": "7.6",
+      "kind": "subsection",
+      "number": "7.6",
+      "page": 57
+    },
+    "subsec:medium-declaration-field-count": {
+      "display": "5.10.3",
+      "kind": "subsubsection",
+      "number": "5.10.3",
+      "page": 44
+    },
+    "subsec:monon-beat": {
+      "display": "2.1",
+      "kind": "subsection",
+      "number": "2.1",
+      "page": 10
+    },
+    "subsec:monon-cycle": {
+      "display": "2.1",
+      "kind": "subsection",
+      "number": "2.1",
+      "page": 10
+    },
+    "subsec:moving-boundary": {
+      "display": "5.1.5",
+      "kind": "subsubsection",
+      "number": "5.1.5",
+      "page": 28
+    },
+    "subsec:naming-audit": {
+      "display": "5.16.2",
+      "kind": "subsubsection",
+      "number": "5.16.2",
+      "page": 50
+    },
+    "subsec:nested-curl": {
+      "display": "3.1.2",
+      "kind": "subsubsection",
+      "number": "3.1.2",
+      "page": 13
+    },
+    "subsec:null-presentation": {
+      "display": "1.1",
+      "kind": "subsection",
+      "number": "1.1",
+      "page": 7
+    },
+    "subsec:null-symmetry": {
+      "display": "1.3",
+      "kind": "subsection",
+      "number": "1.3",
+      "page": 7
+    },
+    "subsec:octon": {
+      "display": "5.7.1",
+      "kind": "subsubsection",
+      "number": "5.7.1",
+      "page": 36
+    },
+    "subsec:operative-self": {
+      "display": "6.3",
+      "kind": "subsection",
+      "number": "6.3",
+      "page": 52
+    },
+    "subsec:outer-enclosures": {
+      "display": "5.7.1",
+      "kind": "subsubsection",
+      "number": "5.7.1",
+      "page": 36
+    },
+    "subsec:packet-shell-kick-reflection": {
+      "display": "5.7.6",
+      "kind": "subsubsection",
+      "number": "5.7.6",
+      "page": 37
+    },
+    "subsec:phase-bias-motion": {
+      "display": "5.5.4",
+      "kind": "subsubsection",
+      "number": "5.5.4",
+      "page": 31
+    },
+    "subsec:pin-curl": {
+      "display": "3.1.3",
+      "kind": "subsubsection",
+      "number": "3.1.3",
+      "page": 13
+    },
+    "subsec:polychiral-shell-dressing": {
+      "display": "3.6.4",
+      "kind": "subsubsection",
+      "number": "3.6.4",
+      "page": 17
+    },
+    "subsec:polyrhythm-coupling": {
+      "display": "5.14",
+      "kind": "subsection",
+      "number": "5.14",
+      "page": 48
+    },
+    "subsec:q4-four-edge-implementation": {
+      "display": "1.4",
+      "kind": "subsection",
+      "number": "1.4",
+      "page": 8
+    },
+    "subsec:q4-hamming-ternary-kernel": {
+      "display": "4.5",
+      "kind": "subsection",
+      "number": "4.5",
+      "page": 23
+    },
+    "subsec:radical-free-arithmetic-policy": {
+      "display": "1.5",
+      "kind": "subsection",
+      "number": "1.5",
+      "page": 9
+    },
+    "subsec:reflected-leg-phase": {
+      "display": "2.4",
+      "kind": "subsection",
+      "number": "2.4",
+      "page": 12
+    },
+    "subsec:reflection-duration-coupling": {
+      "display": "4.3",
+      "kind": "subsection",
+      "number": "4.3",
+      "page": 21
+    },
+    "subsec:regional-boundary-template": {
+      "display": "5.1.6",
+      "kind": "subsubsection",
+      "number": "5.1.6",
+      "page": 28
+    },
+    "subsec:retained-field-family": {
+      "display": "5.2.2",
+      "kind": "subsubsection",
+      "number": "5.2.2",
+      "page": 29
+    },
+    "subsec:returned-current-channels": {
+      "display": "5.2.3",
+      "kind": "subsubsection",
+      "number": "5.2.3",
+      "page": 29
+    },
+    "subsec:returned-current-duration-coordinate": {
+      "display": "4.3",
+      "kind": "subsection",
+      "number": "4.3",
+      "page": 21
+    },
+    "subsec:sadar": {
+      "display": "5.5",
+      "kind": "subsection",
+      "number": "5.5",
+      "page": 30
+    },
+    "subsec:sadar-attention-vector": {
+      "display": "5.5.3",
+      "kind": "subsubsection",
+      "number": "5.5.3",
+      "page": 30
+    },
+    "subsec:sadar-audit": {
+      "display": "5.16.1",
+      "kind": "subsubsection",
+      "number": "5.16.1",
+      "page": 50
+    },
+    "subsec:sadar-balance": {
+      "display": "5.5.2",
+      "kind": "subsubsection",
+      "number": "5.5.2",
+      "page": 30
+    },
+    "subsec:sadar-operator": {
+      "display": "5.4",
+      "kind": "subsection",
+      "number": "5.4",
+      "page": 30
+    },
+    "subsec:sadar-sheddic-route-reference": {
+      "display": "5.5.5",
+      "kind": "subsubsection",
+      "number": "5.5.5",
+      "page": 31
+    },
+    "subsec:self-cross-return": {
+      "display": "5.5.5",
+      "kind": "subsubsection",
+      "number": "5.5.5",
+      "page": 31
+    },
+    "subsec:sheddic-path": {
+      "display": "5.6.5",
+      "kind": "subsubsection",
+      "number": "5.6.5",
+      "page": 34
+    },
+    "subsec:sheddic-path-audit": {
+      "display": "5.16.1",
+      "kind": "subsubsection",
+      "number": "5.16.1",
+      "page": 50
+    },
+    "subsec:shedding": {
+      "display": "5.6.4",
+      "kind": "subsubsection",
+      "number": "5.6.4",
+      "page": 34
+    },
+    "subsec:shell-path-closure-references": {
+      "display": "5.7.6",
+      "kind": "subsubsection",
+      "number": "5.7.6",
+      "page": 37
+    },
+    "subsec:slice-flux": {
+      "display": "5.1.3",
+      "kind": "subsubsection",
+      "number": "5.1.3",
+      "page": 27
+    },
+    "subsec:spine-audit": {
+      "display": "5.16.1",
+      "kind": "subsubsection",
+      "number": "5.16.1",
+      "page": 50
+    },
+    "subsec:support-enclosure-audit": {
+      "display": "5.16.1",
+      "kind": "subsubsection",
+      "number": "5.16.1",
+      "page": 50
+    },
+    "subsec:support-enclosure-even-sequence": {
+      "display": "5.7.1",
+      "kind": "subsubsection",
+      "number": "5.7.1",
+      "page": 36
+    },
+    "subsec:support-enclosure-retention-condition": {
+      "display": "5.7.4",
+      "kind": "subsubsection",
+      "number": "5.7.4",
+      "page": 36
+    },
+    "subsec:support-enclosure-sadar-closure": {
+      "display": "5.7.3",
+      "kind": "subsubsection",
+      "number": "5.7.3",
+      "page": 36
+    },
+    "subsec:symbol-audit": {
+      "display": "5.16.1",
+      "kind": "subsubsection",
+      "number": "5.16.1",
+      "page": 50
+    },
+    "subsec:temporal-cycle-group": {
+      "display": "5.6.1",
+      "kind": "subsubsection",
+      "number": "5.6.1",
+      "page": 33
+    },
+    "subsec:temporal-sadar-burden": {
+      "display": "5.6.3",
+      "kind": "subsubsection",
+      "number": "5.6.3",
+      "page": 34
+    },
+    "subsec:ternary-capacity": {
+      "display": "1.4",
+      "kind": "subsection",
+      "number": "1.4",
+      "page": 9
+    },
+    "subsec:tesseract-admissible-boundary": {
+      "display": "3.6.3",
+      "kind": "subsubsection",
+      "number": "3.6.3",
+      "page": 17
+    },
+    "subsec:wave-audit": {
+      "display": "5.16.2",
+      "kind": "subsubsection",
+      "number": "5.16.2",
+      "page": 50
+    },
+    "subsec:window-current": {
+      "display": "5.1.4",
+      "kind": "subsubsection",
+      "number": "5.1.4",
+      "page": 27
+    },
+    "subsec:yro-odd-window-route-status": {
+      "display": "5.6.6",
+      "kind": "subsubsection",
+      "number": "5.6.6",
+      "page": 35
+    },
+    "tab:cc-active-naming-index": {
+      "display": "7",
+      "kind": "table",
+      "number": "7",
+      "page": 59
+    },
+    "tab:cc-families": {
+      "display": "5",
+      "kind": "table",
+      "number": "5",
+      "page": 59
+    },
+    "tab:cc-support-enclosure-names": {
+      "display": "6",
+      "kind": "table",
+      "number": "6",
+      "page": 59
+    },
+    "tab:main-audit-falsification-matrix": {
+      "display": "4",
+      "kind": "table",
+      "number": "4",
+      "page": 51
+    },
+    "tab:main-cluster-sadar-operators": {
+      "display": "2",
+      "kind": "table",
+      "number": "2",
+      "page": 33
+    },
+    "tab:main-enclosure-shedding-ladder": {
+      "display": "3",
+      "kind": "table",
+      "number": "3",
+      "page": 40
+    },
+    "tab:main-ontology-type-separation": {
+      "display": "1",
+      "kind": "table",
+      "number": "1",
+      "page": 9
+    }
+  },
+  "entry_count": 478,
+  "main_input_count": 46,
+  "main_pdf_filename": "main.pdf",
+  "main_sources_sha256": "f0a7405ca8336ec7ea2a8043435accc99d7d4902c07b41c834469768a9647db1",
+  "schema": "aod.typst.main-registry.v1"
+}

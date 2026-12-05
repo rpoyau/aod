@@ -1,836 +1,132 @@
 {
-  "schema": "aod.scientific.canonical.v1",
-  "ownership": [
-    {
-      "concept": "Null sameness",
-      "path": "sections/03_afc_basis.tex",
-      "anchors": [
-        "eq:null-axiom"
-      ],
-      "depends_on": [],
-      "surface": "main"
-    },
-    {
-      "concept": "First finite anchor",
-      "path": "sections/03_afc_basis.tex",
-      "anchors": [
-        "eq:first-anchor"
-      ],
-      "depends_on": [
-        "Null sameness"
-      ],
-      "surface": "main"
-    },
-    {
-      "concept": "Branch hinge counterbranch",
-      "path": "sections/03_afc_basis.tex",
-      "anchors": [
-        "eq:hinge-grammar"
-      ],
-      "depends_on": [
-        "First finite anchor"
-      ],
-      "surface": "main"
-    },
-    {
-      "concept": "Oriented reflection",
-      "path": "sections/03_afc_basis.tex",
-      "anchors": [
-        "eq:hinge-reflection-involution"
-      ],
-      "depends_on": [
-        "Branch hinge counterbranch"
-      ],
-      "surface": "main"
-    },
-    {
-      "concept": "Crown roles and successor horizon",
-      "path": "sections/03_afc_basis.tex",
-      "anchors": [
-        "eq:hinge-triad"
-      ],
-      "depends_on": [
-        "Branch hinge counterbranch"
-      ],
-      "surface": "main"
-    },
-    {
-      "concept": "Faithful atomic H1 carrier",
-      "path": "sections/03_afc_basis.tex",
-      "anchors": [
-        "eq:atomic-h1"
-      ],
-      "depends_on": [
-        "Branch hinge counterbranch"
-      ],
-      "surface": "main"
-    },
-    {
-      "concept": "Probability-one atomic support",
-      "path": "sections/03_afc_basis.tex",
-      "anchors": [
-        "eq:atomic-probability-one"
-      ],
-      "depends_on": [
-        "Faithful atomic H1 carrier"
-      ],
-      "surface": "main"
-    },
-    {
-      "concept": "Scope and retained boundary",
-      "path": "sections/03_afc_basis.tex",
-      "anchors": [
-        "eq:tesseract-admissible-boundary"
-      ],
-      "depends_on": [
-        "Faithful atomic H1 carrier"
-      ],
-      "surface": "main"
-    },
-    {
-      "concept": "Closure trace and certificate",
-      "path": "sections/04_cut_running_fractal_tesseract.tex",
-      "anchors": [
-        "eq:closure-trace",
-        "eq:closure-certificate"
-      ],
-      "depends_on": [
-        "Branch hinge counterbranch",
-        "Faithful atomic H1 carrier",
-        "Scope and retained boundary"
-      ],
-      "surface": "main"
-    },
-    {
-      "concept": "Primitive monon",
-      "path": "sections/04_cut_running_fractal_tesseract.tex",
-      "anchors": [
-        "eq:monon-cycle"
-      ],
-      "depends_on": [
-        "Closure trace and certificate"
-      ],
-      "surface": "main"
-    },
-    {
-      "concept": "Phase-bearing step count",
-      "path": "sections/04_cut_running_fractal_tesseract.tex",
-      "anchors": [
-        "eq:closure-phase-step-count"
-      ],
-      "depends_on": [
-        "Closure trace and certificate"
-      ],
-      "surface": "main"
-    },
-    {
-      "concept": "Completed closure-cycle count",
-      "path": "sections/04_cut_running_fractal_tesseract.tex",
-      "anchors": [
-        "eq:closure-phase"
-      ],
-      "depends_on": [
-        "Closure trace and certificate",
-        "Phase-bearing step count"
-      ],
-      "surface": "main"
-    },
-    {
-      "concept": "Closure versus model isotropy",
-      "path": "sections/04_cut_running_fractal_tesseract.tex",
-      "anchors": [
-        "eq:closure-not-isotropy"
-      ],
-      "depends_on": [
-        "Closure trace and certificate"
-      ],
-      "surface": "main"
-    },
-    {
-      "concept": "Committed crown advance and memory",
-      "path": "sections/04_cut_running_fractal_tesseract.tex",
-      "anchors": [
-        "eq:crown-advance",
-        "eq:closure-memory"
-      ],
-      "depends_on": [
-        "Crown roles and successor horizon",
-        "Closure trace and certificate"
-      ],
-      "surface": "main"
-    },
-    {
-      "concept": "Return identity and reclosure beat",
-      "path": "sections/04_cut_running_fractal_tesseract.tex",
-      "anchors": [
-        "eq:return-identity",
-        "eq:beat-reclosure"
-      ],
-      "depends_on": [
-        "Closure trace and certificate"
-      ],
-      "surface": "main"
-    },
-    {
-      "concept": "Cumulative and window counts",
-      "path": "sections/04_cut_running_fractal_tesseract.tex",
-      "anchors": [
-        "eq:cumulative-closure-counts",
-        "eq:closure-phase-window"
-      ],
-      "depends_on": [
-        "Completed closure-cycle count",
-        "Return identity and reclosure beat"
-      ],
-      "surface": "main"
-    },
-    {
-      "concept": "Recurring wave identity",
-      "path": "sections/04_cut_running_fractal_tesseract.tex",
-      "anchors": [
-        "eq:wave-identity"
-      ],
-      "depends_on": [
-        "Return identity and reclosure beat",
-        "Cumulative and window counts"
-      ],
-      "surface": "main"
-    },
-    {
-      "concept": "Reflected comparison and embedding",
-      "path": "sections/04_cut_running_fractal_tesseract.tex",
-      "anchors": [
-        "eq:directed-leg-operands",
-        "eq:phase-unit-embedding",
-        "eq:reflected-leg-bound",
-        "eq:minimal-phase-quantum-bound",
-        "eq:equal-leg-factorization"
-      ],
-      "depends_on": [
-        "Closure trace and certificate",
-        "Phase-bearing step count",
-        "Completed closure-cycle count"
-      ],
-      "surface": "main"
-    },
-    {
-      "concept": "Distinct motif grammar",
-      "path": "sections/05_curl_closure_duon_current.tex",
-      "anchors": [
-        "eq:motif-grammar"
-      ],
-      "depends_on": [
-        "Primitive monon",
-        "Branch hinge counterbranch"
-      ],
-      "surface": "main"
-    },
-    {
-      "concept": "Reflection-duration support",
-      "path": "sections/05_curl_closure_duon_current.tex",
-      "anchors": [
-        "eq:branch-hinge-rd"
-      ],
-      "depends_on": [
-        "Distinct motif grammar"
-      ],
-      "surface": "main"
-    },
-    {
-      "concept": "Scoped field organization and lineage separation",
-      "path": "sections/05_curl_closure_duon_current.tex",
-      "anchors": [
-        "eq:field-organization",
-        "eq:retained-lineage-field-separation"
-      ],
-      "depends_on": [
-        "Recurring wave identity"
-      ],
-      "surface": "main"
-    },
-    {
-      "concept": "Folded outer construction and exposure",
-      "path": "sections/05_curl_closure_duon_current.tex",
-      "anchors": [
-        "eq:fold-outer-closure",
-        "eq:expose-inner-lineage"
-      ],
-      "depends_on": [
-        "Closure trace and certificate",
-        "Scoped field organization and lineage separation"
-      ],
-      "surface": "main"
-    },
-    {
-      "concept": "Cycle-valued compression",
-      "path": "sections/05_curl_closure_duon_current.tex",
-      "anchors": [
-        "eq:cycle-valued-field-compression"
-      ],
-      "depends_on": [
-        "Folded outer construction and exposure"
-      ],
-      "surface": "main"
-    },
-    {
-      "concept": "Complete wave and coupling state",
-      "path": "sections/06_wave_state_relational_time.tex",
-      "anchors": [
-        "eq:complete-wave-state",
-        "eq:complete-coupling-state"
-      ],
-      "depends_on": [
-        "Recurring wave identity",
-        "Scoped field organization and lineage separation"
-      ],
-      "surface": "main"
-    },
-    {
-      "concept": "Declared update and coupling trace",
-      "path": "sections/06_wave_state_relational_time.tex",
-      "anchors": [
-        "eq:wave-update-trace",
-        "eq:coupling-trace"
-      ],
-      "depends_on": [
-        "Complete wave and coupling state"
-      ],
-      "surface": "main"
-    },
-    {
-      "concept": "RCD and duration participation",
-      "path": "sections/06_wave_state_relational_time.tex",
-      "anchors": [
-        "eq:rcd-coupling",
-        "eq:rcd-duration-participation",
-        "eq:window-clipped-rho"
-      ],
-      "depends_on": [
-        "Reflection-duration support",
-        "Declared update and coupling trace"
-      ],
-      "surface": "main"
-    },
-    {
-      "concept": "Relational cadence phase lag and time",
-      "path": "sections/06_wave_state_relational_time.tex",
-      "anchors": [
-        "eq:cadence-ratio",
-        "eq:native-comparator",
-        "eq:relational-time"
-      ],
-      "depends_on": [
-        "Recurring wave identity",
-        "Declared update and coupling trace",
-        "RCD and duration participation",
-        "Cumulative and window counts"
-      ],
-      "surface": "main"
-    },
-    {
-      "concept": "AFC and AOD flux types",
-      "path": "sections/06_field.tex",
-      "anchors": [
-        "eq:flux-types"
-      ],
-      "depends_on": [
-        "RCD and duration participation"
-      ],
-      "surface": "main"
-    },
-    {
-      "concept": "Finite Stokes accounting",
-      "path": "sections/06_field.tex",
-      "anchors": [
-        "eq:b-scoped-divergence",
-        "eq:afc-stokes-used",
-        "eq:b-scoped-stokes"
-      ],
-      "depends_on": [
-        "AFC and AOD flux types"
-      ],
-      "surface": "main"
-    },
-    {
-      "concept": "SADAR and later causal update",
-      "path": "sections/06_field.tex",
-      "anchors": [
-        "eq:sadar-operator-cycle",
-        "eq:causal-update"
-      ],
-      "depends_on": [
-        "AFC and AOD flux types",
-        "Relational cadence phase lag and time"
-      ],
-      "surface": "main"
-    },
-    {
-      "concept": "Residual and sheddic routing",
-      "path": "sections/06_field.tex",
-      "anchors": [
-        "eq:closure-residual",
-        "eq:shedding-excess",
-        "eq:shedding-route-partition"
-      ],
-      "depends_on": [
-        "SADAR and later causal update"
-      ],
-      "surface": "main"
-    },
-    {
-      "concept": "Fusion and chain closure",
-      "path": "sections/06_field.tex",
-      "anchors": [
-        "eq:fusion-closure",
-        "eq:link-closure-ladder"
-      ],
-      "depends_on": [
-        "Folded outer construction and exposure",
-        "Residual and sheddic routing"
-      ],
-      "surface": "main"
-    },
-    {
-      "concept": "FRG construction and value",
-      "path": "sections/06_field.tex",
-      "anchors": [
-        "eq:frg-admission-order",
-        "eq:frg-identity"
-      ],
-      "depends_on": [
-        "SADAR and later causal update"
-      ],
-      "surface": "main"
-    },
-    {
-      "concept": "Finite harmonic conventions",
-      "path": "sections/06_field.tex",
-      "anchors": [
-        "eq:fourier-transform"
-      ],
-      "depends_on": [
-        "Recurring wave identity"
-      ],
-      "surface": "main"
-    },
-    {
-      "concept": "Fourier corollaries",
-      "path": "sections/06_field.tex",
-      "anchors": [
-        "eq:fourier-orthogonality",
-        "eq:fourier-inversion",
-        "eq:fourier-linearity",
-        "eq:fourier-shift-modulation",
-        "eq:fourier-convolution-product",
-        "eq:fourier-correlation-power",
-        "eq:fourier-parseval",
-        "eq:fourier-real-symmetry",
-        "eq:fourier-running-standing",
-        "eq:fourier-recurrence-support",
-        "eq:fourier-product-factorization"
-      ],
-      "depends_on": [
-        "Finite harmonic conventions"
-      ],
-      "surface": "main"
-    },
-    {
-      "concept": "Awareness state factorization and retention",
-      "path": "sections/08_awareness_learning_mindfulness.tex",
-      "anchors": [
-        "eq:awareness-state-factorization",
-        "eq:retained-rebalancing"
-      ],
-      "depends_on": [
-        "Complete wave and coupling state",
-        "Declared update and coupling trace",
-        "FRG construction and value"
-      ],
-      "surface": "main"
-    },
-    {
-      "concept": "Matched later operativity and awareness set",
-      "path": "sections/08_awareness_learning_mindfulness.tex",
-      "anchors": [
-        "eq:awareness-active",
-        "eq:awareness-operative-set"
-      ],
-      "depends_on": [
-        "Awareness state factorization and retention",
-        "Declared update and coupling trace"
-      ],
-      "surface": "main"
-    },
-    {
-      "concept": "Awareness response and causal difference",
-      "path": "manual/sections/00_awareness_fixtures.tex",
-      "anchors": [
-        "eq:awareness-response",
-        "eq:awareness-causal-difference"
-      ],
-      "depends_on": [
-        "Matched later operativity and awareness set",
-        "SADAR and later causal update"
-      ],
-      "surface": "manual"
-    },
-    {
-      "concept": "Operative self",
-      "path": "sections/08_awareness_learning_mindfulness.tex",
-      "anchors": [
-        "eq:operative-self"
-      ],
-      "depends_on": [
-        "Branch hinge counterbranch",
-        "Matched later operativity and awareness set"
-      ],
-      "surface": "main"
-    },
-    {
-      "concept": "Action return and learning",
-      "path": "manual/sections/00_awareness_fixtures.tex",
-      "anchors": [
-        "eq:action-return-retention"
-      ],
-      "depends_on": [
-        "Closure trace and certificate",
-        "Matched later operativity and awareness set",
-        "Awareness response and causal difference"
-      ],
-      "surface": "manual"
-    },
-    {
-      "concept": "Awareness shedding bridge",
-      "path": "manual/sections/00_awareness_fixtures.tex",
-      "anchors": [
-        "eq:awareness-shedding-bridge",
-        "eq:awareness-conditioned-shedding"
-      ],
-      "depends_on": [
-        "Awareness response and causal difference",
-        "Folded outer construction and exposure",
-        "Residual and sheddic routing",
-        "Retained carriage"
-      ],
-      "surface": "manual"
-    },
-    {
-      "concept": "Retained carriage",
-      "path": "sections/08_awareness_learning_mindfulness.tex",
-      "anchors": [
-        "eq:awareness-carriage"
-      ],
-      "depends_on": [
-        "Awareness state factorization and retention",
-        "Matched later operativity and awareness set",
-        "Folded outer construction and exposure"
-      ],
-      "surface": "main"
-    },
-    {
-      "concept": "Operational mindfulness stability",
-      "path": "manual/sections/00_awareness_fixtures.tex",
-      "anchors": [
-        "eq:mindfulness-stability"
-      ],
-      "depends_on": [
-        "Operative self",
-        "Awareness response and causal difference"
-      ],
-      "surface": "manual"
-    },
-    {
-      "concept": "Index discipline",
-      "path": "appendices/E_glossary.tex",
-      "anchors": [
-        "eq:odd-support-index"
-      ],
-      "depends_on": [],
-      "surface": "main"
-    }
-  ],
   "formulas": {
-    "eq:null-axiom": "\\begin{equation}x=\\Null,\\qquadx=x,\\qquad\\Null\\equiv\\infD.\\end{equation}",
+    "eq:action-return-retention": "\\begin{equation}a=(\\mathrm{id},i,k_a,u,\\mathrm{channel}),\\qquady=\\#\\{\\text{atomictraversalsintheboundreturn}\\},\\qquadr_a=y-u.\\end{equation}",
+    "eq:afc-stokes-used": "\\begin{equation}\\begin{split}\\sum_{i\\inR}\\operatorname{div}(i;B)&=\\sum_{i,j\\inR}\\phi_{ij}(B)+\\sum_{i\\inR,j\\notinR}\\phi_{ij}(B)\\\\&=\\sum_{i\\inR,j\\notinR}\\phi_{ij}(B).\\end{split}\\end{equation}",
+    "eq:atomic-h1": "\\begin{equation}V(\\Qfour)=\\{0,1\\}^4,\\qquadE(\\Qfour)=\\{(u,v):d_H(u,v)=1\\},\\qquadd_H(u,v)=\\#\\{j:u_j\\nev_j\\}.\\end{equation}",
+    "eq:atomic-probability-one": "\\begin{equation}\\Pr[d_H=1\\mid\\text{admittedatomicevent}]=1.\\end{equation}",
+    "eq:awareness-active": "\\begin{equation}\\operatorname{Op}^{O,H}_e(S_k^+)=1\\quad\\Longleftrightarrow\\quadR_e\\\\hbox{isvalid}\\quad\\land\\quad\\existst>k,\\t\\lek+H:\\quadO\\bigl(\\mathcalU^{t-k}(S_k^+;E)\\bigr)\\neO\\bigl(\\mathcalU^{t-k}(S_k^{+,-e};E)\\bigr).\\end{equation}",
+    "eq:awareness-carriage": "\\begin{equation}R^{\\uparrow}=(R^{\\rminner},\\mathrm{FoldWitness},W^{\\rmouter},\\Pi^{\\times}_{\\rmouter}),\\qquad\\mathrm{Close}(C^{\\rmouter})=1\\\\Longrightarrow\\\\Delta\\Phi(C^{\\rmouter})=1_C.\\end{equation}",
+    "eq:awareness-causal-difference": "\\begin{equation}J_{k+1}(R)-J_{k+1}(R')=\\frac{g}{p}\\left(\\sum_{e:\\,i_e\\inD_k}r_e-\\sum_{e:\\,i_e\\inD_k}r'_e\\right).\\end{equation}",
+    "eq:awareness-conditioned-shedding": "\\begin{equation}\\operatorname{Op}^{O_{\\rmshed},H}_e(S_k)=1\\quad\\land\\quad\\operatorname{Restore}_e(S_k^{-e})=S_k\\end{equation}",
+    "eq:awareness-operative-set": "\\begin{equation}\\mathcalA_k^{O,H}=\\{R_e\\inR_k:\\operatorname{Op}^{O,H}_e(S_k^+)=1\\}.\\end{equation}",
+    "eq:awareness-response": "\\begin{equation}J_{k+1}=J_k+\\frac{A_k+q_k+g\\sum_{e:\\,i_e\\inD_k}r_e}{p}.\\end{equation}",
+    "eq:awareness-shedding-bridge": "\\begin{equation}L^{\\rmtoy}_{k+1}=C^{\\rmcap}_{k+1}+J_{k+1},\\qquadC_{\\rmclose}^{\\rmtoy}=C^{\\rmcap}_{k+1},\\qquad\\Delta_{\\rmclose}^{\\rmtoy}=L^{\\rmtoy}_{k+1}-C_{\\rmclose}^{\\rmtoy},\\quadX_{\\rmshedding}^{\\rmtoy}=\\max(0,\\Delta_{\\rmclose}^{\\rmtoy}).\\end{equation}",
+    "eq:awareness-state-factorization": "\\begin{equation}S_k^+=(X_k,M^C_k,R_k),\\qquadP_{\\rmnow}(S_k^+)=X_k.\\end{equation}",
+    "eq:b-scoped-divergence": "\\begin{equation}\\operatorname{div}(i;B)=\\sum_{j\\inV}\\phi_{ij}(B).\\end{equation}",
+    "eq:b-scoped-stokes": "\\begin{equation}\\sum_{i\\inR}\\operatorname{div}(i;B)=\\sum_{\\substack{i\\inR\\\\j\\notinR}}\\phi_{ij}(B).\\end{equation}",
+    "eq:beat-reclosure": "\\begin{equation}\\mathrm{bip}_i(\\omega)=\\#\\{C_{i,j}:j\\ge1,\\k_j\\in\\omega,\\\\operatorname{id}_{\\mathrm{return}}(C_{i,j})\\text{isdistinct}\\},\\qquad\\operatorname{Sep}_{i,j}=k_{j+1}-k_j>0.\\end{equation}",
+    "eq:branch-hinge-rd": "\\begin{equation}RD_\\gamma(B)=\\Pi^-_\\gamma(B)+H_{\\mu,\\gamma}(B)+\\Pi^+_\\gamma(B).\\end{equation}",
+    "eq:cadence-ratio": "\\begin{equation}\\operatorname{biz}^{TF}_{i|j}(\\omega)=\\frac{\\Delta\\operatorname{bip}_i(\\omega)}{\\Delta\\operatorname{bip}_j(\\omega)},\\qquad\\Delta\\operatorname{bip}_j(\\omega)>0.\\end{equation}",
+    "eq:causal-update": "\\begin{equation}\\operatorname{motion}_{F,k+1}(B)=(S^W_{F,k},S^W_{F,k+1}),\\qquadS^W_{F,k+1}=\\mathcalU^{\\SADAR}_B(S^W_{\\lek},S^\\times_{\\lek},\\mathbfA_{F,\\lek}).\\end{equation}",
+    "eq:closure-certificate": "\\begin{equation}\\operatorname{Cert}(C)=(B,r,i,\\operatorname{id}(e_0),\\operatorname{id}(e_n),\\operatorname{digest}\\Gamma_C,\\mathcalW_C,\\mathrm{closed}),\\quad\\operatorname{end}(C)\\sim_{B,i,\\mathcalW_C}\\operatorname{start}(C).\\end{equation}",
+    "eq:closure-memory": "\\begin{equation}\\operatorname{Crown}(\\mathsfH_3^{\\mathrm{role}}(k+L))\\sim_{B,i,\\mathcalW_C}\\operatorname{Crown}(\\mathsfH_3^{\\mathrm{role}}(k)),\\qquadL>0.\\end{equation}",
+    "eq:closure-not-isotropy": "\\begin{equation}\\operatorname{Close}(C)=1\\;\\not\\Rightarrow\\;\\operatorname{Isotropic}(C).\\end{equation}",
+    "eq:closure-phase": "\\begin{equation}\\Delta\\Phi(C)=1_C.\\end{equation}",
+    "eq:closure-phase-step-count": "\\begin{equation}m(C):=\\#\\{\\text{committedphase-bearingtraversalsin}\\Gamma_C\\}\\ge2.\\end{equation}",
+    "eq:closure-phase-window": "\\begin{equation}\\Phi_i(v)-\\Phi_i(u)=\\bigl(\\mathrm{bip}_i((u,v])+\\mathbf1_{\\{u<k_0\\lev\\}}\\bigr)1_C.\\end{equation}",
+    "eq:closure-residual": "\\begin{equation}\\Delta_{\\mathrm{close}}(\\partialF,\\omega)=P_W^{\\SADARop}(\\partialF,\\omega)-C^{\\mathrm{close}}_W(\\partialF,\\omega).\\end{equation}",
+    "eq:closure-trace": "\\begin{equation}\\Gamma_C=(B,r,i,a_0,(e_0,\\ldots,e_n),M_{\\varepsilon,m},\\mathcalW_C).\\end{equation}",
+    "eq:complete-coupling-state": "\\begin{equation}S^\\times_{I,B,k}=(E,\\psi^{\\mathrm{bias}},\\Lambda,\\Delta\\Lambda,\\operatorname{RCD},\\rho^D,\\mathrm{provenance})_k.\\end{equation}",
+    "eq:complete-wave-state": "\\begin{equation}\\begin{split}S^W_{B,i,k}={}&(W^{\\mathrm{id}}_{B,i},K^{\\mathrm{adm}}_i,\\sigma^C,J,p,\\partialB,\\Phi,\\operatorname{Cad},\\varepsilon,\\\\&\\mathrm{memory},\\mathrm{capacity},\\mathrm{context})_k.\\end{split}\\end{equation}",
+    "eq:coupling-trace": "\\begin{equation}\\begin{split}e_s^\\times={}&(\\operatorname{id}_s,W_i^{\\mathrm{id}},W_j^{\\mathrm{id}},B,\\omega,\\mathrm{direction},\\mathrm{contact},\\mathrm{reflection},\\\\&k_s,\\operatorname{digest}\\Gamma^W_{i,\\lek_s},\\operatorname{digest}\\Gamma^W_{j,\\lek_s}),\\qquad\\Gamma^\\times=(e_s^\\times)_s.\\end{split}\\end{equation}",
+    "eq:crown-advance": "\\begin{equation}\\operatorname{Adv}_k(x_k^0)=x_{k+1}^-,\\qquad\\operatorname{Adv}_k(h_k^+)=x_{k+1}^0,\\qquadh_k^+\\in\\mathcalH_k^+.\\end{equation}",
+    "eq:cumulative-closure-counts": "\\begin{equation}\\begin{aligned}N_i^C(k)&=\\#\\{\\operatorname{id}_{\\mathrm{return}}(C_{i,j}):k_j\\lek\\},\\\\\\Phi_i(k)&=N_i^C(k)1_C,\\qquad\\mathrm{bip}^{\\le}_i(k)=\\max(N_i^C(k)-1,0).\\end{aligned}\\end{equation}",
+    "eq:cycle-valued-field-compression": "\\begin{equation}C_f[\\Sigma]_{\\AO}:=\\operatorname{cycle}_{\\partial_T\\mathcalF}\\left[x\\succx=x;\\\\operatorname{int}=\\Sigma,\\\\omega_f\\right]_{\\AO}.\\end{equation}",
+    "eq:directed-leg-operands": "\\begin{equation}\\delta\\phi^{\\rightarrow}=n_{\\rightarrow}h,\\qquad\\delta\\phi^{\\leftarrow}=n_{\\leftarrow}h,\\qquadn_{\\rightarrow},n_{\\leftarrow}\\in\\mathbbZ_{\\ge1}.\\end{equation}",
+    "eq:equal-leg-factorization": "\\begin{equation}\\delta\\phi^{\\rightarrow}=\\delta\\phi^{\\leftarrow}=\\delta\\phi\\quad\\Longrightarrow\\quad\\delta\\phi^{\\rightarrow}+\\delta\\phi^{\\leftarrow}=2\\delta\\phi\\ge\\iota_{\\mathrm{ref}}(1_C).\\end{equation}",
+    "eq:expose-inner-lineage": "\\begin{equation}\\operatorname{Expose}^{\\downarrow}(C^{\\mathrm{ret}}_{B_{\\ell+1}})=\\{C^{\\mathrm{ret}}_{B_\\ell,i},\\mathrm{lineage},\\mathrm{orientation},\\mathrm{history},\\mathrm{certificates}\\}_i.\\end{equation}",
+    "eq:field-organization": "\\begin{equation}F_{B,\\lambda}|_k=(B,\\lambda,I_B(k),\\{W^{\\mathrm{id}}_{B,i}\\}_{i\\inI_B(k)}).\\end{equation}",
     "eq:first-anchor": "\\begin{equation}a_0=\\mathtt{00}_8,\\qquad\\mathbfa\\in\\mathcalA^{\\mathrm{ret}}_8\\subseteq\\{0,1,\\ldots,7\\}^{<\\omega}.\\end{equation}",
+    "eq:flux-types": "\\begin{equation}\\phi^{\\mathrm{AFC}}_{ij}=p_i^{\\mathrm{mem}}P_{ij}-p_j^{\\mathrm{mem}}P_{ji},\\qquad\\phi^{\\mathrm{AOD}}_{ij}(B)=p^D_{ij}(B)A_{ij}(B).\\end{equation}",
+    "eq:fold-outer-closure": "\\begin{equation}\\{C^{\\mathrm{ret}}_{B_\\ell,i}\\}_i\\xrightarrow{\\operatorname{Fold}^{\\uparrow}}K^{\\mathrm{prop}}_{B_{\\ell+1}}\\xrightarrow{\\mathrm{OuterClose}+\\mathrm{OuterCert}}C^{\\mathrm{ret}}_{B_{\\ell+1}}.\\end{equation}",
+    "eq:fourier-convolution-product": "\\begin{equation}\\widehat{v*w}(\\chi)=N\\widehatv(\\chi)\\widehatw(\\chi),\\qquad\\widehat{vw}(\\chi)=\\sum_{\\eta\\in\\widehatG}\\widehatv(\\eta)\\widehatw(\\chi\\overline\\eta).\\end{equation}",
+    "eq:fourier-correlation-power": "\\begin{equation}R_{vw}(a)=N\\sum_\\chi\\widehatv(\\chi)\\overline{\\widehatw(\\chi)}\\chi(a),\\quad\\widehatR_{vw}(\\chi)=N\\widehatv(\\chi)\\overline{\\widehatw(\\chi)}.\\end{equation}",
+    "eq:fourier-inversion": "\\begin{equation}\\sum_{\\chi}\\widehatv(\\chi)\\chi(g)=\\frac1N\\sum_hv(h)\\sum_\\chi\\chi(g)\\overline{\\chi(h)}=v(g).\\end{equation}",
+    "eq:fourier-linearity": "\\begin{equation}\\widehat{av+bw}=a\\widehatv+b\\widehatw.\\end{equation}",
+    "eq:fourier-orthogonality": "\\begin{equation}\\frac1N\\sum_{g\\inG}\\chi(g)\\overline{\\xi(g)}=\\mathbf1_{\\chi=\\xi},\\qquad\\frac1N\\sum_{\\chi\\in\\widehatG}\\chi(g)\\overline{\\chi(h)}=\\mathbf1_{g=h}.\\end{equation}",
+    "eq:fourier-parseval": "\\begin{equation}\\frac1N\\sum_gv(g)\\overline{w(g)}=\\sum_\\chi\\widehatv(\\chi)\\overline{\\widehatw(\\chi)},\\qquad\\frac1N\\sum_g|v(g)|^2=\\sum_\\chi|\\widehatv(\\chi)|^2.\\end{equation}",
+    "eq:fourier-product-factorization": "\\begin{equation}v(g)=\\prod_jv_j(g_j)\\quad\\Longrightarrow\\quad\\widehatv(\\chi_1,\\ldots,\\chi_s)=\\prod_j\\widehatv_j(\\chi_j).\\end{equation}",
+    "eq:fourier-real-symmetry": "\\begin{equation}\\widehatv(\\overline\\chi)=\\overline{\\widehatv(\\chi)}.\\end{equation}",
+    "eq:fourier-recurrence-support": "\\begin{equation}v(g+h)=v(g)\\(h\\inH)\\quad\\Longleftrightarrow\\quad\\operatorname{supp}\\widehatv\\subseteqH^\\perp,\\quadH^\\perp=\\{\\chi:\\chi(h)=1\\\\forallh\\inH\\}.\\end{equation}",
+    "eq:fourier-running-standing": "\\begin{equation}c_\\chi=(\\chi+\\overline\\chi)/2,\\quads_\\chi=(\\chi-\\overline\\chi)/(2\\mathrmi),\\qquada\\chi+\\overlinea\\,\\overline\\chi=2\\operatorname{Re}(a)c_\\chi-2\\operatorname{Im}(a)s_\\chi.\\end{equation}",
+    "eq:fourier-shift-modulation": "\\begin{equation}\\widehat{T_av}(\\chi)=\\overline{\\chi(a)}\\widehatv(\\chi),\\qquad\\widehat{M_\\etav}(\\chi)=\\widehatv(\\chi\\overline\\eta).\\end{equation}",
+    "eq:fourier-transform": "\\begin{equation}\\widehatv(\\chi)=\\frac1N\\sum_{g\\inG}v(g)\\overline{\\chi(g)},\\qquad\\langlev,w\\rangle_G=\\frac1N\\sum_{g\\inG}v(g)\\overline{w(g)}.\\end{equation}",
+    "eq:frg-admission-order": "\\begin{equation}D_{\\mathrm{FRG}}\\longrightarrowR^{\\mathrm{ret}}_{\\mathrm{FRG}}\\longrightarrowK_{\\mathrm{FRG,adm}}(B,i;\\mathrm{cert})\\longrightarrow(K_{\\mathrm{bin}},\\kappa,\\lambda_{\\mathcalY}).\\end{equation}",
+    "eq:frg-identity": "\\begin{equation*}T_k^\\times-T_k^0=\\sum_{(i,j)\\inE_{\\mathrm{return}}}C_{ij,k}^{\\times}(B).\\tag{RG8}\\end{equation*}",
+    "eq:fusion-closure": "\\begin{equation}\\operatorname{Fuse}_{B}(F,G):=\\operatorname{Close}_{B}\\left(\\widehatF\\;\\mu\\;\\widehatG\\right),\\end{equation}",
     "eq:hinge-grammar": "\\begin{equation}1\\,0^*\\,-1\\quad\\rightsquigarrow\\quadM_{\\varepsilon,m}=\\varepsilon\\,0_H(0_D)^m(-\\varepsilon),\\qquad\\varepsilon\\in\\{-1,+1\\},\\quadm\\in\\mathbbZ_{\\ge0}.\\end{equation}",
     "eq:hinge-reflection-involution": "\\begin{equation}\\iota(\\mathsfH_3^{\\varepsilon})=\\mathsfH_3^{-\\varepsilon},\\qquad\\iota(\\mu)=\\mu,\\qquad\\iota^2=\\mathrm{id}.\\end{equation}",
     "eq:hinge-triad": "\\begin{equation}\\mathsfH_3^{\\mathrm{role}}(k)=(x_k^-,\\mu_k,\\mathcalH_k^+),\\qquad\\mu_k=x_k^0.\\end{equation}",
-    "eq:atomic-h1": "\\begin{equation}V(\\Qfour)=\\{0,1\\}^4,\\qquadE(\\Qfour)=\\{(u,v):d_H(u,v)=1\\},\\qquadd_H(u,v)=\\#\\{j:u_j\\nev_j\\}.\\end{equation}",
-    "eq:atomic-probability-one": "\\begin{equation}\\Pr[d_H=1\\mid\\text{admittedatomicevent}]=1.\\end{equation}",
-    "eq:tesseract-admissible-boundary": "\\begin{equation}\\partial_TR\\subseteqE(\\Qfour)\\times\\{-1,0,+1\\},\\qquadB=(\\partial_TR,\\omega).\\end{equation}",
-    "eq:closure-trace": "\\begin{equation}\\Gamma_C=(B,r,i,a_0,(e_0,\\ldots,e_n),M_{\\varepsilon,m},\\mathcalW_C).\\end{equation}",
-    "eq:closure-certificate": "\\begin{equation}\\operatorname{Cert}(C)=(B,r,i,\\operatorname{id}(e_0),\\operatorname{id}(e_n),\\operatorname{digest}\\Gamma_C,\\mathcalW_C,\\mathrm{closed}),\\quad\\operatorname{end}(C)\\sim_{B,i,\\mathcalW_C}\\operatorname{start}(C).\\end{equation}",
-    "eq:monon-cycle": "\\begin{equation}\\mathrm{Monon}(x)=\\operatorname{cycle}_{\\mathsfH_3}(x\\succx=x).\\end{equation}",
-    "eq:closure-phase-step-count": "\\begin{equation}m(C):=\\#\\{\\text{committedphase-bearingtraversalsin}\\Gamma_C\\}\\ge2.\\end{equation}",
-    "eq:closure-phase": "\\begin{equation}\\Delta\\Phi(C)=1_C.\\end{equation}",
-    "eq:closure-not-isotropy": "\\begin{equation}\\operatorname{Close}(C)=1\\;\\not\\Rightarrow\\;\\operatorname{Isotropic}(C).\\end{equation}",
-    "eq:crown-advance": "\\begin{equation}\\operatorname{Adv}_k(x_k^0)=x_{k+1}^-,\\qquad\\operatorname{Adv}_k(h_k^+)=x_{k+1}^0,\\qquadh_k^+\\in\\mathcalH_k^+.\\end{equation}",
-    "eq:closure-memory": "\\begin{equation}\\operatorname{Crown}(\\mathsfH_3^{\\mathrm{role}}(k+L))\\sim_{B,i,\\mathcalW_C}\\operatorname{Crown}(\\mathsfH_3^{\\mathrm{role}}(k)),\\qquadL>0.\\end{equation}",
-    "eq:return-identity": "\\begin{equation}\\operatorname{id}_{\\mathrm{return}}(C)=(B,r,i,\\operatorname{id}(e_0),\\operatorname{id}(e_n),\\operatorname{digest}\\Gamma_C).\\end{equation}",
-    "eq:beat-reclosure": "\\begin{equation}\\mathrm{bip}_i(\\omega)=\\#\\{C_{i,j}:j\\ge1,\\k_j\\in\\omega,\\\\operatorname{id}_{\\mathrm{return}}(C_{i,j})\\text{isdistinct}\\},\\qquad\\operatorname{Sep}_{i,j}=k_{j+1}-k_j>0.\\end{equation}",
-    "eq:cumulative-closure-counts": "\\begin{equation}\\begin{aligned}N_i^C(k)&=\\#\\{\\operatorname{id}_{\\mathrm{return}}(C_{i,j}):k_j\\lek\\},\\\\\\Phi_i(k)&=N_i^C(k)1_C,\\qquad\\mathrm{bip}^{\\le}_i(k)=\\max(N_i^C(k)-1,0).\\end{aligned}\\end{equation}",
-    "eq:closure-phase-window": "\\begin{equation}\\Phi_i(v)-\\Phi_i(u)=\\bigl(\\mathrm{bip}_i((u,v])+\\mathbf1_{\\{u<k_0\\lev\\}}\\bigr)1_C.\\end{equation}",
-    "eq:wave-identity": "\\begin{equation}W^{\\mathrm{id}}_{B,i}=(B,r,i,K_i^{\\mathrm{id}},\\operatorname{id}_{\\mathrm{return}}(C_{i,0})),\\qquadW_{B,i}|_k=(W^{\\mathrm{id}}_{B,i},(C_{i,j})_{k_j\\lek},\\operatorname{Cad}_i|_k).\\end{equation}",
-    "eq:directed-leg-operands": "\\begin{equation}\\delta\\phi^{\\rightarrow}=n_{\\rightarrow}h,\\qquad\\delta\\phi^{\\leftarrow}=n_{\\leftarrow}h,\\qquadn_{\\rightarrow},n_{\\leftarrow}\\in\\mathbbZ_{\\ge1}.\\end{equation}",
-    "eq:phase-unit-embedding": "\\begin{equation}\\iota_{\\mathrm{ref}}:\\mathbbN_01_C\\longrightarrow\\mathcalL,\\qquad\\iota_{\\mathrm{ref}}(n1_C)=2nh.\\end{equation}",
-    "eq:reflected-leg-bound": "\\begin{equation}\\delta\\phi^{\\rightarrow}+\\delta\\phi^{\\leftarrow}=(n_{\\rightarrow}+n_{\\leftarrow})h\\ge2\\Delta\\phi_{\\rmstep}=2h=\\iota_{\\mathrm{ref}}(1_C).\\end{equation}",
+    "eq:link-closure-ladder": "\\begin{equation}L_{i,i+1}=\\operatorname{Close}_{B_{i,i+1}}\\left(\\widehatF_i\\;\\mu\\;\\widehatF_{i+1}\\right).\\end{equation}",
+    "eq:mindfulness-stability": "\\begin{equation}J_{k+1}=\\left(1-\\frac1p\\right)J_k+\\fracbp,\\qquadJ_{k+1}-b=\\left(1-\\frac1p\\right)(J_k-b).\\end{equation}",
     "eq:minimal-phase-quantum-bound": "\\begin{equation}2\\Delta\\phi_{\\rmstep}\\ge1_C.\\end{equation}",
-    "eq:equal-leg-factorization": "\\begin{equation}\\delta\\phi^{\\rightarrow}=\\delta\\phi^{\\leftarrow}=\\delta\\phi\\quad\\Longrightarrow\\quad\\delta\\phi^{\\rightarrow}+\\delta\\phi^{\\leftarrow}=2\\delta\\phi\\ge\\iota_{\\mathrm{ref}}(1_C).\\end{equation}",
+    "eq:monon-cycle": "\\begin{equation}\\mathrm{Monon}(x)=\\operatorname{cycle}_{\\mathsfH_3}(x\\succx=x).\\end{equation}",
     "eq:motif-grammar": "\\begin{equation}\\mathrm{Dimonon}=2\\,\\mathrm{Monon}\\ne\\mathrm{Dion},\\qquad\\mathrm{Duon}\\\\text{hasthesupportof}\\eqref{eq:duon-current}.\\end{equation}",
-    "eq:branch-hinge-rd": "\\begin{equation}RD_\\gamma(B)=\\Pi^-_\\gamma(B)+H_{\\mu,\\gamma}(B)+\\Pi^+_\\gamma(B).\\end{equation}",
-    "eq:field-organization": "\\begin{equation}F_{B,\\lambda}|_k=(B,\\lambda,I_B(k),\\{W^{\\mathrm{id}}_{B,i}\\}_{i\\inI_B(k)}).\\end{equation}",
-    "eq:retained-lineage-field-separation": "\\begin{equation}C^{\\mathrm{ret}}=\\text{retainedclosurelineage},\\qquad\\operatorname{Resolve}(F_{B,\\lambda})=\\{W^{\\mathrm{id}}_{B,i}\\}_{i\\inI_B}.\\end{equation}",
-    "eq:fold-outer-closure": "\\begin{equation}\\{C^{\\mathrm{ret}}_{B_\\ell,i}\\}_i\\xrightarrow{\\operatorname{Fold}^{\\uparrow}}K^{\\mathrm{prop}}_{B_{\\ell+1}}\\xrightarrow{\\mathrm{OuterClose}+\\mathrm{OuterCert}}C^{\\mathrm{ret}}_{B_{\\ell+1}}.\\end{equation}",
-    "eq:expose-inner-lineage": "\\begin{equation}\\operatorname{Expose}^{\\downarrow}(C^{\\mathrm{ret}}_{B_{\\ell+1}})=\\{C^{\\mathrm{ret}}_{B_\\ell,i},\\mathrm{lineage},\\mathrm{orientation},\\mathrm{history},\\mathrm{certificates}\\}_i.\\end{equation}",
-    "eq:cycle-valued-field-compression": "\\begin{equation}C_f[\\Sigma]_{\\AO}:=\\operatorname{cycle}_{\\partial_T\\mathcalF}\\left[x\\succx=x;\\\\operatorname{int}=\\Sigma,\\\\omega_f\\right]_{\\AO}.\\end{equation}",
-    "eq:complete-wave-state": "\\begin{equation}\\begin{split}S^W_{B,i,k}={}&(W^{\\mathrm{id}}_{B,i},K^{\\mathrm{adm}}_i,\\sigma^C,J,p,\\partialB,\\Phi,\\operatorname{Cad},\\varepsilon,\\\\&\\mathrm{memory},\\mathrm{capacity},\\mathrm{context})_k.\\end{split}\\end{equation}",
-    "eq:complete-coupling-state": "\\begin{equation}S^\\times_{I,B,k}=(E,\\psi^{\\mathrm{bias}},\\Lambda,\\Delta\\Lambda,\\operatorname{RCD},\\rho^D,\\mathrm{provenance})_k.\\end{equation}",
-    "eq:wave-update-trace": "\\begin{equation}S^W_{k+1}=\\mathcalU_B(S^W_{\\lek},S^\\times_{\\lek},\\mathrm{input}_{\\lek}),\\qquad\\Gamma^W_{B,i}[k_0{:}k_1]=(S^W_{B,i,k})_{k_0\\lek\\lek_1}.\\end{equation}",
-    "eq:coupling-trace": "\\begin{equation}\\begin{split}e_s^\\times={}&(\\operatorname{id}_s,W_i^{\\mathrm{id}},W_j^{\\mathrm{id}},B,\\omega,\\mathrm{direction},\\mathrm{contact},\\mathrm{reflection},\\\\&k_s,\\operatorname{digest}\\Gamma^W_{i,\\lek_s},\\operatorname{digest}\\Gamma^W_{j,\\lek_s}),\\qquad\\Gamma^\\times=(e_s^\\times)_s.\\end{split}\\end{equation}",
+    "eq:native-comparator": "\\begin{equation}\\operatorname{Compare}^{\\Phi}_{\\mathcalP,i|j}(\\Phi_i,\\Phi_j,\\operatorname{Cad}_i,\\operatorname{Cad}_j,\\Gamma^\\times_{ij})=(\\psi^{\\mathrm{bias}}_{i|j},\\Lambda_{i|j},\\Delta\\Lambda_{i|j}).\\end{equation}",
+    "eq:null-axiom": "\\begin{equation}x=\\Null,\\qquadx=x,\\qquad\\Null\\equiv\\infD.\\end{equation}",
+    "eq:odd-support-index": "\\begin{equation}\\nu_\\ell=2\\ell+1,\\qquad\\ell\\in\\mathbbN_0,\\qquad\\nu_0=1.\\end{equation}",
+    "eq:operative-self": "\\begin{equation}\\begin{aligned}I^{\\rmop}_k&=\\{i:O(\\mathcalU(S_k^+;E))\\neO(\\mathcalU(S_k^{+,-i};E))\\},\\\\V^{\\rmop}_k&=\\begin{cases}I^{\\rmop}_k\\cup\\{j\\},&I^{\\rmop}_k\\ne\\varnothing,\\\\\\varnothing,&I^{\\rmop}_k=\\varnothing,\\end{cases}\\\\E^{\\rmop}_k&=\\{(i,j):i\\inI^{\\rmop}_k\\}.\\end{aligned}\\end{equation}",
+    "eq:phase-unit-embedding": "\\begin{equation}\\iota_{\\mathrm{ref}}:\\mathbbN_01_C\\longrightarrow\\mathcalL,\\qquad\\iota_{\\mathrm{ref}}(n1_C)=2nh.\\end{equation}",
     "eq:rcd-coupling": "\\begin{equation}\\RCD_{ij}(B)=RD_B(C_{ij})\\bowtie_BR^{\\mathrm{asym}}_{ij}(B),\\end{equation}",
     "eq:rcd-duration-participation": "\\begin{equation}\\operatorname{dur}_{\\mathcalP}:\\RCD_{ij}\\longrightarrow\\mathcalD_{ij},\\qquad\\rho^D_{ij}(B)=\\operatorname{dur}_{\\mathcalP}(\\RCD_{ij}(B)).\\end{equation}",
-    "eq:window-clipped-rho": "\\begin{equation}\\operatorname{Compat}_{\\mathcalD}(\\rho^D_{ij},|\\omega|^{\\mathcalD}_{ij})\\quad\\Longrightarrow\\quad\\rho^D_{\\omega,ij}=\\min_{\\mathcalD}(\\rho^D_{ij},|\\omega|^{\\mathcalD}_{ij}).\\end{equation}",
-    "eq:cadence-ratio": "\\begin{equation}\\operatorname{biz}^{TF}_{i|j}(\\omega)=\\frac{\\Delta\\operatorname{bip}_i(\\omega)}{\\Delta\\operatorname{bip}_j(\\omega)},\\qquad\\Delta\\operatorname{bip}_j(\\omega)>0.\\end{equation}",
-    "eq:native-comparator": "\\begin{equation}\\operatorname{Compare}^{\\Phi}_{\\mathcalP,i|j}(\\Phi_i,\\Phi_j,\\operatorname{Cad}_i,\\operatorname{Cad}_j,\\Gamma^\\times_{ij})=(\\psi^{\\mathrm{bias}}_{i|j},\\Lambda_{i|j},\\Delta\\Lambda_{i|j}).\\end{equation}",
+    "eq:reflected-leg-bound": "\\begin{equation}\\delta\\phi^{\\rightarrow}+\\delta\\phi^{\\leftarrow}=(n_{\\rightarrow}+n_{\\leftarrow})h\\ge2\\Delta\\phi_{\\rmstep}=2h=\\iota_{\\mathrm{ref}}(1_C).\\end{equation}",
     "eq:relational-time": "\\begin{equation}\\begin{split}\\operatorname{RT}_{I,B}(\\omega)&=\\Pi^{\\mathrm{native}}_{\\mathrm{rel}}(\\{\\Gamma^W_{B,i}\\}_{i\\inI},\\Gamma^\\times_{I,B,\\omega};\\mathcalP)\\\\&=\\{(\\operatorname{biz}^{TF}_{i|j},\\psi_{i|j},\\Lambda_{i|j},\\Delta\\Lambda_{i|j},\\RCD_{ij},\\rho^D_{ij},\\mathrm{provenance}_{ij})\\}_{(i,j)\\inE}.\\end{split}\\end{equation}",
-    "eq:flux-types": "\\begin{equation}\\phi^{\\mathrm{AFC}}_{ij}=p_i^{\\mathrm{mem}}P_{ij}-p_j^{\\mathrm{mem}}P_{ji},\\qquad\\phi^{\\mathrm{AOD}}_{ij}(B)=p^D_{ij}(B)A_{ij}(B).\\end{equation}",
-    "eq:b-scoped-divergence": "\\begin{equation}\\operatorname{div}(i;B)=\\sum_{j\\inV}\\phi_{ij}(B).\\end{equation}",
-    "eq:afc-stokes-used": "\\begin{equation}\\begin{split}\\sum_{i\\inR}\\operatorname{div}(i;B)&=\\sum_{i,j\\inR}\\phi_{ij}(B)+\\sum_{i\\inR,j\\notinR}\\phi_{ij}(B)\\\\&=\\sum_{i\\inR,j\\notinR}\\phi_{ij}(B).\\end{split}\\end{equation}",
-    "eq:b-scoped-stokes": "\\begin{equation}\\sum_{i\\inR}\\operatorname{div}(i;B)=\\sum_{\\substack{i\\inR\\\\j\\notinR}}\\phi_{ij}(B).\\end{equation}",
+    "eq:retained-lineage-field-separation": "\\begin{equation}C^{\\mathrm{ret}}=\\text{retainedclosurelineage},\\qquad\\operatorname{Resolve}(F_{B,\\lambda})=\\{W^{\\mathrm{id}}_{B,i}\\}_{i\\inI_B}.\\end{equation}",
+    "eq:retained-rebalancing": "\\begin{equation}\\begin{aligned}r_e&=\\Phi^{\\rmrecurrent}_e-\\Phi^{\\rmindependent}_e=\\sum_{s\\inI_e}c_{e,s},\\\\R_e&=(e,i_e,j_e,B_e,\\ell_e,k_e,r_e,\\Pi_e),\\qquadR_k=\\{R_e:k_e\\lek\\}.\\end{aligned}\\end{equation}",
+    "eq:return-identity": "\\begin{equation}\\operatorname{id}_{\\mathrm{return}}(C)=(B,r,i,\\operatorname{id}(e_0),\\operatorname{id}(e_n),\\operatorname{digest}\\Gamma_C).\\end{equation}",
     "eq:sadar-operator-cycle": "\\begin{equation}\\SADARop_B(C)=\\phi_{C,\\AO}(B)=p^D_{C,\\AO}(B)A_{C,\\AO}(B).\\end{equation}",
-    "eq:causal-update": "\\begin{equation}\\operatorname{motion}_{F,k+1}(B)=(S^W_{F,k},S^W_{F,k+1}),\\qquadS^W_{F,k+1}=\\mathcalU^{\\SADAR}_B(S^W_{\\lek},S^\\times_{\\lek},\\mathbfA_{F,\\lek}).\\end{equation}",
-    "eq:closure-residual": "\\begin{equation}\\Delta_{\\mathrm{close}}(\\partialF,\\omega)=P_W^{\\SADARop}(\\partialF,\\omega)-C^{\\mathrm{close}}_W(\\partialF,\\omega).\\end{equation}",
     "eq:shedding-excess": "\\begin{equation}X_{\\mathrm{shedding}}(\\partialF,\\omega)=\\max\\!\\left(0,\\Delta_{\\mathrm{close}}(\\partialF,\\omega)\\right)\\end{equation}",
     "eq:shedding-route-partition": "\\begin{equation}X_{\\mathrm{shedding}}=X_{\\mathrm{endo}}+X_{\\mathrm{exo}}+X_{\\mathrm{redir}}+X_{\\mathrm{open}}.\\end{equation}",
-    "eq:fusion-closure": "\\begin{equation}\\operatorname{Fuse}_{B}(F,G):=\\operatorname{Close}_{B}\\left(\\widehatF\\;\\mu\\;\\widehatG\\right),\\end{equation}",
-    "eq:link-closure-ladder": "\\begin{equation}L_{i,i+1}=\\operatorname{Close}_{B_{i,i+1}}\\left(\\widehatF_i\\;\\mu\\;\\widehatF_{i+1}\\right).\\end{equation}",
-    "eq:frg-admission-order": "\\begin{equation}D_{\\mathrm{FRG}}\\longrightarrowR^{\\mathrm{ret}}_{\\mathrm{FRG}}\\longrightarrowK_{\\mathrm{FRG,adm}}(B,i;\\mathrm{cert})\\longrightarrow(K_{\\mathrm{bin}},\\kappa,\\lambda_{\\mathcalY}).\\end{equation}",
-    "eq:frg-identity": "\\begin{equation*}T_k^\\times-T_k^0=\\sum_{(i,j)\\inE_{\\mathrm{return}}}C_{ij,k}^{\\times}(B).\\tag{RG8}\\end{equation*}",
-    "eq:fourier-transform": "\\begin{equation}\\widehatv(\\chi)=\\frac1N\\sum_{g\\inG}v(g)\\overline{\\chi(g)},\\qquad\\langlev,w\\rangle_G=\\frac1N\\sum_{g\\inG}v(g)\\overline{w(g)}.\\end{equation}",
-    "eq:fourier-orthogonality": "\\begin{equation}\\frac1N\\sum_{g\\inG}\\chi(g)\\overline{\\xi(g)}=\\mathbf1_{\\chi=\\xi},\\qquad\\frac1N\\sum_{\\chi\\in\\widehatG}\\chi(g)\\overline{\\chi(h)}=\\mathbf1_{g=h}.\\end{equation}",
-    "eq:fourier-inversion": "\\begin{equation}\\sum_{\\chi}\\widehatv(\\chi)\\chi(g)=\\frac1N\\sum_hv(h)\\sum_\\chi\\chi(g)\\overline{\\chi(h)}=v(g).\\end{equation}",
-    "eq:fourier-linearity": "\\begin{equation}\\widehat{av+bw}=a\\widehatv+b\\widehatw.\\end{equation}",
-    "eq:fourier-shift-modulation": "\\begin{equation}\\widehat{T_av}(\\chi)=\\overline{\\chi(a)}\\widehatv(\\chi),\\qquad\\widehat{M_\\etav}(\\chi)=\\widehatv(\\chi\\overline\\eta).\\end{equation}",
-    "eq:fourier-convolution-product": "\\begin{equation}\\widehat{v*w}(\\chi)=N\\widehatv(\\chi)\\widehatw(\\chi),\\qquad\\widehat{vw}(\\chi)=\\sum_{\\eta\\in\\widehatG}\\widehatv(\\eta)\\widehatw(\\chi\\overline\\eta).\\end{equation}",
-    "eq:fourier-correlation-power": "\\begin{equation}R_{vw}(a)=N\\sum_\\chi\\widehatv(\\chi)\\overline{\\widehatw(\\chi)}\\chi(a),\\quad\\widehatR_{vw}(\\chi)=N\\widehatv(\\chi)\\overline{\\widehatw(\\chi)}.\\end{equation}",
-    "eq:fourier-parseval": "\\begin{equation}\\frac1N\\sum_gv(g)\\overline{w(g)}=\\sum_\\chi\\widehatv(\\chi)\\overline{\\widehatw(\\chi)},\\qquad\\frac1N\\sum_g|v(g)|^2=\\sum_\\chi|\\widehatv(\\chi)|^2.\\end{equation}",
-    "eq:fourier-real-symmetry": "\\begin{equation}\\widehatv(\\overline\\chi)=\\overline{\\widehatv(\\chi)}.\\end{equation}",
-    "eq:fourier-running-standing": "\\begin{equation}c_\\chi=(\\chi+\\overline\\chi)/2,\\quads_\\chi=(\\chi-\\overline\\chi)/(2\\mathrmi),\\qquada\\chi+\\overlinea\\,\\overline\\chi=2\\operatorname{Re}(a)c_\\chi-2\\operatorname{Im}(a)s_\\chi.\\end{equation}",
-    "eq:fourier-recurrence-support": "\\begin{equation}v(g+h)=v(g)\\(h\\inH)\\quad\\Longleftrightarrow\\quad\\operatorname{supp}\\widehatv\\subseteqH^\\perp,\\quadH^\\perp=\\{\\chi:\\chi(h)=1\\\\forallh\\inH\\}.\\end{equation}",
-    "eq:fourier-product-factorization": "\\begin{equation}v(g)=\\prod_jv_j(g_j)\\quad\\Longrightarrow\\quad\\widehatv(\\chi_1,\\ldots,\\chi_s)=\\prod_j\\widehatv_j(\\chi_j).\\end{equation}",
-    "eq:awareness-state-factorization": "\\begin{equation}S_k^+=(X_k,M^C_k,R_k),\\qquadP_{\\rmnow}(S_k^+)=X_k.\\end{equation}",
-    "eq:retained-rebalancing": "\\begin{equation}\\begin{aligned}r_e&=\\Phi^{\\rmrecurrent}_e-\\Phi^{\\rmindependent}_e=\\sum_{s\\inI_e}c_{e,s},\\\\R_e&=(e,i_e,j_e,B_e,\\ell_e,k_e,r_e,\\Pi_e),\\qquadR_k=\\{R_e:k_e\\lek\\}.\\end{aligned}\\end{equation}",
-    "eq:awareness-active": "\\begin{equation}\\operatorname{Op}^{O,H}_e(S_k^+)=1\\quad\\Longleftrightarrow\\quadR_e\\\\hbox{isvalid}\\quad\\land\\quad\\existst>k,\\t\\lek+H:\\quadO\\bigl(\\mathcalU^{t-k}(S_k^+;E)\\bigr)\\neO\\bigl(\\mathcalU^{t-k}(S_k^{+,-e};E)\\bigr).\\end{equation}",
-    "eq:awareness-operative-set": "\\begin{equation}\\mathcalA_k^{O,H}=\\{R_e\\inR_k:\\operatorname{Op}^{O,H}_e(S_k^+)=1\\}.\\end{equation}",
-    "eq:awareness-response": "\\begin{equation}J_{k+1}=J_k+\\frac{A_k+q_k+g\\sum_{e:\\,i_e\\inD_k}r_e}{p}.\\end{equation}",
-    "eq:awareness-causal-difference": "\\begin{equation}J_{k+1}(R)-J_{k+1}(R')=\\frac{g}{p}\\left(\\sum_{e:\\,i_e\\inD_k}r_e-\\sum_{e:\\,i_e\\inD_k}r'_e\\right).\\end{equation}",
-    "eq:operative-self": "\\begin{equation}\\begin{aligned}I^{\\rmop}_k&=\\{i:O(\\mathcalU(S_k^+;E))\\neO(\\mathcalU(S_k^{+,-i};E))\\},\\\\V^{\\rmop}_k&=\\begin{cases}I^{\\rmop}_k\\cup\\{j\\},&I^{\\rmop}_k\\ne\\varnothing,\\\\\\varnothing,&I^{\\rmop}_k=\\varnothing,\\end{cases}\\\\E^{\\rmop}_k&=\\{(i,j):i\\inI^{\\rmop}_k\\}.\\end{aligned}\\end{equation}",
-    "eq:action-return-retention": "\\begin{equation}a=(\\mathrm{id},i,k_a,u,\\mathrm{channel}),\\qquady=\\#\\{\\text{atomictraversalsintheboundreturn}\\},\\qquadr_a=y-u.\\end{equation}",
-    "eq:awareness-shedding-bridge": "\\begin{equation}L^{\\rmtoy}_{k+1}=C^{\\rmcap}_{k+1}+J_{k+1},\\qquadC_{\\rmclose}^{\\rmtoy}=C^{\\rmcap}_{k+1},\\qquad\\Delta_{\\rmclose}^{\\rmtoy}=L^{\\rmtoy}_{k+1}-C_{\\rmclose}^{\\rmtoy},\\quadX_{\\rmshedding}^{\\rmtoy}=\\max(0,\\Delta_{\\rmclose}^{\\rmtoy}).\\end{equation}",
-    "eq:awareness-conditioned-shedding": "\\begin{equation}\\operatorname{Op}^{O_{\\rmshed},H}_e(S_k)=1\\quad\\land\\quad\\operatorname{Restore}_e(S_k^{-e})=S_k\\end{equation}",
-    "eq:awareness-carriage": "\\begin{equation}R^{\\uparrow}=(R^{\\rminner},\\mathrm{FoldWitness},W^{\\rmouter},\\Pi^{\\times}_{\\rmouter}),\\qquad\\mathrm{Close}(C^{\\rmouter})=1\\\\Longrightarrow\\\\Delta\\Phi(C^{\\rmouter})=1_C.\\end{equation}",
-    "eq:mindfulness-stability": "\\begin{equation}J_{k+1}=\\left(1-\\frac1p\\right)J_k+\\fracbp,\\qquadJ_{k+1}-b=\\left(1-\\frac1p\\right)(J_k-b).\\end{equation}",
-    "eq:odd-support-index": "\\begin{equation}\\nu_\\ell=2\\ell+1,\\qquad\\ell\\in\\mathbbN_0,\\qquad\\nu_0=1.\\end{equation}"
-  },
-  "unique_signatures": [
-    {
-      "anchor": "eq:null-axiom",
-      "path": "sections/03_afc_basis.tex",
-      "pattern": "x=\\\\Null",
-      "surface": "main"
-    },
-    {
-      "anchor": "eq:atomic-h1",
-      "path": "sections/03_afc_basis.tex",
-      "pattern": "E\\(\\\\Qfour\\)(?::=|=)",
-      "surface": "main"
-    },
-    {
-      "anchor": "eq:monon-cycle",
-      "path": "sections/04_cut_running_fractal_tesseract.tex",
-      "pattern": "\\\\mathrm\\{Monon\\}\\(x\\)(?::=|=)",
-      "surface": "main"
-    },
-    {
-      "anchor": "eq:closure-phase",
-      "path": "sections/04_cut_running_fractal_tesseract.tex",
-      "pattern": "\\\\Delta\\\\Phi\\(C\\)(?::=|=)1_C",
-      "surface": "main"
-    },
-    {
-      "anchor": "eq:wave-identity",
-      "path": "sections/04_cut_running_fractal_tesseract.tex",
-      "pattern": "W\\^\\{\\\\mathrm\\{id\\}\\}_\\{B,i\\}(?::=|=)",
-      "surface": "main"
-    },
-    {
-      "anchor": "eq:field-organization",
-      "path": "sections/05_curl_closure_duon_current.tex",
-      "pattern": "F_\\{B,\\\\lambda\\}(?:\\|_k)?(?::=|=)",
-      "surface": "main"
-    },
-    {
-      "anchor": "eq:relational-time",
-      "path": "sections/06_wave_state_relational_time.tex",
-      "pattern": "\\\\operatorname\\{RT\\}_\\{I,B\\}\\(\\\\omega\\)&?(?::=|=)",
-      "surface": "main"
-    },
-    {
-      "anchor": "eq:awareness-state-factorization",
-      "path": "sections/08_awareness_learning_mindfulness.tex",
-      "pattern": "S_k\\^\\+(?::=|=)",
-      "surface": "main"
-    },
-    {
-      "anchor": "eq:awareness-active",
-      "path": "sections/08_awareness_learning_mindfulness.tex",
-      "pattern": "\\\\operatorname\\{Op\\}\\^\\{O,H\\}_e\\(S_k\\^\\+\\)=1\\\\quad\\\\Longleftrightarrow",
-      "surface": "main"
-    }
-  ],
-  "manual_families": [
-    {
-      "id": "MEX-01",
-      "manual_path": "manual/sections/00_native_closure_wave_temporal_fixtures.tex",
-      "manual_anchor": "manual:m1-native-fixtures",
-      "main_anchors": [
-        "eq:null-axiom",
-        "eq:first-anchor",
-        "eq:atomic-h1"
-      ]
-    },
-    {
-      "id": "MEX-02",
-      "manual_path": "manual/sections/00_dec_ledger.tex",
-      "manual_anchor": "manual:dec-ledger",
-      "main_anchors": [
-        "eq:hinge-reflection-involution",
-        "eq:flux-types",
-        "eq:b-scoped-stokes"
-      ]
-    },
-    {
-      "id": "MEX-03",
-      "manual_path": "manual/sections/00_native_closure_wave_temporal_fixtures.tex",
-      "manual_anchor": "manual:m1-native-fixtures",
-      "main_anchors": [
-        "eq:closure-phase-step-count",
-        "eq:closure-phase",
-        "eq:cumulative-closure-counts",
-        "eq:phase-unit-embedding"
-      ]
-    },
-    {
-      "id": "MEX-04",
-      "manual_path": "manual/sections/00_dec_ledger.tex",
-      "manual_anchor": "manual:dec-ledger:hinge-slide",
-      "main_anchors": [
-        "eq:hinge-grammar",
-        "eq:ternary-capacity",
-        "eq:atomic-h1"
-      ]
-    },
-    {
-      "id": "MEX-05",
-      "manual_path": "manual/sections/00_native_closure_wave_temporal_fixtures.tex",
-      "manual_anchor": "manual:m1-native-fixtures",
-      "main_anchors": [
-        "eq:wave-identity",
-        "eq:cadence-ratio",
-        "eq:native-comparator",
-        "eq:rcd-coupling",
-        "eq:relational-time"
-      ]
-    },
-    {
-      "id": "MEX-06",
-      "manual_path": "manual/sections/00_awareness_fixtures.tex",
-      "manual_anchor": "sec:self-proprio-toys",
-      "main_anchors": [
-        "eq:awareness-state-factorization",
-        "eq:awareness-active",
-        "eq:operative-self"
-      ]
-    },
-    {
-      "id": "MEX-07",
-      "manual_path": "manual/sections/00_awareness_fixtures.tex",
-      "manual_anchor": "sec:self-proprio-toys",
-      "main_anchors": [
-        "eq:awareness-active"
-      ],
-      "manual_model_anchors": [
-        "eq:action-return-retention",
-        "eq:mindfulness-stability"
-      ]
-    },
-    {
-      "id": "MEX-08",
-      "manual_path": "manual/sections/00_awareness_fixtures.tex",
-      "manual_anchor": "sec:m2-crescendo",
-      "main_anchors": [
-        "eq:fold-outer-closure",
-        "eq:awareness-carriage"
-      ],
-      "manual_model_anchors": [
-        "eq:awareness-shedding-bridge",
-        "eq:awareness-conditioned-shedding"
-      ]
-    },
-    {
-      "id": "MEX-09",
-      "manual_path": "manual/sections/00_native_closure_wave_temporal_fixtures.tex",
-      "manual_anchor": "manual:m1-native-fixtures",
-      "main_anchors": [
-        "eq:wave-identity",
-        "eq:fourier-transform",
-        "eq:fourier-inversion",
-        "eq:fourier-parseval"
-      ]
-    }
-  ],
-  "supplemental_formulas": {
-    "eq:hinge-saturation-weighted": {
-      "surface": "main",
-      "path": "sections/06_wave_state_relational_time.tex",
-      "formula": "\\begin{equation}\\sum_{a\\inA_0}w_B(a)=0\\quad\\Longleftrightarrow\\quadA_0\\capA_+=\\varnothing.\\end{equation}"
-    },
-    "eq:temporal-sadar-burden": {
-      "surface": "main",
-      "path": "sections/06_field.tex",
-      "formula": "\\begin{equation}P^{\\SADARop}_{W}(\\partialF,\\omega)=\\sum_{e\\inW}C_{3,e}\\rho^D_{\\omega,e}(\\partialF,\\omega)\\left|\\Delta\\chi_e^{\\mathrm{lag}}(B)\\right|.\\end{equation}"
-    },
-    "eq:entropic-duon-current": {
-      "surface": "main",
-      "path": "sections/06_field.tex",
-      "formula": "\\begin{equation}J^D_{\\mathrm{ent}}(\\partialF,\\omega)=\\sum_{e\\inF(\\partialF,\\omega)}C_{3,e}\\rho^D_{\\omega,e}(\\partialF,\\omega)\\left|\\Delta\\chi_e^{\\mathrm{lag}}(B)\\right|.\\end{equation}"
-    },
-    "eq:hinge-positive-support": {
-      "surface": "main",
-      "path": "sections/06_wave_state_relational_time.tex",
-      "formula": "\\begin{equation}A_+:=\\{a\\inA:w_B(a)>0\\}.\\end{equation}"
-    },
-    "eq:operative-source-removal": {
-      "surface": "main",
-      "path": "sections/08_awareness_learning_mindfulness.tex",
-      "formula": "\\begin{equation}\\begin{aligned}R_{k,i}&:=\\{R_e\\inR_k:i_e=i\\},\\\\S_k^{+,-i}&:=(X_k,M^C_k,R_k\\setminusR_{k,i}).\\end{aligned}\\end{equation}"
-    }
+    "eq:tesseract-admissible-boundary": "\\begin{equation}\\partial_TR\\subseteqE(\\Qfour)\\times\\{-1,0,+1\\},\\qquadB=(\\partial_TR,\\omega).\\end{equation}",
+    "eq:wave-identity": "\\begin{equation}W^{\\mathrm{id}}_{B,i}=(B,r,i,K_i^{\\mathrm{id}},\\operatorname{id}_{\\mathrm{return}}(C_{i,0})),\\qquadW_{B,i}|_k=(W^{\\mathrm{id}}_{B,i},(C_{i,j})_{k_j\\lek},\\operatorname{Cad}_i|_k).\\end{equation}",
+    "eq:wave-update-trace": "\\begin{equation}S^W_{k+1}=\\mathcalU_B(S^W_{\\lek},S^\\times_{\\lek},\\mathrm{input}_{\\lek}),\\qquad\\Gamma^W_{B,i}[k_0{:}k_1]=(S^W_{B,i,k})_{k_0\\lek\\lek_1}.\\end{equation}",
+    "eq:window-clipped-rho": "\\begin{equation}\\operatorname{Compat}_{\\mathcalD}(\\rho^D_{ij},|\\omega|^{\\mathcalD}_{ij})\\quad\\Longrightarrow\\quad\\rho^D_{\\omega,ij}=\\min_{\\mathcalD}(\\rho^D_{ij},|\\omega|^{\\mathcalD}_{ij}).\\end{equation}"
   },
   "frozen_sha256": {
-    "contracts/scientific/FOURIER_SCOPE.md": "0bb855f5666a97a285d4e2ded98adf9cb70dc372b9039c33bcaeb43b38435328",
-    "contracts/scientific/METROLOGY_BOUNDARY.md": "553609db18f523faae6d2a53c3465c56ceb9034c6ba1ae3b7a6cff77fdf678af",
-    "contracts/scientific/ROUND_TRIP_PHASE_FACTOR_SPEC.json": "a7f7c6aea4a373655e9031515d95cc19569557ad35357665e1e56d8b81777ed5",
-    "contracts/scientific/UPDATE_CAUSAL_ORDER.md": "879fe4fce9ec09b8640ca31eea28c09a3a6d2047f6d58eeafe463ece055315bd",
-    "contracts/scientific/AWARENESS_ACTIVE_CAUSAL_SPEC.json": "a4e530314d03ff2a695a5d9f6d59f20f18ab8ae4c388a594b99fcf0996c5cf05",
+    "archive/latex_baseline_98ddfa0/main.tex": "1648c6a5d8afebf4a94e8761b2e4faa6efb2632f9e719dd5c407409f3751d93a",
+    "archive/latex_baseline_98ddfa0/manual/main.tex": "d8791ecfb6a95c60f8585b68094cb55704535dcc01e1f92cb5f64f07aab96de9",
+    "archive/latex_baseline_98ddfa0/manual/preamble.tex": "3f9700a9ed234b7402fae87d5de11f7d246e0e3d01d62b2c5e1ca0f43e19a3f1",
+    "archive/latex_baseline_98ddfa0/preamble.tex": "a2c8c0b3dbc6eddc6f78dba4791236ce3ab89c5ad264d5975126d33db6ecfca8",
+    "archive/latex_baseline_98ddfa0/sections/00_title.tex": "c86e23a01c95c43c2cb3603afc2d3c574d36f44360da626ebe86f734ad4ce4d4",
+    "archive/latex_baseline_98ddfa0/sections/01_abstract.tex": "a42ebe256def1106badff156f495206d39fe32a984b97e9fe2ed07ba12c1803c",
+    "contracts/scientific/AWARENESS_ACTIVE_CAUSAL_SPEC.json": "76964f3d130b51a249b81d8cae414dfce2b24e87c46a85e348ae91969b94119c",
+    "contracts/scientific/CELL_MEASURE_SPEC.json": "3c3e495357606a73a9bb2a142ec08dd102472eaf455a74e4626960e464ca61c2",
+    "contracts/scientific/FOURIER_SCOPE.md": "8cc902c9fd4b7aceb8cb67f4345059eec752bbe0d04e3c2dc79c2fcf36a577e1",
     "contracts/scientific/HISTORICAL_TOY_SOURCE_STATUS.csv": "dc0f1b94afc71f930929e64caef8d9f9cb49386035706aa2b79b8b9cc0de42d4",
+    "contracts/scientific/METROLOGY_BOUNDARY.md": "553609db18f523faae6d2a53c3465c56ceb9034c6ba1ae3b7a6cff77fdf678af",
     "contracts/scientific/OPERATIVE_SELF_SCHEMA.json": "0fba87a85c542a5a9b74f2242724bf334ecb1a0c39886a20c9298309d3005ecd",
+    "contracts/scientific/ROUND_TRIP_PHASE_FACTOR_SPEC.json": "9d704b35c510d3f3d932a4856bbc59195eb0aec23929307ec16e22ca3f4d4c28",
+    "contracts/scientific/UPDATE_CAUSAL_ORDER.md": "879fe4fce9ec09b8640ca31eea28c09a3a6d2047f6d58eeafe463ece055315bd",
+    "dec/BOOTSTRAP_SEED.json": "457298169b39d12f77133936c7e8378a39104ff4c52430a3c2a88e5fb53ec65a",
+    "dec/bootstrap.sh": "8cf1888c6cf58e10ea040e928a29fc21c38020d1662f5a3bc2c8fd0c0c04a280",
+    "dec/engine/cli.dec": "4e8d4641866b1af7b434bf2b5531cd0a61a49947fcaff1817e19996d3a65e07a",
+    "dec/engine/sectors.dec": "aece9fe402bd13612776395e75cce7aa0e27f42f263e9af2e26a3b3ac45a2bb0",
+    "dec/engine/vec_cluster_heavy.dec": "cc886e849e9fce47d38dd34d2a21d34b7ea72e8df0f11983c17d879c04734d46",
+    "dec/engine/vec_core.dec": "35a4b0c48b1bb502b4388429600dc5cc3fa7ba86a550ea02ddd8422f61e3d1ec",
+    "dec/engine/vec_sadar_manual.dec": "18e1cc705f2f99face62dc5a484e09239a132d6003fb5eb5a8439d6404f5cafd",
+    "dec/src/dec.dec": "0d5b02dd0789e1f054f3025d0a04cf379794958f83908e404432f41e5ed59ba0",
+    "dec/stdlib/chamber.dec": "0699c6c5ef4998c8130f59072696fd9d8de5f060e1a7f6a42435f6664715ac29",
+    "dec/stdlib/cluster_sadar.dec": "93a5c34fcbd492c55348f03a38b87037dd3c5fb1e2c29bd077cffeb0b12e2018",
+    "dec/stdlib/csv.dec": "a49c3a1ad8f9da4fab5aaeb33668def4df16c18cb7d246158f9dec99e096edd3",
+    "dec/stdlib/cyclotomic.dec": "a275b4c40acf7eead02bd71dc0f1d923d6bada87ce6666148b25b31da1141068",
+    "dec/stdlib/json.dec": "535412016d42f7f1a35387283d7c508b059d66b9c8d44a67ec82f4034e5f5875",
+    "dec/stdlib/markov.dec": "b8df59b992cf4a50b6d9fe353f97c1d9dd55e7d248902643801106f10cab5787",
+    "dec/stdlib/net.dec": "e573d13f3fb8ac7e81ce0f4fd3d190e99a8ba126ded4314fb5f71ee35f4a6e31",
+    "dec/stdlib/q4.dec": "35fd1fdc4a7b87da0747b2addec79511e4f90e286bd2bbdeebe42d2d8b8ac9ec",
+    "dec/stdlib/support.dec": "974083c324bf0038a7c664b6cfbb8c3fc630ef9f9a2f81bf175e1fbcfb1240f4",
+    "dec/stdlib/text.dec": "bfe0d349b180bf7a0f98f0a970ffc4c9f14e595b7331f8a989ba07829b328c2f",
+    "dec/stdlib/wavelet.dec": "7c91c6916ca1464128dfda1a9b0f57c9d47efd221ccfde478ca9d0128e8690ba",
+    "dec/vectors/rational_core.jsonl": "2ae6f33a90602e24e192b3fb740a949ace633fc62d6da4494001154de1e644db",
+    "dec/vectors/symbolic_and_display.jsonl": "47a26be8abd0e64102a58e22e273e219ded36867a29dac5dd004a7f913a143bb",
     "figures_jpg/attention_phase_bias_pressure.jpg": "cfc56c0777f1fe14e5c75fde9b98c412983ff6dff9109acd2c73130ed8dc2139",
     "figures_jpg/closure_ladder_monon_dion_duon.jpg": "85dca95a121d9b94fda9fef74d37220fecdbc18439d4c24316813fcd28812d47",
     "figures_jpg/curl_to_duon_current_support.png": "d1c44eac8eec563b60a64f0beb90dd0ab77134a0e956ec3c66cf6dfc52057261",
     "figures_jpg/curling_curl_layers.png": "f9b7ff99375ae2a41bee2142b3b8d85d010841bae1537ab276cee9e72f73c3c4",
     "figures_jpg/cycle_disturbance_shedding.png": "64e5559ad3f2a6ed1d8933e328923634be8871367958d4723e2d293a6ef7c1be",
+    "figures_jpg/cycle_disturbance_shedding_fixture.png": "cda868137826a61f74b1b22a45f55556bbcf2dd155ff2b1d35d04f747589ed04",
     "figures_jpg/cycle_disturbance_shedding_simulation.png": "e57cdc99319fb4aae9ba2852e09965de19e0c965872aa4b9bda6f7cd0fabda92",
     "figures_jpg/field_dynamics_layered.png": "163c0460532bc6ca9e8b698ab838014d0901159c148852fdcaa64f74ced4c60a",
+    "figures_jpg/field_dynamics_layered_main.png": "d7b6118b8f4a0e018336da23f596b70653eeb5db9bb5d70c249465d0c6a0f5b9",
     "figures_jpg/fixed_scope_field_count.png": "ee53dc23c84a0be170ed4c8c7ecb8ea9dea0e1095870d5d5bc771ea0fc2e6ea3",
     "figures_jpg/fractal_tesseract_q4_witness.jpg": "313146c288ffa53f23be25103547e88590bf83b12faa4a0ca13a83f4ca6e968e",
     "figures_jpg/null_four_edge_x_witness.png": "7b446097b578068cb77b2b3b80844f446a31ff42d708160bef997f3b5bf19ac2",
@@ -840,13 +136,35 @@
     "figures_jpg/sadar_boundary_relative_balance.png": "ce8ae530b64196747b188981f8afce9748a3bf0c560d486d807bf671803e1083",
     "figures_jpg/sadar_rcd_b_scoped_afc_flux.png": "aaa5536ab8b2230e0655c40076ba46332141827b645b148501ae896395f5bd52",
     "figures_jpg/support_enclosure_retention.png": "d868abf47b42dbbe056cb92bb0163aa41e1901bdc25c18c50f8c8f180d7a97aa",
-    "main.tex": "439182eaa6832f2f937da6f478878f2db3e74bb67d68160469e10855f456ba8b",
+    "manual/data/awareness/awareness_cases.jsonl": "2c0ccbaf13883cb1000b4b3f880df8fdfdeabcf9e44b78eb8fc8371ceb2ee3b4",
+    "manual/data/awareness/awareness_octave_reos_cases.jsonl": "37bab705e1ba606c4e33cac6c675aeb11b47ac2a5b6e447e2ab2a3ad5642ba49",
+    "manual/data/boundary_sadar/awareness_operativity_dec_walk.csv": "ddbc50227a6f03b6c8232190f525df5903e82742b2c11a8c0fdae6352d7c1d52",
+    "manual/data/boundary_sadar/cell_measures_staircase_fold_dec.csv": "30769ace39f4f024479ec558b06fb6cf6d13c7ed763cd35d5310cedf94a34b33",
+    "manual/data/boundary_sadar/coordinate_phase_3d_dec_walk.csv": "f08fa90773e6112642c785e14506c6b5af376608bf2543d522f1efbc69a2e838",
+    "manual/data/boundary_sadar/cycle_shedding_exact_rational_summary.csv": "f6e5c406a5c298fee1249c25c7d866ee9d7ddb3428a226742b4c90db04708d4c",
+    "manual/data/boundary_sadar/dec_chiral_flip_continuous_walk.csv": "b75047ec4ac8ef0efb1f756ac8dabd4be94a0983de085a33ef8e4d01c01c19ff",
+    "manual/data/boundary_sadar/dimonhexon_double_slit_ring_paths.csv": "e210c53dca6989ce0bb7605ebb27aaf97b37fc9c85098cf068d831f93aa44c7e",
+    "manual/data/boundary_sadar/higgs_baryon_overlap_saddle_scan.csv": "672d73e7f3095eb714dfe53961e5a458b579e96c148b14d5a256337402a3189b",
+    "manual/data/boundary_sadar/hydrogen_shell_dec_transitions.csv": "feec79a8a771e9ae4c0ec09a717c6fc170cac0decbd6a36ee439cef4e21a90f8",
+    "manual/data/boundary_sadar/hydrogen_shell_exact_series.csv": "0f69e73bec291d51fe51da16128ef2831fc93ad968091a79a3f7d445fdd1232f",
+    "manual/data/boundary_sadar/lensing_ray_chiral_dec_walk.csv": "b148c6cf1e777045086422fd306894c6898348ab7cd6d180810f0ed9d3b82d85",
+    "manual/data/boundary_sadar/native_closure_wave_dec_walk.csv": "5cdff18ece2ca0ad66d2a4d12ee09eb3c76db10316a2583c031df00653ee2969",
+    "manual/data/boundary_sadar/rest_energy_sadar_debris_atlas.csv": "5140da9cc3fc0b75b044c8585d460f64e0f9e9aa8fe49e4a0b01f23f28c8483f",
+    "manual/data/boundary_sadar/run_tumble_q4_dec_walk.csv": "df187be5a90a2c853b6886427f515c3cf85548c28afb79693878492409de8500",
+    "manual/data/boundary_sadar/scoped_wire_and_moving_boundary_walk.csv": "6805b8a87c75d428901f0e2e38e0a93297f5bce8207521412654ae66851873c5",
+    "manual/data/boundary_sadar/short_window_rcd_dec_ledger.csv": "26a0959a30c67a998b29cd924f452c1ed5e58d05571ee46af2c9d2ee8e8b38b4",
+    "manual/data/boundary_sadar/solar_o0_boundary_dec_audit.csv": "2f13d1b0f1b1c171cdfa15abe9ecdef4aeeaac18f61be281bc766e509d1b79cd",
+    "manual/data/boundary_sadar/sparc_pooled_primary_exact.csv": "7d1b0714de03b3cb842085b8157c2c9f1eaf4e60860023a81ded1ed39e8a47ae",
+    "manual/data/boundary_sadar/tau_five_boundary_sadar_trace.csv": "8730277d89b3547d49c802434975964d6ca006dcaaa524a3a5871656410d1a96",
+    "manual/data/boundary_sadar/temporal_si_bridge_dec_ledger.csv": "9b38a547aa93394113e5c2ed0c2d841b2b9a8e0e22ea8f73cf0c9c5ff0305a5b",
+    "manual/data/boundary_sadar/typed_map_joint_law_ledger.csv": "72a99b58deb5488f1fc60a3f654d7ebc07203765297bc0afbf87d06bfc59f6e4",
     "manual/data/brownian/brownian_displacements.csv": "c3729725d1fa4bb1a1e68cf9092f5a55fe54a6f9c2d8cc0c63f77a6f7de3c80e",
     "manual/data/brownian/brownian_sample_track.csv": "96280533fb6c26a13b1914dbd939919234754ec3da94b6a2b0d720a668cb59d3",
     "manual/data/brownian/displacement_q_counts.csv": "0d02e4bc951ee26100943dc788618f67e32f420e3295ab32ad9cb3d14c80556c",
     "manual/data/brownian/integer_motion_ratios.csv": "f5757760602671566117af80c84b1cff3bb5995442f7397011abc01751313fd9",
     "manual/data/brownian/octant_delta3.csv": "46af0e42928b9250de099bfb5f638984f07f2e0ad3c6d9d10cdf81f01c7df878",
     "manual/data/brownian/phase_cycle_delta3.csv": "768395563ac52c766c3967d0288f239ab7c8ef0833c4ccf66187fec659b41a21",
+    "manual/data/cell_measures/cells_geometry.json": "8cf56dd67221bdd1f3af7a15aae4dc9aed972e7a3d683c0d9b19371051baea7b",
     "manual/data/dec/dec_hinge_slide_example.csv": "36060f271ee910faae2a62400f060462c33ede68cd25dfd73b6ff3a7ac0b8271",
     "manual/data/dec/dec_one_node_ledger_example.csv": "d4278a3212709e28e44553e624883f36e64891ad017ee0e2beec37c5043121e6",
     "manual/data/dec/field_tunnelling_hinge_slide_window_clip.csv": "c736065782521b55b6817c995faed6e7aba2bd2c03424125eeae38d7bcaeb847",
@@ -857,11 +175,13 @@
     "manual/data/derived/sparc_summary_table.tex": "977b15cff45f44da60dac01a95507ded32eacb7f814278ae4f2cf4657412642b",
     "manual/data/derived/tau_declaration_controls.csv": "d1769dd1161a4f12f0be0bd7916f89c708f429560ba2fedbb2ecfd7c24ea5cab",
     "manual/data/derived/tau_ring_diagnostic.csv": "c15898ce88098fbe4086f45f43d9e7323c26d36a863fe2da52ea19edb84a15bd",
+    "manual/data/experimental_comparison/experimental_input_comparison.json": "4fb7bfdcbad9dde5e17ea7b659605347f6c923bbcc5397762fc8621cf94219ae",
     "manual/data/higgs/higgs_external_lhc_mass_comparison_after_freeze.csv": "a87e3e915367fe044ddd703d12f4a94f4ad61c509a3d312f91ebf5015c075a2b",
     "manual/data/higgs/higgs_external_map_after_candidate_freeze.csv": "18403c7ad4344b278fcc9f9c2d35e5f609c41e5daf100267846cd24be94a225f",
     "manual/data/higgs/higgs_trace_internal_candidates_selection.csv": "462885db9b133fde44c9cd887da1be427da0595462336ae41eabd7755e585bf5",
     "manual/data/higgs/higgs_trace_score_formula.md": "e10b4c80ae531c9ab716d5f789f19df8c2e209561215f763c4a49a07d8223d83",
     "manual/data/higgs/yro_aliases_and_renames.csv": "02f964314f30405de624080b14da3e4e9b5b24732d3c05b335e470f0d19c79e5",
+    "manual/data/historical_metrology/source_bindings.json": "4a2d545cb0b7cef68357c926b95bf676f7f3458cbc9b5e4b3e168562c6cd6463",
     "manual/data/lensing/k4_3d_timeflow_input_gate.csv": "0bd0f3422b4f66a9547898d56486372ce0458fff5c9a907a5ceee945493e21b6",
     "manual/data/lensing/k4_3d_timeflow_input_gate_table.tex": "b972211294ba5e7205a2e258b3d1e6ab1b9e3126861e540c624aa0735e779e05",
     "manual/data/lensing/sparc5_lensing_class_tallies.csv": "3256c12827e38bde89691303c467e3f19401b7caf5b37501f6388dd73bf2f5a2",
@@ -874,12 +194,12 @@
     "manual/data/lensing/swells_k1_thetaE_delta3_scores.csv": "ae1081cdd1834c92d40c87f689a564fbece85db2f1470b0494074afc5a21c65d",
     "manual/data/lensing/toy1_delta3_class_tallies.csv": "e6c21ebc81511ea7dbc6d1d2a94e4f483350016854422756f121e528d9b4c983",
     "manual/data/lensing/toy1_verification_checks.csv": "eb9065222a9efbc6dbd0edecd0d19b551a044cc5efec58fdca3a648eea3f7c28",
-    "manual/data/m1/closure_phase_reclosure.csv": "a958f0caba18c4dfe9b71e2c1aea8df3ab54e47fab23b1a7019470ddcf22ed69",
-    "manual/data/m1/h1_composite_paths.csv": "71bce7160edd7100a0b2a9da3172637a4e4e9544cf8289a689199de0b35cf457",
-    "manual/data/m1/harmonic_reconstruction.csv": "cfe53a31c2d1c13f187bbba80e4ad7861f36027d052741d6a09bcd8dd39517f7",
-    "manual/data/m1/motif_fold_fusion.csv": "c5c77ede4d7a4178d52678e20c246a1b8cb50eeb99d4036d08375d28c2f3e3cd",
-    "manual/data/m1/relational_time_coupling.csv": "64fe791a91a9c9e7a30360db82514e98a0678b4a6bdba2a396bb37e078137b9c",
-    "manual/data/m2/awareness_cases.jsonl": "f85fbdca3b1c11adba54ef5e7205a8aee5e31db2fb55b2f425e85354c04da693",
+    "manual/data/mapping_error/mapping_error.json": "70b73da7fc198ab4172c59b73c5e6e0d058a65063071a7353365dcb4537e1ace",
+    "manual/data/native_closure_wave/closure_phase_reclosure.csv": "a958f0caba18c4dfe9b71e2c1aea8df3ab54e47fab23b1a7019470ddcf22ed69",
+    "manual/data/native_closure_wave/h1_composite_paths.csv": "71bce7160edd7100a0b2a9da3172637a4e4e9544cf8289a689199de0b35cf457",
+    "manual/data/native_closure_wave/harmonic_reconstruction.csv": "cfe53a31c2d1c13f187bbba80e4ad7861f36027d052741d6a09bcd8dd39517f7",
+    "manual/data/native_closure_wave/motif_fold_fusion.csv": "c5c77ede4d7a4178d52678e20c246a1b8cb50eeb99d4036d08375d28c2f3e3cd",
+    "manual/data/native_closure_wave/relational_time_coupling.csv": "64fe791a91a9c9e7a30360db82514e98a0678b4a6bdba2a396bb37e078137b9c",
     "manual/data/run_tumble/run_tumble_integer_motion_ratios.csv": "89a2da2d6223a2e12923a2eab3903bd48ea87534c1ca9c02766b74cb3e2f4b26",
     "manual/data/run_tumble/run_tumble_octant_delta3.csv": "eb7fff97653233a68c01ad7551477f6d7239ae47d48ff82ac00b236202089568",
     "manual/data/run_tumble/run_tumble_phase_cycle_delta3.csv": "19ec7d8e75b916b8bdbf610c439ced726b756b9ab93da8045b65abf2ef4b7009",
@@ -896,6 +216,7 @@
     "manual/data/tau/aod_tau_fractal_ring_summary.csv": "7aceb1d12cf39bbabf0153d10ab35d0307be6be6c4258ea4231acd2fe05f066b",
     "manual/data/tau/aod_tau_fractal_ring_top_cells.csv": "8baedf575d8c435f4f4a58c0c69a5c5af0c89e78c7ba2fec07fd316afb2440f2",
     "manual/data/tau/aod_tau_fractal_ring_verification.csv": "aa5149ccc0a31189ba83d7126fed892b0f95161ef4d739329e0c3585a9a8ad01",
+    "manual/data/temporal_observation/temporal.json": "fbb2c38c1bb2ad7151a4d261ba975799a1aa2657716594f439d7d895dfc09554",
     "manual/figures/brownian_phase_delta3_wireframe.png": "436b288118627da6d6bb9b82f2196e04072d816fbb85579684e7abb791c21e7a",
     "manual/figures/coordinate_phase_delta3_wireframe.png": "b3ae1f69dc01631d6d67fac8ec67e5d34b6e3ca1d974144c5240752a47d0d953",
     "manual/figures/double_slit_cross_return_setup.png": "a3fb47d9bfbfa8174282e8229c331efc6c034392cc7c5d77f72d48879d43eddc",
@@ -927,19 +248,8 @@
     "manual/figures/tau_sensor_wall_setup_and_boundary_chain.png": "f4a6abf88ce16269feeafcf6a605c625470e9085120b9717a6c288b150b273a0",
     "manual/figures/tau_sensor_wall_setup_and_boundary_stack.png": "6e17711df76c860b7bf3631b3630683771a2f4557830911f0af8019c182126dd",
     "manual/figures/tau_support_residuals.png": "b8dda0b3fa4576d56ee892bc021b48ea99ba16847c0124ac39726241632c9de2",
-    "manual/main.tex": "bb42bbe3a97c8bc44b8821ac0f32e0309ead8c506c6bb1385255bf8abdffd497",
-    "manual/preamble.tex": "3f9700a9ed234b7402fae87d5de11f7d246e0e3d01d62b2c5e1ca0f43e19a3f1",
-    "manual/scripts/aod_3d_coordinate_phase_delta3.py": "55ab9a657321282f0560cc031f5baf41087072560840551a932a503ae63e412d",
-    "manual/scripts/aod_awareness.py": "6846300c020aca4af2c7fc51c0727dcd0ce7e302453e0a514904ce8aa5331d7b",
-    "manual/scripts/aod_brownian_3d_phase_delta3.py": "472b6e490cc8ed12a17364e3fee5559e1d666b15f5ce259b60674ab79d6c16ba",
-    "manual/scripts/aod_native_closure_wave.py": "3ba98c7097bc104aeb6218265b8531f94f2ca5a35239d0df097aba096675dfdf",
-    "manual/scripts/aod_run_tumble_3d_trace.py": "601f6c6718248219e7f7c3ecc2c52ede0704941822eebc6453bd5af08a6efdd7",
-    "manual/scripts/generate_higgs_trace_figures.py": "7c162117d7771ef45219b476ade7b5cde72a6242d4f16a6f6adec04fa41a94f3",
-    "manual/scripts/generate_k4_input_gate_figure.py": "3f4f514d7f424919ac1c68b13782b8a511ecb30d73589ad2895773ed818f66cc",
-    "manual/scripts/score_sparc_field_dynamics.py": "568804a535858031a0a6886748e6ef4da357bfb86ffd8d045ef1b1c4ac6f5b89",
-    "preamble.tex": "a2c8c0b3dbc6eddc6f78dba4791236ce3ab89c5ad264d5975126d33db6ecfca8",
     "refs.bib": "39b6167100ce5c31c544ec65fdb6901f6abe44628fb44ad12eb448c396d7d8e9",
-    "scripts/build_release_bundle.py": "ee4be8b4184b6470f4ce2bb9ccebddef1fe0469fc400f2743ce1df46be1839c4",
+    "scripts/build_release_bundle.py": "3b4d3ff01df5dca90e6b00566e1e6ae9da2236c1cd736c79540d58278c41790d",
     "scripts/generate_curl_support_figures.py": "185801d68d6fe2e18430670927451edccbd80dd03080f2addf249f86e67e017f",
     "scripts/generate_curling_curl_layers.py": "8f1abfa1af255124ea13b5221a99e628e05b28dd9d04b646c9bbacbaeac69d0e",
     "scripts/generate_field_count_sadar_scope.py": "110a6f425e824f409a71a6e3328c04f8f89242250f144e80db3e07d7bcb0523c",
@@ -950,38 +260,764 @@
     "scripts/generate_rcd_reflection_duration_coupling.py": "55e38f24c440f25c260931be22358e10ab8a49fd5327908249a908d401285301",
     "scripts/generate_sadar_boundary_balance.py": "f4ce30d66302762a15765edd181786d0a77c13594e445063f4b9e4406fba56de",
     "scripts/sync_zenodo_references.py": "bb4d7c447a77aa4a8d7c3eb8f49ef1c22dbfd529f085c5442a4836baa9839c5b",
-    "sections/00_title.tex": "c86e23a01c95c43c2cb3603afc2d3c574d36f44360da626ebe86f734ad4ce4d4",
-    "sections/01_abstract.tex": "a42ebe256def1106badff156f495206d39fe32a984b97e9fe2ed07ba12c1803c",
-    "tests/test_active_scientific_sources.py": "e67e0d6a4e3ee7ec3ffe86b8ecddc60690f73ac4a2513716bd4fdfa7e40fe232",
+    "tests/test_active_scientific_sources.py": "55f9e02de2f3ce5c3771d36bbc3d93b3e536c6ad1b0ebfab9d76366fd5373987",
     "tests/test_bib_preamble_source_structure.py": "3abf45d4cbdef73936f19baa868b253f3f475d1e35354904d3d9aa065e50f4fc",
-    "tests/test_ci_release_builder.py": "f298457581d601bce57088d7fbcaf2c898a0a656210e560a2f78fcc66cc23ae2",
-    "tests/test_m2_r02_awareness.py": "af1b3516872e83cad0b2fda905df3dbd0a227809c03e24e6c6a1a493c3bf4a6b",
-    "tests/test_main_container_language_minimalism.py": "002dcc2d854a5bd7bd13cc2a912d969facff4946461140e815b9021c5748f7ad",
+    "tests/test_ci_release_builder.py": "3babfeb7e914704c72912c98053d253ed89f2fb963fcc03f5f522894260fde25",
+    "tests/test_main_container_language_minimalism.py": "7924544dfcfa5edada3806e0160a4970d436ca7ab153db0ef4da41e150320d3d",
     "tests/test_main_figure_layout_sources.py": "97517fae38730a427bc7523eebe76c17bb5676cf77aea2f5f4ac5186e0204a6e",
-    "tests/test_manual_brownian_phase_delta3.py": "f7aec8d26bd9eacbe63600a2b624cc7aaba666a5b74eea25ade706c47aa3f556",
-    "tests/test_manual_dec_ledger.py": "f37b5533c39526edddaa78a19c7eaf3c0c6d9b905ec5d493aef8b06191763849",
-    "tests/test_manual_field_tunnelling.py": "f499e27f050e6a100772bfca665cdea0510416049d2b01408f40803b3a314f7d",
-    "tests/test_manual_run_tumble_tracer_current.py": "6be2de1c44176917784a24bf01a23ecb3d873c720fff2876d17b0fd2e3c55b53",
-    "tests/test_manual_sparc_protocol.py": "3115dd4c359615581b838b49e2f8e8fc14816a748da622364dcd0c39cd6ead22",
-    "tests/test_manual_table_grammar_release_polish.py": "b0dcb336d6e496639ff3b19c1074f632aaa982f60bbd74cae7a5b53cbb4ce544",
-    "tests/test_manual_zenodo_wording_polish.py": "0a4f65dc3032689a1530265491d1ba101dfd60a7b76601e1f35b937ba91f95ba",
-    "tests/test_native_awareness.py": "a80240a90f9e955f12993b2ed46962193cecfbdda2356eef91e13414f07a4ae3",
-    "tests/test_native_closure_wave.py": "1bcd170745b2de5e01baebf2fa2b8e1f383b5c9729d7e65ffadee15e9aa68b10",
-    "tests/test_release_naming_hygiene.py": "e47c8d543c06813f2cb7f56b0a0c41d249b36c134c3fabf9c67befd178cb4b73",
+    "tests/test_manual_dec_ledger.py": "52dbb0336e80fbd380d03f3ef391126c2ab93f3782ed07ec11a0e4a06ecc04e3",
+    "tests/test_manual_field_tunnelling.py": "bf2caf7fdf8853562f53cd371b1da2d3e3494c58a1654b3d5d7fba195ceb2c87",
+    "tests/test_manual_run_tumble_tracer_current.py": "87d425113613d569f19abbec23d2601963e64f6d6c7d04e8dc1735dd31d18a7a",
+    "tests/test_manual_sparc_protocol.py": "bd65aec2248855892a58eb0f40dd99b0a986512adb2326a285c43a52908533bc",
+    "tests/test_manual_table_grammar_release_polish.py": "e59f5482f9b150aab047bd3ec476ca1d0aae3a047005008b6e998b2f5b4d21ab",
+    "tests/test_manual_zenodo_wording_polish.py": "2ff1e8e2bd40ac0df04379434a4389feadfa333ec88ced8556330107d710581a",
+    "tests/test_release_naming_hygiene.py": "95a41b426d51a96e3435a10411b5e4a765c3a01d7a2fdff281fc60725960c4a6",
     "tests/test_release_primary_artifact.py": "1d2ffc01c01a7271d82c432f28efe72e91af45368de2d4ab516807376595e5d0",
-    "tests/test_sadar_pressure_targets.py": "8b4f4f7b8ffcc3835167e71c26770d6282438a376800acee51a4d095b15d2e79",
-    "tests/test_sadar_rcd_pressure.py": "2ecbfb332f624a2c4c59a18e297e3b4e9cadee6481a801ec7021f08eda1e3573",
-    "tests/test_sadar_scope_cancellation.py": "7579dd6f58fd30e6692a99e130be1b313774bd60f43550e8a83b0148a87aa1c3",
-    "tests/test_scoped_flux_stokes.py": "8687ae37096a2901b122657489908d5214eae2ded50adbc48eaf018a25654bbc",
-    "tests/test_sheddic_route_naming.py": "a4595ef26be81423f5f351c4ade24c872ed00dd4720c95a31975089c2ee96ee4",
-    "tests/test_sympy_exact_arithmetic.py": "8e0a603fc81ce177fc8ad359638d4c03c5b2478ee1248bd5e3c60ed07039acdd",
-    "tests/test_title_and_table_layout.py": "dedb37c2aee7aeaa664958b4233b9c0dd7a381b992f64c723d0d86d6379b1097",
-    "tests/test_yro_tritrioseptyro.py": "deb75157001900f0ec00826bf07ebae4cc6653b6b41d56adc30fcaaa2a658215",
+    "tests/test_sheddic_route_naming.py": "81ed5d7a396cd01af2d061f917402e6450f2a4f7e5c53ad71800862f2a791133",
+    "tests/test_title_and_table_layout.py": "e02ad3f5f0a6243a8fb5ca8836f97424612fc073cc97c51695eb8d6aad6fca1d",
+    "tests/test_yro_tritrioseptyro.py": "9f61d8d1f9c846bd2c070e69837c4e3002af2f148a0d755e0a0b04bf545ee165",
     "tests/test_zenodo_assets_metadata.py": "fb753146869f7f9a6cf806dcf998b6646384754256f60606dd5ebf236c5f3c6b",
-    "tests/test_zenodo_metadata.py": "ed379c2b77345cc674021d6d746d2401e5d6e374d6eba930baccaa7f8578d96e",
-    "figures_jpg/field_dynamics_layered_main.png": "d7b6118b8f4a0e018336da23f596b70653eeb5db9bb5d70c249465d0c6a0f5b9",
-    "figures_jpg/cycle_disturbance_shedding_fixture.png": "cda868137826a61f74b1b22a45f55556bbcf2dd155ff2b1d35d04f747589ed04",
-    "manual/scripts/generate_cycle_shedding_fixture.py": "593f5023461e0b999398d3d99c7074f4b750740d3c26cac03d8423df5ece8326",
-    "tests/test_cycle_shedding_fixture.py": "0ae07e6186cc453c09c986508493572bfd1843bb23f9fa422867286838249a8a"
-  }
+    "tests/test_zenodo_metadata.py": "3b93aaa99d9573048c65e8f69387393d79964f0f7d389e8b2f863855f1a2f6af",
+    "typst/main.typ": "fc8d4cb59c86b59f0a6ee6fe1b0ea968edcf00f2e84d05e2cfcfb25abf57db70",
+    "typst/manual/main.typ": "c3d6a18bb6a8020481259a6771611e41c50f188190e35e1c9b5ec58848d8760a",
+    "typst/manual/preamble.typ": "2b7deae2f0fa3d7011edabd8d7299b835290fb60e47990c7fe861e55bd914196",
+    "typst/preamble.typ": "7a9c255c2411bc4bd3487be0196f10ac453eefa240f6c16095d426f210b4f112",
+    "typst/sections/00_title.typ": "bc84ca2a2ec90cf6419661cccee913e9ffdf1cb04499348486f14cf811693b5a",
+    "typst/sections/01_abstract.typ": "567d74bd51d4198f264d43dcb5781767a66fd6c9b0627e5031299f29ea3875cd",
+    "wavelet_shedding_simulation.csv": "d7b0592997d47b2b550508d663afe8943a98ba9d58d087ce77e9d4d0a0c3ff40"
+  },
+  "manual_families": [
+    {
+      "id": "MEX-01",
+      "main_anchors": [
+        "eq:null-axiom",
+        "eq:first-anchor",
+        "eq:atomic-h1"
+      ],
+      "manual_anchor": "manual:m1-native-fixtures",
+      "manual_path": "typst/manual/sections/00_native_closure_wave_temporal_fixtures.typ"
+    },
+    {
+      "id": "MEX-02",
+      "main_anchors": [
+        "eq:hinge-reflection-involution",
+        "eq:flux-types",
+        "eq:b-scoped-stokes"
+      ],
+      "manual_anchor": "manual:dec-ledger",
+      "manual_path": "typst/manual/sections/00_dec_ledger.typ"
+    },
+    {
+      "id": "MEX-03",
+      "main_anchors": [
+        "eq:closure-phase-step-count",
+        "eq:closure-phase",
+        "eq:cumulative-closure-counts",
+        "eq:phase-unit-embedding"
+      ],
+      "manual_anchor": "manual:m1-native-fixtures",
+      "manual_path": "typst/manual/sections/00_native_closure_wave_temporal_fixtures.typ"
+    },
+    {
+      "id": "MEX-04",
+      "main_anchors": [
+        "eq:hinge-grammar",
+        "eq:ternary-capacity",
+        "eq:atomic-h1"
+      ],
+      "manual_anchor": "manual:dec-ledger:hinge-slide",
+      "manual_path": "typst/manual/sections/00_dec_ledger.typ"
+    },
+    {
+      "id": "MEX-05",
+      "main_anchors": [
+        "eq:wave-identity",
+        "eq:cadence-ratio",
+        "eq:native-comparator",
+        "eq:rcd-coupling",
+        "eq:relational-time"
+      ],
+      "manual_anchor": "manual:m1-native-fixtures",
+      "manual_path": "typst/manual/sections/00_native_closure_wave_temporal_fixtures.typ"
+    },
+    {
+      "id": "MEX-06",
+      "main_anchors": [
+        "eq:awareness-state-factorization",
+        "eq:awareness-active",
+        "eq:operative-self"
+      ],
+      "manual_anchor": "sec:self-proprio-toys",
+      "manual_path": "typst/manual/sections/00_awareness_fixtures.typ"
+    },
+    {
+      "id": "MEX-07",
+      "main_anchors": [
+        "eq:awareness-active"
+      ],
+      "manual_anchor": "sec:self-proprio-toys",
+      "manual_model_anchors": [
+        "eq:action-return-retention",
+        "eq:mindfulness-stability"
+      ],
+      "manual_path": "typst/manual/sections/00_awareness_fixtures.typ"
+    },
+    {
+      "id": "MEX-08",
+      "main_anchors": [
+        "eq:fold-outer-closure",
+        "eq:awareness-carriage"
+      ],
+      "manual_anchor": "sec:m2-crescendo",
+      "manual_model_anchors": [
+        "eq:awareness-shedding-bridge",
+        "eq:awareness-conditioned-shedding"
+      ],
+      "manual_path": "typst/manual/sections/00_awareness_fixtures.typ"
+    },
+    {
+      "id": "MEX-09",
+      "main_anchors": [
+        "eq:wave-identity",
+        "eq:fourier-transform",
+        "eq:fourier-inversion",
+        "eq:fourier-parseval"
+      ],
+      "manual_anchor": "manual:m1-native-fixtures",
+      "manual_path": "typst/manual/sections/00_native_closure_wave_temporal_fixtures.typ"
+    }
+  ],
+  "ownership": [
+    {
+      "anchors": [
+        "eq:null-axiom"
+      ],
+      "concept": "Null sameness",
+      "depends_on": [],
+      "path": "typst/sections/03_afc_basis.typ",
+      "surface": "main"
+    },
+    {
+      "anchors": [
+        "eq:first-anchor"
+      ],
+      "concept": "First finite anchor",
+      "depends_on": [
+        "Null sameness"
+      ],
+      "path": "typst/sections/03_afc_basis.typ",
+      "surface": "main"
+    },
+    {
+      "anchors": [
+        "eq:hinge-grammar"
+      ],
+      "concept": "Branch hinge counterbranch",
+      "depends_on": [
+        "First finite anchor"
+      ],
+      "path": "typst/sections/03_afc_basis.typ",
+      "surface": "main"
+    },
+    {
+      "anchors": [
+        "eq:hinge-reflection-involution"
+      ],
+      "concept": "Oriented reflection",
+      "depends_on": [
+        "Branch hinge counterbranch"
+      ],
+      "path": "typst/sections/03_afc_basis.typ",
+      "surface": "main"
+    },
+    {
+      "anchors": [
+        "eq:hinge-triad"
+      ],
+      "concept": "Crown roles and successor horizon",
+      "depends_on": [
+        "Branch hinge counterbranch"
+      ],
+      "path": "typst/sections/03_afc_basis.typ",
+      "surface": "main"
+    },
+    {
+      "anchors": [
+        "eq:atomic-h1"
+      ],
+      "concept": "Faithful atomic H1 carrier",
+      "depends_on": [
+        "Branch hinge counterbranch"
+      ],
+      "path": "typst/sections/03_afc_basis.typ",
+      "surface": "main"
+    },
+    {
+      "anchors": [
+        "eq:atomic-probability-one"
+      ],
+      "concept": "Probability-one atomic support",
+      "depends_on": [
+        "Faithful atomic H1 carrier"
+      ],
+      "path": "typst/sections/03_afc_basis.typ",
+      "surface": "main"
+    },
+    {
+      "anchors": [
+        "eq:tesseract-admissible-boundary"
+      ],
+      "concept": "Scope and retained boundary",
+      "depends_on": [
+        "Faithful atomic H1 carrier"
+      ],
+      "path": "typst/sections/03_afc_basis.typ",
+      "surface": "main"
+    },
+    {
+      "anchors": [
+        "eq:closure-trace",
+        "eq:closure-certificate"
+      ],
+      "concept": "Closure trace and certificate",
+      "depends_on": [
+        "Branch hinge counterbranch",
+        "Faithful atomic H1 carrier",
+        "Scope and retained boundary"
+      ],
+      "path": "typst/sections/04_cut_running_fractal_tesseract.typ",
+      "surface": "main"
+    },
+    {
+      "anchors": [
+        "eq:monon-cycle"
+      ],
+      "concept": "Primitive monon",
+      "depends_on": [
+        "Closure trace and certificate"
+      ],
+      "path": "typst/sections/04_cut_running_fractal_tesseract.typ",
+      "surface": "main"
+    },
+    {
+      "anchors": [
+        "eq:closure-phase-step-count"
+      ],
+      "concept": "Phase-bearing step count",
+      "depends_on": [
+        "Closure trace and certificate"
+      ],
+      "path": "typst/sections/04_cut_running_fractal_tesseract.typ",
+      "surface": "main"
+    },
+    {
+      "anchors": [
+        "eq:closure-phase"
+      ],
+      "concept": "Completed closure-cycle count",
+      "depends_on": [
+        "Closure trace and certificate",
+        "Phase-bearing step count"
+      ],
+      "path": "typst/sections/04_cut_running_fractal_tesseract.typ",
+      "surface": "main"
+    },
+    {
+      "anchors": [
+        "eq:closure-not-isotropy"
+      ],
+      "concept": "Closure versus model isotropy",
+      "depends_on": [
+        "Closure trace and certificate"
+      ],
+      "path": "typst/sections/04_cut_running_fractal_tesseract.typ",
+      "surface": "main"
+    },
+    {
+      "anchors": [
+        "eq:crown-advance",
+        "eq:closure-memory"
+      ],
+      "concept": "Committed crown advance and memory",
+      "depends_on": [
+        "Crown roles and successor horizon",
+        "Closure trace and certificate"
+      ],
+      "path": "typst/sections/04_cut_running_fractal_tesseract.typ",
+      "surface": "main"
+    },
+    {
+      "anchors": [
+        "eq:return-identity",
+        "eq:beat-reclosure"
+      ],
+      "concept": "Return identity and reclosure beat",
+      "depends_on": [
+        "Closure trace and certificate"
+      ],
+      "path": "typst/sections/04_cut_running_fractal_tesseract.typ",
+      "surface": "main"
+    },
+    {
+      "anchors": [
+        "eq:cumulative-closure-counts",
+        "eq:closure-phase-window"
+      ],
+      "concept": "Cumulative and window counts",
+      "depends_on": [
+        "Completed closure-cycle count",
+        "Return identity and reclosure beat"
+      ],
+      "path": "typst/sections/04_cut_running_fractal_tesseract.typ",
+      "surface": "main"
+    },
+    {
+      "anchors": [
+        "eq:wave-identity"
+      ],
+      "concept": "Recurring wave identity",
+      "depends_on": [
+        "Return identity and reclosure beat",
+        "Cumulative and window counts"
+      ],
+      "path": "typst/sections/04_cut_running_fractal_tesseract.typ",
+      "surface": "main"
+    },
+    {
+      "anchors": [
+        "eq:directed-leg-operands",
+        "eq:phase-unit-embedding",
+        "eq:reflected-leg-bound",
+        "eq:minimal-phase-quantum-bound",
+        "eq:equal-leg-factorization"
+      ],
+      "concept": "Reflected comparison and embedding",
+      "depends_on": [
+        "Closure trace and certificate",
+        "Phase-bearing step count",
+        "Completed closure-cycle count"
+      ],
+      "path": "typst/sections/04_cut_running_fractal_tesseract.typ",
+      "surface": "main"
+    },
+    {
+      "anchors": [
+        "eq:motif-grammar"
+      ],
+      "concept": "Distinct motif grammar",
+      "depends_on": [
+        "Primitive monon",
+        "Branch hinge counterbranch"
+      ],
+      "path": "typst/sections/05_curl_closure_duon_current.typ",
+      "surface": "main"
+    },
+    {
+      "anchors": [
+        "eq:branch-hinge-rd"
+      ],
+      "concept": "Reflection-duration support",
+      "depends_on": [
+        "Distinct motif grammar"
+      ],
+      "path": "typst/sections/05_curl_closure_duon_current.typ",
+      "surface": "main"
+    },
+    {
+      "anchors": [
+        "eq:field-organization",
+        "eq:retained-lineage-field-separation"
+      ],
+      "concept": "Scoped field organization and lineage separation",
+      "depends_on": [
+        "Recurring wave identity"
+      ],
+      "path": "typst/sections/05_curl_closure_duon_current.typ",
+      "surface": "main"
+    },
+    {
+      "anchors": [
+        "eq:fold-outer-closure",
+        "eq:expose-inner-lineage"
+      ],
+      "concept": "Folded outer construction and exposure",
+      "depends_on": [
+        "Closure trace and certificate",
+        "Scoped field organization and lineage separation"
+      ],
+      "path": "typst/sections/05_curl_closure_duon_current.typ",
+      "surface": "main"
+    },
+    {
+      "anchors": [
+        "eq:cycle-valued-field-compression"
+      ],
+      "concept": "Cycle-valued compression",
+      "depends_on": [
+        "Folded outer construction and exposure"
+      ],
+      "path": "typst/sections/05_curl_closure_duon_current.typ",
+      "surface": "main"
+    },
+    {
+      "anchors": [
+        "eq:complete-wave-state",
+        "eq:complete-coupling-state"
+      ],
+      "concept": "Complete wave and coupling state",
+      "depends_on": [
+        "Recurring wave identity",
+        "Scoped field organization and lineage separation"
+      ],
+      "path": "typst/sections/06_wave_state_relational_time.typ",
+      "surface": "main"
+    },
+    {
+      "anchors": [
+        "eq:wave-update-trace",
+        "eq:coupling-trace"
+      ],
+      "concept": "Declared update and coupling trace",
+      "depends_on": [
+        "Complete wave and coupling state"
+      ],
+      "path": "typst/sections/06_wave_state_relational_time.typ",
+      "surface": "main"
+    },
+    {
+      "anchors": [
+        "eq:rcd-coupling",
+        "eq:rcd-duration-participation",
+        "eq:window-clipped-rho"
+      ],
+      "concept": "RCD and duration participation",
+      "depends_on": [
+        "Reflection-duration support",
+        "Declared update and coupling trace"
+      ],
+      "path": "typst/sections/06_wave_state_relational_time.typ",
+      "surface": "main"
+    },
+    {
+      "anchors": [
+        "eq:cadence-ratio",
+        "eq:native-comparator",
+        "eq:relational-time"
+      ],
+      "concept": "Relational cadence phase lag and time",
+      "depends_on": [
+        "Recurring wave identity",
+        "Declared update and coupling trace",
+        "RCD and duration participation",
+        "Cumulative and window counts"
+      ],
+      "path": "typst/sections/06_wave_state_relational_time.typ",
+      "surface": "main"
+    },
+    {
+      "anchors": [
+        "eq:flux-types"
+      ],
+      "concept": "AFC and AOD flux types",
+      "depends_on": [
+        "RCD and duration participation"
+      ],
+      "path": "typst/sections/06_field.typ",
+      "surface": "main"
+    },
+    {
+      "anchors": [
+        "eq:b-scoped-divergence",
+        "eq:afc-stokes-used",
+        "eq:b-scoped-stokes"
+      ],
+      "concept": "Finite Stokes accounting",
+      "depends_on": [
+        "AFC and AOD flux types"
+      ],
+      "path": "typst/sections/06_field.typ",
+      "surface": "main"
+    },
+    {
+      "anchors": [
+        "eq:sadar-operator-cycle",
+        "eq:causal-update"
+      ],
+      "concept": "SADAR and later causal update",
+      "depends_on": [
+        "AFC and AOD flux types",
+        "Relational cadence phase lag and time"
+      ],
+      "path": "typst/sections/06_field.typ",
+      "surface": "main"
+    },
+    {
+      "anchors": [
+        "eq:closure-residual",
+        "eq:shedding-excess",
+        "eq:shedding-route-partition"
+      ],
+      "concept": "Residual and sheddic routing",
+      "depends_on": [
+        "SADAR and later causal update"
+      ],
+      "path": "typst/sections/06_field.typ",
+      "surface": "main"
+    },
+    {
+      "anchors": [
+        "eq:fusion-closure",
+        "eq:link-closure-ladder"
+      ],
+      "concept": "Fusion and chain closure",
+      "depends_on": [
+        "Folded outer construction and exposure",
+        "Residual and sheddic routing"
+      ],
+      "path": "typst/sections/06_field.typ",
+      "surface": "main"
+    },
+    {
+      "anchors": [
+        "eq:frg-admission-order",
+        "eq:frg-identity"
+      ],
+      "concept": "FRG construction and value",
+      "depends_on": [
+        "SADAR and later causal update"
+      ],
+      "path": "typst/sections/06_field.typ",
+      "surface": "main"
+    },
+    {
+      "anchors": [
+        "eq:fourier-transform"
+      ],
+      "concept": "Finite harmonic conventions",
+      "depends_on": [
+        "Recurring wave identity"
+      ],
+      "path": "typst/sections/06_field.typ",
+      "surface": "main"
+    },
+    {
+      "anchors": [
+        "eq:fourier-orthogonality",
+        "eq:fourier-inversion",
+        "eq:fourier-linearity",
+        "eq:fourier-shift-modulation",
+        "eq:fourier-convolution-product",
+        "eq:fourier-correlation-power",
+        "eq:fourier-parseval",
+        "eq:fourier-real-symmetry",
+        "eq:fourier-running-standing",
+        "eq:fourier-recurrence-support",
+        "eq:fourier-product-factorization"
+      ],
+      "concept": "Fourier corollaries",
+      "depends_on": [
+        "Finite harmonic conventions"
+      ],
+      "path": "typst/sections/06_field.typ",
+      "surface": "main"
+    },
+    {
+      "anchors": [
+        "eq:awareness-state-factorization",
+        "eq:retained-rebalancing"
+      ],
+      "concept": "Awareness state factorization and retention",
+      "depends_on": [
+        "Complete wave and coupling state",
+        "Declared update and coupling trace",
+        "FRG construction and value"
+      ],
+      "path": "typst/sections/08_awareness_learning_mindfulness.typ",
+      "surface": "main"
+    },
+    {
+      "anchors": [
+        "eq:awareness-active",
+        "eq:awareness-operative-set"
+      ],
+      "concept": "Matched later operativity and awareness set",
+      "depends_on": [
+        "Awareness state factorization and retention",
+        "Declared update and coupling trace"
+      ],
+      "path": "typst/sections/08_awareness_learning_mindfulness.typ",
+      "surface": "main"
+    },
+    {
+      "anchors": [
+        "eq:awareness-response",
+        "eq:awareness-causal-difference"
+      ],
+      "concept": "Awareness response and causal difference",
+      "depends_on": [
+        "Matched later operativity and awareness set",
+        "SADAR and later causal update"
+      ],
+      "path": "typst/manual/sections/00_awareness_fixtures.typ",
+      "surface": "manual"
+    },
+    {
+      "anchors": [
+        "eq:operative-self"
+      ],
+      "concept": "Operative self",
+      "depends_on": [
+        "Branch hinge counterbranch",
+        "Matched later operativity and awareness set"
+      ],
+      "path": "typst/sections/08_awareness_learning_mindfulness.typ",
+      "surface": "main"
+    },
+    {
+      "anchors": [
+        "eq:action-return-retention"
+      ],
+      "concept": "Action return and learning",
+      "depends_on": [
+        "Closure trace and certificate",
+        "Matched later operativity and awareness set",
+        "Awareness response and causal difference"
+      ],
+      "path": "typst/manual/sections/00_awareness_fixtures.typ",
+      "surface": "manual"
+    },
+    {
+      "anchors": [
+        "eq:awareness-shedding-bridge",
+        "eq:awareness-conditioned-shedding"
+      ],
+      "concept": "Awareness shedding bridge",
+      "depends_on": [
+        "Awareness response and causal difference",
+        "Folded outer construction and exposure",
+        "Residual and sheddic routing",
+        "Retained carriage"
+      ],
+      "path": "typst/manual/sections/00_awareness_fixtures.typ",
+      "surface": "manual"
+    },
+    {
+      "anchors": [
+        "eq:awareness-carriage"
+      ],
+      "concept": "Retained carriage",
+      "depends_on": [
+        "Awareness state factorization and retention",
+        "Matched later operativity and awareness set",
+        "Folded outer construction and exposure"
+      ],
+      "path": "typst/sections/08_awareness_learning_mindfulness.typ",
+      "surface": "main"
+    },
+    {
+      "anchors": [
+        "eq:mindfulness-stability"
+      ],
+      "concept": "Operational mindfulness stability",
+      "depends_on": [
+        "Operative self",
+        "Awareness response and causal difference"
+      ],
+      "path": "typst/manual/sections/00_awareness_fixtures.typ",
+      "surface": "manual"
+    },
+    {
+      "anchors": [
+        "eq:odd-support-index"
+      ],
+      "concept": "Index discipline",
+      "depends_on": [],
+      "path": "typst/appendices/E_glossary.typ",
+      "surface": "main"
+    }
+  ],
+  "schema": "aod.scientific.canonical.v1",
+  "supplemental_formulas": {
+    "eq:entropic-duon-current": {
+      "formula": "\\begin{equation}J^D_{\\mathrm{ent}}(\\partialF,\\omega)=\\sum_{e\\inF(\\partialF,\\omega)}C_{3,e}\\rho^D_{\\omega,e}(\\partialF,\\omega)\\left|\\Delta\\chi_e^{\\mathrm{lag}}(B)\\right|.\\end{equation}",
+      "path": "typst/sections/06_field.typ",
+      "surface": "main"
+    },
+    "eq:hinge-positive-support": {
+      "formula": "\\begin{equation}A_+:=\\{a\\inA:w_B(a)>0\\}.\\end{equation}",
+      "path": "typst/sections/06_wave_state_relational_time.typ",
+      "surface": "main"
+    },
+    "eq:hinge-saturation-weighted": {
+      "formula": "\\begin{equation}\\sum_{a\\inA_0}w_B(a)=0\\quad\\Longleftrightarrow\\quadA_0\\capA_+=\\varnothing.\\end{equation}",
+      "path": "typst/sections/06_wave_state_relational_time.typ",
+      "surface": "main"
+    },
+    "eq:operative-source-removal": {
+      "formula": "\\begin{equation}\\begin{aligned}R_{k,i}&:=\\{R_e\\inR_k:i_e=i\\},\\\\S_k^{+,-i}&:=(X_k,M^C_k,R_k\\setminusR_{k,i}).\\end{aligned}\\end{equation}",
+      "path": "typst/sections/08_awareness_learning_mindfulness.typ",
+      "surface": "main"
+    },
+    "eq:temporal-sadar-burden": {
+      "formula": "\\begin{equation}P^{\\SADARop}_{W}(\\partialF,\\omega)=\\sum_{e\\inW}C_{3,e}\\rho^D_{\\omega,e}(\\partialF,\\omega)\\left|\\Delta\\chi_e^{\\mathrm{lag}}(B)\\right|.\\end{equation}",
+      "path": "typst/sections/06_field.typ",
+      "surface": "main"
+    }
+  },
+  "unique_signatures": [
+    {
+      "anchor": "eq:null-axiom",
+      "path": "typst/sections/03_afc_basis.typ",
+      "pattern": "x=\\\\Null",
+      "surface": "main"
+    },
+    {
+      "anchor": "eq:atomic-h1",
+      "path": "typst/sections/03_afc_basis.typ",
+      "pattern": "E\\(\\\\Qfour\\)(?::=|=)",
+      "surface": "main"
+    },
+    {
+      "anchor": "eq:monon-cycle",
+      "path": "typst/sections/04_cut_running_fractal_tesseract.typ",
+      "pattern": "\\\\mathrm\\{Monon\\}\\(x\\)(?::=|=)",
+      "surface": "main"
+    },
+    {
+      "anchor": "eq:closure-phase",
+      "path": "typst/sections/04_cut_running_fractal_tesseract.typ",
+      "pattern": "\\\\Delta\\\\Phi\\(C\\)(?::=|=)1_C",
+      "surface": "main"
+    },
+    {
+      "anchor": "eq:wave-identity",
+      "path": "typst/sections/04_cut_running_fractal_tesseract.typ",
+      "pattern": "W\\^\\{\\\\mathrm\\{id\\}\\}_\\{B,i\\}(?::=|=)",
+      "surface": "main"
+    },
+    {
+      "anchor": "eq:field-organization",
+      "path": "typst/sections/05_curl_closure_duon_current.typ",
+      "pattern": "F_\\{B,\\\\lambda\\}(?:\\|_k)?(?::=|=)",
+      "surface": "main"
+    },
+    {
+      "anchor": "eq:relational-time",
+      "path": "typst/sections/06_wave_state_relational_time.typ",
+      "pattern": "\\\\operatorname\\{RT\\}_\\{I,B\\}\\(\\\\omega\\)&?(?::=|=)",
+      "surface": "main"
+    },
+    {
+      "anchor": "eq:awareness-state-factorization",
+      "path": "typst/sections/08_awareness_learning_mindfulness.typ",
+      "pattern": "S_k\\^\\+(?::=|=)",
+      "surface": "main"
+    },
+    {
+      "anchor": "eq:awareness-active",
+      "path": "typst/sections/08_awareness_learning_mindfulness.typ",
+      "pattern": "\\\\operatorname\\{Op\\}\\^\\{O,H\\}_e\\(S_k\\^\\+\\)=1\\\\quad\\\\Longleftrightarrow",
+      "surface": "main"
+    }
+  ]
 }

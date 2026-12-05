@@ -1,0 +1,650 @@
+{
+  "contract_amendments": [
+    {
+      "contract": "contracts/scientific/AWARENESS_ACTIVE_CAUSAL_SPEC.json",
+      "fields_amended": [
+        "source_anchor_bindings[*].path (8 entries remapped to typst/)"
+      ],
+      "new_sha256": "76964f3d130b51a249b81d8cae414dfce2b24e87c46a85e348ae91969b94119c",
+      "old_sha256": "ad4070efbdc8ca584812a1a947d083d2f6f4676f2aef22638dfb7f5854da4f27",
+      "scientific_substance_changed": false,
+      "scope": "representation_path_only"
+    },
+    {
+      "contract": "contracts/scientific/ROUND_TRIP_PHASE_FACTOR_SPEC.json",
+      "fields_amended": [
+        "path (remapped to typst/sections/04_cut_running_fractal_tesseract.typ)"
+      ],
+      "new_sha256": "9d704b35c510d3f3d932a4856bbc59195eb0aec23929307ec16e22ca3f4d4c28",
+      "old_sha256": "a54b0a8b799228c11b60b88c706824045aaefae2000c1cf081e838582dcba11e",
+      "scientific_substance_changed": false,
+      "scope": "representation_path_only"
+    },
+    {
+      "contract": "contracts/scientific/CELL_MAPPING_MATHEMATICAL_BINDINGS.json",
+      "fields_amended": [
+        "sources (2 typst/ paths + SHA-256s)",
+        "equations[*].path (7 entries; all formulas unchanged)"
+      ],
+      "new_sha256": "a480ccbba62f67bd9c2b047cfcae5d990aa6dc9fbd7d7036733259ff8231b65e",
+      "old_sha256": "b1861d94cd79f4cbd81916dd2c6dd6da869e612185e4d6f2dd4cc887f1f73a0b",
+      "scientific_substance_changed": false,
+      "scope": "representation_path_and_source_digest_only"
+    },
+    {
+      "contract": "contracts/scientific/M3_WAVELET_COMPACTION_BINDINGS.json",
+      "fields_amended": [
+        "sources (6 typst/ paths + SHA-256s)",
+        "equations[*].path (11 entries; all formulas/status/dependencies unchanged)",
+        "relocated_figures[*].path (2 entries; historical previous_path preserved)",
+        "retained_anchors[*].path (6 entries)",
+        "new_anchors[*].path (2 entries)"
+      ],
+      "new_sha256": "113d2f444b4a1a47f69f91fb2f7b4fe8e0d2e0ab87d1531f9d75600c43b71960",
+      "old_sha256": "e35553d9bf455cc503699b22e8e6da9f314062a0cd572f9824dded06ebbeaa6a",
+      "scientific_substance_changed": true,
+      "scope": "phase1_main_compaction_and_scale_invariant_sadar_source_digests"
+    },
+    {
+      "contract": "contracts/scientific/OWNERSHIP_AND_FIXTURES.json",
+      "fields_amended": [
+        "anchor_owners[*].path (26 entries; all formula_sha256 unchanged)",
+        "fixture_bindings[*].current_construct.path (47 entries; all fixture/provenance digests unchanged)"
+      ],
+      "new_sha256": "a1a9101b5ed232c94f375cb272dbb535fa4fb15f1205b7f975a0f3e8d75d504a",
+      "old_sha256": "935d97f71f9127195febebb276cf43b5355f3b09a59d5d60d02b9c09be484ca4",
+      "scientific_substance_changed": false,
+      "scope": "representation_path_only"
+    },
+    {
+      "contract": "contracts/scientific/FOURIER_SCOPE.md",
+      "fields_amended": [
+        "Canonical source path reference updated from sections/06_field.tex to typst/sections/06_field.typ"
+      ],
+      "new_sha256": "8cc902c9fd4b7aceb8cb67f4345059eec752bbe0d04e3c2dc79c2fcf36a577e1",
+      "old_sha256": "0bb855f5666a97a285d4e2ded98adf9cb70dc372b9039c33bcaeb43b38435328",
+      "scientific_substance_changed": false,
+      "scope": "representation_path_only"
+    },
+    {
+      "contract": "contracts/scientific/CANONICAL_BINDINGS.json",
+      "fields_amended": [
+        "ownership[*].path (44 entries; concepts, anchors, depends_on unchanged)",
+        "unique_signatures[*].path (9 entries; anchors, patterns unchanged)",
+        "manual_families[*].manual_path (9 entries; anchors unchanged)",
+        "supplemental_formulas[*].path (5 entries; all formula strings unchanged)",
+        "formulas (81 entries): UNCHANGED",
+        "frozen_sha256: 6 relocated to archive/latex_baseline_98ddfa0/, 6 canonical typst/ counterparts + 20 boundary_sadar CSVs added, 18 representation/tooling/test digests updated"
+      ],
+      "new_sha256": "7cd849d0f6bb4468f90e7647c291a17359e7c3cbe026222c33f01137de8e9bf8",
+      "old_sha256": "10ee953f5005054e639993d97d1b1b20bbc4b8b1e0c079d22d9156fd07efbc24",
+      "scientific_substance_changed": false,
+      "scope": "representation_path_and_frozen_ledger_only"
+    },
+    {
+      "contract": "contracts/scientific/CELL_MEASURE_SPEC.json",
+      "fields_amended": [
+        "tesseract_4d_ball (opened G6 4D tesseract-to-pi declared verification model)",
+        "scope_limits (explicitly scoped G6 verification-model boundary)"
+      ],
+      "new_sha256": "3c3e495357606a73a9bb2a142ec08dd102472eaf455a74e4626960e464ca61c2",
+      "old_sha256": "75fc35552c419d831d8fcd5dfe1ee1b46dffa4e862535d4b74029f3c2018c9ea",
+      "scientific_substance_changed": true,
+      "scope": "m4_5_g6_tesseract_extension"
+    }
+  ],
+  "frozen_sha256_additions": [
+    {
+      "path": "contracts/scientific/CELL_MEASURE_SPEC.json",
+      "reason": "Frozen scientific cell-measure contract bound in CANONICAL_BINDINGS.json and verified in Sector 3 (cell_measures)",
+      "sha256": "3c3e495357606a73a9bb2a142ec08dd102472eaf455a74e4626960e464ca61c2"
+    },
+    {
+      "path": "dec/BOOTSTRAP_SEED.json",
+      "reason": "Pure self-hosted dec compiler, standard library, and canonical 18-sector / 60-vector AOD reference engine",
+      "sha256": "457298169b39d12f77133936c7e8378a39104ff4c52430a3c2a88e5fb53ec65a"
+    },
+    {
+      "path": "dec/bootstrap.sh",
+      "reason": "Pure self-hosted dec compiler, standard library, and canonical 18-sector / 60-vector AOD reference engine",
+      "sha256": "8cf1888c6cf58e10ea040e928a29fc21c38020d1662f5a3bc2c8fd0c0c04a280"
+    },
+    {
+      "path": "dec/engine/cli.dec",
+      "reason": "Pure self-hosted dec compiler, standard library, and canonical 18-sector / 60-vector AOD reference engine",
+      "sha256": "4e8d4641866b1af7b434bf2b5531cd0a61a49947fcaff1817e19996d3a65e07a"
+    },
+    {
+      "path": "dec/engine/sectors.dec",
+      "reason": "Pure self-hosted dec compiler, standard library, and canonical 18-sector / 60-vector AOD reference engine",
+      "sha256": "aece9fe402bd13612776395e75cce7aa0e27f42f263e9af2e26a3b3ac45a2bb0"
+    },
+    {
+      "path": "dec/engine/vec_cluster_heavy.dec",
+      "reason": "Pure self-hosted dec compiler, standard library, and canonical 18-sector / 60-vector AOD reference engine",
+      "sha256": "cc886e849e9fce47d38dd34d2a21d34b7ea72e8df0f11983c17d879c04734d46"
+    },
+    {
+      "path": "dec/engine/vec_core.dec",
+      "reason": "Pure self-hosted dec compiler, standard library, and canonical 18-sector / 60-vector AOD reference engine",
+      "sha256": "35a4b0c48b1bb502b4388429600dc5cc3fa7ba86a550ea02ddd8422f61e3d1ec"
+    },
+    {
+      "path": "dec/engine/vec_sadar_manual.dec",
+      "reason": "Pure self-hosted dec compiler, standard library, and canonical 18-sector / 60-vector AOD reference engine",
+      "sha256": "18e1cc705f2f99face62dc5a484e09239a132d6003fb5eb5a8439d6404f5cafd"
+    },
+    {
+      "path": "dec/src/dec.dec",
+      "reason": "Pure self-hosted dec compiler, standard library, and canonical 18-sector / 60-vector AOD reference engine",
+      "sha256": "0d5b02dd0789e1f054f3025d0a04cf379794958f83908e404432f41e5ed59ba0"
+    },
+    {
+      "path": "dec/stdlib/chamber.dec",
+      "reason": "Pure self-hosted dec compiler, standard library, and canonical 18-sector / 60-vector AOD reference engine",
+      "sha256": "0699c6c5ef4998c8130f59072696fd9d8de5f060e1a7f6a42435f6664715ac29"
+    },
+    {
+      "path": "dec/stdlib/cluster_sadar.dec",
+      "reason": "Pure self-hosted dec compiler, standard library, and canonical 18-sector / 60-vector AOD reference engine",
+      "sha256": "93a5c34fcbd492c55348f03a38b87037dd3c5fb1e2c29bd077cffeb0b12e2018"
+    },
+    {
+      "path": "dec/stdlib/csv.dec",
+      "reason": "Pure self-hosted dec compiler, standard library, and canonical 18-sector / 60-vector AOD reference engine",
+      "sha256": "a49c3a1ad8f9da4fab5aaeb33668def4df16c18cb7d246158f9dec99e096edd3"
+    },
+    {
+      "path": "dec/stdlib/cyclotomic.dec",
+      "reason": "Pure self-hosted dec compiler, standard library, and canonical 18-sector / 60-vector AOD reference engine",
+      "sha256": "a275b4c40acf7eead02bd71dc0f1d923d6bada87ce6666148b25b31da1141068"
+    },
+    {
+      "path": "dec/stdlib/json.dec",
+      "reason": "Pure self-hosted dec compiler, standard library, and canonical 18-sector / 60-vector AOD reference engine",
+      "sha256": "535412016d42f7f1a35387283d7c508b059d66b9c8d44a67ec82f4034e5f5875"
+    },
+    {
+      "path": "dec/stdlib/markov.dec",
+      "reason": "Pure self-hosted dec compiler, standard library, and canonical 18-sector / 60-vector AOD reference engine",
+      "sha256": "b8df59b992cf4a50b6d9fe353f97c1d9dd55e7d248902643801106f10cab5787"
+    },
+    {
+      "path": "dec/stdlib/net.dec",
+      "reason": "Pure self-hosted dec compiler, standard library, and canonical 18-sector / 60-vector AOD reference engine",
+      "sha256": "e573d13f3fb8ac7e81ce0f4fd3d190e99a8ba126ded4314fb5f71ee35f4a6e31"
+    },
+    {
+      "path": "dec/stdlib/q4.dec",
+      "reason": "Pure self-hosted dec compiler, standard library, and canonical 18-sector / 60-vector AOD reference engine",
+      "sha256": "35fd1fdc4a7b87da0747b2addec79511e4f90e286bd2bbdeebe42d2d8b8ac9ec"
+    },
+    {
+      "path": "dec/stdlib/support.dec",
+      "reason": "Pure self-hosted dec compiler, standard library, and canonical 18-sector / 60-vector AOD reference engine",
+      "sha256": "974083c324bf0038a7c664b6cfbb8c3fc630ef9f9a2f81bf175e1fbcfb1240f4"
+    },
+    {
+      "path": "dec/stdlib/text.dec",
+      "reason": "Pure self-hosted dec compiler, standard library, and canonical 18-sector / 60-vector AOD reference engine",
+      "sha256": "bfe0d349b180bf7a0f98f0a970ffc4c9f14e595b7331f8a989ba07829b328c2f"
+    },
+    {
+      "path": "dec/stdlib/wavelet.dec",
+      "reason": "Pure self-hosted dec compiler, standard library, and canonical 18-sector / 60-vector AOD reference engine",
+      "sha256": "7c91c6916ca1464128dfda1a9b0f57c9d47efd221ccfde478ca9d0128e8690ba"
+    },
+    {
+      "path": "dec/vectors/rational_core.jsonl",
+      "reason": "Pure self-hosted dec compiler, standard library, and canonical 18-sector / 60-vector AOD reference engine",
+      "sha256": "2ae6f33a90602e24e192b3fb740a949ace633fc62d6da4494001154de1e644db"
+    },
+    {
+      "path": "dec/vectors/symbolic_and_display.jsonl",
+      "reason": "Pure self-hosted dec compiler, standard library, and canonical 18-sector / 60-vector AOD reference engine",
+      "sha256": "47a26be8abd0e64102a58e22e273e219ded36867a29dac5dd004a7f913a143bb"
+    },
+    {
+      "path": "manual/data/awareness/awareness_octave_reos_cases.jsonl",
+      "reason": "Frozen Manual §3 iterated-octave & REOS JSONL fixture ledger verified row-by-row in Sector 2 (awareness)",
+      "sha256": "37bab705e1ba606c4e33cac6c675aeb11b47ac2a5b6e447e2ab2a3ad5642ba49"
+    },
+    {
+      "path": "manual/data/boundary_sadar/awareness_operativity_dec_walk.csv",
+      "reason": "Deterministic zero-float Boundary-Full AOmegaD SADAR reference engine CSV fixture (Sector boundary_sadar)",
+      "sha256": "ddbc50227a6f03b6c8232190f525df5903e82742b2c11a8c0fdae6352d7c1d52"
+    },
+    {
+      "path": "manual/data/boundary_sadar/cell_measures_staircase_fold_dec.csv",
+      "reason": "Deterministic zero-float Boundary-Full AOmegaD SADAR reference engine CSV fixture (Sector boundary_sadar)",
+      "sha256": "30769ace39f4f024479ec558b06fb6cf6d13c7ed763cd35d5310cedf94a34b33"
+    },
+    {
+      "path": "manual/data/boundary_sadar/coordinate_phase_3d_dec_walk.csv",
+      "reason": "Deterministic zero-float Boundary-Full AOmegaD SADAR reference engine CSV fixture (Sector boundary_sadar)",
+      "sha256": "f08fa90773e6112642c785e14506c6b5af376608bf2543d522f1efbc69a2e838"
+    },
+    {
+      "path": "manual/data/boundary_sadar/cycle_shedding_exact_rational_summary.csv",
+      "reason": "Deterministic zero-float Boundary-Full AOmegaD SADAR reference engine CSV fixture (Sector boundary_sadar)",
+      "sha256": "f6e5c406a5c298fee1249c25c7d866ee9d7ddb3428a226742b4c90db04708d4c"
+    },
+    {
+      "path": "manual/data/boundary_sadar/dec_chiral_flip_continuous_walk.csv",
+      "reason": "Deterministic zero-float Boundary-Full AOmegaD SADAR reference engine CSV fixture (Sector boundary_sadar)",
+      "sha256": "b75047ec4ac8ef0efb1f756ac8dabd4be94a0983de085a33ef8e4d01c01c19ff"
+    },
+    {
+      "path": "manual/data/boundary_sadar/dimonhexon_double_slit_ring_paths.csv",
+      "reason": "Deterministic zero-float Boundary-Full AOmegaD SADAR reference engine CSV fixture (Sector boundary_sadar)",
+      "sha256": "e210c53dca6989ce0bb7605ebb27aaf97b37fc9c85098cf068d831f93aa44c7e"
+    },
+    {
+      "path": "manual/data/boundary_sadar/higgs_baryon_overlap_saddle_scan.csv",
+      "reason": "Deterministic zero-float Boundary-Full AOmegaD SADAR reference engine CSV fixture (Sector boundary_sadar)",
+      "sha256": "672d73e7f3095eb714dfe53961e5a458b579e96c148b14d5a256337402a3189b"
+    },
+    {
+      "path": "manual/data/boundary_sadar/hydrogen_shell_dec_transitions.csv",
+      "reason": "Deterministic zero-float Boundary-Full AOmegaD SADAR reference engine CSV fixture (Sector boundary_sadar)",
+      "sha256": "feec79a8a771e9ae4c0ec09a717c6fc170cac0decbd6a36ee439cef4e21a90f8"
+    },
+    {
+      "path": "manual/data/boundary_sadar/hydrogen_shell_exact_series.csv",
+      "reason": "Deterministic zero-float Boundary-Full AOmegaD SADAR reference engine CSV fixture (Sector boundary_sadar)",
+      "sha256": "0f69e73bec291d51fe51da16128ef2831fc93ad968091a79a3f7d445fdd1232f"
+    },
+    {
+      "path": "manual/data/boundary_sadar/lensing_ray_chiral_dec_walk.csv",
+      "reason": "Deterministic zero-float Boundary-Full AOmegaD SADAR reference engine CSV fixture (Sector boundary_sadar)",
+      "sha256": "b148c6cf1e777045086422fd306894c6898348ab7cd6d180810f0ed9d3b82d85"
+    },
+    {
+      "path": "manual/data/boundary_sadar/native_closure_wave_dec_walk.csv",
+      "reason": "Deterministic zero-float Boundary-Full AOmegaD SADAR reference engine CSV fixture (Sector boundary_sadar)",
+      "sha256": "5cdff18ece2ca0ad66d2a4d12ee09eb3c76db10316a2583c031df00653ee2969"
+    },
+    {
+      "path": "manual/data/boundary_sadar/rest_energy_sadar_debris_atlas.csv",
+      "reason": "Deterministic zero-float Boundary-Full AOmegaD SADAR reference engine CSV fixture (Sector boundary_sadar)",
+      "sha256": "5140da9cc3fc0b75b044c8585d460f64e0f9e9aa8fe49e4a0b01f23f28c8483f"
+    },
+    {
+      "path": "manual/data/boundary_sadar/run_tumble_q4_dec_walk.csv",
+      "reason": "Deterministic zero-float Boundary-Full AOmegaD SADAR reference engine CSV fixture (Sector boundary_sadar)",
+      "sha256": "df187be5a90a2c853b6886427f515c3cf85548c28afb79693878492409de8500"
+    },
+    {
+      "path": "manual/data/boundary_sadar/scoped_wire_and_moving_boundary_walk.csv",
+      "reason": "Deterministic zero-float Boundary-Full AOmegaD SADAR reference engine CSV fixture (Sector boundary_sadar)",
+      "sha256": "6805b8a87c75d428901f0e2e38e0a93297f5bce8207521412654ae66851873c5"
+    },
+    {
+      "path": "manual/data/boundary_sadar/short_window_rcd_dec_ledger.csv",
+      "reason": "Deterministic zero-float Boundary-Full AOmegaD SADAR reference engine CSV fixture (Sector boundary_sadar)",
+      "sha256": "26a0959a30c67a998b29cd924f452c1ed5e58d05571ee46af2c9d2ee8e8b38b4"
+    },
+    {
+      "path": "manual/data/boundary_sadar/solar_o0_boundary_dec_audit.csv",
+      "reason": "Deterministic zero-float Boundary-Full AOmegaD SADAR reference engine CSV fixture (Sector boundary_sadar)",
+      "sha256": "2f13d1b0f1b1c171cdfa15abe9ecdef4aeeaac18f61be281bc766e509d1b79cd"
+    },
+    {
+      "path": "manual/data/boundary_sadar/sparc_pooled_primary_exact.csv",
+      "reason": "Deterministic zero-float Boundary-Full AOmegaD SADAR reference engine CSV fixture (Sector boundary_sadar)",
+      "sha256": "7d1b0714de03b3cb842085b8157c2c9f1eaf4e60860023a81ded1ed39e8a47ae"
+    },
+    {
+      "path": "manual/data/boundary_sadar/tau_five_boundary_sadar_trace.csv",
+      "reason": "Deterministic zero-float Boundary-Full AOmegaD SADAR reference engine CSV fixture (Sector boundary_sadar)",
+      "sha256": "8730277d89b3547d49c802434975964d6ca006dcaaa524a3a5871656410d1a96"
+    },
+    {
+      "path": "manual/data/boundary_sadar/temporal_si_bridge_dec_ledger.csv",
+      "reason": "Deterministic zero-float Boundary-Full AOmegaD SADAR reference engine CSV fixture (Sector boundary_sadar)",
+      "sha256": "9b38a547aa93394113e5c2ed0c2d841b2b9a8e0e22ea8f73cf0c9c5ff0305a5b"
+    },
+    {
+      "path": "manual/data/boundary_sadar/typed_map_joint_law_ledger.csv",
+      "reason": "Deterministic zero-float Boundary-Full AOmegaD SADAR reference engine CSV fixture (Sector boundary_sadar)",
+      "sha256": "72a99b58deb5488f1fc60a3f654d7ebc07203765297bc0afbf87d06bfc59f6e4"
+    },
+    {
+      "path": "manual/data/cell_measures/cells_geometry.json",
+      "reason": "Frozen Manual §4 exact rational cell-measures & G6 tesseract geometry ledger verified in Sector 3 (cell_measures)",
+      "sha256": "8cf56dd67221bdd1f3af7a15aae4dc9aed972e7a3d683c0d9b19371051baea7b"
+    },
+    {
+      "path": "manual/data/experimental_comparison/experimental_input_comparison.json",
+      "reason": "Frozen Manual §7 experimental input comparison & freeze ledger verified in Sector 7 (experimental_comparison)",
+      "sha256": "4fb7bfdcbad9dde5e17ea7b659605347f6c923bbcc5397762fc8621cf94219ae"
+    },
+    {
+      "path": "manual/data/historical_metrology/source_bindings.json",
+      "reason": "Frozen Manual §5 historical metrology source bindings verified in Sector 4 (mapping_error)",
+      "sha256": "4a2d545cb0b7cef68357c926b95bf676f7f3458cbc9b5e4b3e168562c6cd6463"
+    },
+    {
+      "path": "manual/data/mapping_error/mapping_error.json",
+      "reason": "Frozen Manual §5 finite-support mapping-error ledger verified in Sector 4 (mapping_error)",
+      "sha256": "70b73da7fc198ab4172c59b73c5e6e0d058a65063071a7353365dcb4537e1ace"
+    },
+    {
+      "path": "manual/data/temporal_observation/temporal.json",
+      "reason": "Frozen Manual §6 temporal observation & gain-countermodel ledger verified in Sector 5 (temporal_observation)",
+      "sha256": "fbb2c38c1bb2ad7151a4d261ba975799a1aa2657716594f439d7d895dfc09554"
+    },
+    {
+      "path": "typst/main.typ",
+      "reason": "Canonical Typst authority counterpart for relocated baseline main.tex",
+      "sha256": "fc8d4cb59c86b59f0a6ee6fe1b0ea968edcf00f2e84d05e2cfcfb25abf57db70"
+    },
+    {
+      "path": "typst/manual/main.typ",
+      "reason": "Canonical Typst authority counterpart for relocated baseline manual/main.tex",
+      "sha256": "c3d6a18bb6a8020481259a6771611e41c50f188190e35e1c9b5ec58848d8760a"
+    },
+    {
+      "path": "typst/manual/preamble.typ",
+      "reason": "Canonical Typst authority counterpart for relocated baseline manual/preamble.tex",
+      "sha256": "2b7deae2f0fa3d7011edabd8d7299b835290fb60e47990c7fe861e55bd914196"
+    },
+    {
+      "path": "typst/preamble.typ",
+      "reason": "Canonical Typst authority counterpart for relocated baseline preamble.tex",
+      "sha256": "7a9c255c2411bc4bd3487be0196f10ac453eefa240f6c16095d426f210b4f112"
+    },
+    {
+      "path": "typst/sections/00_title.typ",
+      "reason": "Canonical Typst authority counterpart for relocated baseline sections/00_title.tex",
+      "sha256": "bc84ca2a2ec90cf6419661cccee913e9ffdf1cb04499348486f14cf811693b5a"
+    },
+    {
+      "path": "typst/sections/01_abstract.typ",
+      "reason": "Canonical Typst authority counterpart for relocated baseline sections/01_abstract.tex",
+      "sha256": "567d74bd51d4198f264d43dcb5781767a66fd6c9b0627e5031299f29ea3875cd"
+    },
+    {
+      "path": "wavelet_shedding_simulation.csv",
+      "reason": "Frozen 90-tick wavelet disturbance-shedding trajectory CSV verified cell-by-cell in Sector 13 (cycle_shedding)",
+      "sha256": "d7b0592997d47b2b550508d663afe8943a98ba9d58d087ce77e9d4d0a0c3ff40"
+    }
+  ],
+  "frozen_sha256_amendments": [
+    {
+      "new_sha256": "76964f3d130b51a249b81d8cae414dfce2b24e87c46a85e348ae91969b94119c",
+      "old_sha256": "ad4070efbdc8ca584812a1a947d083d2f6f4676f2aef22638dfb7f5854da4f27",
+      "path": "contracts/scientific/AWARENESS_ACTIVE_CAUSAL_SPEC.json",
+      "reason": "Representation/tooling update for Typst primary authority and pure self-hosted dec reference engine (scientific formulas/values unchanged)"
+    },
+    {
+      "new_sha256": "8cc902c9fd4b7aceb8cb67f4345059eec752bbe0d04e3c2dc79c2fcf36a577e1",
+      "old_sha256": "0bb855f5666a97a285d4e2ded98adf9cb70dc372b9039c33bcaeb43b38435328",
+      "path": "contracts/scientific/FOURIER_SCOPE.md",
+      "reason": "Representation/tooling update for Typst primary authority and pure self-hosted dec reference engine (scientific formulas/values unchanged)"
+    },
+    {
+      "new_sha256": "9d704b35c510d3f3d932a4856bbc59195eb0aec23929307ec16e22ca3f4d4c28",
+      "old_sha256": "a54b0a8b799228c11b60b88c706824045aaefae2000c1cf081e838582dcba11e",
+      "path": "contracts/scientific/ROUND_TRIP_PHASE_FACTOR_SPEC.json",
+      "reason": "Representation/tooling update for Typst primary authority and pure self-hosted dec reference engine (scientific formulas/values unchanged)"
+    },
+    {
+      "new_sha256": "3b4d3ff01df5dca90e6b00566e1e6ae9da2236c1cd736c79540d58278c41790d",
+      "old_sha256": "b263140c7e04fc05d2eb2a1787aed9474d8b14603f6f3cd038c25706eaa11092",
+      "path": "scripts/build_release_bundle.py",
+      "reason": "Representation/tooling update for Typst primary authority and pure self-hosted dec reference engine (scientific formulas/values unchanged)"
+    },
+    {
+      "new_sha256": "55f9e02de2f3ce5c3771d36bbc3d93b3e536c6ad1b0ebfab9d76366fd5373987",
+      "old_sha256": "bafff3c6d541902172415a3d72051d03fc40e427f183c564d5cdbd4ce0ce8a6a",
+      "path": "tests/test_active_scientific_sources.py",
+      "reason": "Representation/tooling update for Typst primary authority and pure self-hosted dec reference engine (scientific formulas/values unchanged)"
+    },
+    {
+      "new_sha256": "3babfeb7e914704c72912c98053d253ed89f2fb963fcc03f5f522894260fde25",
+      "old_sha256": "7c19def3130f8c43a3e82a144ab9a4d2b9a320e131c6837b4f29a0d45ea31da9",
+      "path": "tests/test_ci_release_builder.py",
+      "reason": "Representation/tooling update for Typst primary authority and pure self-hosted dec reference engine (scientific formulas/values unchanged)"
+    },
+    {
+      "new_sha256": "7924544dfcfa5edada3806e0160a4970d436ca7ab153db0ef4da41e150320d3d",
+      "old_sha256": "002dcc2d854a5bd7bd13cc2a912d969facff4946461140e815b9021c5748f7ad",
+      "path": "tests/test_main_container_language_minimalism.py",
+      "reason": "Representation/tooling update for Typst primary authority and pure self-hosted dec reference engine (scientific formulas/values unchanged)"
+    },
+    {
+      "new_sha256": "52dbb0336e80fbd380d03f3ef391126c2ab93f3782ed07ec11a0e4a06ecc04e3",
+      "old_sha256": "f37b5533c39526edddaa78a19c7eaf3c0c6d9b905ec5d493aef8b06191763849",
+      "path": "tests/test_manual_dec_ledger.py",
+      "reason": "Representation/tooling update for Typst primary authority and pure self-hosted dec reference engine (scientific formulas/values unchanged)"
+    },
+    {
+      "new_sha256": "bf2caf7fdf8853562f53cd371b1da2d3e3494c58a1654b3d5d7fba195ceb2c87",
+      "old_sha256": "f499e27f050e6a100772bfca665cdea0510416049d2b01408f40803b3a314f7d",
+      "path": "tests/test_manual_field_tunnelling.py",
+      "reason": "Representation/tooling update for Typst primary authority and pure self-hosted dec reference engine (scientific formulas/values unchanged)"
+    },
+    {
+      "new_sha256": "87d425113613d569f19abbec23d2601963e64f6d6c7d04e8dc1735dd31d18a7a",
+      "old_sha256": "6be2de1c44176917784a24bf01a23ecb3d873c720fff2876d17b0fd2e3c55b53",
+      "path": "tests/test_manual_run_tumble_tracer_current.py",
+      "reason": "Representation/tooling update for Typst primary authority and pure self-hosted dec reference engine (scientific formulas/values unchanged)"
+    },
+    {
+      "new_sha256": "bd65aec2248855892a58eb0f40dd99b0a986512adb2326a285c43a52908533bc",
+      "old_sha256": "3115dd4c359615581b838b49e2f8e8fc14816a748da622364dcd0c39cd6ead22",
+      "path": "tests/test_manual_sparc_protocol.py",
+      "reason": "Representation/tooling update for Typst primary authority and pure self-hosted dec reference engine (scientific formulas/values unchanged)"
+    },
+    {
+      "new_sha256": "e59f5482f9b150aab047bd3ec476ca1d0aae3a047005008b6e998b2f5b4d21ab",
+      "old_sha256": "b0dcb336d6e496639ff3b19c1074f632aaa982f60bbd74cae7a5b53cbb4ce544",
+      "path": "tests/test_manual_table_grammar_release_polish.py",
+      "reason": "Representation/tooling update for Typst primary authority and pure self-hosted dec reference engine (scientific formulas/values unchanged)"
+    },
+    {
+      "new_sha256": "2ff1e8e2bd40ac0df04379434a4389feadfa333ec88ced8556330107d710581a",
+      "old_sha256": "0a4f65dc3032689a1530265491d1ba101dfd60a7b76601e1f35b937ba91f95ba",
+      "path": "tests/test_manual_zenodo_wording_polish.py",
+      "reason": "Representation/tooling update for Typst primary authority and pure self-hosted dec reference engine (scientific formulas/values unchanged)"
+    },
+    {
+      "new_sha256": "95a41b426d51a96e3435a10411b5e4a765c3a01d7a2fdff281fc60725960c4a6",
+      "old_sha256": "b3f565d494eafbf06b7acad323035d0edf149be65a3ccd98d013ac25b8f2168c",
+      "path": "tests/test_release_naming_hygiene.py",
+      "reason": "Representation/tooling update for Typst primary authority and pure self-hosted dec reference engine (scientific formulas/values unchanged)"
+    },
+    {
+      "new_sha256": "81ed5d7a396cd01af2d061f917402e6450f2a4f7e5c53ad71800862f2a791133",
+      "old_sha256": "a4595ef26be81423f5f351c4ade24c872ed00dd4720c95a31975089c2ee96ee4",
+      "path": "tests/test_sheddic_route_naming.py",
+      "reason": "Representation/tooling update for Typst primary authority and pure self-hosted dec reference engine (scientific formulas/values unchanged)"
+    },
+    {
+      "new_sha256": "e02ad3f5f0a6243a8fb5ca8836f97424612fc073cc97c51695eb8d6aad6fca1d",
+      "old_sha256": "dedb37c2aee7aeaa664958b4233b9c0dd7a381b992f64c723d0d86d6379b1097",
+      "path": "tests/test_title_and_table_layout.py",
+      "reason": "Representation/tooling update for Typst primary authority and pure self-hosted dec reference engine (scientific formulas/values unchanged)"
+    },
+    {
+      "new_sha256": "9f61d8d1f9c846bd2c070e69837c4e3002af2f148a0d755e0a0b04bf545ee165",
+      "old_sha256": "deb75157001900f0ec00826bf07ebae4cc6653b6b41d56adc30fcaaa2a658215",
+      "path": "tests/test_yro_tritrioseptyro.py",
+      "reason": "Representation/tooling update for Typst primary authority and pure self-hosted dec reference engine (scientific formulas/values unchanged)"
+    },
+    {
+      "new_sha256": "3b93aaa99d9573048c65e8f69387393d79964f0f7d389e8b2f863855f1a2f6af",
+      "old_sha256": "c4025c34bdf213a38c7df87e946f6c58e8fbfccf69090143729d7767ce5c7c1b",
+      "path": "tests/test_zenodo_metadata.py",
+      "reason": "Representation/tooling update for Typst primary authority and pure self-hosted dec reference engine (scientific formulas/values unchanged)"
+    }
+  ],
+  "frozen_sha256_relocations": [
+    {
+      "new_path": "archive/latex_baseline_98ddfa0/main.tex",
+      "old_path": "main.tex",
+      "reason": "Retired root editorial TeX preserved byte-for-byte in archive/latex_baseline_98ddfa0/",
+      "sha256": "1648c6a5d8afebf4a94e8761b2e4faa6efb2632f9e719dd5c407409f3751d93a"
+    },
+    {
+      "new_path": "archive/latex_baseline_98ddfa0/manual/main.tex",
+      "old_path": "manual/main.tex",
+      "reason": "Retired root editorial TeX preserved byte-for-byte in archive/latex_baseline_98ddfa0/",
+      "sha256": "d8791ecfb6a95c60f8585b68094cb55704535dcc01e1f92cb5f64f07aab96de9"
+    },
+    {
+      "new_path": "archive/latex_baseline_98ddfa0/manual/preamble.tex",
+      "old_path": "manual/preamble.tex",
+      "reason": "Retired root editorial TeX preserved byte-for-byte in archive/latex_baseline_98ddfa0/",
+      "sha256": "3f9700a9ed234b7402fae87d5de11f7d246e0e3d01d62b2c5e1ca0f43e19a3f1"
+    },
+    {
+      "new_path": "archive/latex_baseline_98ddfa0/preamble.tex",
+      "old_path": "preamble.tex",
+      "reason": "Retired root editorial TeX preserved byte-for-byte in archive/latex_baseline_98ddfa0/",
+      "sha256": "a2c8c0b3dbc6eddc6f78dba4791236ce3ab89c5ad264d5975126d33db6ecfca8"
+    },
+    {
+      "new_path": "archive/latex_baseline_98ddfa0/sections/00_title.tex",
+      "old_path": "sections/00_title.tex",
+      "reason": "Retired root editorial TeX preserved byte-for-byte in archive/latex_baseline_98ddfa0/",
+      "sha256": "c86e23a01c95c43c2cb3603afc2d3c574d36f44360da626ebe86f734ad4ce4d4"
+    },
+    {
+      "new_path": "archive/latex_baseline_98ddfa0/sections/01_abstract.tex",
+      "old_path": "sections/01_abstract.tex",
+      "reason": "Retired root editorial TeX preserved byte-for-byte in archive/latex_baseline_98ddfa0/",
+      "sha256": "a42ebe256def1106badff156f495206d39fe32a984b97e9fe2ed07ba12c1803c"
+    }
+  ],
+  "frozen_sha256_retirements": [
+    {
+      "old_sha256": "55ab9a657321282f0560cc031f5baf41087072560840551a932a503ae63e412d",
+      "path": "manual/scripts/aod_3d_coordinate_phase_delta3.py",
+      "reason": "Retired Python reference script/test replaced by pure self-hosted dec reference engine (dec/engine/)",
+      "replaced_by": "dec/engine/sectors.dec"
+    },
+    {
+      "old_sha256": "d480397d0948513cd7a9f8fc9a1f2c1a0ef82d160f3306a892a7642cc0069a15",
+      "path": "manual/scripts/aod_awareness.py",
+      "reason": "Retired Python reference script/test replaced by pure self-hosted dec reference engine (dec/engine/)",
+      "replaced_by": "dec/engine/sectors.dec"
+    },
+    {
+      "old_sha256": "472b6e490cc8ed12a17364e3fee5559e1d666b15f5ce259b60674ab79d6c16ba",
+      "path": "manual/scripts/aod_brownian_3d_phase_delta3.py",
+      "reason": "Retired Python reference script/test replaced by pure self-hosted dec reference engine (dec/engine/)",
+      "replaced_by": "dec/engine/sectors.dec"
+    },
+    {
+      "old_sha256": "c63df543db4e75ba708fe4c5383a8e9d418849c7f0128da8b1da1c52c112f6b2",
+      "path": "manual/scripts/aod_native_closure_wave.py",
+      "reason": "Retired Python reference script/test replaced by pure self-hosted dec reference engine (dec/engine/)",
+      "replaced_by": "dec/engine/sectors.dec"
+    },
+    {
+      "old_sha256": "601f6c6718248219e7f7c3ecc2c52ede0704941822eebc6453bd5af08a6efdd7",
+      "path": "manual/scripts/aod_run_tumble_3d_trace.py",
+      "reason": "Retired Python reference script/test replaced by pure self-hosted dec reference engine (dec/engine/)",
+      "replaced_by": "dec/engine/sectors.dec"
+    },
+    {
+      "old_sha256": "593f5023461e0b999398d3d99c7074f4b750740d3c26cac03d8423df5ece8326",
+      "path": "manual/scripts/generate_cycle_shedding_fixture.py",
+      "reason": "Retired Python reference script/test replaced by pure self-hosted dec reference engine (dec/engine/)",
+      "replaced_by": "dec/engine/sectors.dec"
+    },
+    {
+      "old_sha256": "7c162117d7771ef45219b476ade7b5cde72a6242d4f16a6f6adec04fa41a94f3",
+      "path": "manual/scripts/generate_higgs_trace_figures.py",
+      "reason": "Retired Python reference script/test replaced by pure self-hosted dec reference engine (dec/engine/)",
+      "replaced_by": "dec/engine/sectors.dec"
+    },
+    {
+      "old_sha256": "3f4f514d7f424919ac1c68b13782b8a511ecb30d73589ad2895773ed818f66cc",
+      "path": "manual/scripts/generate_k4_input_gate_figure.py",
+      "reason": "Retired Python reference script/test replaced by pure self-hosted dec reference engine (dec/engine/)",
+      "replaced_by": "dec/engine/sectors.dec"
+    },
+    {
+      "old_sha256": "568804a535858031a0a6886748e6ef4da357bfb86ffd8d045ef1b1c4ac6f5b89",
+      "path": "manual/scripts/score_sparc_field_dynamics.py",
+      "reason": "Retired Python reference script/test replaced by pure self-hosted dec reference engine (dec/engine/)",
+      "replaced_by": "dec/engine/sectors.dec"
+    },
+    {
+      "old_sha256": "58aaa8d7bfd1aa01f863f3bcde9a52e2ed7ea8602a35c0e54ce25dbc47705700",
+      "path": "tests/test_awareness.py",
+      "reason": "Retired Python reference script/test replaced by pure self-hosted dec reference engine (dec/engine/)",
+      "replaced_by": "dec/engine/sectors.dec"
+    },
+    {
+      "old_sha256": "0ae07e6186cc453c09c986508493572bfd1843bb23f9fa422867286838249a8a",
+      "path": "tests/test_cycle_shedding_fixture.py",
+      "reason": "Retired Python reference script/test replaced by pure self-hosted dec reference engine (dec/engine/)",
+      "replaced_by": "dec/engine/sectors.dec"
+    },
+    {
+      "old_sha256": "f7aec8d26bd9eacbe63600a2b624cc7aaba666a5b74eea25ade706c47aa3f556",
+      "path": "tests/test_manual_brownian_phase_delta3.py",
+      "reason": "Retired Python reference script/test replaced by pure self-hosted dec reference engine (dec/engine/)",
+      "replaced_by": "dec/engine/sectors.dec"
+    },
+    {
+      "old_sha256": "2e8c6cc4fd3b91eaed9e6106d758ed32558912c6a3764c9746c6e63e0e12f062",
+      "path": "tests/test_native_awareness.py",
+      "reason": "Retired Python reference script/test replaced by pure self-hosted dec reference engine (dec/engine/)",
+      "replaced_by": "dec/engine/sectors.dec"
+    },
+    {
+      "old_sha256": "d9005f567f3d943fc714c0d3f13b51f34911d16c97633b38c16a65bac6999327",
+      "path": "tests/test_native_closure_wave.py",
+      "reason": "Retired Python reference script/test replaced by pure self-hosted dec reference engine (dec/engine/)",
+      "replaced_by": "dec/engine/sectors.dec"
+    },
+    {
+      "old_sha256": "8b4f4f7b8ffcc3835167e71c26770d6282438a376800acee51a4d095b15d2e79",
+      "path": "tests/test_sadar_pressure_targets.py",
+      "reason": "Retired Python reference script/test replaced by pure self-hosted dec reference engine (dec/engine/)",
+      "replaced_by": "dec/engine/sectors.dec"
+    },
+    {
+      "old_sha256": "2ecbfb332f624a2c4c59a18e297e3b4e9cadee6481a801ec7021f08eda1e3573",
+      "path": "tests/test_sadar_rcd_pressure.py",
+      "reason": "Retired Python reference script/test replaced by pure self-hosted dec reference engine (dec/engine/)",
+      "replaced_by": "dec/engine/sectors.dec"
+    },
+    {
+      "old_sha256": "7579dd6f58fd30e6692a99e130be1b313774bd60f43550e8a83b0148a87aa1c3",
+      "path": "tests/test_sadar_scope_cancellation.py",
+      "reason": "Retired Python reference script/test replaced by pure self-hosted dec reference engine (dec/engine/)",
+      "replaced_by": "dec/engine/sectors.dec"
+    },
+    {
+      "old_sha256": "8687ae37096a2901b122657489908d5214eae2ded50adbc48eaf018a25654bbc",
+      "path": "tests/test_scoped_flux_stokes.py",
+      "reason": "Retired Python reference script/test replaced by pure self-hosted dec reference engine (dec/engine/)",
+      "replaced_by": "dec/engine/sectors.dec"
+    },
+    {
+      "old_sha256": "8e0a603fc81ce177fc8ad359638d4c03c5b2478ee1248bd5e3c60ed07039acdd",
+      "path": "tests/test_sympy_exact_arithmetic.py",
+      "reason": "Retired Python reference script/test replaced by pure self-hosted dec reference engine (dec/engine/)",
+      "replaced_by": "dec/engine/sectors.dec"
+    }
+  ],
+  "historical_scientific_baseline_commit": "98ddfa0ebb38293adfa99c8c11da5a15cdd9eea3",
+  "phase1_accepted_commit": "e6f20970c8ac63713c112000e3fe83b9695c7ffc",
+  "policy": "Representation paths, source-format digests, and build/test path bindings only; zero scientific prose, equations, definitions, data values, models, qualifications, or historical provenance altered.",
+  "schema": "aod.m4.phase2.representation-change-ledger.v1",
+  "summary": {
+    "contracts_amended": 8,
+    "contracts_untouched": 9,
+    "frozen_additions": 55,
+    "frozen_amendments": 18,
+    "frozen_relocations": 6,
+    "frozen_retirements": 19,
+    "frozen_total_after": 202
+  }
+}

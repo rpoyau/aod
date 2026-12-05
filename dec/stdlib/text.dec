@@ -1,0 +1,387 @@
+# Pure `num`-only `[num]` Text, Line Splitting, Comment Stripping, & Float-Free JSON Combinators (`dec::stdlib::text`)
+# ZERO non-`num` scalar primitives; compiled directly by self-hosted `stage2` ELF64.
+
+use aod::sys:
+    num_to_text
+
+const MODEL_STATUS_TAG: [num] = "DECLARED_SANDBOX_DEC_MODEL_NOT_S3_AUTHENTICATED"
+
+dec join_text_range(xs: [[num]], lo: num, hi: num) -> [num]:
+    let n = hi - lo
+    select(
+        n <= 0,
+        "",
+        select(
+            n == 1,
+            xs[lo],
+            join_text_split(xs, lo, hi),
+        ),
+    )
+
+dec join_text_split(xs: [[num]], lo: num, hi: num) -> [num]:
+    let mid = lo + ((hi - lo) // 2)
+    concat(join_text_range(xs, lo, mid), join_text_range(xs, mid, hi))
+
+dec join_text(xs: [[num]]) -> [num]:
+    join_text_range(xs, 0, len(xs))
+
+dec find_char_range(s: [num], target: num, lo: num, hi: num) -> num:
+    select(
+        lo >= hi,
+        -1,
+        select(
+            hi - lo == 1,
+            select(s[lo] == target, lo, -1),
+            find_char_split(s, target, lo, hi),
+        ),
+    )
+
+dec find_char_split(s: [num], target: num, lo: num, hi: num) -> num:
+    let mid = lo + ((hi - lo) // 2)
+    let left = find_char_range(s, target, lo, mid)
+    select(left >= 0, left, find_char_range(s, target, mid, hi))
+
+dec find_char_from(s: [num], target: num, pos: num, n: num) -> num:
+    find_char_range(s, target, pos, n)
+
+dec find_char(s: [num], target: num, pos: num) -> num:
+    find_char_range(s, target, pos, len(s))
+
+dec starts_with(s: [num], pat: [num]) -> num:
+    let pn = len(pat)
+    select(len(s) < pn, 0, slice(s, 0, pn) == pat)
+
+dec ends_with(s: [num], pat: [num]) -> num:
+    let sn = len(s)
+    let pn = len(pat)
+    select(sn < pn, 0, slice(s, sn - pn, sn) == pat)
+
+dec contains_range(s: [num], pat: [num], lo: num, hi: num, pn: num) -> num:
+    select(
+        lo > hi,
+        0,
+        select(
+            lo == hi,
+            select(s[lo] == pat[0], slice(s, lo, lo + pn) == pat, 0),
+            contains_range_split(s, pat, lo, hi, pn),
+        ),
+    )
+
+dec contains_range_split(s: [num], pat: [num], lo: num, hi: num, pn: num) -> num:
+    let mid = lo + ((hi - lo) // 2)
+    select(
+        contains_range(s, pat, lo, mid, pn),
+        1,
+        contains_range(s, pat, mid + 1, hi, pn),
+    )
+
+dec contains_text(s: [num], pat: [num]) -> num:
+    let sn = len(s)
+    let pn = len(pat)
+    select(pn == 0, 1, select(sn < pn, 0, contains_range(s, pat, 0, sn - pn, pn)))
+
+dec count_lead_spaces_loop(s: [num], pos: num, n: num) -> num:
+    select(
+        pos >= n,
+        pos,
+        select(s[pos] == 32 or s[pos] == 9, count_lead_spaces_loop(s, pos + 1, n), pos),
+    )
+
+dec count_lead_spaces(s: [num]) -> num:
+    count_lead_spaces_loop(s, 0, len(s))
+
+dec trim_left(s: [num]) -> [num]:
+    let p = count_lead_spaces(s)
+    slice(s, p, len(s))
+
+dec trim_right_loop(s: [num], end: num) -> num:
+    select(
+        end <= 0,
+        0,
+        select(
+            s[end - 1] == 32 or s[end - 1] == 9 or s[end - 1] == 13,
+            trim_right_loop(s, end - 1),
+            end,
+        ),
+    )
+
+dec trim_right(s: [num]) -> [num]:
+    slice(s, 0, trim_right_loop(s, len(s)))
+
+dec trim_ws(s: [num]) -> [num]:
+    trim_left(trim_right(s))
+
+dec split_lines_loop(src: [num], pos: num, n: num, acc: [[num]]) -> [[num]]:
+    select(
+        pos >= n,
+        acc,
+        split_lines_step(src, pos, n, acc),
+    )
+
+dec split_lines_step(src: [num], pos: num, n: num, acc: [[num]]) -> [[num]]:
+    let nl = find_char_from(src, 10, pos, n)
+    let line_end = select(nl < 0, n, nl)
+    let clean_end = select(line_end > pos and src[line_end - 1] == 13, line_end - 1, line_end)
+    let line = slice(src, pos, clean_end)
+    let next_pos = select(nl < 0, n, nl + 1)
+    split_lines_loop(src, next_pos, n, push(acc, line))
+
+dec split_lines(src: [num]) -> [[num]]:
+    let empty: [[num]] = []
+    split_lines_loop(src, 0, len(src), empty)
+
+dec strip_comment_loop(line: [num], pos: num, n: num, in_str: num) -> num:
+    select(
+        pos >= n,
+        n,
+        strip_comment_step(line, pos, n, in_str),
+    )
+
+dec strip_comment_step(line: [num], pos: num, n: num, in_str: num) -> num:
+    let c = line[pos]
+    select(
+        in_str,
+        select(
+            c == 92 and pos + 1 < n,
+            strip_comment_loop(line, pos + 2, n, 1),
+            select(c == 34, strip_comment_loop(line, pos + 1, n, 0), strip_comment_loop(line, pos + 1, n, 1)),
+        ),
+        select(
+            c == 35,
+            pos,
+            select(c == 34, strip_comment_loop(line, pos + 1, n, 1), strip_comment_loop(line, pos + 1, n, 0)),
+        ),
+    )
+
+dec strip_comment(line: [num]) -> [num]:
+    slice(line, 0, strip_comment_loop(line, 0, len(line), 0))
+
+dec json_escape_loop(s: [num], pos: num, n: num, acc: [[num]]) -> [num]:
+    select(
+        pos >= n,
+        join_text(acc),
+        json_escape_step(s, pos, n, acc),
+    )
+
+dec json_escape_step(s: [num], pos: num, n: num, acc: [[num]]) -> [num]:
+    let c = s[pos]
+    let piece = select(
+        c == 34,
+        "\\\"",
+        select(
+            c == 92,
+            "\\\\",
+            select(
+                c == 10,
+                "\\n",
+                select(c == 13, "\\r", select(c == 9, "\\t", slice(s, pos, pos + 1))),
+            ),
+        ),
+    )
+    json_escape_loop(s, pos + 1, n, push(acc, piece))
+
+dec json_quote(s: [num]) -> [num]:
+    let empty: [[num]] = []
+    concat("\"", concat(json_escape_loop(s, 0, len(s), empty), "\""))
+
+dec json_kv_str(k: [num], v: [num]) -> [num]:
+    join_text([json_quote(k), ": ", json_quote(v)])
+
+dec json_kv_num(k: [num], v: num) -> [num]:
+    join_text([json_quote(k), ": ", num_to_text(v)])
+
+dec json_kv_raw(k: [num], raw: [num]) -> [num]:
+    join_text([json_quote(k), ": ", raw])
+
+dec pow10_loop(rem: num, acc: num) -> num:
+    select(rem <= 0, acc, pow10_loop(rem - 1, acc * 10))
+
+dec parse_digits_loop(s: [num], pos: num, hi: num, acc: num) -> num:
+    select(
+        pos >= hi,
+        acc,
+        parse_digits_step(s, pos, hi, acc),
+    )
+
+dec parse_digits_step(s: [num], pos: num, hi: num, acc: num) -> num:
+    let c = s[pos]
+    assert c >= 48 and c <= 57
+    parse_digits_loop(s, pos + 1, hi, acc * 10 + (c - 48))
+
+dec parse_decimal_num(s: [num]) -> num:
+    let n = len(s)
+    assert n >= 1
+    let is_neg = s[0] == 45
+    let start = select(is_neg, 1, 0)
+    assert start < n
+    let dot = find_char(s, 46, start)
+    let raw = select(
+        dot < 0,
+        parse_digits_loop(s, start, n, 0),
+        parse_decimal_split(s, start, dot, n),
+    )
+    select(is_neg, -raw, raw)
+
+dec parse_decimal_split(s: [num], start: num, dot: num, n: num) -> num:
+    let whole = parse_digits_loop(s, start, dot, 0)
+    let frac_len = n - (dot + 1)
+    let frac = parse_digits_loop(s, dot + 1, n, 0)
+    let den = pow10_loop(frac_len, 1)
+    (whole * den + frac) / den
+
+dec split_csv_fields_loop(line: [num], pos: num, n: num, acc: [[num]]) -> [[num]]:
+    let cm = find_char(line, 44, pos)
+    let end_p = select(cm < 0, n, cm)
+    let next_acc = push(acc, slice(line, pos, end_p))
+    select(
+        cm < 0,
+        next_acc,
+        split_csv_fields_loop(line, cm + 1, n, next_acc),
+    )
+
+dec split_csv_fields(line: [num]) -> [[num]]:
+    let empty: [[num]] = []
+    select(len(line) == 0, empty, split_csv_fields_loop(line, 0, len(line), empty))
+
+# --- Exact Rational Pair, Fixed-Decimal (Banker's Half-Even), & Gaussian Formatting ---
+
+struct ParsedRat:
+    ok: num
+    val: num
+
+dec format_pair_json(q: num) -> [num]:
+    assert not has_hinge(q)
+    join_text(["[", json_quote(num_to_text(num_part(q))), ", ", json_quote(num_to_text(den_part(q))), "]"])
+
+dec zero_pad_left_loop(s: [num], target_w: num) -> [num]:
+    select(len(s) >= target_w, s, zero_pad_left_loop(concat("0", s), target_w))
+
+dec round_he_quot_txt(quot: num, rem: num, den: num) -> num:
+    let two_r = 2 * rem
+    select(
+        two_r > den,
+        quot + 1,
+        select(two_r == den and (quot % 2) == 1, quot + 1, quot),
+    )
+
+dec format_fixed_dp(q: num, dec_places: num) -> [num]:
+    assert (not has_hinge(q)) and (not has_hinge(dec_places))
+    assert den_part(dec_places) == 1 and dec_places >= 0
+    let scale = pow10_loop(dec_places, 1)
+    let scaled = q * scale
+    let np = num_part(scaled)
+    let dp = den_part(scaled)
+    let is_neg = np < 0
+    let mag = abs(np)
+    let quot = round_he_quot_txt(mag // dp, mag % dp, dp)
+    let sign_prefix = select(is_neg and quot > 0, "-", "")
+    let ip = quot // scale
+    let fp = quot % scale
+    select(
+        dec_places == 0,
+        concat(sign_prefix, num_to_text(ip)),
+        join_text([sign_prefix, num_to_text(ip), ".", zero_pad_left_loop(num_to_text(fp), dec_places)]),
+    )
+
+dec format_gauss_im_pos(b: num) -> [num]:
+    let nb = num_part(b)
+    let db = den_part(b)
+    select(
+        nb == 1 and db == 1,
+        "I",
+        select(
+            db == 1,
+            concat(num_to_text(nb), "*I"),
+            select(
+                nb == 1,
+                concat("I/", num_to_text(db)),
+                join_text([num_to_text(nb), "*I/", num_to_text(db)]),
+            ),
+        ),
+    )
+
+dec format_sympy_gauss(re: num, im: num) -> [num]:
+    select(
+        im == 0,
+        num_to_text(re),
+        select(
+            re == 0,
+            select(im > 0, format_gauss_im_pos(im), concat("-", format_gauss_im_pos(-im))),
+            select(
+                im > 0,
+                join_text([num_to_text(re), " + ", format_gauss_im_pos(im)]),
+                join_text([num_to_text(re), " - ", format_gauss_im_pos(-im)]),
+            ),
+        ),
+    )
+
+dec all_digits_range(s: [num], lo: num, hi: num) -> num:
+    select(
+        lo >= hi,
+        0,
+        all_digits_loop(s, lo, hi),
+    )
+
+dec all_digits_loop(s: [num], pos: num, hi: num) -> num:
+    select(
+        pos >= hi,
+        1,
+        select(s[pos] >= 48 and s[pos] <= 57, all_digits_loop(s, pos + 1, hi), 0),
+    )
+
+dec parse_printed_rational_checked(tok: [num], allow_slash: num) -> ParsedRat:
+    let n = len(tok)
+    select(
+        n == 0,
+        ParsedRat(0, 0),
+        parse_printed_rat_nonempty(tok, n, allow_slash),
+    )
+
+dec parse_printed_rat_nonempty(tok: [num], n: num, allow_slash: num) -> ParsedRat:
+    let c0 = tok[0]
+    let sign_v = select(c0 == 45, -1, 1)
+    let start = select(c0 == 45 or c0 == 43, 1, 0)
+    let slash_p = find_char(tok, 47, start)
+    select(
+        slash_p >= 0,
+        select(
+            not allow_slash,
+            ParsedRat(0, 0),
+            parse_printed_rat_slash(tok, start, slash_p, n, sign_v),
+        ),
+        parse_printed_rat_dec(tok, start, n, sign_v),
+    )
+
+dec parse_printed_rat_slash(tok: [num], start: num, slash_p: num, n: num, sign_v: num) -> ParsedRat:
+    let ok = all_digits_range(tok, start, slash_p) and all_digits_range(tok, slash_p + 1, n)
+    select(
+        not ok,
+        ParsedRat(0, 0),
+        parse_printed_rat_slash_fin(tok, start, slash_p, n, sign_v),
+    )
+
+dec parse_printed_rat_slash_fin(tok: [num], start: num, slash_p: num, n: num, sign_v: num) -> ParsedRat:
+    let np = parse_digits_loop(tok, start, slash_p, 0)
+    let dp = parse_digits_loop(tok, slash_p + 1, n, 0)
+    select(dp <= 0, ParsedRat(0, 0), ParsedRat(1, (sign_v * np) / dp))
+
+dec parse_printed_rat_dec(tok: [num], start: num, n: num, sign_v: num) -> ParsedRat:
+    let dot_p = find_char(tok, 46, start)
+    select(
+        dot_p < 0,
+        select(
+            all_digits_range(tok, start, n),
+            ParsedRat(1, sign_v * parse_digits_loop(tok, start, n, 0)),
+            ParsedRat(0, 0),
+        ),
+        select(
+            all_digits_range(tok, start, dot_p) and all_digits_range(tok, dot_p + 1, n),
+            ParsedRat(1, sign_v * parse_decimal_split(tok, start, dot_p, n)),
+            ParsedRat(0, 0),
+        ),
+    )
+
+dec parse_printed_rational(tok: [num], allow_slash: num) -> num:
+    let pr = parse_printed_rational_checked(tok, allow_slash)
+    assert pr.ok == 1
+    pr.val

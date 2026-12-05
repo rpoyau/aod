@@ -83,20 +83,23 @@ Tracing a cut closely enough to set up a larger relational system as a finite sc
 
 ## Source layout
 
-`main.tex` and `sections/` contain the main publication. `manual/` contains the companion Manual, executable models and input datasets. `contracts/scientific/` binds current formulas, ownership, fixture provenance and scientific scope; `tests/` and `scripts/` validate and package this source.
+`typst/` is the editable publication source authority (`typst/main.typ`, `typst/sections/`, `typst/appendices/`, and `typst/manual/`), producing the canonical `main.pdf` and `manual.pdf` publications, while `dec/docs/manual/main.typ` produces the self-hosted compiler and reference engine manual `dec.pdf`. `latex/` is the reproducible generated LaTeX compatibility tree emitted from `typst/` by `scripts/typ2tex.py` (do not hand-edit files under `latex/`). `archive/latex_baseline_98ddfa0/` preserves the immutable historical scientific LaTeX baseline snapshot (`98ddfa0ebb38`). `dec/` contains the pure self-hosted `dec` compiler (`dec/src/dec.dec`), eleven pure-`num` standard library modules (`dec/stdlib/*.dec`), and the sole canonical executable reference engine (`dec/engine/*.dec`, `dec/vectors/*.jsonl`), bootstrapped from the external Stage-0 seed pinned in `dec/BOOTSTRAP_SEED.json` (`rpoyau/aod-dec`). `refs.bib`, `manual/refs.bib`, `figures_jpg/`, `manual/figures/`, and `manual/data/` retain the canonical bibliographies, figures, and datasets (with zero Rust and zero active Python inside `dec/` or `manual/` (outside preserved read-only historical baseline archives under `manual/data/{historical_metrology,temporal_anchor/source}/`)). `contracts/scientific/` binds current formulas, ownership, fixture provenance and scientific scope; `tests/` and `scripts/` validate and package this source.
 
 A checkout or extracted source archive contains everything needed for the documented builds and tests. See [BUILD.md](BUILD.md) for dependencies and commands, [scientific contracts](contracts/scientific/README.md) for their scope, and [CHANGELOG.md](CHANGELOG.md) for source changes.
 
 ## Run the reference fixtures
 
-Use the dependencies and publication-build instructions in [BUILD.md](BUILD.md). From the repository root:
+Use the dependencies and bootstrap instructions in [BUILD.md](BUILD.md). From the repository root:
 
 ```bash
-python3 manual/scripts/aod_native_closure_wave.py --check-data
-python3 manual/scripts/aod_awareness.py --check-data
+./dec/bootstrap.sh /path/to/dec-seed-linux-x86_64 _build/bin/dec
+_build/bin/dec build dec/engine/cli.dec -o _build/bin/dec-engine
+_build/bin/dec-engine --sector native_closure_wave --check-zero-float
+_build/bin/dec-engine --sector awareness --check-zero-float
+_build/bin/dec-engine --verify-all --verify-vectors --check-zero-float --report _build/dec/engine_report.json
 ```
 
-The datasets contain 83 native closure/wave fixtures and 47 awareness-model fixtures.
+The datasets contain 83 native closure/wave fixtures, 47 awareness-model fixtures, 18 Manual I sectors (163 data/trace files), and 60 golden vectors (`RC-001..RC-052` and `SD-001..SD-008`).
 
 ## Keywords and subject areas
 
@@ -129,6 +132,8 @@ References are synchronized from `refs.bib` and `manual/refs.bib`.
 - Norris, J. R. (1997). Markov Chains. Cambridge University Press.
 - Levin, D. A., Peres, Y., and Wilmer, E. L. (2009). Markov Chains and Mixing Times. American Mathematical Society.
 - Lawler, G. F., and Limic, V. (2010). Random Walk: A Modern Introduction. Cambridge University Press. https://doi.org/10.1017/CBO9780511750854.
+- Bureau International des Poids et Mesures. SI base unit: second (s). https://www.bipm.org/en/si-base-units/second, n.d.
+- National Institute of Standards and Technology. Fountains of Atoms: Exquisite Timekeepers. https://www.nist.gov/atomic-clocks/how-atomic-clocks-work/fountains-atoms-exquisite-timekeepers, 2025.
 - Bureau International des Poids et Mesures. The International System of Units: Defining Constants. BIPM, https://www.bipm.org/en/measurement-units/si-defining-constants, n.d.
 - National Institute of Standards and Technology. CODATA Value: Inverse Fine-Structure Constant. NIST CODATA, https://physics.nist.gov/cgi-bin/cuu/Value?alphinv, 2022.
 - National Institute of Standards and Technology. CODATA Value: Proton Mass Energy Equivalent in MeV. NIST CODATA, https://physics.nist.gov/cgi-bin/cuu/Value?mpc2mev, 2022.
@@ -162,6 +167,10 @@ References are synchronized from `refs.bib` and `manual/refs.bib`.
 - CMS Collaboration. Measurement of the Higgs boson mass and width using the four-lepton final state in proton-proton collisions at sqrts=13 TeV, 2025. https://doi.org/10.1103/PhysRevD.111.092014.
 - ATLAS Collaboration. Combined measurement of the Higgs boson mass from the H→γγ and H→ ZZ^*→4ℓ decay channels with the ATLAS detector using sqrts=7, 8, and 13 TeV pp collision data, 2023. https://doi.org/10.1103/PhysRevLett.131.251802.
 - ATLAS Collaboration. ATLAS measures Higgs boson mass with unprecedented precision. ATLAS briefing, https://atlas.cern/Updates/Briefing/Run2-Higgs-Mass, 2023.
+- Hellwig, H., Vessot, R. F. C., Levine, M. W., Zitzewitz, P. W., Allan, D. W., and Glaze, D. J. (1970). Measurement of the Unperturbed Hydrogen Hyperfine Transition Frequency. IEEE Transactions on Instrumentation and Measurement IM-19(4), 200–209. https://tf.nist.gov/general/pdf/13.pdf.
+- Heavner, T. P., et al. (2014). First accuracy evaluation of NIST-F2. Metrologia 51(3), 174–182. https://doi.org/10.1088/0026-1394/51/3/174.
+- Taylor, B. N., and Kuyatt, C. E. (1994). Guidelines for Evaluating and Expressing the Uncertainty of NIST Measurement Results. NIST Technical Note 1297. https://www.nist.gov/pml/nist-technical-note-1297.
+
 
 ## Version
 
@@ -176,6 +185,7 @@ Generated release artifact names are stable for Zenodo latest-file links:
 ```text
 main.pdf
 manual.pdf
+dec.pdf
 source.zip
 bundle.zip
 tests.txt

@@ -1,0 +1,207 @@
+{
+  "equations": {
+    "eq:aod-wavelet-continuation": {
+      "depends_on": [
+        "eq:return-identity",
+        "eq:beat-reclosure",
+        "eq:wave-identity",
+        "eq:duon-current",
+        "eq:duad-same-current",
+        "eq:complete-wave-state",
+        "eq:coupling-trace"
+      ],
+      "formula": "\\begin{equation}\\begin{split}w_{B,i}&=\\bigl(\\operatorname{id}_w,W_{\\mathrm{parent}},\\operatorname{anc}_w,\\operatorname{supp}_w,B,\\sigma_{\\mathrm{seat}},\\sigma_{\\mathrm{role}},\\Gamma_w,\\mathcalW_w\\bigr),\\\\\\sigma_{\\mathrm{seat}}&\\in\\{\\mathrm{open\\_duon},\\mathrm{seated\\_duad}\\},\\qquad\\sigma_{\\mathrm{role}}\\in\\{\\mathrm{local\\_segment},\\mathrm{coupled\\_segment},\\mathrm{shed\\_continuation}\\}.\\end{split}\\end{equation}",
+      "obligation": "PO-2",
+      "path": "typst/sections/06_wave_state_relational_time.typ",
+      "status": "new",
+      "surface": "main"
+    },
+    "eq:duad-same-current": {
+      "depends_on": [
+        "eq:duon-current",
+        "eq:closure-certificate"
+      ],
+      "formula": "\\begin{equation}E_2^{\\pm}=\\mathrm{Duad},\\qquad\\operatorname{id}\\!\\left(\\operatorname{Seat}(u)\\right)=\\operatorname{id}(u),\\qquad\\sigma_{\\mathrm{seat}}(u):\\mathrm{open\\_seat}\\longmapsto\\mathrm{seated\\_duad}.\\end{equation}",
+      "obligation": "PO-1",
+      "path": "typst/sections/05_curl_closure_duon_current.typ",
+      "status": "new",
+      "surface": "main"
+    },
+    "eq:duon-current": {
+      "depends_on": [
+        "eq:hinge-grammar",
+        "eq:atomic-h1",
+        "subsec:dion"
+      ],
+      "formula": "\\begin{equation}D_i\\mu_MD_j,\\qquadD_i,D_j\\in\\{D_\\alpha,D_\\Omega\\},\\qquad\\mu_M\\in\\{-1,0,+1\\}.\\end{equation}",
+      "obligation": "PO-1",
+      "path": "typst/sections/05_curl_closure_duon_current.typ",
+      "status": "inherited_reference",
+      "surface": "main"
+    },
+    "eq:m3-conditional-si-anchor": {
+      "depends_on": [
+        "eq:m3-observation-map",
+        "eq:cadence-ratio"
+      ],
+      "formula": "\\begin{equation}T_\\omega=\\frac{C_r}{\\barf^{\\mathrm{SI}}_r},\\qquad\\barf^{\\mathrm{SI}}_a=\\frac{C_a}{C_r}\\barf^{\\mathrm{SI}}_r,\\qquadC_r>0,\\\\barf^{\\mathrm{SI}}_r>0,\\C_a\\in\\mathbbQ.\\end{equation}",
+      "obligation": "PO-8",
+      "path": "typst/sections/07_cell_measures_mappings.typ",
+      "status": "new",
+      "surface": "main"
+    },
+    "eq:m3-cs133-tau-interface": {
+      "depends_on": [
+        "eq:m3-conditional-si-anchor"
+      ],
+      "formula": "\\begin{equation}T_\\omega=\\frac{C_{\\mathrm{Cs}}}{\\Delta\\nu_{\\mathrm{Cs}}},\\qquad\\barf_a=\\Delta\\nu_{\\mathrm{Cs}}\\frac{C_a}{C_{\\mathrm{Cs}}},\\qquad\\Delta\\theta_a=\\tauC_a,\\qquad\\bar\\Omega_a=\\tau\\barf_a.\\end{equation}",
+      "obligation": "PO-8",
+      "path": "typst/sections/07_cell_measures_mappings.typ",
+      "status": "new",
+      "surface": "main"
+    },
+    "eq:m3-observation-map": {
+      "depends_on": [
+        "eq:wavelet-reference-timing",
+        "prop:m3-atomic-gain"
+      ],
+      "formula": "\\begin{equation}C_i=\\mathcalO_i(\\Gamma^W_i,\\Gamma^\\times,\\omega,\\mathrm{preparation},\\mathrm{apparatus})\\in\\mathbbQ,\\qquadC_i^{\\mathrm{aff}}=g_iq_i(\\omega)+\\delta_{\\mathrm{end},i}\\quad(g_i>0).\\end{equation}",
+      "obligation": "PO-8",
+      "path": "typst/sections/07_cell_measures_mappings.typ",
+      "status": "new",
+      "surface": "main"
+    },
+    "eq:recipient-event-lattice": {
+      "depends_on": [
+        "eq:shed-continuation-witness",
+        "eq:closure-certificate",
+        "eq:return-identity",
+        "eq:beat-reclosure",
+        "eq:cumulative-closure-counts",
+        "eq:closure-phase-window"
+      ],
+      "formula": "\\begin{equation}\\begin{split}&\\mathrm{emitted}\\longrightarrow\\mathrm{delivered}\\longrightarrow\\begin{cases}\\mathrm{accepted}\\longrightarrow\\{\\mathrm{seated},\\,\\mathrm{pending\\_unseated}\\},\\\\\\mathrm{unaccepted\\_pass},\\end{cases}\\\\&\\mathrm{seated}\\xrightarrow{\\operatorname{Cert}(C_{i_{\\mathrm{rec}},j})}\\begin{cases}\\mathrm{closed\\_origin}\\(\\Delta\\Phi=1_C,\\\\Delta\\operatorname{bip}=0),&j=0,\\\\\\mathrm{reclosed}\\(\\text{distinctcompatible}\\operatorname{id}_{\\mathrm{return}},\\k_j\\in\\omega_{\\mathrm{rec}},\\\\Delta\\operatorname{bip}=1),&j\\ge1.\\end{cases}\\end{split}\\end{equation}",
+      "obligation": "PO-4",
+      "path": "typst/sections/06_field.typ",
+      "status": "new",
+      "surface": "main"
+    },
+    "eq:shed-continuation-witness": {
+      "depends_on": [
+        "eq:aod-wavelet-continuation",
+        "eq:shedding-excess",
+        "eq:sheddic-path",
+        "eq:shedding-route-partition"
+      ],
+      "formula": "\\begin{equation}w_{\\mathrm{shed}}=\\bigl(W_{\\mathrm{parent}},\\partial_TR_{\\mathrm{emit}},k_{\\mathrm{emit}},\\mathrm{route}\\in\\{\\mathrm{endo},\\mathrm{exo},\\mathrm{redir},\\mathrm{open}\\},X_{\\mathrm{route}},S^W_{\\mathrm{post}}\\bigr).\\end{equation}",
+      "obligation": "PO-4",
+      "path": "typst/sections/06_field.typ",
+      "status": "new",
+      "surface": "main"
+    },
+    "eq:wavelet-cancellation-retention": {
+      "depends_on": [
+        "eq:aod-wavelet-continuation",
+        "eq:afc-stokes-used"
+      ],
+      "formula": "\\begin{equation}J(w_+)+J(w_-)=0\\quad\\Longrightarrow\\quad\\operatorname{Hist}(w_+\\oplusw_-)=\\bigl\\{(\\operatorname{anc}_{w_+},\\Gamma_{w_+}),\\,(\\operatorname{anc}_{w_-},\\Gamma_{w_-})\\bigr\\}.\\end{equation}",
+      "obligation": "PO-3",
+      "path": "typst/sections/06_wave_state_relational_time.typ",
+      "status": "new",
+      "surface": "main"
+    },
+    "eq:wavelet-overlap-dedup": {
+      "depends_on": [
+        "eq:aod-wavelet-continuation",
+        "eq:return-identity",
+        "eq:beat-reclosure",
+        "eq:cumulative-closure-counts",
+        "eq:closure-phase-window"
+      ],
+      "formula": "\\begin{equation}\\begin{split}R_i(\\omega_a)&:=\\bigl\\{\\operatorname{id}_{\\mathrm{return}}(C_{i,j}):C_{i,j}\\in\\mathcalW_{w_a}^{\\mathrm{ret}},\\j\\ge1,\\k_j\\in(u_a,v_a],\\C_{i,j}\\text{compatibleon}B\\bigr\\},\\\\q_i(\\Omega)&:=\\#\\bigcup_{a=1}^mR_i(\\omega_a)\\le\\sum_{a=1}^mq_i(\\omega_a).\\end{split}\\end{equation}",
+      "obligation": "PO-3",
+      "path": "typst/sections/06_wave_state_relational_time.typ",
+      "status": "new",
+      "surface": "main"
+    },
+    "eq:wavelet-reference-timing": {
+      "depends_on": [
+        "eq:aod-wavelet-continuation",
+        "eq:wavelet-overlap-dedup",
+        "eq:cadence-ratio",
+        "eq:relational-time"
+      ],
+      "formula": "\\begin{equation}q_i(\\omega):=\\Delta\\operatorname{bip}_i(\\omega),\\qquadr_{a|r}(\\omega):=\\operatorname{biz}^{TF}_{a|r}(\\omega)=\\frac{q_a(\\omega)}{q_r(\\omega)},\\qquadq_r(\\omega)>0,\\quadq_a(\\omega)\\in\\mathbbZ_{\\ge0}.\\end{equation}",
+      "obligation": "PO-6",
+      "path": "typst/sections/06_wave_state_relational_time.typ",
+      "status": "new",
+      "surface": "main"
+    }
+  },
+  "limits": [
+    "Native AOmegaD wavelets precede any analytical wavelet or finite harmonic readout; seating and coupling/route role remain separate coordinates",
+    "Retained support witnesses outside the window and initial origin completions (j=0, N=1, bip=0) contribute zero reclosure beats",
+    "Delivery, acceptance, seating and initial origin closure do not establish a reclosure beat; replay contributes zero beats and incompatible lineage/scope confers no recipient closure claim",
+    "Repeated bound contacts (>= 2) are required for biz^{TF} even when q_a=0; a single-contact interval association is a separate passive stage record",
+    "Structural fold/enclosure scale, window extent, native cadence and measured SI frequency carry distinct types",
+    "Conditional SI and Cs-133 anchoring keeps C_r > 0 and signed C_a in Q distinct from nonnegative atomic-resonance claims and selects neither physical gain nor independent empirical validation"
+  ],
+  "new_anchors": {
+    "subsec:aod-wavelet-continuation": {
+      "path": "typst/sections/06_wave_state_relational_time.typ",
+      "surface": "main"
+    },
+    "subsec:m3-conditional-si-interface": {
+      "path": "typst/sections/07_cell_measures_mappings.typ",
+      "surface": "main"
+    }
+  },
+  "relocated_figures": {
+    "fig:closure-ladder": {
+      "path": "typst/sections/05_curl_closure_duon_current.typ",
+      "previous_path": "sections/06_field.tex",
+      "surface": "main"
+    },
+    "fig:curl-to-duon-current-support": {
+      "path": "typst/sections/05_curl_closure_duon_current.typ",
+      "previous_path": "sections/06_field.tex",
+      "surface": "main"
+    }
+  },
+  "retained_anchors": {
+    "subsec:duad": {
+      "path": "typst/sections/05_curl_closure_duon_current.typ",
+      "surface": "main"
+    },
+    "subsec:duon": {
+      "path": "typst/sections/05_curl_closure_duon_current.typ",
+      "surface": "main"
+    },
+    "subsec:e2-duad": {
+      "path": "typst/sections/06_field.typ",
+      "surface": "main"
+    },
+    "subsec:e2-duon": {
+      "path": "typst/sections/06_field.typ",
+      "surface": "main"
+    },
+    "subsec:localized-wavelet": {
+      "path": "typst/sections/04_cut_running_fractal_tesseract.typ",
+      "surface": "main"
+    },
+    "subsec:temporal-cycle-group": {
+      "path": "typst/sections/06_field.typ",
+      "surface": "main"
+    }
+  },
+  "schema": "aod.scientific.m3-wavelet-compaction.v1",
+  "scope": "Additive Phase 1 ontology compaction, derived AOmegaD wavelet continuation with independent seating and coupling/route coordinates, eligible in-window return sets distinct from retained support witnesses, cancellation history retention, shed continuation witness, qualified recipient origin/reclosure lattice, repeated-contact reference-window timing and conditional signed SI observation interface in Main (10 new equations plus 1 inherited equation; 6 retained anchors plus 2 new anchors); preserves all inherited canonical, ownership, fixture and M3 cell/mapping obligations without introducing new primitives or independent physical claims",
+  "sources": {
+    "typst/appendices/E_glossary.typ": "1447959e3d008cab98296b56e661738c354bf30485f5120c01ed5f587ed55034",
+    "typst/sections/04_cut_running_fractal_tesseract.typ": "f7202c1aaa8d0c4ebee998985948fbbbf8e3ecbb879a5eeb3a43b52cc7a4c6f5",
+    "typst/sections/05_curl_closure_duon_current.typ": "a082424f0c0ddc25e332b7853a59f39eab6308151c7577b2af47d6f6f9877e5a",
+    "typst/sections/06_field.typ": "b446b4f97b8450a4b81f39e45de6c2eefd5edf325187262250f9eaeb3595f2e1",
+    "typst/sections/06_wave_state_relational_time.typ": "69dd14313e2e2767674682d2d2410500b00149fef4b955e7c39f82b7c67a703a",
+    "typst/sections/07_cell_measures_mappings.typ": "e3f922a7396ddcdf51f4d5e445c33a50a9d11ebb17989542628bd869fde9ee4e"
+  }
+}

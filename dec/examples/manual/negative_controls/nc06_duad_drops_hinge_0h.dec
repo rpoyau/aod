@@ -1,0 +1,8 @@
+# Negative Control nc06 — Forming a SeatedDuad while dropping the mediating 0_H hinge MUST fail!
+use dec::stdlib::wavelet:
+    DuadSeat, seat_duad
+
+dec main() -> num:
+    let bad = seat_duad(1, 1, 0_D)
+    assert bad.seat == DuadSeat::SeatedDuad
+    0
