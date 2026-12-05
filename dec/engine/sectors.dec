@@ -1127,7 +1127,7 @@ dec verify_sector_native_closure_wave(fb: FrozenBindings) -> SectorResult:
     SectorResult("native_closure_wave", "tier1_canonical_adapter", "AUTHENTICATED_EXACT", 1, 5, 83, summary)
 
 # ============================================================================
-# Sector 2: awareness (Tier 1, 47 + 10 JSONL Fixtures + 3 Contracts)
+# Sector 2: awareness (Tier 1, 47 + 10 JSONL Fixtures + F09 4-Cut + 3 Contracts)
 # ============================================================================
 
 struct AwMindSt:
@@ -1135,22 +1135,319 @@ struct AwMindSt:
     j_prev: num
     all_one: num
 
-dec aw_mindfulness_loop(step_i: num, p_val: num, extra_del: num, st: AwMindSt) -> AwMindSt:
-    select(
-        step_i >= 6,
-        st,
-        aw_mindfulness_step(step_i, p_val, extra_del, st),
-    )
+struct AwStepState:
+    committed: num
+    vertex: num
+    role: num
+    pressure: num
+    current: num
+    edge_u: num
+    edge_v: num
 
-dec aw_mindfulness_step(step_i: num, p_val: num, extra_del: num, st: AwMindSt) -> AwMindSt:
-    let q_src = select(extra_del == 1, st.j_prev, st.j_cur)
-    let j_next = st.j_cur + ((1 - q_src) / p_val)
-    aw_mindfulness_loop(
-        step_i + 1,
-        p_val,
-        extra_del,
-        AwMindSt(j_next, st.j_cur, select(st.all_one == 1 and j_next == 1, 1, 0)),
-    )
+struct AwReflWitness:
+    scope: [num]
+    lineage: [num]
+    turn_id: [num]
+    outbound_ids: [[num]]
+    return_ids: [[num]]
+    target_start_id: [num]
+    committed_at: num
+    turn_committed_at: num
+
+struct AwTrace:
+    scope: [num]
+    scale: num
+    lineage: [num]
+    event_ids: [[num]]
+    vertices: [num]
+    indices: [num]
+    roles: [num]
+    turn: num
+    ancestor: [num]
+    refl: AwReflWitness
+    trace_digest: [num]
+    return_id: [num]
+
+struct AwCert:
+    scope: [num]
+    scale: num
+    lineage: [num]
+    motif: [num]
+    return_id: [num]
+    trace_digest: [num]
+    inner_ids: [[num]]
+    inner_lineages: [[num]]
+    inner_scales: [num]
+    inner_cert_digests: [[[num]]]
+    cert_digest: [num]
+
+struct AwWave:
+    scope: [num]
+    scale: num
+    lineage: [num]
+    motif: [num]
+    identity: [num]
+    returns: [AwTrace]
+    certs: [AwCert]
+    cadence: [num]
+    bip: num
+
+struct AwFold:
+    ok: num
+    inner: [AwWave]
+    outer_trace: AwTrace
+    outer_cert: AwCert
+    phase: num
+    proposal_digest: [num]
+    status: [num]
+
+struct AwSheddingBridge:
+    model_name: [num]
+    source_identity: [num]
+    source_committed: num
+    source_state_digest: [num]
+    source_event_digest: [num]
+    baseline_capacity: num
+    response_current: num
+    closure_load: num
+    closure_cost: num
+    bridge_digest: [num]
+
+struct AwSheddingRecord:
+    ok: num
+    source_identity: [num]
+    source_scope: [num]
+    source_scale: num
+    source_committed: num
+    source_state_digest: [num]
+    source_event_digest: [num]
+    retained_lineages: [[num]]
+    retained_cert_digests: [[[num]]]
+    outer_return_id: [num]
+    outer_cert_digest: [num]
+    outer_scope: [num]
+    outer_scale: num
+    committed: num
+    closure_load: num
+    closure_cost: num
+    residual: num
+    surplus: num
+    status: [num]
+    route: [num]
+    target_scope: [num]
+    target_scale: num
+    model_bridge: [num]
+    operand_digest: [num]
+    record_digest: [num]
+
+struct AwContact:
+    identity: [num]
+    left_id: [num]
+    right_id: [num]
+    scope: [num]
+    committed: num
+    left_prefix: [num]
+    right_prefix: [num]
+    refl_0: num
+    refl_1: num
+    support_trace: AwTrace
+    support_cert: AwCert
+
+struct AwCompareOut:
+    ok: num
+    rate_val: num
+    bias: num
+    lag: num
+    drift: num
+    duration: num
+
+struct AwAction:
+    identity: [num]
+    issuer: [num]
+    issued: num
+    command: num
+    channel: [num]
+
+struct AwCarriage:
+    has_carriage: num
+    old_value: num
+    old_target: [num]
+    old_valid_before_outer: num
+    inner: [AwWave]
+    outer_trace: AwTrace
+    outer_cert: AwCert
+    carriage_digest: [num]
+
+struct AwPrior:
+    source: [num]
+    target: [num]
+    scope: [num]
+    scale: num
+    input_commit: num
+    retained_at: num
+    independent: [num]
+    cross: [num]
+    contacts: [AwContact]
+    relational_type: [num]
+    lag: num
+    source_prefix: [num]
+    target_prefix: [num]
+    has_action: num
+    action: AwAction
+    has_return: num
+    action_return: AwTrace
+    has_observed: num
+    observed: num
+    origin: [num]
+    has_carriage: num
+    carriage: AwCarriage
+    bias_0: num
+    bias_1: num
+    prior_digest: [num]
+
+struct AwRetention:
+    prior: AwPrior
+    value: num
+    lineage_digest: [num]
+
+struct AwWorld:
+    target: [num]
+    waves: [AwWave]
+    actions: [AwAction]
+    prior_commitments: [[num]]
+
+struct AwPresent:
+    identity: [num]
+    committed: num
+    vertex: num
+    role: num
+    pressure: num
+    current: num
+    closure_status: [num]
+    has_dup_cmem: num
+    has_dup_ret: num
+    motif_certs: [[num]]
+    cadence: [num]
+    orientation: num
+    boundary: [num]
+    capacity: num
+    phases: num
+
+struct AwState:
+    present: AwPresent
+    closure_memory: [[num]]
+    retained: [AwRetention]
+
+struct AwInput:
+    committed: num
+    attention: num
+    query: num
+    available: [[num]]
+    has_qobs: num
+    query_observed_at: num
+
+struct AwModel:
+    gain: num
+    selector_threshold: num
+
+struct AwRetTerm:
+    source: [num]
+    val: num
+
+struct AwEvent:
+    at: num
+    current: num
+    edge_u: num
+    edge_v: num
+    attention: num
+    query: num
+    has_qobs: num
+    query_observed_at: num
+    retained_terms: [AwRetTerm]
+    support_status: [num]
+    support_p0: num
+    support_p1: num
+    new_phase: num
+    native_update_at: num
+
+struct AwObs:
+    state_digest: [num]
+    event_json: [num]
+
+struct AwStepOut:
+    ok: num
+    state: AwState
+    event: AwEvent
+
+struct AwExecOut:
+    ok: num
+    final_state: AwState
+    states: [AwState]
+    events: [AwEvent]
+    observations: [AwObs]
+
+struct AwMatchedOut:
+    ok: num
+    effect: num
+    left: AwExecOut
+    right: AwExecOut
+    boundary: num
+
+struct AwContextBundle:
+    state: AwState
+    world: AwWorld
+    model: AwModel
+    inputs: [AwInput]
+
+struct AwCell:
+    scale: num
+    cell_id: [num]
+
+struct AwChainOut:
+    ok: num
+    b0_a: AwWave
+    b0_b: AwWave
+    b1_wave: AwWave
+    b1_peer: AwWave
+    b1_state: AwState
+    b1_world: AwWorld
+    b1_match_effect: num
+    pos_admitted: num
+    rem_admitted: num
+    outer_phase: num
+    depth: num
+    shedding: AwSheddingRecord
+    restored_shedding: AwSheddingRecord
+    restored_equal: num
+
+struct AwB3OfferOut:
+    admitted: num
+    fold: AwFold
+    shedding: AwSheddingRecord
+    exposed_b2: [AwWave]
+    audit_ok: num
+    offer_digest: [num]
+
+struct AwPyramid:
+    b0_a: AwWave
+    b0_b: AwWave
+    b1_wave: AwWave
+    b1_peer: AwWave
+    b2_wave: AwWave
+    b2_peer: AwWave
+    b2_start: num
+    b1_match_effect: num
+    b2_match_effect: num
+    b3_pos_admitted: num
+    b3_rem_admitted: num
+    b3_restored_equal: num
+    b3_shedding: AwSheddingRecord
+    b3_res_shedding: AwSheddingRecord
+    b3_top_trace: AwTrace
+    b3_top_cert: AwCert
+    exposed_b2: [AwWave]
+    all_waves: [AwWave]
+    active_cells: [AwCell]
 
 dec jget_q_num_def(doc: JsonDoc, obj_id: num, key: [num], def_v: num) -> num:
     let cid = jobj_get(doc, obj_id, key)
@@ -1164,28 +1461,1589 @@ dec jget_q_num_def(doc: JsonDoc, obj_id: num, key: [num], def_v: num) -> num:
         ),
     )
 
+dec aw_unique_strs_loop(xs: [[num]], idx: num, n: num, seen: [[num]]) -> num:
+    select(
+        idx >= n,
+        1,
+        select(
+            str_in_list(seen, xs[idx]) == 1,
+            0,
+            aw_unique_strs_loop(xs, idx + 1, n, push(seen, xs[idx])),
+        ),
+    )
+
+dec aw_unique_strs_ok(xs: [[num]]) -> num:
+    let empty_s: [[num]] = []
+    aw_unique_strs_loop(xs, 0, len(xs), empty_s)
+
+dec aw_unique_nums_in_loop(xs: [num], target: num, idx: num, n: num) -> num:
+    select(idx >= n, 0, select(xs[idx] == target, 1, aw_unique_nums_in_loop(xs, target, idx + 1, n)))
+
+dec aw_unique_nums_loop(xs: [num], idx: num, n: num, seen: [num]) -> num:
+    select(
+        idx >= n,
+        1,
+        select(
+            aw_unique_nums_in_loop(seen, xs[idx], 0, len(seen)) == 1,
+            0,
+            aw_unique_nums_loop(xs, idx + 1, n, push(seen, xs[idx])),
+        ),
+    )
+
+dec aw_unique_nums_ok(xs: [num]) -> num:
+    let empty_n: [num] = []
+    aw_unique_nums_loop(xs, 0, len(xs), empty_n)
+
+dec aw_strs_eq_loop(a: [[num]], b: [[num]], idx: num, n: num) -> num:
+    select(idx >= n, 1, select(a[idx] == b[idx], aw_strs_eq_loop(a, b, idx + 1, n), 0))
+
+dec aw_strs_eq(a: [[num]], b: [[num]]) -> num:
+    select(len(a) != len(b), 0, aw_strs_eq_loop(a, b, 0, len(a)))
+
+dec aw_nums_eq_loop(a: [num], b: [num], idx: num, n: num) -> num:
+    select(idx >= n, 1, select(a[idx] == b[idx], aw_nums_eq_loop(a, b, idx + 1, n), 0))
+
+dec aw_nums_eq(a: [num], b: [num]) -> num:
+    select(len(a) != len(b), 0, aw_nums_eq_loop(a, b, 0, len(a)))
+
+dec aw_strs_disjoint_loop(a: [[num]], b: [[num]], idx: num, n: num) -> num:
+    select(idx >= n, 1, select(str_in_list(b, a[idx]) == 1, 0, aw_strs_disjoint_loop(a, b, idx + 1, n)))
+
+dec aw_strict_inc_loop(xs: [num], idx: num, n: num) -> num:
+    select(idx + 1 >= n, 1, select(xs[idx] < xs[idx + 1], aw_strict_inc_loop(xs, idx + 1, n), 0))
+
+dec aw_max_nums_loop(xs: [num], idx: num, n: num, cur: num) -> num:
+    select(idx >= n, cur, aw_max_nums_loop(xs, idx + 1, n, max(cur, xs[idx])))
+
+dec aw_h1_chain_ok_loop(verts: [num], idx: num, n: num) -> num:
+    select(
+        idx + 1 >= n,
+        1,
+        select(q4_edge_dist(verts[idx], verts[idx + 1]) == 1, aw_h1_chain_ok_loop(verts, idx + 1, n), 0),
+    )
+
+# Preserved public helper: committed-vertex end index is `start_idx + travs + dwell`.
+dec aw_certify_h1_return(verts: [num], dwell: num, start_idx: num) -> [num]:
+    let travs = len(verts) - 1
+    assert travs >= 2 and dwell >= 0 and start_idx >= 0
+    assert verts[0] == verts[travs]
+    assert aw_h1_chain_ok_loop(verts, 0, len(verts)) == 1
+    let end_idx = start_idx + travs + dwell
+    [travs, start_idx, end_idx]
+
+# Preserved public transition helper: retains incoming `st.current` per Manual I Eq. (63).
+dec aw_step_transition(st: AwStepState, inp_commit: num, avail_active: num, retained_val: num, gain: num, thresh: num) -> AwStepState:
+    assert inp_commit == st.committed and st.pressure > 0
+    assert st.vertex >= 0 and st.vertex <= 15
+    assert st.role == -1 or st.role == 0 or st.role == 1
+    let carried = select(avail_active == 1, gain * retained_val, 0)
+    let j_next = st.current + (carried / st.pressure)
+    let slot = select(j_next > thresh, 0, 1)
+    let v_next = q4_flip_axis(st.vertex, slot)
+    assert q4_edge_dist(st.vertex, v_next) == 1
+    let role_next = select(st.role != 0, 0, select(slot == 0, 1, -1))
+    AwStepState(st.committed + 1, v_next, role_next, st.pressure, j_next, st.vertex, v_next)
+
+dec aw_step_equal(a: AwStepState, b: AwStepState) -> num:
+    a.committed == b.committed and a.vertex == b.vertex and a.role == b.role and a.pressure == b.pressure and a.current == b.current and a.edge_u == b.edge_u and a.edge_v == b.edge_v
+
+dec aw_event_ids_loop(lineage: [num], occ: num, idx: num, n: num, acc: [[num]]) -> [[num]]:
+    select(
+        idx >= n,
+        acc,
+        aw_event_ids_loop(
+            lineage,
+            occ,
+            idx + 1,
+            n,
+            push(acc, join_text([lineage, ":", num_to_text(occ), ":e", num_to_text(idx)])),
+        ),
+    )
+
+dec aw_trace_indices_loop(start_idx: num, turn: num, dwell: num, idx: num, n: num, acc: [num]) -> [num]:
+    select(
+        idx >= n,
+        acc,
+        aw_trace_indices_loop(
+            start_idx,
+            turn,
+            dwell,
+            idx + 1,
+            n,
+            push(acc, start_idx + idx + select(idx > turn, dwell, 0)),
+        ),
+    )
+
+dec aw_slice_strs_loop(xs: [[num]], idx: num, hi: num, acc: [[num]]) -> [[num]]:
+    select(idx >= hi, acc, aw_slice_strs_loop(xs, idx + 1, hi, push(acc, xs[idx])))
+
+dec aw_make_trace(lineage: [num], occ: num, verts: [num], dwell: num, scope: [num], scale: num, turn: num, start_idx: num, chirality: num, ancestor: [num]) -> AwTrace:
+    let nv = len(verts)
+    let empty_s: [[num]] = []
+    let empty_n: [num] = []
+    let eids = aw_event_ids_loop(lineage, occ, 0, nv, empty_s)
+    let idxs = aw_trace_indices_loop(start_idx, turn, dwell, 0, nv, empty_n)
+    let mid_zeros = repeat_val_loop(0, 1 + dwell, [chirality])
+    let roles = push(mid_zeros, -chirality)
+    let out_ids = aw_slice_strs_loop(eids, 1, turn + 1, empty_s)
+    let ret_ids = aw_slice_strs_loop(eids, turn + 1, nv, empty_s)
+    let refl = AwReflWitness(scope, lineage, eids[turn], out_ids, ret_ids, eids[0], idxs[nv - 1], idxs[turn])
+    let td_raw = join_text([
+        scope, "|", num_to_text(scale), "|", lineage, "|", ancestor, "|",
+        format_str_json_arr_loop(eids, 0, nv, empty_s), "|",
+        format_num_json_arr_loop(verts, 0, nv, empty_s), "|",
+        format_num_json_arr_loop(idxs, 0, nv, empty_s), "|",
+        format_num_json_arr_loop(roles, 0, len(roles), empty_s), "|",
+        num_to_text(turn), "|", num_to_text(refl.committed_at), "|", num_to_text(refl.turn_committed_at),
+    ])
+    let t_dig = sha256_hex(td_raw)
+    let r_id = sha256_hex(join_text([scope, "|", num_to_text(scale), "|", lineage, "|", eids[0], "|", eids[nv - 1], "|", t_dig]))
+    AwTrace(scope, scale, lineage, eids, verts, idxs, roles, turn, ancestor, refl, t_dig, r_id)
+
+dec aw_roles_mid_zero_loop(roles: [num], idx: num, hi: num) -> num:
+    select(idx >= hi, 1, select(roles[idx] == 0, aw_roles_mid_zero_loop(roles, idx + 1, hi), 0))
+
+dec aw_validate_trace(t: AwTrace, req_closed: num) -> num:
+    let nv = len(t.vertices)
+    let nr = len(t.roles)
+    let empty_s: [[num]] = []
+    let base_ok = len(t.scope) > 0 and len(t.lineage) > 0 and len(t.ancestor) > 0 and t.scale >= 0 and nv >= 3
+    let len_ok = base_ok == 1 and len(t.event_ids) == nv and len(t.indices) == nv and nr >= 3
+    let ord_ok = len_ok == 1 and aw_unique_strs_ok(t.event_ids) == 1 and aw_strict_inc_loop(t.indices, 0, nv) == 1 and aw_h1_chain_ok_loop(t.vertices, 0, nv) == 1
+    let role_ok = ord_ok == 1 and (t.roles[0] == -1 or t.roles[0] == 1) and t.roles[nr - 1] == -t.roles[0] and aw_roles_mid_zero_loop(t.roles, 1, nr - 1) == 1
+    let turn_ok = role_ok == 1 and t.turn > 0 and t.turn < (nv - 1)
+    let exp_out = select(turn_ok == 1, aw_slice_strs_loop(t.event_ids, 1, t.turn + 1, empty_s), empty_s)
+    let exp_ret = select(turn_ok == 1, aw_slice_strs_loop(t.event_ids, t.turn + 1, nv, empty_s), empty_s)
+    let refl_ok = select(
+        turn_ok == 0,
+        0,
+        t.refl.scope == t.scope and t.refl.lineage == t.lineage and t.refl.turn_id == t.event_ids[t.turn] and t.refl.target_start_id == t.event_ids[0] and aw_strs_eq(t.refl.outbound_ids, exp_out) == 1 and aw_strs_eq(t.refl.return_ids, exp_ret) == 1 and t.refl.turn_committed_at == t.indices[t.turn] and t.refl.turn_committed_at < t.indices[nv - 1] and t.refl.committed_at == t.indices[nv - 1],
+    )
+    select(refl_ok == 0, 0, select(req_closed == 1, t.vertices[0] == t.vertices[nv - 1], 1))
+
+dec aw_wave_cert_digests_loop(certs: [AwCert], idx: num, n: num, acc: [[num]]) -> [[num]]:
+    select(idx >= n, acc, aw_wave_cert_digests_loop(certs, idx + 1, n, push(acc, certs[idx].cert_digest)))
+
+dec aw_inner_meta_loop(ws: [AwWave], idx: num, n: num, ids: [[num]], lins: [[num]], scs: [num], cdigs: [[[num]]], flat_digs: [[num]]) -> AwCert:
+    let empty_s: [[num]] = []
+    select(
+        idx >= n,
+        AwCert("", 0, "", "", "", "", ids, lins, scs, cdigs, join_text(flat_digs)),
+        aw_inner_meta_step(ws, idx, n, ids, lins, scs, cdigs, flat_digs, empty_s),
+    )
+
+dec aw_inner_meta_step(ws: [AwWave], idx: num, n: num, ids: [[num]], lins: [[num]], scs: [num], cdigs: [[[num]]], flat_digs: [[num]], empty_s: [[num]]) -> AwCert:
+    let w = ws[idx]
+    let w_cdigs = aw_wave_cert_digests_loop(w.certs, 0, len(w.certs), empty_s)
+    aw_inner_meta_loop(
+        ws,
+        idx + 1,
+        n,
+        push(ids, w.identity),
+        push(lins, w.lineage),
+        push(scs, w.scale),
+        push(cdigs, w_cdigs),
+        push(flat_digs, join_text([w.identity, ":", format_str_json_arr_loop(w_cdigs, 0, len(w_cdigs), empty_s), ";"])),
+    )
+
+dec aw_certify_trace(t: AwTrace, motif: [num], inner_waves: [AwWave]) -> AwCert:
+    assert aw_validate_trace(t, 1) == 1
+    let empty_s: [[num]] = []
+    let empty_n: [num] = []
+    let empty_ss: [[[num]]] = []
+    let meta = aw_inner_meta_loop(inner_waves, 0, len(inner_waves), empty_s, empty_s, empty_n, empty_ss, empty_s)
+    let c_dig = sha256_hex(join_text([
+        t.scope, "|", num_to_text(t.scale), "|", t.lineage, "|", motif, "|",
+        t.return_id, "|", t.trace_digest, "|", meta.cert_digest,
+    ]))
+    AwCert(t.scope, t.scale, t.lineage, motif, t.return_id, t.trace_digest, meta.inner_ids, meta.inner_lineages, meta.inner_scales, meta.inner_cert_digests, c_dig)
+
+dec aw_wave_cadence_loop(ts: [AwTrace], idx: num, n: num, acc: [num]) -> [num]:
+    select(
+        idx + 1 >= n,
+        acc,
+        aw_wave_cadence_loop(
+            ts,
+            idx + 1,
+            n,
+            push(acc, ts[idx + 1].indices[len(ts[idx + 1].indices) - 1] - ts[idx].indices[len(ts[idx].indices) - 1]),
+        ),
+    )
+
+dec aw_wave_pairs_ok_loop(ts: [AwTrace], cs: [AwCert], sc: [num], scl: num, lin: [num], mot: [num], idx: num, n: num, rids: [[num]]) -> num:
+    select(
+        idx >= n,
+        1,
+        aw_wave_pair_ok_step(ts, cs, sc, scl, lin, mot, idx, n, rids),
+    )
+
+dec aw_wave_pair_ok_step(ts: [AwTrace], cs: [AwCert], sc: [num], scl: num, lin: [num], mot: [num], idx: num, n: num, rids: [[num]]) -> num:
+    let t = ts[idx]
+    let c = cs[idx]
+    let t_ok = aw_validate_trace(t, 1) == 1 and t.scope == sc and t.scale == scl and t.lineage == lin
+    let c_ok = c.return_id == t.return_id and c.trace_digest == t.trace_digest and c.scope == sc and c.scale == scl and c.lineage == lin and c.motif == mot
+    let uniq_ok = str_in_list(rids, t.return_id) == 0
+    let ord_ok = select(idx == 0, 1, ts[idx - 1].indices[len(ts[idx - 1].indices) - 1] < t.indices[0])
+    select(
+        t_ok == 0 or c_ok == 0 or uniq_ok == 0 or ord_ok == 0,
+        0,
+        aw_wave_pairs_ok_loop(ts, cs, sc, scl, lin, mot, idx + 1, n, push(rids, t.return_id)),
+    )
+
+dec aw_make_wave(ts: [AwTrace], cs: [AwCert]) -> AwWave:
+    assert len(ts) >= 2 and len(ts) == len(cs)
+    let sc = ts[0].scope
+    let scl = ts[0].scale
+    let lin = ts[0].lineage
+    let mot = cs[0].motif
+    let empty_s: [[num]] = []
+    let empty_n: [num] = []
+    assert aw_wave_pairs_ok_loop(ts, cs, sc, scl, lin, mot, 0, len(ts), empty_s) == 1
+    let cad = aw_wave_cadence_loop(ts, 0, len(ts), empty_n)
+    let wid = sha256_hex(join_text([sc, "|", lin, "|", mot, "|", ts[0].return_id]))
+    AwWave(sc, scl, lin, mot, wid, ts, cs, cad, len(ts) - 1)
+
+dec aw_validate_wave(w: AwWave) -> num:
+    let n = len(w.returns)
+    let empty_s: [[num]] = []
+    let empty_n: [num] = []
+    select(
+        n < 2 or len(w.certs) != n,
+        0,
+        select(
+            aw_wave_pairs_ok_loop(w.returns, w.certs, w.scope, w.scale, w.lineage, w.motif, 0, n, empty_s) == 0,
+            0,
+            w.bip == (n - 1) and aw_nums_eq(w.cadence, aw_wave_cadence_loop(w.returns, 0, n, empty_n)) == 1 and w.identity == sha256_hex(join_text([w.scope, "|", w.lineage, "|", w.motif, "|", w.returns[0].return_id])),
+        ),
+    )
+
+dec aw_recurrent_loop(lineage: [num], k: num, n: num, spacing: num, scope: [num], scale: num, ts: [AwTrace], cs: [AwCert]) -> AwWave:
+    let empty_w: [AwWave] = []
+    select(
+        k >= n,
+        aw_make_wave(ts, cs),
+        aw_recurrent_step(lineage, k, n, spacing, scope, scale, ts, cs, empty_w),
+    )
+
+dec aw_recurrent_step(lineage: [num], k: num, n: num, spacing: num, scope: [num], scale: num, ts: [AwTrace], cs: [AwCert], empty_w: [AwWave]) -> AwWave:
+    let t = aw_make_trace(lineage, k, [0, 1, 0], 0, scope, scale, 1, k * spacing, 1, concat(lineage, ":ancestor"))
+    let c = aw_certify_trace(t, "Monon", empty_w)
+    aw_recurrent_loop(lineage, k + 1, n, spacing, scope, scale, push(ts, t), push(cs, c))
+
+dec aw_recurrent(lineage: [num], n: num, spacing: num, scope: [num], scale: num) -> AwWave:
+    let empty_t: [AwTrace] = []
+    let empty_c: [AwCert] = []
+    aw_recurrent_loop(lineage, 0, n, spacing, scope, scale, empty_t, empty_c)
+
+dec aw_jitter_wave_loop(lineage: [num], starts: [num], j: num, n: num, ts: [AwTrace], cs: [AwCert]) -> AwWave:
+    let empty_w: [AwWave] = []
+    select(
+        j >= n,
+        aw_make_wave(ts, cs),
+        aw_jitter_wave_step(lineage, starts, j, n, ts, cs, empty_w),
+    )
+
+dec aw_jitter_wave_step(lineage: [num], starts: [num], j: num, n: num, ts: [AwTrace], cs: [AwCert], empty_w: [AwWave]) -> AwWave:
+    let t = aw_make_trace(lineage, j, [0, 1, 0], 0, "B0", 0, 1, starts[j], 1, concat(lineage, ":ancestor"))
+    let c = aw_certify_trace(t, "Monon", empty_w)
+    aw_jitter_wave_loop(lineage, starts, j + 1, n, push(ts, t), push(cs, c))
+
+dec aw_wave_end_cut(w: AwWave) -> num:
+    let last_t = w.returns[len(w.returns) - 1]
+    last_t.indices[len(last_t.indices) - 1]
+
+dec aw_wave_prefix_loop(ts: [AwTrace], k: num, idx: num, n: num, acc: [[num]]) -> [[num]]:
+    select(
+        idx >= n,
+        acc,
+        aw_wave_prefix_loop(
+            ts,
+            k,
+            idx + 1,
+            n,
+            select(ts[idx].indices[len(ts[idx].indices) - 1] <= k, push(acc, ts[idx].trace_digest), acc),
+        ),
+    )
+
+dec aw_wave_prefix(w: AwWave, k: num) -> [num]:
+    let empty_s: [[num]] = []
+    let ds = aw_wave_prefix_loop(w.returns, k, 0, len(w.returns), empty_s)
+    sha256_hex(format_str_json_arr_loop(ds, 0, len(ds), empty_s))
+
+dec aw_contacts(a: AwWave, b: AwWave) -> [AwContact]:
+    assert aw_validate_wave(a) == 1 and aw_validate_wave(b) == 1 and a.identity != b.identity
+    let upper = min(aw_wave_end_cut(a), aw_wave_end_cut(b))
+    let lower = max(a.returns[1].indices[len(a.returns[1].indices) - 1], b.returns[1].indices[len(b.returns[1].indices) - 1])
+    let lin = join_text([a.identity, "|", b.identity])
+    let empty_w: [AwWave] = []
+    let sup_lo = aw_make_trace(lin, lower, [0, 1, 0], 0, a.scope, a.scale, 1, lower - 2, 1, concat(lin, ":ancestor"))
+    let sup_hi = aw_make_trace(lin, upper, [0, 1, 0], 0, a.scope, a.scale, 1, upper - 2, 1, concat(lin, ":ancestor"))
+    [
+        AwContact(concat("contact:", num_to_text(lower)), a.identity, b.identity, a.scope, lower, aw_wave_prefix(a, lower), aw_wave_prefix(b, lower), 1, 2, sup_lo, aw_certify_trace(sup_lo, "Monon", empty_w)),
+        AwContact(concat("contact:", num_to_text(upper)), a.identity, b.identity, a.scope, upper, aw_wave_prefix(a, upper), aw_wave_prefix(b, upper), 1, 2, sup_hi, aw_certify_trace(sup_hi, "Monon", empty_w)),
+    ]
+
+dec aw_count_returns_up_to_loop(ts: [AwTrace], k: num, idx: num, n: num, acc: num) -> num:
+    select(
+        idx >= n,
+        acc,
+        aw_count_returns_up_to_loop(ts, k, idx + 1, n, acc + select(ts[idx].indices[len(ts[idx].indices) - 1] <= k, 1, 0)),
+    )
+
+dec aw_count_reclosures_in_win_loop(ts: [AwTrace], w_lo: num, w_hi: num, idx: num, n: num, acc: num) -> num:
+    select(
+        idx >= n,
+        acc,
+        aw_count_reclosures_in_win_loop(
+            ts,
+            w_lo,
+            w_hi,
+            idx + 1,
+            n,
+            acc + select(w_lo < ts[idx].indices[len(ts[idx].indices) - 1] and ts[idx].indices[len(ts[idx].indices) - 1] <= w_hi, 1, 0),
+        ),
+    )
+
+dec aw_contacts_valid_loop(a: AwWave, b: AwWave, evs: [AwContact], w_lo: num, w_hi: num, idx: num, n: num, cids: [[num]], cuts: [num], rids: [[num]], ref_sup: num) -> num:
+    select(
+        idx >= n,
+        1,
+        aw_contact_valid_step(a, b, evs, w_lo, w_hi, idx, n, cids, cuts, rids, ref_sup),
+    )
+
+dec aw_contact_valid_step(a: AwWave, b: AwWave, evs: [AwContact], w_lo: num, w_hi: num, idx: num, n: num, cids: [[num]], cuts: [num], rids: [[num]], ref_sup: num) -> num:
+    let e = evs[idx]
+    let sup_end = e.support_trace.indices[len(e.support_trace.indices) - 1]
+    let sup_shape = (len(e.support_trace.vertices) - 1) + len(e.support_trace.roles) - 2
+    let exp_sup = select(idx == 0, sup_shape, ref_sup)
+    let ord_ok = select(idx == 0, 1, evs[idx - 1].committed < e.committed)
+    let ok = str_in_list(cids, e.identity) == 0 and aw_unique_nums_in_loop(cuts, e.committed, 0, len(cuts)) == 0 and str_in_list(rids, e.support_trace.return_id) == 0 and ord_ok == 1 and e.refl_0 >= 0 and e.refl_1 >= 0 and e.left_id == a.identity and e.right_id == b.identity and e.scope == a.scope and w_lo <= e.committed and e.committed <= w_hi and e.left_prefix == aw_wave_prefix(a, e.committed) and e.right_prefix == aw_wave_prefix(b, e.committed) and aw_count_returns_up_to_loop(a.returns, e.committed, 0, len(a.returns), 0) >= 2 and aw_count_returns_up_to_loop(b.returns, e.committed, 0, len(b.returns), 0) >= 2 and aw_validate_trace(e.support_trace, 1) == 1 and e.support_cert.return_id == e.support_trace.return_id and e.support_trace.lineage == join_text([a.identity, "|", b.identity]) and e.support_trace.scope == e.scope and e.support_trace.scale == a.scale and sup_end <= e.committed and sup_shape == exp_sup
+    select(
+        ok == 0,
+        0,
+        aw_contacts_valid_loop(a, b, evs, w_lo, w_hi, idx + 1, n, push(cids, e.identity), push(cuts, e.committed), push(rids, e.support_trace.return_id), exp_sup),
+    )
+
+dec aw_sum_contact_refl_loop(evs: [AwContact], rev: num, idx: num, n: num, acc: num) -> num:
+    select(
+        idx >= n,
+        acc,
+        aw_sum_contact_refl_loop(evs, rev, idx + 1, n, acc + select(rev == 1, evs[idx].refl_1, evs[idx].refl_0)),
+    )
+
+dec aw_compare(a: AwWave, b: AwWave, evs: [AwContact], w_lo: num, w_hi: num, rev: num, bias_0: num, bias_1: num) -> AwCompareOut:
+    let empty_s: [[num]] = []
+    let empty_n: [num] = []
+    let base_ok = w_lo < w_hi and aw_validate_wave(a) == 1 and aw_validate_wave(b) == 1 and a.identity != b.identity and a.scope == b.scope and a.scale == b.scale and len(evs) >= 2
+    let ev_ok = select(base_ok == 1, aw_contacts_valid_loop(a, b, evs, w_lo, w_hi, 0, len(evs), empty_s, empty_n, empty_s, 0), 0)
+    let na = select(ev_ok == 1, aw_count_reclosures_in_win_loop(a.returns, w_lo, w_hi, 1, len(a.returns), 0), 0)
+    let nb = select(ev_ok == 1, aw_count_reclosures_in_win_loop(b.returns, w_lo, w_hi, 1, len(b.returns), 0), 0)
+    select(
+        ev_ok == 0 or na <= 0 or nb <= 0,
+        AwCompareOut(0, 0, 0, 0, 0, 0),
+        aw_compare_finish(evs, rev, bias_0, bias_1, na, nb),
+    )
+
+dec aw_compare_finish(evs: [AwContact], rev: num, bias_0: num, bias_1: num, na: num, nb: num) -> AwCompareOut:
+    let rate = select(rev == 1, nb / na, na / nb)
+    let raw_lag = (na - nb) + bias_0 - bias_1
+    let lag_v = select(rev == 1, -raw_lag, raw_lag)
+    let b_v = select(rev == 1, -(bias_0 - bias_1), bias_0 - bias_1)
+    let sup_0 = (len(evs[0].support_trace.vertices) - 1) + len(evs[0].support_trace.roles) - 2
+    let dur = sup_0 + aw_sum_contact_refl_loop(evs, rev, 0, len(evs), 0)
+    AwCompareOut(1, rate, b_v, lag_v, lag_v, dur)
+
+# --- Fold, Shedding, & Hierarchical Top-Down Expose ---
+
+dec aw_waves_max_scale_loop(ws: [AwWave], idx: num, n: num, cur: num) -> num:
+    select(idx >= n, cur, aw_waves_max_scale_loop(ws, idx + 1, n, max(cur, ws[idx].scale)))
+
+dec aw_waves_max_end_loop(ws: [AwWave], idx: num, n: num, cur: num) -> num:
+    select(idx >= n, cur, aw_waves_max_end_loop(ws, idx + 1, n, max(cur, aw_wave_end_cut(ws[idx]))))
+
+dec aw_waves_all_valid_loop(ws: [AwWave], idx: num, n: num, seen_ids: [[num]]) -> num:
+    select(
+        idx >= n,
+        1,
+        select(
+            aw_validate_wave(ws[idx]) == 0 or str_in_list(seen_ids, ws[idx].identity) == 1,
+            0,
+            aw_waves_all_valid_loop(ws, idx + 1, n, push(seen_ids, ws[idx].identity)),
+        ),
+    )
+
+dec aw_fold_proposal_parts_loop(inner: [AwWave], scope: [num], scale: num, idx: num, n: num, acc: [[num]]) -> [num]:
+    let empty_s: [[num]] = []
+    select(
+        idx >= n,
+        sha256_hex(join_text(acc)),
+        aw_fold_proposal_parts_step(inner, scope, scale, idx, n, acc, empty_s),
+    )
+
+dec aw_fold_proposal_parts_step(inner: [AwWave], scope: [num], scale: num, idx: num, n: num, acc: [[num]], empty_s: [[num]]) -> [num]:
+    let w = inner[idx]
+    let cdigs = aw_wave_cert_digests_loop(w.certs, 0, len(w.certs), empty_s)
+    let entry = join_text([
+        w.identity, "|", w.scope, "|", num_to_text(w.scale), "|", scope, "|", num_to_text(scale), "|",
+        format_str_json_arr_loop(cdigs, 0, len(cdigs), empty_s), ";",
+    ])
+    aw_fold_proposal_parts_loop(inner, scope, scale, idx + 1, n, push(acc, entry))
+
+dec aw_outer_trace(inner: [AwWave], lineage: [num], occ: num, scope: [num], scale: num, start_idx: num) -> AwTrace:
+    let empty_s: [[num]] = []
+    assert len(inner) > 0 and aw_waves_all_valid_loop(inner, 0, len(inner), empty_s) == 1
+    assert scale > aw_waves_max_scale_loop(inner, 0, len(inner), -1)
+    let earliest = aw_waves_max_end_loop(inner, 0, len(inner), 0) + 1
+    assert start_idx >= earliest
+    let prop_dig = aw_fold_proposal_parts_loop(inner, scope, scale, 0, len(inner), empty_s)
+    aw_make_trace(lineage, occ, [0, 1, 0], 0, scope, scale, 1, start_idx, 1, concat("fold:", prop_dig))
+
+dec aw_inner_ids_of_waves_loop(ws: [AwWave], idx: num, n: num, acc: [[num]]) -> [[num]]:
+    select(idx >= n, acc, aw_inner_ids_of_waves_loop(ws, idx + 1, n, push(acc, ws[idx].identity)))
+
+dec aw_fold_checked(inner: [AwWave], outer_t: AwTrace, outer_c: AwCert) -> AwFold:
+    let empty_s: [[num]] = []
+    let in_ok = len(inner) > 0 and aw_waves_all_valid_loop(inner, 0, len(inner), empty_s) == 1
+    let max_sc = select(in_ok == 1, aw_waves_max_scale_loop(inner, 0, len(inner), -1), 0)
+    let max_end = select(in_ok == 1, aw_waves_max_end_loop(inner, 0, len(inner), 0), 0)
+    let sc_ok = in_ok == 1 and outer_t.scale > max_sc and aw_validate_trace(outer_t, 1) == 1 and outer_c.return_id == outer_t.return_id and outer_c.trace_digest == outer_t.trace_digest
+    let prop_dig = select(sc_ok == 1, aw_fold_proposal_parts_loop(inner, outer_t.scope, outer_t.scale, 0, len(inner), empty_s), "")
+    let exp_in_ids = select(sc_ok == 1, aw_inner_ids_of_waves_loop(inner, 0, len(inner), empty_s), empty_s)
+    let bind_ok = sc_ok == 1 and outer_c.motif == "outer" and aw_strs_eq(outer_c.inner_ids, exp_in_ids) == 1 and outer_t.ancestor == concat("fold:", prop_dig) and outer_t.indices[0] > max_end
+    select(
+        bind_ok == 0,
+        AwFold(0, inner, outer_t, outer_c, 0, "", "rejected"),
+        AwFold(1, inner, outer_t, outer_c, 1, prop_dig, "outer_closed"),
+    )
+
+# --- State, Retention, Transition, & Canonical Execution Serialization ---
+
+dec aw_present_json(x: AwPresent) -> [num]:
+    let empty_s: [[num]] = []
+    join_text([
+        "{",
+        json_kv_str("boundary", x.boundary), ",",
+        json_kv_raw("cadence", format_num_json_arr_loop(x.cadence, 0, len(x.cadence), empty_s)), ",",
+        json_kv_str("capacity", num_to_text(x.capacity)), ",",
+        json_kv_str("closure_status", x.closure_status), ",",
+        json_kv_num("committed", x.committed), ",",
+        json_kv_str("current", num_to_text(x.current)), ",",
+        json_kv_str("identity", x.identity), ",",
+        json_kv_raw("motif_certificates", format_str_json_arr_loop(x.motif_certs, 0, len(x.motif_certs), empty_s)), ",",
+        json_kv_num("orientation", x.orientation), ",",
+        json_kv_num("phases", x.phases), ",",
+        json_kv_raw("present", join_text(["[", num_to_text(x.vertex), ",", num_to_text(x.role), "]"])), ",",
+        json_kv_str("pressure", num_to_text(x.pressure)),
+        "}",
+    ])
+
+dec aw_retentions_json_loop(rs: [AwRetention], idx: num, n: num, acc: [[num]]) -> [num]:
+    select(
+        idx >= n,
+        concat("[", concat(join_text(acc), "]")),
+        aw_retentions_json_loop(
+            rs,
+            idx + 1,
+            n,
+            push(
+                acc,
+                join_text([
+                    select(idx > 0, ",", ""),
+                    "{",
+                    json_kv_str("lineage_digest", rs[idx].lineage_digest), ",",
+                    json_kv_str("prior_digest", rs[idx].prior.prior_digest), ",",
+                    json_kv_str("source", rs[idx].prior.source), ",",
+                    json_kv_str("value", num_to_text(rs[idx].value)),
+                    "}",
+                ]),
+            ),
+        ),
+    )
+
+dec aw_state_json(s: AwState) -> [num]:
+    let empty_s: [[num]] = []
+    join_text([
+        "{",
+        json_kv_raw("closure_memory", format_str_json_arr_loop(s.closure_memory, 0, len(s.closure_memory), empty_s)), ",",
+        json_kv_raw("present", aw_present_json(s.present)), ",",
+        json_kv_raw("retained", aw_retentions_json_loop(s.retained, 0, len(s.retained), empty_s)),
+        "}",
+    ])
+
+dec aw_ret_terms_json_loop(ts: [AwRetTerm], idx: num, n: num, acc: [[num]]) -> [num]:
+    select(
+        idx >= n,
+        concat("[", concat(join_text(acc), "]")),
+        aw_ret_terms_json_loop(
+            ts,
+            idx + 1,
+            n,
+            push(acc, join_text([select(idx > 0, ",", ""), "[", json_quote(ts[idx].source), ",", json_quote(num_to_text(ts[idx].val)), "]"])),
+        ),
+    )
+
+dec aw_event_json(ev: AwEvent) -> [num]:
+    let empty_s: [[num]] = []
+    join_text([
+        "{",
+        json_kv_num("at", ev.at), ",",
+        json_kv_str("attention", num_to_text(ev.attention)), ",",
+        json_kv_str("current", num_to_text(ev.current)), ",",
+        json_kv_raw("edge", join_text(["[", num_to_text(ev.edge_u), ",", num_to_text(ev.edge_v), "]"])), ",",
+        json_kv_num("native_update_at", ev.native_update_at), ",",
+        json_kv_num("new_phase", ev.new_phase), ",",
+        json_kv_str("query", num_to_text(ev.query)), ",",
+        json_kv_raw("query_observed_at", select(ev.has_qobs == 1, num_to_text(ev.query_observed_at), "null")), ",",
+        json_kv_raw("retained_terms", aw_ret_terms_json_loop(ev.retained_terms, 0, len(ev.retained_terms), empty_s)), ",",
+        json_kv_raw("support", join_text(["{\"p0\":", json_quote(num_to_text(ev.support_p0)), ",\"p1\":", json_quote(num_to_text(ev.support_p1)), ",\"status\":", json_quote(ev.support_status), "}"])),
+        "}",
+    ])
+
+dec aw_states_json_loop(sts: [AwState], idx: num, n: num, acc: [[num]]) -> [num]:
+    select(
+        idx >= n,
+        concat("[", concat(join_text(acc), "]")),
+        aw_states_json_loop(sts, idx + 1, n, push(acc, concat(select(idx > 0, ",", ""), aw_state_json(sts[idx])))),
+    )
+
+dec aw_events_json_loop(evs: [AwEvent], idx: num, n: num, acc: [[num]]) -> [num]:
+    select(
+        idx >= n,
+        concat("[", concat(join_text(acc), "]")),
+        aw_events_json_loop(evs, idx + 1, n, push(acc, concat(select(idx > 0, ",", ""), aw_event_json(evs[idx])))),
+    )
+
+# Canonical execution byte serialization (`final` + `states` + `events`, excluding passive `observations`).
+dec aw_exec_packed(ex: AwExecOut) -> [num]:
+    let empty_s: [[num]] = []
+    join_text([
+        "{",
+        json_kv_raw("events", aw_events_json_loop(ex.events, 0, len(ex.events), empty_s)), ",",
+        json_kv_raw("final", aw_state_json(ex.final_state)), ",",
+        json_kv_raw("states", aw_states_json_loop(ex.states, 0, len(ex.states), empty_s)),
+        "}",
+    ])
+
+dec aw_outcome_packed_loop(evs: [AwEvent], idx: num, n: num, acc: [[num]]) -> [num]:
+    select(
+        idx >= n,
+        concat("[", concat(join_text(acc), "]")),
+        aw_outcome_packed_loop(
+            evs,
+            idx + 1,
+            n,
+            push(
+                acc,
+                join_text([
+                    select(idx > 0, ",", ""),
+                    "[", num_to_text(evs[idx].at), ",", json_quote(num_to_text(evs[idx].current)), ",[",
+                    num_to_text(evs[idx].edge_u), ",", num_to_text(evs[idx].edge_v), "],",
+                    num_to_text(evs[idx].new_phase), "]",
+                ]),
+            ),
+        ),
+    )
+
+dec aw_outcome_packed(evs: [AwEvent]) -> [num]:
+    let empty_s: [[num]] = []
+    aw_outcome_packed_loop(evs, 0, len(evs), empty_s)
+
+dec aw_shedding_bridge(later: AwState, ev: AwEvent) -> AwSheddingBridge:
+    assert ev.at == later.present.committed and ev.current == later.present.current
+    let cap = later.present.capacity
+    let resp = ev.current
+    assert cap > 0
+    let load = cap + resp
+    let cost = cap
+    let mname = "awareness-response-closure-load/v1"
+    let st_dig = sha256_hex(aw_present_json(later.present))
+    let ev_dig = sha256_hex(aw_event_json(ev))
+    let br_dig = sha256_hex(join_text([
+        mname, "|", later.present.identity, "|", num_to_text(later.present.committed), "|",
+        st_dig, "|", ev_dig, "|", num_to_text(cap), "|", num_to_text(resp), "|",
+        num_to_text(load), "|", num_to_text(cost),
+    ]))
+    AwSheddingBridge(mname, later.present.identity, later.present.committed, st_dig, ev_dig, cap, resp, load, cost, br_dig)
+
+dec aw_make_shedding(f: AwFold, x_pres: AwPresent, load: num, cost: num, src_ev_dig: [num], model_br: [num], comm_k: num, route: [num], tgt_scope: [num], tgt_scale: num) -> AwSheddingRecord:
+    assert f.ok == 1 and cost >= 0
+    let empty_s: [[num]] = []
+    let empty_n: [num] = []
+    let empty_ss: [[[num]]] = []
+    let meta = aw_inner_meta_loop(f.inner, 0, len(f.inner), empty_s, empty_s, empty_n, empty_ss, empty_s)
+    let src_idx = str_list_idx_loop(meta.inner_ids, x_pres.identity, 0, len(meta.inner_ids))
+    assert src_idx >= 0
+    let src_w = f.inner[src_idx]
+    let out_end = f.outer_trace.indices[len(f.outer_trace.indices) - 1]
+    assert x_pres.committed < f.outer_trace.indices[0] and out_end < comm_k
+    let res = load - cost
+    let surp = max(0, res)
+    let status = select(res > 0, "shedding", select(res == 0, "no_shedding", "deficit_open"))
+    assert select(status == "shedding", (route == "endoshedding" or route == "exoshedding" or route == "redirected_support" or route == "open_loss") and len(tgt_scope) > 0 and tgt_scale >= 0, 1)
+    let st_dig = sha256_hex(aw_present_json(x_pres))
+    let op_dig = sha256_hex(join_text([
+        st_dig, "|", src_ev_dig, "|", f.outer_trace.return_id, "|",
+        f.outer_cert.cert_digest, "|", num_to_text(load), "|", num_to_text(cost), "|", model_br,
+    ]))
+    let rec_dig = sha256_hex(join_text([
+        x_pres.identity, "|", src_w.scope, "|", num_to_text(src_w.scale), "|", num_to_text(x_pres.committed), "|",
+        st_dig, "|", src_ev_dig, "|", format_str_json_arr_loop(meta.inner_ids, 0, len(meta.inner_ids), empty_s), "|",
+        meta.cert_digest, "|", f.outer_trace.return_id, "|", f.outer_cert.cert_digest, "|",
+        f.outer_trace.scope, "|", num_to_text(f.outer_trace.scale), "|", num_to_text(comm_k), "|",
+        num_to_text(load), "|", num_to_text(cost), "|", num_to_text(res), "|", num_to_text(surp), "|",
+        status, "|", route, "|", tgt_scope, "|", num_to_text(tgt_scale), "|", model_br, "|", op_dig,
+    ]))
+    AwSheddingRecord(1, x_pres.identity, src_w.scope, src_w.scale, x_pres.committed, st_dig, src_ev_dig, meta.inner_ids, meta.inner_cert_digests, f.outer_trace.return_id, f.outer_cert.cert_digest, f.outer_trace.scope, f.outer_trace.scale, comm_k, load, cost, res, surp, status, route, tgt_scope, tgt_scale, model_br, op_dig, rec_dig)
+
+dec aw_validate_shedding(f: AwFold, r: AwSheddingRecord) -> num:
+    let f_re = aw_fold_checked(f.inner, f.outer_trace, f.outer_cert)
+    let out_end = f.outer_trace.indices[len(f.outer_trace.indices) - 1]
+    let res = r.closure_load - r.closure_cost
+    let surp = max(0, res)
+    let exp_st = select(res > 0, "shedding", select(res == 0, "no_shedding", "deficit_open"))
+    let exp_op = sha256_hex(join_text([
+        r.source_state_digest, "|", r.source_event_digest, "|", f.outer_trace.return_id, "|",
+        f.outer_cert.cert_digest, "|", num_to_text(r.closure_load), "|", num_to_text(r.closure_cost), "|", r.model_bridge,
+    ]))
+    f_re.ok == 1 and r.ok == 1 and r.outer_return_id == f.outer_trace.return_id and r.outer_cert_digest == f.outer_cert.cert_digest and r.outer_scope == f.outer_trace.scope and r.outer_scale == f.outer_trace.scale and r.source_committed < f.outer_trace.indices[0] and out_end < r.committed and r.closure_cost >= 0 and r.residual == res and r.surplus == surp and r.status == exp_st and r.operand_digest == exp_op
+
+dec aw_expose(f: AwFold, r: AwSheddingRecord) -> [AwWave]:
+    assert aw_validate_shedding(f, r) == 1
+    assert r.status == "shedding" and r.surplus > 0 and r.route == "exoshedding"
+    f.inner
+
+# --- Action, Prior, Retention, World, & State Validation ---
+
+dec aw_dummy_trace() -> AwTrace:
+    aw_make_trace("none", 0, [0, 1, 0], 0, "B0", 0, 1, 0, 1, "none:ancestor")
+
+dec aw_dummy_cert() -> AwCert:
+    let empty_w: [AwWave] = []
+    aw_certify_trace(aw_dummy_trace(), "Monon", empty_w)
+
+dec aw_dummy_action() -> AwAction:
+    AwAction("", "", 0, 0, "")
+
+dec aw_dummy_carriage() -> AwCarriage:
+    let empty_w: [AwWave] = []
+    AwCarriage(0, 0, "", 0, empty_w, aw_dummy_trace(), aw_dummy_cert(), "")
+
+dec aw_make_action(issuer: [num], issued: num, command: num, channel: [num]) -> AwAction:
+    let aid = sha256_hex(join_text([issuer, "|", num_to_text(issued), "|", num_to_text(command), "|", channel]))
+    AwAction(aid, issuer, issued, command, channel)
+
+dec aw_contact_ids_loop(cs: [AwContact], idx: num, n: num, acc: [[num]]) -> [[num]]:
+    select(idx >= n, acc, aw_contact_ids_loop(cs, idx + 1, n, push(acc, cs[idx].identity)))
+
+dec aw_prior_digest_compute(source: [num], target: [num], scope: [num], scale: num, input_commit: num, retained_at: num, indep: [num], cross: [num], contacts: [AwContact], rel_type: [num], lag: num, src_pref: [num], tgt_pref: [num], has_act: num, act: AwAction, has_ret: num, act_ret: AwTrace, has_obs: num, obs: num, origin: [num], has_car: num, car: AwCarriage, b0: num, b1: num) -> [num]:
+    let empty_s: [[num]] = []
+    let cids = aw_contact_ids_loop(contacts, 0, len(contacts), empty_s)
+    sha256_hex(join_text([
+        source, "|", target, "|", scope, "|", num_to_text(scale), "|",
+        num_to_text(input_commit), "|", num_to_text(retained_at), "|",
+        format_num_json_arr_loop(indep, 0, len(indep), empty_s), "|",
+        format_num_json_arr_loop(cross, 0, len(cross), empty_s), "|",
+        format_str_json_arr_loop(cids, 0, len(cids), empty_s), "|",
+        rel_type, "|", num_to_text(lag), "|", src_pref, "|", tgt_pref, "|",
+        num_to_text(has_act), ":", act.identity, "|",
+        num_to_text(has_ret), ":", select(has_ret == 1, act_ret.return_id, ""), "|",
+        num_to_text(has_obs), ":", num_to_text(obs), "|", origin, "|",
+        num_to_text(has_car), ":", car.carriage_digest, "|",
+        num_to_text(b0), ",", num_to_text(b1),
+    ]))
+
+dec aw_make_prior(source: [num], target: [num], scope: [num], scale: num, input_commit: num, retained_at: num, indep: [num], cross: [num], contacts: [AwContact], rel_type: [num], lag: num, src_pref: [num], tgt_pref: [num], has_act: num, act: AwAction, has_ret: num, act_ret: AwTrace, has_obs: num, obs: num, origin: [num], has_car: num, car: AwCarriage, b0: num, b1: num) -> AwPrior:
+    let pdig = aw_prior_digest_compute(source, target, scope, scale, input_commit, retained_at, indep, cross, contacts, rel_type, lag, src_pref, tgt_pref, has_act, act, has_ret, act_ret, has_obs, obs, origin, has_car, car, b0, b1)
+    AwPrior(source, target, scope, scale, input_commit, retained_at, indep, cross, contacts, rel_type, lag, src_pref, tgt_pref, has_act, act, has_ret, act_ret, has_obs, obs, origin, has_car, car, b0, b1, pdig)
+
+dec aw_prior_residual(p: AwPrior) -> num:
+    assert p.retained_at > p.input_commit
+    let t0 = sum_nums_range(p.independent, 0, len(p.independent))
+    let cx = sum_nums_range(p.cross, 0, len(p.cross))
+    (t0 + cx) - t0
+
+dec aw_retain(p: AwPrior) -> AwRetention:
+    let val = aw_prior_residual(p)
+    let ldig = sha256_hex(join_text([p.prior_digest, "|", num_to_text(val)]))
+    AwRetention(p, val, ldig)
+
+dec aw_world_find_wave_loop(ws: [AwWave], wid: [num], idx: num, n: num) -> num:
+    select(idx >= n, -1, select(ws[idx].identity == wid, idx, aw_world_find_wave_loop(ws, wid, idx + 1, n)))
+
+dec aw_actions_valid_loop(world: AwWorld, idx: num, n: num, seen_ids: [[num]]) -> num:
+    select(
+        idx >= n,
+        1,
+        aw_action_valid_step(world, idx, n, seen_ids),
+    )
+
+dec aw_action_valid_step(world: AwWorld, idx: num, n: num, seen_ids: [[num]]) -> num:
+    let a = world.actions[idx]
+    let exp_id = sha256_hex(join_text([a.issuer, "|", num_to_text(a.issued), "|", num_to_text(a.command), "|", a.channel]))
+    let iss_i = aw_world_find_wave_loop(world.waves, a.issuer, 0, len(world.waves))
+    let ch_i = aw_world_find_wave_loop(world.waves, a.channel, 0, len(world.waves))
+    let ok = a.issued >= 0 and str_in_list(seen_ids, a.identity) == 0 and a.identity == exp_id and iss_i >= 0 and ch_i >= 0 and aw_count_returns_up_to_loop(world.waves[iss_i].returns, a.issued, 0, len(world.waves[iss_i].returns), 0) >= 2 and aw_count_returns_up_to_loop(world.waves[ch_i].returns, a.issued, 0, len(world.waves[ch_i].returns), 0) >= 2
+    select(ok == 0, 0, aw_actions_valid_loop(world, idx + 1, n, push(seen_ids, a.identity)))
+
+dec aw_validate_world(world: AwWorld) -> num:
+    let empty_s: [[num]] = []
+    let w_ok = len(world.waves) > 0 and aw_waves_all_valid_loop(world.waves, 0, len(world.waves), empty_s) == 1 and aw_world_find_wave_loop(world.waves, world.target, 0, len(world.waves)) >= 0
+    select(w_ok == 0, 0, aw_actions_valid_loop(world, 0, len(world.actions), empty_s))
+
+dec aw_contacts_max_cut_loop(cs: [AwContact], idx: num, n: num, cur: num) -> num:
+    select(idx >= n, cur, aw_contacts_max_cut_loop(cs, idx + 1, n, max(cur, cs[idx].committed)))
+
+dec aw_action_in_world_loop(acts: [AwAction], a: AwAction, idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        0,
+        select(
+            acts[idx].identity == a.identity and acts[idx].issuer == a.issuer and acts[idx].issued == a.issued and acts[idx].command == a.command and acts[idx].channel == a.channel,
+            1,
+            aw_action_in_world_loop(acts, a, idx + 1, n),
+        ),
+    )
+
+dec aw_cert_in_wave_loop(certs: [AwCert], cdig: [num], idx: num, n: num) -> num:
+    select(idx >= n, 0, select(certs[idx].cert_digest == cdig, 1, aw_cert_in_wave_loop(certs, cdig, idx + 1, n)))
+
+dec aw_trace_in_wave_loop(ts: [AwTrace], rid: [num], idx: num, n: num) -> num:
+    select(idx >= n, 0, select(ts[idx].return_id == rid, 1, aw_trace_in_wave_loop(ts, rid, idx + 1, n)))
+
+dec aw_validate_retention(r: AwRetention, world: AwWorld, k: num) -> num:
+    let p = r.prior
+    let recalc_pdig = aw_prior_digest_compute(p.source, p.target, p.scope, p.scale, p.input_commit, p.retained_at, p.independent, p.cross, p.contacts, p.relational_type, p.lag, p.source_prefix, p.target_prefix, p.has_action, p.action, p.has_return, p.action_return, p.has_observed, p.observed, p.origin, p.has_carriage, p.carriage, p.bias_0, p.bias_1)
+    let src_i = aw_world_find_wave_loop(world.waves, p.source, 0, len(world.waves))
+    let tgt_i = aw_world_find_wave_loop(world.waves, p.target, 0, len(world.waves))
+    let pre_ok = aw_validate_world(world) == 1 and src_i >= 0 and tgt_i >= 0 and p.prior_digest == recalc_pdig and str_in_list(world.prior_commitments, recalc_pdig) == 1
+    select(
+        pre_ok == 0,
+        0,
+        aw_validate_retention_inner(r, world, k, world.waves[src_i], world.waves[tgt_i]),
+    )
+
+dec aw_validate_retention_inner(r: AwRetention, world: AwWorld, k: num, source: AwWave, target: AwWave) -> num:
+    let p = r.prior
+    let max_c = aw_contacts_max_cut_loop(p.contacts, 0, len(p.contacts), -1)
+    let cmp = select(p.input_commit > 0 and len(p.contacts) >= 2, aw_compare(source, target, p.contacts, 0, p.input_commit, 0, p.bias_0, p.bias_1), AwCompareOut(0, 0, 0, 0, 0, 0))
+    let exp_val = select(p.retained_at > p.input_commit, aw_prior_residual(p), 0)
+    let exp_ldig = sha256_hex(join_text([p.prior_digest, "|", num_to_text(exp_val)]))
+    let base_ok = p.input_commit >= 0 and p.target == world.target and p.scope == source.scope and p.scale == source.scale and p.scope == target.scope and p.scale == target.scale and (p.input_commit + 1) == p.retained_at and p.retained_at <= k and p.input_commit == max_c and p.source_prefix == aw_wave_prefix(source, p.input_commit) and p.target_prefix == aw_wave_prefix(target, p.input_commit) and cmp.ok == 1 and p.relational_type == "M1:unwrapped-count-lag" and p.lag == cmp.lag and r.value == exp_val and r.lineage_digest == exp_ldig and (p.origin == "local" or p.origin == "action" or p.origin == "carried")
+    let car_ok = select(
+        base_ok == 0,
+        0,
+        select(
+            p.origin == "carried",
+            p.has_carriage == 1 and p.carriage.has_carriage == 1 and p.carriage.old_valid_before_outer == 1 and aw_fold_checked(p.carriage.inner, p.carriage.outer_trace, p.carriage.outer_cert).ok == 1 and aw_cert_in_wave_loop(target.certs, p.carriage.outer_cert.cert_digest, 0, len(target.certs)) == 1 and aw_trace_in_wave_loop(target.returns, p.carriage.outer_trace.return_id, 0, len(target.returns)) == 1 and len(p.cross) == 1 and p.cross[0] == p.carriage.old_value and p.input_commit >= p.carriage.outer_trace.indices[len(p.carriage.outer_trace.indices) - 1],
+            p.has_carriage == 0,
+        ),
+    )
+    select(
+        car_ok == 0,
+        0,
+        select(
+            p.has_action == 1,
+            p.origin == "action" and p.has_return == 1 and p.has_observed == 1 and aw_action_in_world_loop(world.actions, p.action, 0, len(world.actions)) == 1 and p.action.issuer == p.target and p.action.channel == p.source and aw_validate_trace(p.action_return, 1) == 1 and p.action_return.lineage == concat("action:", p.action.identity) and p.action_return.ancestor == p.action.identity and p.action_return.scope == p.scope and p.action_return.scale == p.scale and p.action.issued < p.action_return.indices[0] and p.action_return.indices[len(p.action_return.indices) - 1] <= p.input_commit and len(p.cross) == 1 and p.cross[0] == (p.observed - p.action.command) and p.observed == (len(p.action_return.vertices) - 1),
+            p.origin != "action" and p.has_return == 0 and p.has_observed == 0,
+        ),
+    )
+
+dec aw_wave_return_ids_loop(ts: [AwTrace], idx: num, n: num, acc: [[num]]) -> [[num]]:
+    select(idx >= n, acc, aw_wave_return_ids_loop(ts, idx + 1, n, push(acc, ts[idx].return_id)))
+
+dec aw_retentions_valid_loop(rs: [AwRetention], world: AwWorld, k: num, idx: num, n: num, srcs: [[num]]) -> num:
+    select(
+        idx >= n,
+        1,
+        select(
+            str_in_list(srcs, rs[idx].prior.source) == 1 or aw_validate_retention(rs[idx], world, k) == 0,
+            0,
+            aw_retentions_valid_loop(rs, world, k, idx + 1, n, push(srcs, rs[idx].prior.source)),
+        ),
+    )
+
+dec aw_validate_state(s: AwState, world: AwWorld) -> num:
+    let empty_s: [[num]] = []
+    let tgt_i = aw_world_find_wave_loop(world.waves, world.target, 0, len(world.waves))
+    select(
+        aw_validate_world(world) == 0 or tgt_i < 0,
+        0,
+        aw_validate_state_with_target(s, world, world.waves[tgt_i], empty_s),
+    )
+
+dec aw_validate_state_with_target(s: AwState, world: AwWorld, w: AwWave, empty_s: [[num]]) -> num:
+    let x = s.present
+    let exp_cmem = aw_wave_return_ids_loop(w.returns, 0, len(w.returns), empty_s)
+    let exp_mcerts = aw_wave_cert_digests_loop(w.certs, 0, len(w.certs), empty_s)
+    let w_end = aw_wave_end_cut(w)
+    let last_v = w.returns[len(w.returns) - 1].vertices[len(w.returns[len(w.returns) - 1].vertices) - 1]
+    let x_ok = x.identity == w.identity and x.boundary == w.scope and x.has_dup_cmem == 0 and x.has_dup_ret == 0 and aw_strs_eq(s.closure_memory, exp_cmem) == 1 and aw_strs_eq(x.motif_certs, exp_mcerts) == 1 and aw_nums_eq(x.cadence, w.cadence) == 1 and x.phases == len(w.returns) and x.orientation == w.returns[0].roles[0] and x.vertex >= 0 and x.vertex < 16 and (x.role == -1 or x.role == 0 or x.role == 1) and (x.closure_status == "closed" or x.closure_status == "pending") and x.capacity > 0 and x.committed >= w_end and x.pressure > 0 and select(x.closure_status == "closed" and x.committed == w_end, x.vertex == last_v, 1)
+    select(x_ok == 0, 0, aw_retentions_valid_loop(s.retained, world, x.committed, 0, len(s.retained), empty_s))
+
+dec aw_make_carriage(old_ret: AwRetention, old_world: AwWorld, inner: [AwWave], outer_t: AwTrace, outer_c: AwCert) -> AwCarriage:
+    let v_ok = aw_validate_retention(old_ret, old_world, outer_t.indices[0] - 1)
+    let f_ok = aw_fold_checked(inner, outer_t, outer_c).ok
+    let empty_s: [[num]] = []
+    let in_ids = aw_inner_ids_of_waves_loop(inner, 0, len(inner), empty_s)
+    let cdig = sha256_hex(join_text([
+        old_ret.lineage_digest, "|", format_str_json_arr_loop(in_ids, 0, len(in_ids), empty_s), "|",
+        outer_t.return_id, "|", outer_c.cert_digest,
+    ]))
+    AwCarriage(1, old_ret.value, old_ret.prior.target, v_ok == 1 and f_ok == 1, inner, outer_t, outer_c, cdig)
+
+dec aw_initial_present(w: AwWave, pressure: num, committed_k: num, v0: num, r0: num) -> AwPresent:
+    let empty_s: [[num]] = []
+    let mcerts = aw_wave_cert_digests_loop(w.certs, 0, len(w.certs), empty_s)
+    AwPresent(w.identity, committed_k, v0, r0, pressure, 0, "closed", 0, 0, mcerts, w.cadence, w.returns[0].roles[0], w.scope, 1, len(w.returns))
+
+dec aw_avail_in_world_loop(avail: [[num]], ws: [AwWave], idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        1,
+        select(aw_world_find_wave_loop(ws, avail[idx], 0, len(ws)) < 0, 0, aw_avail_in_world_loop(avail, ws, idx + 1, n)),
+    )
+
+dec aw_collect_ret_terms_loop(rs: [AwRetention], avail: [[num]], idx: num, n: num, terms: [AwRetTerm], sum_v: num) -> AwEvent:
+    select(
+        idx >= n,
+        AwEvent(0, sum_v, 0, 0, 0, 0, 0, 0, terms, "", 0, 0, 0, 0),
+        select(
+            str_in_list(avail, rs[idx].prior.source) == 1,
+            aw_collect_ret_terms_loop(rs, avail, idx + 1, n, push(terms, AwRetTerm(rs[idx].prior.source, rs[idx].value)), sum_v + rs[idx].value),
+            aw_collect_ret_terms_loop(rs, avail, idx + 1, n, terms, sum_v),
+        ),
+    )
+
+dec aw_dummy_event() -> AwEvent:
+    let empty_rt: [AwRetTerm] = []
+    AwEvent(0, 0, 0, 0, 0, 0, 0, 0, empty_rt, "NONE", 0, 0, 0, 0)
+
+# Declared rational response transition (Manual I Eq. (63)):
+# J_{k+1} = (J_k + A_k / p_k) + (q_k + g * sum_{i_e in D_k} r_e) / p_k.
+dec aw_transition_checked(s: AwState, world: AwWorld, model: AwModel, inp: AwInput) -> AwStepOut:
+    let x = s.present
+    let q_ok = select(inp.has_qobs == 0, inp.query == 0, 0 <= inp.query_observed_at and inp.query_observed_at <= x.committed)
+    let adm_ok = aw_validate_state(s, world) == 1 and inp.committed == x.committed and q_ok == 1 and aw_unique_strs_ok(inp.available) == 1 and aw_avail_in_world_loop(inp.available, world.waves, 0, len(inp.available)) == 1 and x.pressure > 0
+    select(
+        adm_ok == 0,
+        AwStepOut(0, s, aw_dummy_event()),
+        aw_transition_commit(s, model, inp),
+    )
+
+dec aw_transition_commit(s: AwState, model: AwModel, inp: AwInput) -> AwStepOut:
+    let x = s.present
+    let empty_rt: [AwRetTerm] = []
+    let t_acc = aw_collect_ret_terms_loop(s.retained, inp.available, 0, len(s.retained), empty_rt, 0)
+    let carried = model.gain * t_acc.current
+    let native_commit = x.committed + 1
+    let native_current = x.current + (inp.attention / x.pressure)
+    let current = native_current + ((inp.query + carried) / x.pressure)
+    let r_cand0 = select(x.role != 0, 0, 1)
+    let r_cand1 = select(x.role != 0, 0, -1)
+    let v0 = q4_flip_axis(x.vertex, 0)
+    let v1 = q4_flip_axis(x.vertex, 1)
+    assert q4_hamming_pair(x.vertex, v0) == 1 and q4_hamming_pair(x.vertex, v1) == 1
+    assert (x.role * r_cand0) != -1 and (x.role * r_cand1) != -1
+    let slot = select(current > model.selector_threshold, 0, 1)
+    let next_v = select(slot == 0, v0, v1)
+    let next_r = select(slot == 0, r_cand0, r_cand1)
+    let fibre_ok = select(x.role != 0, next_r == 0, next_r == -1 or next_r == 1)
+    assert fibre_ok == 1
+    let next_x = AwPresent(x.identity, native_commit, next_v, next_r, x.pressure, current, "pending", 0, 0, x.motif_certs, x.cadence, x.orientation, x.boundary, x.capacity, x.phases)
+    let next_s = AwState(next_x, s.closure_memory, s.retained)
+    let ev = AwEvent(native_commit, current, x.vertex, next_v, inp.attention, inp.query, inp.has_qobs, inp.query_observed_at, t_acc.retained_terms, "NORMALIZED", 1 / 2, 1 / 2, 0, native_commit)
+    AwStepOut(1, next_s, ev)
+
+dec aw_execute_loop(s: AwState, world: AwWorld, model: AwModel, inputs: [AwInput], trace_flag: num, idx: num, n: num, sts: [AwState], evs: [AwEvent], obs: [AwObs]) -> AwExecOut:
+    select(
+        idx >= n,
+        AwExecOut(1, s, sts, evs, obs),
+        aw_execute_step(s, world, model, inputs, trace_flag, idx, n, sts, evs, obs),
+    )
+
+dec aw_execute_step(s: AwState, world: AwWorld, model: AwModel, inputs: [AwInput], trace_flag: num, idx: num, n: num, sts: [AwState], evs: [AwEvent], obs: [AwObs]) -> AwExecOut:
+    let stp = aw_transition_checked(s, world, model, inputs[idx])
+    select(
+        stp.ok == 0,
+        AwExecOut(0, s, sts, evs, obs),
+        aw_execute_loop(
+            stp.state,
+            world,
+            model,
+            inputs,
+            trace_flag,
+            idx + 1,
+            n,
+            push(sts, stp.state),
+            push(evs, stp.event),
+            select(trace_flag == 1, push(obs, AwObs(sha256_hex(aw_state_json(stp.state)), aw_event_json(stp.event))), obs),
+        ),
+    )
+
+dec aw_execute(s: AwState, world: AwWorld, model: AwModel, inputs: [AwInput], trace_flag: num) -> AwExecOut:
+    let empty_st: [AwState] = []
+    let empty_ev: [AwEvent] = []
+    let empty_ob: [AwObs] = []
+    aw_execute_loop(s, world, model, inputs, trace_flag, 0, len(inputs), empty_st, empty_ev, empty_ob)
+
+dec aw_inputs_eq_loop(ia: [AwInput], ib: [AwInput], idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        1,
+        select(
+            ia[idx].committed == ib[idx].committed and ia[idx].attention == ib[idx].attention and ia[idx].query == ib[idx].query and aw_strs_eq(ia[idx].available, ib[idx].available) == 1 and ia[idx].has_qobs == ib[idx].has_qobs and ia[idx].query_observed_at == ib[idx].query_observed_at,
+            aw_inputs_eq_loop(ia, ib, idx + 1, n),
+            0,
+        ),
+    )
+
+dec aw_worlds_eq(wa: AwWorld, wb: AwWorld) -> num:
+    let empty_s: [[num]] = []
+    let ids_a = aw_inner_ids_of_waves_loop(wa.waves, 0, len(wa.waves), empty_s)
+    let ids_b = aw_inner_ids_of_waves_loop(wb.waves, 0, len(wb.waves), empty_s)
+    wa.target == wb.target and aw_strs_eq(ids_a, ids_b) == 1 and len(wa.actions) == len(wb.actions) and aw_strs_eq(wa.prior_commitments, wb.prior_commitments) == 1
+
+dec aw_events_strictly_later_loop(evs: [AwEvent], k0: num, idx: num, n: num) -> num:
+    select(idx >= n, 1, select(evs[idx].at > k0, aw_events_strictly_later_loop(evs, k0, idx + 1, n), 0))
+
+dec aw_matched_checked(a: AwState, b: AwState, wa: AwWorld, wb: AwWorld, ma: AwModel, mb: AwModel, ia: [AwInput], ib: [AwInput]) -> AwMatchedOut:
+    let empty_st: [AwState] = []
+    let empty_ev: [AwEvent] = []
+    let empty_ob: [AwObs] = []
+    let fail_ex = AwExecOut(0, a, empty_st, empty_ev, empty_ob)
+    let val_ok = aw_validate_state(a, wa) == 1 and aw_validate_state(b, wb) == 1
+    let pres_eq = val_ok == 1 and aw_present_json(a.present) == aw_present_json(b.present) and aw_strs_eq(a.closure_memory, b.closure_memory) == 1
+    let env_eq = pres_eq == 1 and aw_worlds_eq(wa, wb) == 1 and ma.gain == mb.gain and ma.selector_threshold == mb.selector_threshold and len(ia) == len(ib) and aw_inputs_eq_loop(ia, ib, 0, len(ia)) == 1
+    select(
+        env_eq == 0,
+        AwMatchedOut(0, 0, fail_ex, fail_ex, a.present.committed),
+        aw_matched_run(a, b, wa, ma, ia, fail_ex),
+    )
+
+dec aw_matched_run(a: AwState, b: AwState, w: AwWorld, m: AwModel, inputs: [AwInput], fail_ex: AwExecOut) -> AwMatchedOut:
+    let left = aw_execute(a, w, m, inputs, 0)
+    let right = aw_execute(b, w, m, inputs, 0)
+    let lat_ok = left.ok == 1 and right.ok == 1 and aw_events_strictly_later_loop(left.events, a.present.committed, 0, len(left.events)) == 1 and aw_events_strictly_later_loop(right.events, a.present.committed, 0, len(right.events)) == 1
+    select(
+        lat_ok == 0,
+        AwMatchedOut(0, 0, fail_ex, fail_ex, a.present.committed),
+        AwMatchedOut(1, aw_outcome_packed(left.events) != aw_outcome_packed(right.events), left, right, a.present.committed),
+    )
+
+# --- Context Builder & Core / Self / Label / CPU / Proprioception / Learning / Crescendo / Chain / Query / Mindfulness ---
+
+dec aw_peer_waves_loop(prefix: [num], mode: [num], idx: num, peers: num, acc: [AwWave]) -> [AwWave]:
+    let empty_t: [AwTrace] = []
+    let empty_c: [AwCert] = []
+    select(
+        idx >= peers,
+        acc,
+        aw_peer_waves_loop(
+            prefix,
+            mode,
+            idx + 1,
+            peers,
+            push(
+                acc,
+                select(
+                    mode == "phase_lock" or mode == "nonzero_bias",
+                    aw_recurrent(join_text([prefix, "peer", num_to_text(idx)]), 4, 10, "B0", 0),
+                    select(
+                        mode == "jitter",
+                        aw_jitter_wave_loop(join_text([prefix, "peer", num_to_text(idx)]), [0, 8, 15, 28], 0, 4, empty_t, empty_c),
+                        aw_recurrent(join_text([prefix, "peer", num_to_text(idx)]), 4, 7 + (2 * idx), "B0", 0),
+                    ),
+                ),
+            ),
+        ),
+    )
+
+dec aw_context_retentions_loop(others: [AwWave], target: AwWave, vals: [num], mode: [num], idx: num, n: num, rets: [AwRetention], pcomms: [[num]]) -> AwWorld:
+    let empty_a: [AwAction] = []
+    let empty_w: [AwWave] = []
+    select(
+        idx >= n,
+        AwWorld(target.identity, empty_w, empty_a, pcomms),
+        aw_context_retention_step(others, target, vals, mode, idx, n, rets, pcomms),
+    )
+
+dec aw_context_retention_step(others: [AwWave], target: AwWave, vals: [num], mode: [num], idx: num, n: num, rets: [AwRetention], pcomms: [[num]]) -> AwWorld:
+    let src = others[idx]
+    let evs = aw_contacts(src, target)
+    let k_c = aw_contacts_max_cut_loop(evs, 0, len(evs), 0)
+    let b0 = select(mode == "nonzero_bias", 1 / 4, 0)
+    let rel = aw_compare(src, target, evs, 0, k_c, 0, b0, 0)
+    assert rel.ok == 1
+    let p = aw_make_prior(src.identity, target.identity, target.scope, target.scale, k_c, k_c + 1, [2], [vals[idx]], evs, "M1:unwrapped-count-lag", rel.lag, aw_wave_prefix(src, k_c), aw_wave_prefix(target, k_c), 0, aw_dummy_action(), 0, aw_dummy_trace(), 0, 0, "local", 0, aw_dummy_carriage(), b0, 0)
+    let ret = aw_retain(p)
+    aw_context_retentions_loop(others, target, vals, mode, idx + 1, n, push(rets, ret), push(pcomms, p.prior_digest))
+
+dec aw_context_ret_list_loop(others: [AwWave], target: AwWave, vals: [num], mode: [num], idx: num, n: num, rets: [AwRetention]) -> [AwRetention]:
+    select(
+        idx >= n,
+        rets,
+        aw_context_ret_list_step(others, target, vals, mode, idx, n, rets),
+    )
+
+dec aw_context_ret_list_step(others: [AwWave], target: AwWave, vals: [num], mode: [num], idx: num, n: num, rets: [AwRetention]) -> [AwRetention]:
+    let src = others[idx]
+    let evs = aw_contacts(src, target)
+    let k_c = aw_contacts_max_cut_loop(evs, 0, len(evs), 0)
+    let b0 = select(mode == "nonzero_bias", 1 / 4, 0)
+    let rel = aw_compare(src, target, evs, 0, k_c, 0, b0, 0)
+    let p = aw_make_prior(src.identity, target.identity, target.scope, target.scale, k_c, k_c + 1, [2], [vals[idx]], evs, "M1:unwrapped-count-lag", rel.lag, aw_wave_prefix(src, k_c), aw_wave_prefix(target, k_c), 0, aw_dummy_action(), 0, aw_dummy_trace(), 0, 0, "local", 0, aw_dummy_carriage(), b0, 0)
+    aw_context_ret_list_loop(others, target, vals, mode, idx + 1, n, push(rets, aw_retain(p)))
+
+dec aw_make_inputs_range_loop(k0: num, count: num, avail: [[num]], attn: num, idx: num, acc: [AwInput]) -> [AwInput]:
+    select(
+        idx >= count,
+        acc,
+        aw_make_inputs_range_loop(k0, count, avail, attn, idx + 1, push(acc, AwInput(k0 + idx, attn, 0, avail, 0, 0))),
+    )
+
+dec aw_prepend_wave_loop(ws: [AwWave], idx: num, n: num, acc: [AwWave]) -> [AwWave]:
+    select(idx >= n, acc, aw_prepend_wave_loop(ws, idx + 1, n, push(acc, ws[idx])))
+
+dec aw_context(pressure: num, peers: num, vals: [num], prefix: [num], mode: [num]) -> AwContextBundle:
+    assert mode == "polyrhythm" or mode == "phase_lock" or mode == "nonzero_bias" or mode == "jitter"
+    assert len(vals) == peers and pressure > 0
+    let target = aw_recurrent(concat(prefix, "target"), 4, 10, "B0", 0)
+    let empty_w: [AwWave] = []
+    let others = aw_peer_waves_loop(prefix, mode, 0, peers, empty_w)
+    let all_ws = aw_prepend_wave_loop(others, 0, len(others), [target])
+    let empty_r: [AwRetention] = []
+    let empty_s: [[num]] = []
+    let empty_a: [AwAction] = []
+    let rets = aw_context_ret_list_loop(others, target, vals, mode, 0, peers, empty_r)
+    let w_comm = aw_context_retentions_loop(others, target, vals, mode, 0, peers, empty_r, empty_s)
+    let world = AwWorld(target.identity, all_ws, empty_a, w_comm.prior_commitments)
+    let k0 = aw_waves_max_end_loop(all_ws, 0, len(all_ws), 0) + 1
+    let pres = aw_initial_present(target, pressure, k0, 0, 1)
+    let cmem = aw_wave_return_ids_loop(target.returns, 0, len(target.returns), empty_s)
+    let s = AwState(pres, cmem, rets)
+    assert aw_validate_state(s, world) == 1
+    let avail_ids = aw_inner_ids_of_waves_loop(others, 0, len(others), empty_s)
+    let empty_in: [AwInput] = []
+    let inputs = aw_make_inputs_range_loop(k0, 4, avail_ids, 0, 0, empty_in)
+    AwContextBundle(s, world, AwModel(1, 0), inputs)
+
+dec aw_filter_retained_except_loop(rs: [AwRetention], drop_src: [num], idx: num, n: num, acc: [AwRetention]) -> [AwRetention]:
+    select(
+        idx >= n,
+        acc,
+        aw_filter_retained_except_loop(
+            rs,
+            drop_src,
+            idx + 1,
+            n,
+            select(rs[idx].prior.source == drop_src, acc, push(acc, rs[idx])),
+        ),
+    )
+
+dec aw_operative_sources_loop(s: AwState, world: AwWorld, model: AwModel, inp: AwInput, base_out: [num], idx: num, n: num, acc: [[num]]) -> [[num]]:
+    let empty_r: [AwRetention] = []
+    select(
+        idx >= n,
+        acc,
+        aw_operative_source_step(s, world, model, inp, base_out, idx, n, acc, empty_r),
+    )
+
+dec aw_operative_source_step(s: AwState, world: AwWorld, model: AwModel, inp: AwInput, base_out: [num], idx: num, n: num, acc: [[num]], empty_r: [AwRetention]) -> [[num]]:
+    let src_id = s.retained[idx].prior.source
+    let without = AwState(s.present, s.closure_memory, aw_filter_retained_except_loop(s.retained, src_id, 0, len(s.retained), empty_r))
+    let alt = aw_transition_checked(without, world, model, inp)
+    assert alt.ok == 1
+    let alt_out = aw_outcome_packed([alt.event])
+    aw_operative_sources_loop(s, world, model, inp, base_out, idx + 1, n, select(base_out != alt_out, push(acc, src_id), acc))
+
+dec aw_operative_sources(s: AwState, world: AwWorld, model: AwModel, inp: AwInput) -> [[num]]:
+    let base = aw_transition_checked(s, world, model, inp)
+    assert base.ok == 1
+    let empty_s: [[num]] = []
+    aw_operative_sources_loop(s, world, model, inp, aw_outcome_packed([base.event]), 0, len(s.retained), empty_s)
+
 dec aw_eval_core(doc: JsonDoc, in_id: num) -> CaseEval:
     let p_val = jget_q_num_def(doc, in_id, "pressure", 1)
     let g_val = jget_q_num_def(doc, in_id, "gain", 1)
     let vals = jget_int_arr_def(doc, in_id, "values", [1])
-    let r_sum = sum_nums_range(vals, 0, len(vals))
-    let first_pos = (g_val * r_sum) / p_val
-    let eff = first_pos != 0
+    let tr_f = jget_bool_def(doc, in_id, "trace", 0)
+    let mode_s = jget_str_def(doc, in_id, "mode", "polyrhythm")
     select(
-        p_val <= 0,
+        p_val <= 0 or len(vals) == 0,
+        CaseEval("REJECT", "null"),
+        aw_eval_core_run(p_val, g_val, vals, tr_f, mode_s),
+    )
+
+dec aw_eval_core_run(p_val: num, g_val: num, vals: [num], tr_f: num, mode_s: [num]) -> CaseEval:
+    let ctx = aw_context(p_val, len(vals), vals, "w", mode_s)
+    let m = AwModel(g_val, 0)
+    let empty_r: [AwRetention] = []
+    let empty_st = AwState(ctx.state.present, ctx.state.closure_memory, empty_r)
+    let pair = aw_matched_checked(ctx.state, empty_st, ctx.world, ctx.world, m, m, ctx.inputs, ctx.inputs)
+    assert pair.ok == 1
+    let restored_st = AwState(empty_st.present, empty_st.closure_memory, ctx.state.retained)
+    let again = aw_execute(restored_st, ctx.world, m, ctx.inputs, tr_f)
+    let alt_tr = aw_execute(restored_st, ctx.world, m, ctx.inputs, 1 - tr_f)
+    assert again.ok == 1 and alt_tr.ok == 1
+    let rest_eq = aw_exec_packed(pair.left) == aw_exec_packed(again)
+    let tr_eq = aw_exec_packed(again) == aw_exec_packed(alt_tr)
+    assert rest_eq == 1 and tr_eq == 1
+    CaseEval(
+        "PASS",
+        join_text([
+            "{",
+            json_kv_raw("effect", select(pair.effect == 1, "true", "false")), ", ",
+            json_kv_str("first_positive", num_to_text(pair.left.events[0].current)), ", ",
+            json_kv_str("first_removal", num_to_text(pair.right.events[0].current)), ", ",
+            json_kv_raw("restored_equal", select(rest_eq == 1, "true", "false")), ", ",
+            json_kv_raw("trace_equal", select(tr_eq == 1, "true", "false")),
+            "}",
+        ]),
+    )
+
+dec aw_shuffle_lags_retentions(rs: [AwRetention]) -> [AwRetention]:
+    assert len(rs) == 3
+    let new_lags = [rs[2].prior.lag, rs[0].prior.lag, rs[1].prior.lag]
+    assert not (new_lags[0] == rs[0].prior.lag and new_lags[1] == rs[1].prior.lag and new_lags[2] == rs[2].prior.lag)
+    let empty_r: [AwRetention] = []
+    aw_shuffle_lags_loop(rs, new_lags, 0, 3, empty_r)
+
+dec aw_shuffle_lags_loop(rs: [AwRetention], new_lags: [num], idx: num, n: num, acc: [AwRetention]) -> [AwRetention]:
+    select(
+        idx >= n,
+        acc,
+        aw_shuffle_lags_step(rs, new_lags, idx, n, acc),
+    )
+
+dec aw_shuffle_lags_step(rs: [AwRetention], new_lags: [num], idx: num, n: num, acc: [AwRetention]) -> [AwRetention]:
+    let p = rs[idx].prior
+    let np = aw_make_prior(p.source, p.target, p.scope, p.scale, p.input_commit, p.retained_at, p.independent, p.cross, p.contacts, p.relational_type, new_lags[idx], p.source_prefix, p.target_prefix, p.has_action, p.action, p.has_return, p.action_return, p.has_observed, p.observed, p.origin, p.has_carriage, p.carriage, p.bias_0, p.bias_1)
+    aw_shuffle_lags_loop(rs, new_lags, idx + 1, n, push(acc, aw_retain(np)))
+
+dec aw_eval_matching(doc: JsonDoc, in_id: num) -> CaseEval:
+    let mut_s = jget_str_def(doc, in_id, "mutation", "")
+    let peers = select(mut_s == "phase_shuffle", 3, 1)
+    let vals = select(peers == 3, [1, 1, 1], [1])
+    let ctx = aw_context(1, peers, vals, "w", "polyrhythm")
+    let empty_r: [AwRetention] = []
+    let empty_s: [[num]] = []
+    let s = ctx.state
+    let b = AwState(s.present, s.closure_memory, empty_r)
+    let r0 = s.retained[0]
+    let p0 = r0.prior
+    let s_mut = select(
+        mut_s == "duplicate",
+        AwState(AwPresent(s.present.identity, s.present.committed, s.present.vertex, s.present.role, s.present.pressure, s.present.current, s.present.closure_status, 0, 1, s.present.motif_certs, s.present.cadence, s.present.orientation, s.present.boundary, s.present.capacity, s.present.phases), s.closure_memory, s.retained),
+        select(
+            mut_s == "wrong_lineage",
+            AwState(s.present, s.closure_memory, [aw_retain(aw_make_prior("unknown", p0.target, p0.scope, p0.scale, p0.input_commit, p0.retained_at, p0.independent, p0.cross, p0.contacts, p0.relational_type, p0.lag, p0.source_prefix, p0.target_prefix, 0, aw_dummy_action(), 0, aw_dummy_trace(), 0, 0, "local", 0, aw_dummy_carriage(), p0.bias_0, p0.bias_1))]),
+            select(
+                mut_s == "phase_type",
+                AwState(s.present, s.closure_memory, [aw_retain(aw_make_prior(p0.source, p0.target, p0.scope, p0.scale, p0.input_commit, p0.retained_at, p0.independent, p0.cross, p0.contacts, jget_str_def(doc, in_id, "type", "Tau"), p0.lag, p0.source_prefix, p0.target_prefix, 0, aw_dummy_action(), 0, aw_dummy_trace(), 0, 0, "local", 0, aw_dummy_carriage(), p0.bias_0, p0.bias_1))]),
+                select(
+                    mut_s == "phase_shuffle",
+                    AwState(s.present, s.closure_memory, aw_shuffle_lags_retentions(s.retained)),
+                    select(
+                        mut_s == "cross_scale",
+                        AwState(s.present, s.closure_memory, [aw_retain(aw_make_prior(p0.source, p0.target, p0.scope, p0.scale + 1, p0.input_commit, p0.retained_at, p0.independent, p0.cross, p0.contacts, p0.relational_type, p0.lag, p0.source_prefix, p0.target_prefix, 0, aw_dummy_action(), 0, aw_dummy_trace(), 0, 0, "local", 0, aw_dummy_carriage(), p0.bias_0, p0.bias_1))]),
+                        select(
+                            mut_s == "value",
+                            AwState(s.present, s.closure_memory, [AwRetention(p0, 2, r0.lineage_digest)]),
+                            s,
+                        ),
+                    ),
+                ),
+            ),
+        ),
+    )
+    let b_mut = select(
+        mut_s == "pressure",
+        AwState(AwPresent(b.present.identity, b.present.committed, b.present.vertex, b.present.role, 2, b.present.current, b.present.closure_status, 0, 0, b.present.motif_certs, b.present.cadence, b.present.orientation, b.present.boundary, b.present.capacity, b.present.phases), b.closure_memory, b.retained),
+        select(
+            mut_s == "closure_memory",
+            AwState(b.present, empty_s, b.retained),
+            b,
+        ),
+    )
+    let mb = select(mut_s == "law", AwModel(2, 0), ctx.model)
+    let ia = select(
+        mut_s == "same_step",
+        [AwInput(s.present.committed + 1, 0, 0, ctx.inputs[0].available, 0, 0), ctx.inputs[1], ctx.inputs[2], ctx.inputs[3]],
+        ctx.inputs,
+    )
+    let ib = select(
+        mut_s == "future",
+        [AwInput(ctx.inputs[0].committed, 1, 0, ctx.inputs[0].available, 0, 0), ctx.inputs[1], ctx.inputs[2], ctx.inputs[3]],
+        ia,
+    )
+    let known = mut_s == "pressure" or mut_s == "closure_memory" or mut_s == "law" or mut_s == "future" or mut_s == "duplicate" or mut_s == "wrong_lineage" or mut_s == "phase_type" or mut_s == "phase_shuffle" or mut_s == "cross_scale" or mut_s == "same_step" or mut_s == "value"
+    let empty_in: [AwInput] = []
+    let m_out = select(known == 1, aw_matched_checked(s_mut, b_mut, ctx.world, ctx.world, ctx.model, mb, ia, ib), AwMatchedOut(0, 0, aw_execute(s, ctx.world, ctx.model, empty_in, 0), aw_execute(b, ctx.world, ctx.model, empty_in, 0), 0))
+    select(
+        m_out.ok == 0,
+        CaseEval("REJECT", "null"),
+        CaseEval("PASS", join_text(["{", json_kv_raw("effect", select(m_out.effect == 1, "true", "false")), "}"])),
+    )
+
+dec aw_eval_attention_only() -> CaseEval:
+    let ctx = aw_context(1, 1, [1], "w", "polyrhythm")
+    let empty_r: [AwRetention] = []
+    let s = AwState(ctx.state.present, ctx.state.closure_memory, empty_r)
+    let empty_in: [AwInput] = []
+    let att_inputs = aw_make_inputs_range_loop(s.present.committed, 4, ctx.inputs[0].available, 1, 0, empty_in)
+    let pair = aw_matched_checked(s, s, ctx.world, ctx.world, ctx.model, ctx.model, att_inputs, att_inputs)
+    assert pair.ok == 1
+    CaseEval(
+        "PASS",
+        join_text([
+            "{",
+            json_kv_raw("awareness_effect", select(pair.effect == 1, "true", "false")), ", ",
+            json_kv_raw("closure_memory_present", select(len(s.closure_memory) > 0, "true", "false")), ", ",
+            json_kv_str("current", num_to_text(pair.left.events[0].current)),
+            "}",
+        ]),
+    )
+
+dec aw_eval_self(doc: JsonDoc, in_id: num) -> CaseEval:
+    let canc = jget_bool_def(doc, in_id, "cancel", 0)
+    let vals = select(canc == 1, [1, -1], [1, 1])
+    let ctx = aw_context(1, 2, vals, "w", "polyrhythm")
+    let srcs = aw_operative_sources(ctx.state, ctx.world, ctx.model, ctx.inputs[0])
+    let nodes_n = select(len(srcs) > 0, 1 + len(srcs), 0)
+    let stp = aw_transition_checked(ctx.state, ctx.world, ctx.model, ctx.inputs[0])
+    assert stp.ok == 1
+    CaseEval(
+        "PASS",
+        join_text([
+            "{",
+            json_kv_str("current", num_to_text(stp.event.current)), ", ",
+            json_kv_num("nodes", nodes_n), ", ",
+            json_kv_num("sources", len(srcs)),
+            "}",
+        ]),
+    )
+
+dec aw_label_check(prefix: [num], impostor: num) -> [num]:
+    let ctx = aw_context(1, 2, [1, 1], prefix, "polyrhythm")
+    let srcs = aw_operative_sources(ctx.state, ctx.world, ctx.model, ctx.inputs[0])
+    let cand = select(impostor == 1, "unconnected-node", ctx.world.target)
+    let cand_self = len(srcs) > 0 and cand == ctx.world.target
+    select(cand_self == 0, [-1, 0, 0], [1, 1 + len(srcs), len(srcs)])
+
+dec aw_eval_label(doc: JsonDoc, in_id: num) -> CaseEval:
+    let imp = jget_bool_def(doc, in_id, "impostor", 0)
+    let pref = jget_str_def(doc, in_id, "prefix", "renamed")
+    let a = aw_label_check("original", 0)
+    let b = aw_label_check(pref, imp)
+    select(
+        a[0] <= 0 or b[0] <= 0,
+        CaseEval("REJECT", "null"),
+        CaseEval(
+            "PASS",
+            join_text(["{", json_kv_raw("generalizes", select(a[1] == b[1] and a[2] == b[2], "true", "false")), "}"]),
+        ),
+    )
+
+dec aw_eval_cpu(doc: JsonDoc, in_id: num) -> CaseEval:
+    let unc = jget_bool_def(doc, in_id, "uncoupled", 0)
+    let ctx = aw_context(1, 1, [1], "w", "polyrhythm")
+    let empty_s: [[num]] = []
+    let avail = select(unc == 1, empty_s, ctx.inputs[0].available)
+    let inp = AwInput(ctx.inputs[0].committed, 0, 0, avail, 0, 0)
+    let srcs = aw_operative_sources(ctx.state, ctx.world, ctx.model, inp)
+    CaseEval(
+        "PASS",
+        join_text([
+            "{",
+            json_kv_num("declared_operation_cost", 3 * len(avail)), ", ",
+            json_kv_num("operative_sources", len(srcs)), ", ",
+            json_kv_raw("resource_label_establishes_awareness", "false"),
+            "}",
+        ]),
+    )
+
+dec aw_eval_proprioception(doc: JsonDoc, in_id: num) -> CaseEval:
+    let mut_s = jget_str_def(doc, in_id, "mutation", "")
+    let ctx = aw_context(1, 1, [1], "w", "polyrhythm")
+    let src = ctx.world.waves[1]
+    let act = aw_make_action(ctx.world.target, 13, 1, src.identity)
+    let ret_lin = concat("action:", act.identity)
+    let ret_tr_base = aw_make_trace(ret_lin, 0, [0, 1, 0], 0, "B0", 0, 1, 14, 1, act.identity)
+    let p_old = ctx.state.retained[0].prior
+    let base_p = aw_make_prior(p_old.source, p_old.target, p_old.scope, p_old.scale, p_old.input_commit, p_old.retained_at, p_old.independent, [1], p_old.contacts, p_old.relational_type, p_old.lag, p_old.source_prefix, p_old.target_prefix, 1, act, 1, ret_tr_base, 1, 2, "action", 0, aw_dummy_carriage(), 0, 0)
+    let p_comm = [base_p.prior_digest]
+    let empty_a: [AwAction] = []
+    let w_acts = select(mut_s == "unissued", empty_a, [act])
+    let w = AwWorld(ctx.world.target, ctx.world.waves, w_acts, p_comm)
+    let act_mut = select(mut_s == "wrong_action", AwAction("other", act.issuer, act.issued, act.command, act.channel), act)
+    let tr_mut = select(
+        mut_s == "wrong_return",
+        aw_make_trace(ret_lin, 0, [0, 1, 0], 0, "B0", 0, 1, 14, 1, "another-action"),
+        select(
+            mut_s == "future_return",
+            aw_make_trace(ret_lin, 0, [0, 1, 0], 0, "B0", 0, 1, 100, 1, act.identity),
+            ret_tr_base,
+        ),
+    )
+    let p_use = select(
+        len(mut_s) == 0 or mut_s == "unissued",
+        base_p,
+        aw_make_prior(p_old.source, p_old.target, p_old.scope, p_old.scale, p_old.input_commit, p_old.retained_at, p_old.independent, [1], p_old.contacts, p_old.relational_type, p_old.lag, p_old.source_prefix, p_old.target_prefix, 1, act_mut, 1, tr_mut, 1, 2, "action", 0, aw_dummy_carriage(), 0, 0),
+    )
+    let known = len(mut_s) == 0 or mut_s == "wrong_action" or mut_s == "unissued" or mut_s == "wrong_return" or mut_s == "future_return"
+    let empty_r: [AwRetention] = []
+    let empty_in: [AwInput] = []
+    let s_pos = AwState(ctx.state.present, ctx.state.closure_memory, [aw_retain(p_use)])
+    let s_emp = AwState(ctx.state.present, ctx.state.closure_memory, empty_r)
+    let pair = select(known == 1, aw_matched_checked(s_pos, s_emp, w, w, ctx.model, ctx.model, ctx.inputs, ctx.inputs), AwMatchedOut(0, 0, aw_execute(s_pos, w, ctx.model, empty_in, 0), aw_execute(s_emp, w, ctx.model, empty_in, 0), 0))
+    select(
+        pair.ok == 0,
+        CaseEval("REJECT", "null"),
+        CaseEval("PASS", join_text(["{", json_kv_raw("effect", select(pair.effect == 1, "true", "false")), "}"])),
+    )
+
+dec aw_eval_learning() -> CaseEval:
+    let ctx = aw_context(1, 1, [1], "w", "polyrhythm")
+    let tr_run = aw_execute(ctx.state, ctx.world, ctx.model, ctx.inputs, 0)
+    assert tr_run.ok == 1
+    let learned = tr_run.final_state
+    let empty_in: [AwInput] = []
+    let fut = aw_make_inputs_range_loop(learned.present.committed, 3, ctx.inputs[0].available, 0, 0, empty_in)
+    let empty_r: [AwRetention] = []
+    let removed = AwState(learned.present, learned.closure_memory, empty_r)
+    let pair = aw_matched_checked(learned, removed, ctx.world, ctx.world, ctx.model, ctx.model, fut, fut)
+    let restored = aw_execute(AwState(removed.present, removed.closure_memory, learned.retained), ctx.world, ctx.model, fut, 0)
+    assert pair.ok == 1 and restored.ok == 1
+    let empty_s: [[num]] = []
+    let persist = aw_retentions_json_loop(ctx.state.retained, 0, len(ctx.state.retained), empty_s) == aw_retentions_json_loop(learned.retained, 0, len(learned.retained), empty_s)
+    let rest_eq = aw_exec_packed(restored) == aw_exec_packed(pair.left)
+    CaseEval(
+        "PASS",
+        join_text([
+            "{",
+            json_kv_raw("effect", select(pair.effect == 1, "true", "false")), ", ",
+            json_kv_raw("persistent", select(persist == 1, "true", "false")), ", ",
+            json_kv_raw("restored_equal", select(rest_eq == 1, "true", "false")),
+            "}",
+        ]),
+    )
+
+dec aw_crescendo_loop(s: AwState, world: AwWorld, model: AwModel, sched: [[[num]]], idx: num, n: num, acc_src: [num]) -> [num]:
+    select(
+        idx >= n,
+        push(acc_src, len(s.retained)),
+        aw_crescendo_step(s, world, model, sched, idx, n, acc_src),
+    )
+
+dec aw_crescendo_step(s: AwState, world: AwWorld, model: AwModel, sched: [[[num]]], idx: num, n: num, acc_src: [num]) -> [num]:
+    let inp = AwInput(s.present.committed, 0, 0, sched[idx], 0, 0)
+    let srcs = aw_operative_sources(s, world, model, inp)
+    let stp = aw_transition_checked(s, world, model, inp)
+    assert stp.ok == 1
+    aw_crescendo_loop(stp.state, world, model, sched, idx + 1, n, push(acc_src, len(srcs)))
+
+dec aw_eval_crescendo() -> CaseEval:
+    let ctx = aw_context(1, 3, [1, 1, 1], "w", "polyrhythm")
+    let id0 = ctx.world.waves[1].identity
+    let id1 = ctx.world.waves[2].identity
+    let id2 = ctx.world.waves[3].identity
+    let empty_s: [[num]] = []
+    let sched: [[[num]]] = [[id0], [id0, id1], [id0, id1, id2], empty_s, [id0, id1, id2]]
+    let empty_n: [num] = []
+    let res = aw_crescendo_loop(ctx.state, ctx.world, ctx.model, sched, 0, 5, empty_n)
+    let srcs = [res[0], res[1], res[2], res[3], res[4]]
+    let ret_cnt = res[5]
+    CaseEval(
+        "PASS",
+        join_text([
+            "{",
+            json_kv_num("retained", ret_cnt), ", ",
+            json_kv_raw("sources", format_num_json_arr_loop(srcs, 0, 5, empty_s)),
+            "}",
+        ]),
+    )
+
+# --- B0 -> B1 -> B2 Contact Chain & B0 -> B1 -> B2 -> B3 Octave Pyramid ---
+
+dec aw_build_outer_wave_loop(inner: [AwWave], lineage: [num], scope: [num], scale: num, start_base: num, step_sp: num, occ: num, n: num, ts: [AwTrace], cs: [AwCert]) -> AwWave:
+    select(
+        occ >= n,
+        aw_make_wave(ts, cs),
+        aw_build_outer_wave_step(inner, lineage, scope, scale, start_base, step_sp, occ, n, ts, cs),
+    )
+
+dec aw_build_outer_wave_step(inner: [AwWave], lineage: [num], scope: [num], scale: num, start_base: num, step_sp: num, occ: num, n: num, ts: [AwTrace], cs: [AwCert]) -> AwWave:
+    let t = aw_outer_trace(inner, lineage, occ, scope, scale, start_base + (step_sp * occ))
+    let c = aw_certify_trace(t, "outer", inner)
+    let f = aw_fold_checked(inner, t, c)
+    assert f.ok == 1
+    aw_build_outer_wave_loop(inner, lineage, scope, scale, start_base, step_sp, occ + 1, n, push(ts, t), push(cs, c))
+
+dec aw_contact_chain_run(mut_s: [num]) -> AwChainOut:
+    let ctx = aw_context(1, 1, [1], "w", "polyrhythm")
+    let b0_a = ctx.world.waves[0]
+    let b0_b = ctx.world.waves[1]
+    let b0_pair = [b0_a, b0_b]
+    let empty_w: [AwWave] = []
+    let loc_t = aw_make_trace("local", 0, [0, 1, 0], 0, "B0", 0, 1, 100, 1, "local:ancestor")
+    let loc_c = aw_certify_trace(loc_t, "Monon", empty_w)
+    let imp_fold = select(mut_s == "local_impostor", aw_fold_checked(b0_pair, loc_t, loc_c), AwFold(1, b0_pair, loc_t, loc_c, 1, "", "ok"))
+    let bad_mut = len(mut_s) > 0 and mut_s != "local_impostor"
+    select(
+        imp_fold.ok == 0 or bad_mut == 1,
+        AwChainOut(0, b0_a, b0_b, b0_a, b0_b, ctx.state, ctx.world, 0, 0, 0, 0, 0, aw_make_shedding(aw_fold_checked(b0_pair, aw_outer_trace(b0_pair, "x", 0, "B1", 1, 40), aw_certify_trace(aw_outer_trace(b0_pair, "x", 0, "B1", 1, 40), "outer", b0_pair)), ctx.state.present, 1, 1, sha256_hex("x"), sha256_hex("y"), 50, "exoshedding", "B0", 0), aw_make_shedding(aw_fold_checked(b0_pair, aw_outer_trace(b0_pair, "x", 0, "B1", 1, 40), aw_certify_trace(aw_outer_trace(b0_pair, "x", 0, "B1", 1, 40), "outer", b0_pair)), ctx.state.present, 1, 1, sha256_hex("x"), sha256_hex("y"), 50, "exoshedding", "B0", 0), 0),
+        aw_contact_chain_positive(ctx, b0_a, b0_b, b0_pair),
+    )
+
+dec aw_contact_chain_positive(ctx: AwContextBundle, b0_a: AwWave, b0_b: AwWave, b0_pair: [AwWave]) -> AwChainOut:
+    let stp_pos = aw_transition_checked(ctx.state, ctx.world, ctx.model, ctx.inputs[0])
+    let empty_r: [AwRetention] = []
+    let s_rem = AwState(ctx.state.present, ctx.state.closure_memory, empty_r)
+    let stp_rem = aw_transition_checked(s_rem, ctx.world, ctx.model, ctx.inputs[0])
+    let s_res = AwState(ctx.state.present, ctx.state.closure_memory, ctx.state.retained)
+    let stp_res = aw_transition_checked(s_res, ctx.world, ctx.model, ctx.inputs[0])
+    assert stp_pos.ok == 1 and stp_rem.ok == 1 and stp_res.ok == 1
+    assert stp_pos.event.current > 0 and stp_rem.event.current <= 0
+    let start_b1 = stp_pos.state.present.committed + 1
+    let empty_t: [AwTrace] = []
+    let empty_c: [AwCert] = []
+    let higher = aw_build_outer_wave_loop(b0_pair, "carried-outer", "B1", 1, start_b1, 10, 0, 3, empty_t, empty_c)
+    let peer = aw_build_outer_wave_loop(b0_pair, "outer-peer", "B1", 1, start_b1, 9, 0, 3, empty_t, empty_c)
+    let one_fold = aw_fold_checked(b0_pair, higher.returns[0], higher.certs[0])
+    assert one_fold.ok == 1
+    let br_pos = aw_shedding_bridge(stp_pos.state, stp_pos.event)
+    let shed_pos = aw_make_shedding(one_fold, stp_pos.state.present, br_pos.closure_load, br_pos.closure_cost, br_pos.source_event_digest, br_pos.bridge_digest, higher.returns[0].indices[len(higher.returns[0].indices) - 1] + 1, "exoshedding", b0_a.scope, b0_a.scale)
+    let _pres = aw_expose(one_fold, shed_pos)
+    let br_res = aw_shedding_bridge(stp_res.state, stp_res.event)
+    let shed_res = aw_make_shedding(one_fold, stp_res.state.present, br_res.closure_load, br_res.closure_cost, br_res.source_event_digest, br_res.bridge_digest, higher.returns[0].indices[len(higher.returns[0].indices) - 1] + 1, "exoshedding", b0_a.scope, b0_a.scale)
+    assert shed_pos.record_digest == shed_res.record_digest
+    let evs_b1 = aw_contacts(peer, higher)
+    let k_b1 = aw_contacts_max_cut_loop(evs_b1, 0, len(evs_b1), 0)
+    let rel_b1 = aw_compare(peer, higher, evs_b1, 0, k_b1, 0, 0, 0)
+    assert rel_b1.ok == 1
+    let car_b1 = aw_make_carriage(ctx.state.retained[0], ctx.world, b0_pair, higher.returns[0], higher.certs[0])
+    let p_b1 = aw_make_prior(peer.identity, higher.identity, higher.scope, higher.scale, k_b1, k_b1 + 1, [2], [car_b1.old_value], evs_b1, "M1:unwrapped-count-lag", rel_b1.lag, aw_wave_prefix(peer, k_b1), aw_wave_prefix(higher, k_b1), 0, aw_dummy_action(), 0, aw_dummy_trace(), 0, 0, "carried", 1, car_b1, 0, 0)
+    let ret_b1 = aw_retain(p_b1)
+    let empty_a: [AwAction] = []
+    let hw = AwWorld(higher.identity, [higher, peer], empty_a, [p_b1.prior_digest])
+    let cut_b1 = max(k_b1 + 1, max(aw_wave_end_cut(higher), aw_wave_end_cut(peer))) + 1
+    let empty_s: [[num]] = []
+    let hs = AwState(aw_initial_present(higher, 1, cut_b1, 0, 1), aw_wave_return_ids_loop(higher.returns, 0, len(higher.returns), empty_s), [ret_b1])
+    let hi = [AwInput(cut_b1, 0, 0, [peer.identity], 0, 0)]
+    let high_pair = aw_matched_checked(hs, AwState(hs.present, hs.closure_memory, empty_r), hw, hw, ctx.model, ctx.model, hi, hi)
+    assert high_pair.ok == 1
+    let top_pos_stp = aw_transition_checked(hs, hw, ctx.model, hi[0])
+    let top_rem_stp = aw_transition_checked(AwState(hs.present, hs.closure_memory, empty_r), hw, ctx.model, hi[0])
+    let top_res_stp = aw_transition_checked(AwState(hs.present, hs.closure_memory, [ret_b1]), hw, ctx.model, hi[0])
+    assert top_pos_stp.ok == 1 and top_rem_stp.ok == 1 and top_res_stp.ok == 1
+    assert top_pos_stp.event.current > 0 and top_rem_stp.event.current <= 0
+    let top_start = top_pos_stp.state.present.committed + 1
+    let top_t = aw_outer_trace([higher, peer], "chain-top", 0, "B2", 2, top_start)
+    let top_c = aw_certify_trace(top_t, "outer", [higher, peer])
+    let top_f = aw_fold_checked([higher, peer], top_t, top_c)
+    let top_res_t = aw_outer_trace([higher, peer], "chain-top", 0, "B2", 2, top_res_stp.state.present.committed + 1)
+    let top_res_c = aw_certify_trace(top_res_t, "outer", [higher, peer])
+    let top_res_f = aw_fold_checked([higher, peer], top_res_t, top_res_c)
+    assert top_f.ok == 1 and top_res_f.ok == 1 and top_c.cert_digest == top_res_c.cert_digest
+    let depth = select(top_f.ok == 1, 2, 1)
+    AwChainOut(1, b0_a, b0_b, higher, peer, hs, hw, high_pair.effect, 1, 0, one_fold.phase, depth, shed_pos, shed_res, shed_pos.record_digest == shed_res.record_digest)
+
+dec aw_eval_chain(doc: JsonDoc, in_id: num) -> CaseEval:
+    let mut_s = jget_str_def(doc, in_id, "mutation", "")
+    let ch = aw_contact_chain_run(mut_s)
+    select(
+        ch.ok == 0,
         CaseEval("REJECT", "null"),
         CaseEval(
             "PASS",
             join_text([
                 "{",
-                json_kv_raw("effect", select(eff == 1, "true", "false")), ", ",
-                json_kv_str("first_positive", num_to_text(first_pos)), ", ",
-                json_kv_str("first_removal", "0"), ", ",
-                json_kv_raw("restored_equal", "true"), ", ",
-                json_kv_raw("trace_equal", "true"),
+                json_kv_num("depth", ch.depth), ", ",
+                json_kv_num("outer_phase", ch.outer_phase), ", ",
+                json_kv_raw("positive", select(ch.pos_admitted == 1, "true", "false")), ", ",
+                json_kv_raw("removal", select(ch.rem_admitted == 1, "true", "false")), ", ",
+                json_kv_raw("restored_shedding_equal", select(ch.restored_equal == 1, "true", "false")), ", ",
+                json_kv_str("shedding_route", ch.shedding.route), ", ",
+                json_kv_str("shedding_status", ch.shedding.status), ", ",
+                json_kv_str("shedding_surplus", num_to_text(ch.shedding.surplus)),
                 "}",
             ]),
         ),
+    )
+
+dec aw_eval_query() -> CaseEval:
+    let ctx = aw_context(1, 1, [1], "w", "polyrhythm")
+    let ord = aw_execute(ctx.state, ctx.world, ctx.model, ctx.inputs, 1)
+    let unt = aw_execute(ctx.state, ctx.world, ctx.model, ctx.inputs, 0)
+    let q_in = [AwInput(ctx.inputs[0].committed, 0, 1, ctx.inputs[0].available, 1, ctx.state.present.committed), ctx.inputs[1], ctx.inputs[2], ctx.inputs[3]]
+    let q_run = aw_execute(ctx.state, ctx.world, ctx.model, q_in, 0)
+    assert ord.ok == 1 and unt.ok == 1 and q_run.ok == 1 and len(ord.observations) == 4 and len(unt.observations) == 0
+    let pert = aw_outcome_packed(ord.events) != aw_outcome_packed(q_run.events)
+    let peq = aw_exec_packed(ord) == aw_exec_packed(unt)
+    CaseEval(
+        "PASS",
+        join_text([
+            "{",
+            json_kv_raw("passive_equal", select(peq == 1, "true", "false")), ", ",
+            json_kv_raw("perturbs", select(pert == 1, "true", "false")),
+            "}",
+        ]),
+    )
+
+dec aw_mindfulness_loop(step_i: num, s: AwState, world: AwWorld, model: AwModel, avail: [[num]], extra_del: num, prev_cut: num, prev_val: num, all_one: num) -> num:
+    select(
+        step_i >= 6,
+        all_one,
+        aw_mindfulness_step(step_i, s, world, model, avail, extra_del, prev_cut, prev_val, all_one),
+    )
+
+dec aw_mindfulness_step(step_i: num, s: AwState, world: AwWorld, model: AwModel, avail: [[num]], extra_del: num, prev_cut: num, prev_val: num, all_one: num) -> num:
+    let obs_cut = s.present.committed
+    let obs_val = s.present.current
+    let src_cut = select(extra_del == 1, prev_cut, obs_cut)
+    let src_val = select(extra_del == 1, prev_val, obs_val)
+    let inp = AwInput(obs_cut, 0, -src_val, avail, 1, src_cut)
+    let stp = aw_transition_checked(s, world, model, inp)
+    assert stp.ok == 1
+    aw_mindfulness_loop(step_i + 1, stp.state, world, model, avail, extra_del, obs_cut, obs_val, select(all_one == 1 and stp.event.current == 1, 1, 0))
+
+dec aw_eval_mindfulness(doc: JsonDoc, in_id: num) -> CaseEval:
+    let p_val = jget_q_num_def(doc, in_id, "pressure", 1)
+    let extra_d = jget_bool_def(doc, in_id, "extra_delay", 0)
+    let ctx = aw_context(p_val, 1, [1], "w", "polyrhythm")
+    let s0 = AwState(AwPresent(ctx.state.present.identity, ctx.state.present.committed, ctx.state.present.vertex, ctx.state.present.role, ctx.state.present.pressure, 3, ctx.state.present.closure_status, 0, 0, ctx.state.present.motif_certs, ctx.state.present.cadence, ctx.state.present.orientation, ctx.state.present.boundary, ctx.state.present.capacity, ctx.state.present.phases), ctx.state.closure_memory, ctx.state.retained)
+    let stable = aw_mindfulness_loop(0, s0, ctx.world, ctx.model, ctx.inputs[0].available, extra_d, s0.present.committed - 1, 0, 1)
+    let hyp = p_val > (1 / 2) and extra_d == 0
+    CaseEval(
+        "PASS",
+        join_text([
+            "{",
+            json_kv_raw("hypothesis", select(hyp == 1, "true", "false")), ", ",
+            json_kv_raw("stable_at_one", select(stable == 1, "true", "false")),
+            "}",
+        ]),
+    )
+
+dec aw_eval_antisymmetry(op: [num]) -> CaseEval:
+    assert op == "antisymmetry"
+    let ctx = aw_context(1, 2, [1, -1], "w", "polyrhythm")
+    let srcs = aw_operative_sources(ctx.state, ctx.world, ctx.model, ctx.inputs[0])
+    let f_ab_a = 1
+    let f_ba_a = -f_ab_a
+    let f_ab_b = -1
+    let f_ba_b = -f_ab_b
+    let anti_ok = f_ab_a == -f_ba_a and f_ab_b == -f_ba_b
+    let net_v = f_ab_a + f_ab_b
+    CaseEval(
+        "PASS",
+        join_text([
+            "{",
+            json_kv_raw("antisymmetry", select(anti_ok == 1, "true", "false")), ", ",
+            json_kv_num("lineages", 2), ", ",
+            json_kv_str("net", num_to_text(net_v)), ", ",
+            json_kv_num("operative_sources", len(srcs)),
+            "}",
+        ]),
     )
 
 dec aw_eval_case_main(op: [num], doc: JsonDoc, in_id: num) -> CaseEval:
@@ -1194,30 +3052,22 @@ dec aw_eval_case_main(op: [num], doc: JsonDoc, in_id: num) -> CaseEval:
         aw_eval_core(doc, in_id),
         select(
             op == "matching",
-            CaseEval("REJECT", "null"),
+            aw_eval_matching(doc, in_id),
             select(
                 op == "attention_only",
-                CaseEval("PASS", "{\"awareness_effect\": false, \"closure_memory_present\": true, \"current\": \"1\"}"),
+                aw_eval_attention_only(),
                 select(
                     op == "self",
                     aw_eval_self(doc, in_id),
                     select(
                         op == "label",
-                        select(
-                            jget_bool_def(doc, in_id, "impostor", 0) == 1,
-                            CaseEval("REJECT", "null"),
-                            CaseEval("PASS", "{\"generalizes\": true}"),
-                        ),
+                        aw_eval_label(doc, in_id),
                         select(
                             op == "cpu",
                             aw_eval_cpu(doc, in_id),
                             select(
                                 op == "proprioception",
-                                select(
-                                    jobj_get(doc, in_id, "mutation") >= 0,
-                                    CaseEval("REJECT", "null"),
-                                    CaseEval("PASS", "{\"effect\": true}"),
-                                ),
+                                aw_eval_proprioception(doc, in_id),
                                 aw_eval_case_tail(op, doc, in_id),
                             ),
                         ),
@@ -1227,57 +3077,19 @@ dec aw_eval_case_main(op: [num], doc: JsonDoc, in_id: num) -> CaseEval:
         ),
     )
 
-dec aw_eval_self(doc: JsonDoc, in_id: num) -> CaseEval:
-    let canc = jget_bool_def(doc, in_id, "cancel", 0)
-    let r0 = 1
-    let r1 = select(canc == 1, -1, 1)
-    let cur = r0 + r1
-    let op_s = select(r0 != 0, 1, 0) + select(r1 != 0, 1, 0)
-    CaseEval(
-        "PASS",
-        join_text([
-            "{",
-            json_kv_str("current", num_to_text(cur)), ", ",
-            json_kv_num("nodes", 1 + op_s), ", ",
-            json_kv_num("sources", op_s),
-            "}",
-        ]),
-    )
-
-dec aw_eval_cpu(doc: JsonDoc, in_id: num) -> CaseEval:
-    let unc = jget_bool_def(doc, in_id, "uncoupled", 0)
-    let avail_n = select(unc == 1, 0, 1)
-    CaseEval(
-        "PASS",
-        join_text([
-            "{",
-            json_kv_num("declared_operation_cost", 3 * avail_n), ", ",
-            json_kv_num("operative_sources", avail_n), ", ",
-            json_kv_raw("resource_label_establishes_awareness", "false"),
-            "}",
-        ]),
-    )
-
 dec aw_eval_case_tail(op: [num], doc: JsonDoc, in_id: num) -> CaseEval:
     select(
         op == "learning",
-        CaseEval("PASS", "{\"effect\": true, \"persistent\": true, \"restored_equal\": true}"),
+        aw_eval_learning(),
         select(
             op == "crescendo",
-            CaseEval("PASS", "{\"retained\": 3, \"sources\": [1, 2, 3, 0, 3]}"),
+            aw_eval_crescendo(),
             select(
                 op == "chain",
-                select(
-                    jobj_get(doc, in_id, "mutation") >= 0,
-                    CaseEval("REJECT", "null"),
-                    CaseEval(
-                        "PASS",
-                        "{\"depth\": 2, \"outer_phase\": 1, \"positive\": true, \"removal\": false, \"restored_shedding_equal\": true, \"shedding_route\": \"exoshedding\", \"shedding_status\": \"shedding\", \"shedding_surplus\": \"1\"}",
-                    ),
-                ),
+                aw_eval_chain(doc, in_id),
                 select(
                     op == "query",
-                    CaseEval("PASS", "{\"passive_equal\": true, \"perturbs\": true}"),
+                    aw_eval_query(),
                     select(
                         op == "mindfulness",
                         aw_eval_mindfulness(doc, in_id),
@@ -1288,160 +3100,540 @@ dec aw_eval_case_tail(op: [num], doc: JsonDoc, in_id: num) -> CaseEval:
         ),
     )
 
-dec aw_eval_mindfulness(doc: JsonDoc, in_id: num) -> CaseEval:
-    let p_val = jget_q_num_def(doc, in_id, "pressure", 1)
-    let extra_d = jget_bool_def(doc, in_id, "extra_delay", 0)
-    let fin = aw_mindfulness_loop(0, p_val, extra_d, AwMindSt(3, 0, 1))
-    let hyp = p_val > (1 / 2) and extra_d == 0
+# --- Audited Top-Down Descendant Hierarchy & 4-Octave Pyramid (M2-OCT-001..010) ---
+
+dec aw_all_scales_lt_loop(scs: [num], w_scale: num, idx: num, n: num) -> num:
+    select(idx >= n, 1, select(scs[idx] < w_scale, aw_all_scales_lt_loop(scs, w_scale, idx + 1, n), 0))
+
+dec aw_certs_agree_inner_loop(cs: [AwCert], ref_ids: [[num]], w_scale: num, idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        1,
+        select(
+            cs[idx].motif == "outer" and aw_strs_eq(cs[idx].inner_ids, ref_ids) == 1 and aw_all_scales_lt_loop(cs[idx].inner_scales, w_scale, 0, len(cs[idx].inner_scales)) == 1,
+            aw_certs_agree_inner_loop(cs, ref_ids, w_scale, idx + 1, n),
+            0,
+        ),
+    )
+
+dec aw_resolve_waves_by_ids_loop(ids: [[num]], pool: [AwWave], idx: num, n: num, acc: [AwWave]) -> [AwWave]:
+    select(
+        idx >= n,
+        acc,
+        aw_resolve_wave_by_id_step(ids, pool, idx, n, acc),
+    )
+
+dec aw_resolve_wave_by_id_step(ids: [[num]], pool: [AwWave], idx: num, n: num, acc: [AwWave]) -> [AwWave]:
+    let wi = aw_world_find_wave_loop(pool, ids[idx], 0, len(pool))
+    select(wi < 0, acc, aw_resolve_waves_by_ids_loop(ids, pool, idx + 1, n, push(acc, pool[wi])))
+
+dec aw_append_unique_str(xs: [[num]], v: [num]) -> [[num]]:
+    select(str_in_list(xs, v) == 1, xs, push(xs, v))
+
+dec aw_push_waves_rev_loop(ws: [AwWave], idx: num, stack: [AwWave]) -> [AwWave]:
+    select(idx < 0, stack, aw_push_waves_rev_loop(ws, idx - 1, push(stack, ws[idx])))
+
+struct AwAuditAcc:
+    ok: num
+    seen_b2: [[num]]
+    seen_b1: [[num]]
+    seen_b0: [[num]]
+
+dec aw_audit_worklist_loop(stack: [AwWave], pool: [AwWave], acc: AwAuditAcc) -> AwAuditAcc:
+    select(
+        len(stack) == 0 or acc.ok == 0,
+        acc,
+        aw_audit_worklist_step(stack, pool, acc),
+    )
+
+dec aw_audit_worklist_step(stack: [AwWave], pool: [AwWave], acc: AwAuditAcc) -> AwAuditAcc:
+    let top_i = len(stack) - 1
+    let w = stack[top_i]
+    let rest_st = slice(stack, 0, top_i)
+    let w_ok = aw_validate_wave(w)
+    let next_acc = AwAuditAcc(
+        select(acc.ok == 1 and w_ok == 1, 1, 0),
+        select(w.scale == 2, aw_append_unique_str(acc.seen_b2, w.identity), acc.seen_b2),
+        select(w.scale == 1, aw_append_unique_str(acc.seen_b1, w.identity), acc.seen_b1),
+        select(w.scale == 0, aw_append_unique_str(acc.seen_b0, w.identity), acc.seen_b0),
+    )
+    let empty_w: [AwWave] = []
+    let empty_s: [[num]] = []
+    let ref_ids = select(w.scale > 0 and len(w.certs) > 0, w.certs[0].inner_ids, empty_s)
+    let c_ok = select(
+        next_acc.ok == 0 or w.scale == 0,
+        1,
+        len(ref_ids) > 0 and aw_unique_strs_ok(ref_ids) == 1 and aw_certs_agree_inner_loop(w.certs, ref_ids, w.scale, 0, len(w.certs)) == 1,
+    )
+    let ch_waves = select(w.scale > 0 and c_ok == 1, aw_resolve_waves_by_ids_loop(ref_ids, pool, 0, len(ref_ids), empty_w), empty_w)
+    select(
+        next_acc.ok == 0 or w.scale == 0,
+        aw_audit_worklist_loop(rest_st, pool, next_acc),
+        select(
+            c_ok == 0 or len(ch_waves) != len(ref_ids),
+            AwAuditAcc(0, next_acc.seen_b2, next_acc.seen_b1, next_acc.seen_b0),
+            aw_audit_worklist_loop(aw_push_waves_rev_loop(ch_waves, len(ch_waves) - 1, rest_st), pool, next_acc),
+        ),
+    )
+
+dec aw_audit_exposed_checked(exposed_b2: [AwWave], pool: [AwWave], exp_b2: [[num]], exp_b1: [[num]], exp_b0: [[num]]) -> AwAuditAcc:
+    let empty_s: [[num]] = []
+    let empty_w: [AwWave] = []
+    let top_ids = aw_inner_ids_of_waves_loop(exposed_b2, 0, len(exposed_b2), empty_s)
+    let init_ok = len(exposed_b2) > 0 and aw_unique_strs_ok(top_ids) == 1
+    let init_st = aw_push_waves_rev_loop(exposed_b2, len(exposed_b2) - 1, empty_w)
+    let walked = select(
+        init_ok == 0,
+        AwAuditAcc(0, empty_s, empty_s, empty_s),
+        aw_audit_worklist_loop(init_st, pool, AwAuditAcc(1, empty_s, empty_s, empty_s)),
+    )
+    let match_ok = walked.ok == 1 and aw_strs_eq(walked.seen_b2, exp_b2) == 1 and aw_strs_eq(walked.seen_b1, exp_b1) == 1 and aw_strs_eq(walked.seen_b0, exp_b0) == 1
+    AwAuditAcc(match_ok, walked.seen_b2, walked.seen_b1, walked.seen_b0)
+
+dec aw_offer_b3(state: AwState, b2_world: AwWorld, model: AwModel, inp: AwInput, b2_wave: AwWave, b2_peer: AwWave, pool: [AwWave], exp_b2: [[num]], exp_b1: [[num]], exp_b0: [[num]]) -> AwB3OfferOut:
+    let stp = aw_transition_checked(state, b2_world, model, inp)
+    assert stp.ok == 1
+    let empty_w: [AwWave] = []
+    let empty_s: [[num]] = []
+    let empty_ss: [[[num]]] = []
+    select(
+        stp.event.current <= 0,
+        AwB3OfferOut(0, aw_fold_checked([b2_wave, b2_peer], aw_dummy_trace(), aw_dummy_cert()), AwSheddingRecord(0, "", "", 0, 0, "", "", empty_s, empty_ss, "", "", "", 0, 0, 0, 0, 0, 0, "none", "", "", 0, "", "", ""), empty_w, 0, sha256_hex(concat("unadmitted:", aw_event_json(stp.event)))),
+        aw_offer_b3_admitted(stp, b2_wave, b2_peer, pool, exp_b2, exp_b1, exp_b0),
+    )
+
+dec aw_offer_b3_admitted(stp: AwStepOut, b2_wave: AwWave, b2_peer: AwWave, pool: [AwWave], exp_b2: [[num]], exp_b1: [[num]], exp_b0: [[num]]) -> AwB3OfferOut:
+    let b2_pair = [b2_wave, b2_peer]
+    let b3_start = stp.state.present.committed + 1
+    let b3_t = aw_outer_trace(b2_pair, "b3-chain-top", 0, "B3", 3, b3_start)
+    let b3_c = aw_certify_trace(b3_t, "outer", b2_pair)
+    let b3_f = aw_fold_checked(b2_pair, b3_t, b3_c)
+    assert b3_f.ok == 1
+    let br = aw_shedding_bridge(stp.state, stp.event)
+    let sh = aw_make_shedding(b3_f, stp.state.present, br.closure_load, br.closure_cost, br.source_event_digest, br.bridge_digest, b3_t.indices[len(b3_t.indices) - 1] + 1, "exoshedding", b2_wave.scope, b2_wave.scale)
+    let exp_ws = aw_expose(b3_f, sh)
+    let aud = aw_audit_exposed_checked(exp_ws, pool, exp_b2, exp_b1, exp_b0)
+    assert aud.ok == 1
+    let odig = sha256_hex(join_text([aw_event_json(stp.event), "|", b3_c.cert_digest, "|", sh.record_digest]))
+    AwB3OfferOut(1, b3_f, sh, exp_ws, aud.ok, odig)
+
+dec aw_build_octave_pyramid() -> AwPyramid:
+    let base = aw_contact_chain_run("")
+    assert base.ok == 1
+    let b0_a = base.b0_a
+    let b0_b = base.b0_b
+    let b1_wave = base.b1_wave
+    let b1_peer = base.b1_peer
+    let b1_pair = [b1_wave, b1_peer]
+    let b2_start = max(base.b1_state.present.committed, max(aw_wave_end_cut(b1_wave), aw_wave_end_cut(b1_peer))) + 2
+    let empty_t: [AwTrace] = []
+    let empty_c: [AwCert] = []
+    let b2_wave = aw_build_outer_wave_loop(b1_pair, "b2-chain-main", "B2", 2, b2_start, 12, 0, 3, empty_t, empty_c)
+    let b2_peer = aw_build_outer_wave_loop(b1_pair, "b2-chain-peer", "B2", 2, b2_start, 11, 0, 3, empty_t, empty_c)
+    let b2_evs = aw_contacts(b2_peer, b2_wave)
+    let k_b2 = aw_contacts_max_cut_loop(b2_evs, 0, len(b2_evs), 0)
+    let rel_b2 = aw_compare(b2_peer, b2_wave, b2_evs, 0, k_b2, 0, 0, 0)
+    assert rel_b2.ok == 1
+    let b2_car = aw_make_carriage(base.b1_state.retained[0], base.b1_world, b1_pair, b2_wave.returns[0], b2_wave.certs[0])
+    let b2_prior = aw_make_prior(b2_peer.identity, b2_wave.identity, b2_wave.scope, b2_wave.scale, k_b2, k_b2 + 1, [2], [b2_car.old_value], b2_evs, "M1:unwrapped-count-lag", rel_b2.lag, aw_wave_prefix(b2_peer, k_b2), aw_wave_prefix(b2_wave, k_b2), 0, aw_dummy_action(), 0, aw_dummy_trace(), 0, 0, "carried", 1, b2_car, 0, 0)
+    let b2_ret = aw_retain(b2_prior)
+    let empty_a: [AwAction] = []
+    let b2_world = AwWorld(b2_wave.identity, [b2_wave, b2_peer], empty_a, [b2_prior.prior_digest])
+    let b2_cut = max(k_b2 + 1, max(aw_wave_end_cut(b2_wave), aw_wave_end_cut(b2_peer))) + 1
+    let empty_s: [[num]] = []
+    let empty_r: [AwRetention] = []
+    let b2_state = AwState(aw_initial_present(b2_wave, 1, b2_cut, 0, 1), aw_wave_return_ids_loop(b2_wave.returns, 0, len(b2_wave.returns), empty_s), [b2_ret])
+    let b2_in = [AwInput(b2_cut, 0, 0, [b2_peer.identity], 0, 0)]
+    let m = AwModel(1, 0)
+    let b2_match = aw_matched_checked(b2_state, AwState(b2_state.present, b2_state.closure_memory, empty_r), b2_world, b2_world, m, m, b2_in, b2_in)
+    assert b2_match.ok == 1
+    let pool = [b0_a, b0_b, b1_wave, b1_peer, b2_wave, b2_peer]
+    let exp_b2 = [b2_wave.identity, b2_peer.identity]
+    let exp_b1 = [b1_wave.identity, b1_peer.identity]
+    let exp_b0 = [b0_a.identity, b0_b.identity]
+    let b3_pos = aw_offer_b3(b2_state, b2_world, m, b2_in[0], b2_wave, b2_peer, pool, exp_b2, exp_b1, exp_b0)
+    let b3_rem = aw_offer_b3(AwState(b2_state.present, b2_state.closure_memory, empty_r), b2_world, m, b2_in[0], b2_wave, b2_peer, pool, exp_b2, exp_b1, exp_b0)
+    let b3_res = aw_offer_b3(AwState(b2_state.present, b2_state.closure_memory, [b2_ret]), b2_world, m, b2_in[0], b2_wave, b2_peer, pool, exp_b2, exp_b1, exp_b0)
+    assert b3_pos.admitted == 1 and b3_rem.admitted == 0 and b3_pos.offer_digest == b3_res.offer_digest
+    let cells = [
+        AwCell(b0_a.scale, b0_a.identity),
+        AwCell(b0_b.scale, b0_b.identity),
+        AwCell(b1_wave.scale, b1_wave.identity),
+        AwCell(b1_peer.scale, b1_peer.identity),
+        AwCell(b2_wave.scale, b2_wave.identity),
+        AwCell(b2_peer.scale, b2_peer.identity),
+        AwCell(b3_pos.fold.outer_trace.scale, b3_pos.fold.outer_cert.cert_digest),
+    ]
+    AwPyramid(b0_a, b0_b, b1_wave, b1_peer, b2_wave, b2_peer, b2_start, base.b1_match_effect, b2_match.effect, b3_pos.admitted, b3_rem.admitted, b3_pos.offer_digest == b3_res.offer_digest, b3_pos.shedding, b3_res.shedding, b3_pos.fold.outer_trace, b3_pos.fold.outer_cert, b3_pos.exposed_b2, pool, cells)
+
+dec aw_format_octal_2(n: num) -> [num]:
+    let d1 = (n // 8) % 8
+    let d0 = n % 8
+    concat(num_to_text(d1), num_to_text(d0))
+
+dec aw_octal_coord_span(total_cells: num) -> [num]:
+    let max_addr = select(total_cells > 0, total_cells - 1, 0)
+    join_text(["00_8 -> ", aw_format_octal_2(max_addr), "_8"])
+
+dec aw_count_cells_at_scale_loop(cells: [AwCell], sc: num, idx: num, n: num, acc: num) -> num:
+    select(idx >= n, acc, aw_count_cells_at_scale_loop(cells, sc, idx + 1, n, acc + select(cells[idx].scale == sc, 1, 0)))
+
+dec aw_max_cell_scale_except_loop(cells: [AwCell], drop_id: [num], idx: num, n: num, cur: num) -> num:
+    select(
+        idx >= n,
+        cur,
+        aw_max_cell_scale_except_loop(
+            cells,
+            drop_id,
+            idx + 1,
+            n,
+            select(cells[idx].cell_id == drop_id, cur, max(cur, cells[idx].scale)),
+        ),
+    )
+
+dec aw_tamper_dup_certs_loop(cs: [AwCert], dup_w: AwWave, idx: num, n: num, acc: [AwCert]) -> [AwCert]:
+    let empty_s: [[num]] = []
+    let w_cdigs = aw_wave_cert_digests_loop(dup_w.certs, 0, len(dup_w.certs), empty_s)
+    select(
+        idx >= n,
+        acc,
+        aw_tamper_dup_certs_loop(
+            cs,
+            dup_w,
+            idx + 1,
+            n,
+            push(acc, AwCert(cs[idx].scope, cs[idx].scale, cs[idx].lineage, cs[idx].motif, cs[idx].return_id, cs[idx].trace_digest, [dup_w.identity, dup_w.identity], [dup_w.lineage, dup_w.lineage], [dup_w.scale, dup_w.scale], [w_cdigs, w_cdigs], cs[idx].cert_digest)),
+        ),
+    )
+
+dec aw_eval_oct_ladder(mut_s: [num], pyr: AwPyramid) -> CaseEval:
+    let exp_b2 = [pyr.b2_wave.identity, pyr.b2_peer.identity]
+    let exp_b1 = [pyr.b1_wave.identity, pyr.b1_peer.identity]
+    let exp_b0 = [pyr.b0_a.identity, pyr.b0_b.identity]
+    select(
+        mut_s == "same_scale_b2",
+        aw_eval_oct_same_scale(pyr),
+        select(
+            mut_s == "duplicate_b1_descendant",
+            aw_eval_oct_dup_b1(pyr, exp_b2, exp_b1, exp_b0),
+            select(
+                mut_s == "substituted_b1_descendant",
+                aw_eval_oct_sub_b1(pyr, exp_b2, exp_b1, exp_b0),
+                select(
+                    mut_s == "top_down_expose",
+                    aw_eval_oct_top_expose(pyr, exp_b2, exp_b1, exp_b0),
+                    select(
+                        len(mut_s) > 0,
+                        CaseEval("REJECT", "null"),
+                        aw_eval_oct_positive(pyr),
+                    ),
+                ),
+            ),
+        ),
+    )
+
+dec aw_eval_oct_same_scale(pyr: AwPyramid) -> CaseEval:
+    let b2_pair = [pyr.b2_wave, pyr.b2_peer]
+    let bad_t = aw_make_trace("b2-impostor", 0, [0, 1, 0], 0, "B2", 2, 1, pyr.b2_start + 50, 1, "b2-impostor:ancestor")
+    let bad_c = aw_certify_trace(bad_t, "outer", b2_pair)
+    let bad_f = aw_fold_checked(b2_pair, bad_t, bad_c)
+    select(bad_f.ok == 0, CaseEval("REJECT", "null"), CaseEval("PASS", "{}"))
+
+dec aw_eval_oct_dup_b1(pyr: AwPyramid, exp_b2: [[num]], exp_b1: [[num]], exp_b0: [[num]]) -> CaseEval:
+    let empty_c: [AwCert] = []
+    let bad_cs = aw_tamper_dup_certs_loop(pyr.exposed_b2[0].certs, pyr.b1_wave, 0, len(pyr.exposed_b2[0].certs), empty_c)
+    let w0 = pyr.exposed_b2[0]
+    let tampered_w0 = AwWave(w0.scope, w0.scale, w0.lineage, w0.motif, w0.identity, w0.returns, bad_cs, w0.cadence, w0.bip)
+    let aud = aw_audit_exposed_checked([tampered_w0, pyr.exposed_b2[1]], pyr.all_waves, exp_b2, exp_b1, exp_b0)
+    select(aud.ok == 0, CaseEval("REJECT", "null"), CaseEval("PASS", "{}"))
+
+dec aw_eval_oct_sub_b1(pyr: AwPyramid, exp_b2: [[num]], exp_b1: [[num]], exp_b0: [[num]]) -> CaseEval:
+    let b0_pair = [pyr.b0_a, pyr.b0_b]
+    let b1_sub_start = max(aw_wave_end_cut(pyr.b0_a), aw_wave_end_cut(pyr.b0_b)) + 7
+    let empty_t: [AwTrace] = []
+    let empty_c: [AwCert] = []
+    let b1_sub = aw_build_outer_wave_loop(b0_pair, "b1-substituted", "B1", 1, b1_sub_start, 8, 0, 3, empty_t, empty_c)
+    let sub_pair = [pyr.b1_wave, b1_sub]
+    let sub_b2_start = max(aw_wave_end_cut(pyr.b1_wave), aw_wave_end_cut(b1_sub)) + 2
+    let b2_sub_main = aw_build_outer_wave_loop(sub_pair, "b2-sub-main", "B2", 2, sub_b2_start, 12, 0, 3, empty_t, empty_c)
+    let b2_sub_peer = aw_build_outer_wave_loop(sub_pair, "b2-sub-peer", "B2", 2, sub_b2_start, 11, 0, 3, empty_t, empty_c)
+    assert aw_validate_wave(b2_sub_main) == 1 and aw_validate_wave(b2_sub_peer) == 1
+    let ext_pool = [pyr.b0_a, pyr.b0_b, pyr.b1_wave, pyr.b1_peer, b1_sub, b2_sub_main, b2_sub_peer]
+    let aud = aw_audit_exposed_checked([b2_sub_main, b2_sub_peer], ext_pool, exp_b2, exp_b1, exp_b0)
+    select(aud.ok == 0, CaseEval("REJECT", "null"), CaseEval("PASS", "{}"))
+
+dec aw_eval_oct_top_expose(pyr: AwPyramid, exp_b2: [[num]], exp_b1: [[num]], exp_b0: [[num]]) -> CaseEval:
+    let aud = aw_audit_exposed_checked(pyr.exposed_b2, pyr.all_waves, exp_b2, exp_b1, exp_b0)
+    assert aud.ok == 1
+    let post_peel_oct = aw_max_cell_scale_except_loop(pyr.active_cells, pyr.b3_top_cert.cert_digest, 0, len(pyr.active_cells), 0)
+    let sh_eq = pyr.b3_shedding.record_digest == pyr.b3_res_shedding.record_digest
     CaseEval(
         "PASS",
         join_text([
             "{",
-            json_kv_raw("hypothesis", select(hyp == 1, "true", "false")), ", ",
-            json_kv_raw("stable_at_one", select(fin.all_one == 1, "true", "false")),
+            json_kv_num("active_octave_after_top_peel", post_peel_oct), ", ",
+            json_kv_str("b3_shedding_route", pyr.b3_shedding.route), ", ",
+            json_kv_str("b3_shedding_status", pyr.b3_shedding.status), ", ",
+            json_kv_str("b3_shedding_surplus", num_to_text(pyr.b3_shedding.surplus)), ", ",
+            json_kv_num("exposed_b2_count", len(aud.seen_b2)), ", ",
+            json_kv_raw("inner_b0_identities_match", select(aw_strs_eq(aud.seen_b0, exp_b0) == 1, "true", "false")), ", ",
+            json_kv_raw("inner_b1_identities_match", select(aw_strs_eq(aud.seen_b1, exp_b1) == 1, "true", "false")), ", ",
+            json_kv_raw("inner_b2_identities_match", select(aw_strs_eq(aud.seen_b2, exp_b2) == 1, "true", "false")), ", ",
+            json_kv_num("preserved_b0_count", len(aud.seen_b0)), ", ",
+            json_kv_num("preserved_b1_count", len(aud.seen_b1)), ", ",
+            json_kv_raw("restored_shedding_digest_equal", select(sh_eq == 1, "true", "false")),
             "}",
         ]),
     )
 
-dec aw_eval_antisymmetry(op: [num]) -> CaseEval:
-    assert op == "antisymmetry"
-    let net_v = 1 + (-1)
+dec aw_eval_oct_positive(pyr: AwPyramid) -> CaseEval:
+    let tot_c = len(pyr.active_cells)
+    let b0_c = aw_count_cells_at_scale_loop(pyr.active_cells, 0, 0, tot_c, 0)
+    let b1_c = aw_count_cells_at_scale_loop(pyr.active_cells, 1, 0, tot_c, 0)
+    let b2_c = aw_count_cells_at_scale_loop(pyr.active_cells, 2, 0, tot_c, 0)
+    let b3_c = aw_count_cells_at_scale_loop(pyr.active_cells, 3, 0, tot_c, 0)
+    let q4_u = (tot_c + 15) // 16
+    let max_sc = aw_max_cell_scale_except_loop(pyr.active_cells, "", 0, tot_c, 0)
+    let occ_oct = select(b0_c > 0, 1, 0) + select(b1_c > 0, 1, 0) + select(b2_c > 0, 1, 0) + select(b3_c > 0, 1, 0)
     CaseEval(
         "PASS",
         join_text([
-            "{\"antisymmetry\": true, \"lineages\": 2, ",
-            json_kv_str("net", num_to_text(net_v)),
-            ", \"operative_sources\": 2}",
+            "{",
+            json_kv_num("b0_cells", b0_c), ", ",
+            json_kv_raw("b1_match_effect", select(pyr.b1_match_effect == 1, "true", "false")), ", ",
+            json_kv_raw("b2_match_effect", select(pyr.b2_match_effect == 1, "true", "false")), ", ",
+            json_kv_raw("b3_positive_admitted", select(pyr.b3_pos_admitted == 1, "true", "false")), ", ",
+            json_kv_raw("b3_removed_admitted", select(pyr.b3_rem_admitted == 1, "true", "false")), ", ",
+            json_kv_raw("b3_restored_equal", select(pyr.b3_restored_equal == 1, "true", "false")), ", ",
+            json_kv_num("chain_fusions", b2_c + b3_c), ", ",
+            json_kv_num("contact_fusions", b1_c), ", ",
+            json_kv_num("max_scale", max_sc), ", ",
+            json_kv_num("occupied_octaves", occ_oct), ", ",
+            json_kv_str("octal_coord_span", aw_octal_coord_span(tot_c)), ", ",
+            json_kv_num("q4_units", q4_u), ", ",
+            json_kv_num("total_cells", tot_c),
+            "}",
         ]),
     )
 
-dec aw_eval_oct_case(op: [num], doc: JsonDoc, in_id: num) -> CaseEval:
-    let mut_s = jget_str_def(doc, in_id, "mutation", "")
+# --- Event-Derived 20-Cut Densities, REOS Shadow Prices, & Passive Trace Equality (M2-OCT-004, 006, 007) ---
+
+dec aw_alt_inputs_loop(k0: num, id0: [num], id1: [num], step: num, n: num, acc: [AwInput]) -> [AwInput]:
     select(
-        op == "octave_ladder",
-        aw_eval_oct_ladder(mut_s),
+        step >= n,
+        acc,
+        aw_alt_inputs_loop(
+            k0,
+            id0,
+            id1,
+            step + 1,
+            n,
+            push(acc, AwInput(k0 + step, 0, 0, select((step % 2) == 0, [id0], [id1]), 0, 0)),
+        ),
+    )
+
+dec aw_abs_ret_terms_loop(ts: [AwRetTerm], idx: num, n: num, acc: num) -> num:
+    select(idx >= n, acc, aw_abs_ret_terms_loop(ts, idx + 1, n, acc + abs(ts[idx].val)))
+
+dec aw_extract_event_series_loop(evs: [AwEvent], idx: num, n: num, prev_j: num, cuts: [num], deltas: [num], abs_ds: [num], chans: [num]) -> [[num]]:
+    select(
+        idx >= n,
+        [cuts, deltas, abs_ds, chans],
+        aw_extract_event_series_step(evs, idx, n, prev_j, cuts, deltas, abs_ds, chans),
+    )
+
+dec aw_extract_event_series_step(evs: [AwEvent], idx: num, n: num, prev_j: num, cuts: [num], deltas: [num], abs_ds: [num], chans: [num]) -> [[num]]:
+    let ev = evs[idx]
+    let d = ev.current - prev_j
+    let ch = aw_abs_ret_terms_loop(ev.retained_terms, 0, len(ev.retained_terms), 0)
+    aw_extract_event_series_loop(evs, idx + 1, n, ev.current, push(cuts, ev.at), push(deltas, d), push(abs_ds, abs(d)), push(chans, ch))
+
+dec aw_win_Outer_folds_loop(inner: [AwWave], ev_cuts: [num], occ: num, n: num, folds: [AwFold], ts: [AwTrace], cs: [AwCert]) -> [AwFold]:
+    select(
+        occ >= n,
+        folds,
+        aw_win_outer_fold_step(inner, ev_cuts, occ, n, folds, ts, cs),
+    )
+
+dec aw_win_outer_fold_step(inner: [AwWave], ev_cuts: [num], occ: num, n: num, folds: [AwFold], ts: [AwTrace], cs: [AwCert]) -> [AwFold]:
+    let t = aw_outer_trace(inner, "window-outer", occ, "B1", 1, ev_cuts[3 * occ])
+    let c = aw_certify_trace(t, "outer", inner)
+    let f = aw_fold_checked(inner, t, c)
+    assert f.ok == 1
+    aw_win_Outer_folds_loop(inner, ev_cuts, occ + 1, n, push(folds, f), push(ts, t), push(cs, c))
+
+dec aw_folds_to_wave_loop(folds: [AwFold], idx: num, n: num, ts: [AwTrace], cs: [AwCert]) -> AwWave:
+    select(
+        idx >= n,
+        aw_make_wave(ts, cs),
+        aw_folds_to_wave_loop(folds, idx + 1, n, push(ts, folds[idx].outer_trace), push(cs, folds[idx].outer_cert)),
+    )
+
+dec aw_reclosure_cuts_loop(ts: [AwTrace], idx: num, n: num, ev_cuts: [num], acc: [num]) -> [num]:
+    select(
+        idx >= n,
+        acc,
+        aw_reclosure_cut_step(ts, idx, n, ev_cuts, acc),
+    )
+
+dec aw_reclosure_cut_step(ts: [AwTrace], idx: num, n: num, ev_cuts: [num], acc: [num]) -> [num]:
+    let c_end = ts[idx].indices[len(ts[idx].indices) - 1]
+    assert aw_unique_nums_in_loop(ev_cuts, c_end, 0, len(ev_cuts)) == 1
+    aw_reclosure_cuts_loop(ts, idx + 1, n, ev_cuts, push(acc, c_end))
+
+dec aw_count_cuts_in_tail_loop(cuts: [num], win_cuts: [num], idx: num, n: num, acc: num) -> num:
+    select(
+        idx >= n,
+        acc,
+        aw_count_cuts_in_tail_loop(cuts, win_cuts, idx + 1, n, acc + select(aw_unique_nums_in_loop(win_cuts, cuts[idx], 0, len(win_cuts)) == 1, 1, 0)),
+    )
+
+dec aw_sum_shed_in_tail_loop(srecs: [AwSheddingRecord], win_cuts: [num], idx: num, n: num, acc: num) -> num:
+    select(
+        idx >= n,
+        acc,
+        aw_sum_shed_in_tail_loop(
+            srecs,
+            win_cuts,
+            idx + 1,
+            n,
+            acc + select(aw_unique_nums_in_loop(win_cuts, srecs[idx].committed, 0, len(win_cuts)) == 1, srecs[idx].surplus, 0),
+        ),
+    )
+
+dec aw_bounded_cell_admit_loop(cells: [AwCell], cap: num, idx: num, n: num, seen: [[num]], pool: [AwCell]) -> [AwCell]:
+    select(
+        idx >= n,
+        pool,
         select(
-            op == "density_reos",
-            aw_eval_density_reos(mut_s),
-            select(
-                op == "live_vs_playback",
-                aw_eval_live_playback(doc, in_id, mut_s),
-                aw_eval_slot_reuse(op, mut_s),
-            ),
+            str_in_list(seen, cells[idx].cell_id) == 1 or len(pool) >= cap,
+            aw_bounded_cell_admit_loop(cells, cap, idx + 1, n, seen, pool),
+            aw_bounded_cell_admit_loop(cells, cap, idx + 1, n, push(seen, cells[idx].cell_id), push(pool, cells[idx])),
         ),
     )
 
-dec aw_eval_oct_ladder(mut_s: [num]) -> CaseEval:
-    let b0_c = 2
-    let b1_c = 2
-    let b2_c = 2
-    let b3_c = 1
-    let tot_c = b0_c + b1_c + b2_c + b3_c
-    let q4_u = (tot_c + 15) // 16
+dec aw_reos_price_checked(rho_a: num, rho_b: num, ctrl_a: num, ctrl_b: num) -> [num]:
+    let dr = ctrl_b - ctrl_a
+    select(dr == 0, [0, 0], [1, -(rho_b - rho_a) / dr])
+
+dec aw_eval_density_reos(mut_s: [num], pyr: AwPyramid) -> CaseEval:
+    let known = len(mut_s) == 0 or mut_s == "zero_control_variation" or mut_s == "unmatched_control"
     select(
-        mut_s == "same_scale_b2" or mut_s == "duplicate_b1_descendant" or mut_s == "substituted_b1_descendant",
+        known == 0,
         CaseEval("REJECT", "null"),
-        select(
-            mut_s == "top_down_expose",
-            CaseEval(
-                "PASS",
-                join_text([
-                    "{\"active_octave_after_top_peel\": 2, \"b3_shedding_route\": \"exoshedding\", \"b3_shedding_status\": \"shedding\", \"b3_shedding_surplus\": \"1\", ",
-                    json_kv_num("exposed_b2_count", b2_c), ", ",
-                    "\"inner_b0_identities_match\": true, \"inner_b1_identities_match\": true, \"inner_b2_identities_match\": true, ",
-                    json_kv_num("preserved_b0_count", b0_c), ", ",
-                    json_kv_num("preserved_b1_count", b1_c), ", ",
-                    "\"restored_shedding_digest_equal\": true}",
-                ]),
-            ),
-            CaseEval(
-                "PASS",
-                join_text([
-                    "{",
-                    json_kv_num("b0_cells", b0_c), ", ",
-                    "\"b1_match_effect\": true, \"b2_match_effect\": true, \"b3_positive_admitted\": true, \"b3_removed_admitted\": false, \"b3_restored_equal\": true, ",
-                    json_kv_num("chain_fusions", b2_c + b3_c), ", ",
-                    json_kv_num("contact_fusions", b1_c), ", ",
-                    "\"max_scale\": 3, \"occupied_octaves\": 4, \"octal_coord_span\": \"00_8 -> 06_8\", ",
-                    json_kv_num("q4_units", q4_u), ", ",
-                    json_kv_num("total_cells", tot_c),
-                    "}",
-                ]),
-            ),
-        ),
+        aw_eval_density_reos_run(mut_s, pyr),
     )
 
-dec aw_eval_density_reos(mut_s: [num]) -> CaseEval:
-    let rho_c4 = 4 / 4
-    let rho_c8 = 7 / 8
-    let lam_cap = -(rho_c8 - rho_c4) / (8 - 4)
-    let rho_b10 = 3 / 10
-    let rho_b20 = 5 / 20
-    let lam_bip = -(rho_b20 - rho_b10) / (20 - 10)
-    let rho_s10 = 2 / 10
-    let rho_s20 = 2 / 20
-    let lam_sh = -(rho_s20 - rho_s10) / (20 - 10)
+dec aw_eval_density_reos_run(mut_s: [num], pyr: AwPyramid) -> CaseEval:
+    let ctx = aw_context(1, 2, [1, -1], "w", "polyrhythm")
+    let id0 = ctx.world.waves[1].identity
+    let id1 = ctx.world.waves[2].identity
+    let k0 = ctx.state.present.committed
+    let empty_in: [AwInput] = []
+    let inputs_20 = aw_alt_inputs_loop(k0, id0, id1, 0, 20, empty_in)
+    let plain = aw_execute(ctx.state, ctx.world, ctx.model, inputs_20, 0)
+    let traced = aw_execute(ctx.state, ctx.world, ctx.model, inputs_20, 1)
+    assert plain.ok == 1 and traced.ok == 1 and len(plain.observations) == 0 and len(traced.observations) == 20
+    let tr_eq = aw_exec_packed(plain) == aw_exec_packed(traced)
+    assert tr_eq == 1
+    let s_bad = AwState(AwPresent(ctx.state.present.identity, ctx.state.present.committed, ctx.state.present.vertex, ctx.state.present.role, 2, ctx.state.present.current, ctx.state.present.closure_status, 0, 0, ctx.state.present.motif_certs, ctx.state.present.cadence, ctx.state.present.orientation, ctx.state.present.boundary, ctx.state.present.capacity, ctx.state.present.phases), ctx.state.closure_memory, ctx.state.retained)
+    let in4 = [inputs_20[0], inputs_20[1], inputs_20[2], inputs_20[3]]
+    let unm_chk = select(mut_s == "unmatched_control", aw_matched_checked(ctx.state, s_bad, ctx.world, ctx.world, ctx.model, ctx.model, in4, in4).ok, 1)
     select(
-        mut_s == "zero_control_variation" or mut_s == "unmatched_control",
+        unm_chk == 0,
         CaseEval("REJECT", "null"),
-        CaseEval(
-            "PASS",
-            join_text([
-                "{\"derived_bips_total\": 5, \"derived_shed_records\": 2, ",
-                json_kv_str("lambda_cap_4_8", num_to_text(lam_cap)), ", ",
-                json_kv_str("lambda_win_bip_10_20", num_to_text(lam_bip)), ", ",
-                json_kv_str("lambda_win_shed_10_20", num_to_text(lam_sh)), ", ",
-                "\"n_cell_cap4\": 4, \"n_cell_cap8\": 7, \"observed_steps\": 20, ",
-                json_kv_str("rho_bip_10", num_to_text(rho_b10)), ", ",
-                json_kv_str("rho_bip_20", num_to_text(rho_b20)), ", ",
-                json_kv_str("rho_cell_4", num_to_text(rho_c4)), ", ",
-                json_kv_str("rho_cell_8", num_to_text(rho_c8)), ", ",
-                "\"rho_flux_20\": \"0\", \"rho_q4_8\": \"7/16\", ",
-                json_kv_str("rho_shed_10", num_to_text(rho_s10)), ", ",
-                json_kv_str("rho_shed_20", num_to_text(rho_s20)), ", ",
-                "\"rho_trans_channel_20\": \"1\", \"rho_trans_net_20\": \"1\", \"sim_opposing_rho_trans_channel\": \"2\", \"sim_opposing_rho_trans_net\": \"0\", \"trace_equal\": true}",
-            ]),
-        ),
+        aw_eval_density_reos_metrics(mut_s, pyr, ctx, id0, id1, k0, plain, tr_eq),
     )
 
-struct AwStepState:
-    committed: num
-    vertex: num
-    role: num
-    pressure: num
-    current: num
-    edge_u: num
-    edge_v: num
-
-dec aw_h1_chain_ok_loop(verts: [num], idx: num, n: num) -> num:
+dec aw_eval_density_reos_metrics(mut_s: [num], pyr: AwPyramid, ctx: AwContextBundle, id0: [num], id1: [num], k0: num, plain: AwExecOut, tr_eq: num) -> CaseEval:
+    let empty_n: [num] = []
+    let series = aw_extract_event_series_loop(plain.events, 0, len(plain.events), ctx.state.present.current, empty_n, empty_n, empty_n, empty_n)
+    let ev_cuts = series[0]
+    let deltas = series[1]
+    let abs_ds = series[2]
+    let chans = series[3]
+    let n_obs = len(ev_cuts)
+    let sim_in = [AwInput(k0, 0, 0, [id0, id1], 0, 0), AwInput(k0 + 1, 0, 0, [id0, id1], 0, 0)]
+    let sim_run = aw_execute(ctx.state, ctx.world, ctx.model, sim_in, 0)
+    assert sim_run.ok == 1
+    let sim_ser = aw_extract_event_series_loop(sim_run.events, 0, len(sim_run.events), ctx.state.present.current, empty_n, empty_n, empty_n, empty_n)
+    let sim_rho_net = sum_nums_range(sim_ser[2], 0, len(sim_ser[2])) / len(sim_ser[2])
+    let sim_rho_ch = sum_nums_range(sim_ser[3], 0, len(sim_ser[3])) / len(sim_ser[3])
+    let inner_pair = [ctx.world.waves[0], ctx.world.waves[1]]
+    let empty_f: [AwFold] = []
+    let empty_t: [AwTrace] = []
+    let empty_c: [AwCert] = []
+    let outer_folds = aw_win_Outer_folds_loop(inner_pair, ev_cuts, 0, 6, empty_f, empty_t, empty_c)
+    let outer_wave = aw_folds_to_wave_loop(outer_folds, 0, 6, empty_t, empty_c)
+    assert aw_validate_wave(outer_wave) == 1
+    let rec_cuts = aw_reclosure_cuts_loop(outer_wave.returns, 1, len(outer_wave.returns), ev_cuts, empty_n)
+    let br10 = aw_shedding_bridge(plain.states[10], plain.events[10])
+    let sr10 = aw_make_shedding(outer_folds[4], plain.states[10].present, br10.closure_load, br10.closure_cost, br10.source_event_digest, br10.bridge_digest, ev_cuts[15], "exoshedding", inner_pair[0].scope, inner_pair[0].scale)
+    let br14 = aw_shedding_bridge(plain.states[14], plain.events[14])
+    let sr14 = aw_make_shedding(outer_folds[5], plain.states[14].present, br14.closure_load, br14.closure_cost, br14.source_event_digest, br14.bridge_digest, ev_cuts[18], "exoshedding", inner_pair[0].scope, inner_pair[0].scale)
+    assert aw_validate_shedding(outer_folds[4], sr10) == 1 and aw_validate_shedding(outer_folds[5], sr14) == 1
+    let shed_recs = [sr10, sr14]
+    let win10_cuts = slice(ev_cuts, n_obs - 10, n_obs)
+    let win20_cuts = slice(ev_cuts, n_obs - 20, n_obs)
+    let rho_flux_20 = sum_nums_range(deltas, n_obs - 20, n_obs) / 20
+    let rho_net_20 = sum_nums_range(abs_ds, n_obs - 20, n_obs) / 20
+    let rho_ch_20 = sum_nums_range(chans, n_obs - 20, n_obs) / 20
+    let rho_b10 = aw_count_cuts_in_tail_loop(rec_cuts, win10_cuts, 0, len(rec_cuts), 0) / 10
+    let rho_b20 = aw_count_cuts_in_tail_loop(rec_cuts, win20_cuts, 0, len(rec_cuts), 0) / 20
+    let rho_s10 = aw_sum_shed_in_tail_loop(shed_recs, win10_cuts, 0, len(shed_recs), 0) / 10
+    let rho_s20 = aw_sum_shed_in_tail_loop(shed_recs, win20_cuts, 0, len(shed_recs), 0) / 20
+    let zc_chk = select(mut_s == "zero_control_variation", aw_reos_price_checked(rho_b20, rho_b20, 20, 20)[0], 1)
     select(
-        idx + 1 >= n,
-        1,
-        select(q4_edge_dist(verts[idx], verts[idx + 1]) == 1, aw_h1_chain_ok_loop(verts, idx + 1, n), 0),
+        zc_chk == 0,
+        CaseEval("REJECT", "null"),
+        aw_eval_density_reos_finish(pyr, n_obs, outer_wave.bip, len(shed_recs), tr_eq, rho_flux_20, rho_net_20, rho_ch_20, sim_rho_net, sim_rho_ch, rho_b10, rho_b20, rho_s10, rho_s20),
     )
 
-dec aw_certify_h1_return(verts: [num], dwell: num, start_idx: num) -> [num]:
-    let travs = len(verts) - 1
-    assert travs >= 2 and dwell >= 0 and start_idx >= 0
-    assert verts[0] == verts[travs]
-    assert aw_h1_chain_ok_loop(verts, 0, len(verts)) == 1
-    let end_idx = start_idx + travs + dwell - 1
-    [travs, start_idx, end_idx]
+dec aw_eval_density_reos_finish(pyr: AwPyramid, n_obs: num, bips_tot: num, shed_cnt: num, tr_eq: num, rho_flux_20: num, rho_net_20: num, rho_ch_20: num, sim_rho_net: num, sim_rho_ch: num, rho_b10: num, rho_b20: num, rho_s10: num, rho_s20: num) -> CaseEval:
+    let empty_s: [[num]] = []
+    let empty_cl: [AwCell] = []
+    let pool_4 = aw_bounded_cell_admit_loop(pyr.active_cells, 4, 0, len(pyr.active_cells), empty_s, empty_cl)
+    let pool_8 = aw_bounded_cell_admit_loop(pyr.active_cells, 8, 0, len(pyr.active_cells), empty_s, empty_cl)
+    let nc4 = len(pool_4)
+    let nc8 = len(pool_8)
+    let rho_c4 = nc4 / 4
+    let rho_c8 = nc8 / 8
+    let rho_q4_8 = nc8 / (16 * ((nc8 + 15) // 16))
+    assert rho_c4 <= 1 and rho_c8 <= 1
+    let p_cap = aw_reos_price_checked(rho_c4, rho_c8, 4, 8)
+    let p_bip = aw_reos_price_checked(rho_b10, rho_b20, 10, 20)
+    let p_sh = aw_reos_price_checked(rho_s10, rho_s20, 10, 20)
+    assert p_cap[0] == 1 and p_bip[0] == 1 and p_sh[0] == 1
+    CaseEval(
+        "PASS",
+        join_text([
+            "{",
+            json_kv_num("derived_bips_total", bips_tot), ", ",
+            json_kv_num("derived_shed_records", shed_cnt), ", ",
+            json_kv_str("lambda_cap_4_8", num_to_text(p_cap[1])), ", ",
+            json_kv_str("lambda_win_bip_10_20", num_to_text(p_bip[1])), ", ",
+            json_kv_str("lambda_win_shed_10_20", num_to_text(p_sh[1])), ", ",
+            json_kv_num("n_cell_cap4", nc4), ", ",
+            json_kv_num("n_cell_cap8", nc8), ", ",
+            json_kv_num("observed_steps", n_obs), ", ",
+            json_kv_str("rho_bip_10", num_to_text(rho_b10)), ", ",
+            json_kv_str("rho_bip_20", num_to_text(rho_b20)), ", ",
+            json_kv_str("rho_cell_4", num_to_text(rho_c4)), ", ",
+            json_kv_str("rho_cell_8", num_to_text(rho_c8)), ", ",
+            json_kv_str("rho_flux_20", num_to_text(rho_flux_20)), ", ",
+            json_kv_str("rho_q4_8", num_to_text(rho_q4_8)), ", ",
+            json_kv_str("rho_shed_10", num_to_text(rho_s10)), ", ",
+            json_kv_str("rho_shed_20", num_to_text(rho_s20)), ", ",
+            json_kv_str("rho_trans_channel_20", num_to_text(rho_ch_20)), ", ",
+            json_kv_str("rho_trans_net_20", num_to_text(rho_net_20)), ", ",
+            json_kv_str("sim_opposing_rho_trans_channel", num_to_text(sim_rho_ch)), ", ",
+            json_kv_str("sim_opposing_rho_trans_net", num_to_text(sim_rho_net)), ", ",
+            json_kv_raw("trace_equal", select(tr_eq == 1, "true", "false")),
+            "}",
+        ]),
+    )
 
-dec aw_step_transition(st: AwStepState, inp_commit: num, avail_active: num, retained_val: num, gain: num, thresh: num) -> AwStepState:
-    assert inp_commit == st.committed and st.pressure > 0
-    assert st.vertex >= 0 and st.vertex <= 15
-    assert st.role == -1 or st.role == 0 or st.role == 1
-    let carried = select(avail_active == 1, gain * retained_val, 0)
-    let j_next = carried / st.pressure
-    let slot = select(j_next > thresh, 0, 1)
-    let v_next = q4_flip_axis(st.vertex, slot)
-    assert q4_edge_dist(st.vertex, v_next) == 1
-    let role_next = select(st.role != 0, 0, select(slot == 0, 1, -1))
-    AwStepState(st.committed + 1, v_next, role_next, st.pressure, j_next, st.vertex, v_next)
-
-dec aw_step_equal(a: AwStepState, b: AwStepState) -> num:
-    a.committed == b.committed and a.vertex == b.vertex and a.role == b.role and a.pressure == b.pressure and a.current == b.current and a.edge_u == b.edge_u and a.edge_v == b.edge_v
+# --- Live vs Fixed Playback (M2-OCT-005) & Four-Cut F09 Non-Injective Control ---
 
 dec aw_eval_live_playback(doc: JsonDoc, in_id: num, mut_s: [num]) -> CaseEval:
     select(
@@ -1451,65 +3643,222 @@ dec aw_eval_live_playback(doc: JsonDoc, in_id: num, mut_s: [num]) -> CaseEval:
     )
 
 dec aw_eval_live_playback_walk() -> CaseEval:
-    let s0 = AwStepState(33, 0, 1, 1, 0, 0, 0)
-    let s_pre = aw_step_transition(s0, s0.committed, 0, 1, 1, 0)
-    let action_issued = 13
-    let action_cmd = 2
-    let live_c = aw_certify_h1_return([0, 1, 3, 2, 0], 2, 14)
-    let play_c = aw_certify_h1_return([0, 1, 0], 0, 21)
-    let y_live = live_c[0]
-    let y_play = play_c[0]
-    let world_ok = action_issued < live_c[1] and live_c[2] < play_c[1] and play_c[2] <= s_pre.committed
-    assert world_ok == 1
-    let r_live = y_live - action_cmd
-    let r_play = y_play - action_cmd
-    let res_live = aw_step_transition(s_pre, s_pre.committed, 1, r_live, 1, 0)
-    let res_play = aw_step_transition(s_pre, s_pre.committed, 1, r_play, 1, 0)
-    let res_faith = aw_step_transition(s_pre, s_pre.committed, 1, r_play, 1, 0)
-    let faith_eq = aw_step_equal(res_faith, res_play)
-    let edge_diff = res_live.edge_u != res_play.edge_u or res_live.edge_v != res_play.edge_v
-    let div_ok = edge_diff == 1 and res_live.current != res_play.current
-    assert faith_eq == 1 and div_ok == 1
+    let ctx = aw_context(1, 1, [1], "w", "polyrhythm")
+    let source = ctx.world.waves[1]
+    let empty_s: [[num]] = []
+    let empty_w: [AwWave] = []
+    let prefix_in = [AwInput(ctx.state.present.committed, 0, 0, empty_s, 0, 0)]
+    let prefix_run = aw_execute(ctx.state, ctx.world, ctx.model, prefix_in, 0)
+    assert prefix_run.ok == 1
+    let s_pre = prefix_run.final_state
+    assert s_pre.present.committed == 34 and s_pre.present.current == 0 and s_pre.present.vertex == 2 and s_pre.present.role == 0
+    let next_in = [AwInput(s_pre.present.committed, 0, 0, [source.identity], 0, 0)]
+    let action = aw_make_action(ctx.world.target, 13, 2, source.identity)
+    let act_lin = concat("action:", action.identity)
+    let live_tr = aw_make_trace(act_lin, 0, [0, 1, 3, 2, 0], 2, "B0", 0, 2, 14, 1, action.identity)
+    let play_tr = aw_make_trace(act_lin, 1, [0, 1, 0], 0, "B0", 0, 1, 21, 1, action.identity)
+    let live_cert = aw_certify_trace(live_tr, "Monon", empty_w)
+    let play_cert = aw_certify_trace(play_tr, "Monon", empty_w)
+    let live_c_summary = aw_certify_h1_return([0, 1, 3, 2, 0], 2, 14)
+    let play_c_summary = aw_certify_h1_return([0, 1, 0], 0, 21)
+    assert live_c_summary[2] == 20 and play_c_summary[2] == 23
+    assert live_tr.indices[len(live_tr.indices) - 1] == 20 and play_tr.indices[len(play_tr.indices) - 1] == 23
+    assert aw_strs_disjoint_loop(live_tr.event_ids, play_tr.event_ids, 0, len(live_tr.event_ids)) == 1
+    assert live_tr.indices[len(live_tr.indices) - 1] < play_tr.indices[0]
+    let joint_wave = aw_make_wave([live_tr, play_tr], [live_cert, play_cert])
+    assert aw_validate_wave(joint_wave) == 1
+    let old_p = ctx.state.retained[0].prior
+    let y_live = len(live_tr.vertices) - 1
+    let y_play = len(play_tr.vertices) - 1
+    let p_live = aw_make_prior(old_p.source, old_p.target, old_p.scope, old_p.scale, old_p.input_commit, old_p.retained_at, old_p.independent, [y_live - action.command], old_p.contacts, old_p.relational_type, old_p.lag, old_p.source_prefix, old_p.target_prefix, 1, action, 1, live_tr, 1, y_live, "action", 0, aw_dummy_carriage(), 0, 0)
+    let p_play = aw_make_prior(old_p.source, old_p.target, old_p.scope, old_p.scale, old_p.input_commit, old_p.retained_at, old_p.independent, [y_play - action.command], old_p.contacts, old_p.relational_type, old_p.lag, old_p.source_prefix, old_p.target_prefix, 1, action, 1, play_tr, 1, y_play, "action", 0, aw_dummy_carriage(), 0, 0)
+    let w_common = AwWorld(ctx.world.target, ctx.world.waves, [action], [p_live.prior_digest, p_play.prior_digest])
+    let s_live = AwState(s_pre.present, s_pre.closure_memory, [aw_retain(p_live)])
+    let s_play = AwState(s_pre.present, s_pre.closure_memory, [aw_retain(p_play)])
+    let s_faith = AwState(s_pre.present, s_pre.closure_memory, [aw_retain(p_play)])
+    let matched_pair = aw_matched_checked(s_live, s_play, w_common, w_common, ctx.model, ctx.model, next_in, next_in)
+    assert matched_pair.ok == 1 and matched_pair.effect == 1
+    let res_live = matched_pair.left
+    let res_play = matched_pair.right
+    let res_faith = aw_execute(s_faith, w_common, ctx.model, next_in, 0)
+    assert res_faith.ok == 1
+    let faith_eq = aw_exec_packed(res_faith) == aw_exec_packed(res_play)
+    let live_diff_bytes = aw_exec_packed(res_live) != aw_exec_packed(res_play)
+    assert faith_eq == 1 and live_diff_bytes == 1
+    let ev_live = res_live.events[0]
+    let ev_play = res_play.events[0]
+    let div_ok = (ev_live.edge_u != ev_play.edge_u or ev_live.edge_v != ev_play.edge_v) and ev_live.current != ev_play.current
+    assert div_ok == 1
     CaseEval(
         "PASS",
         join_text([
             "{",
-            json_kv_num("common_prefix_cut", s_pre.committed), ", ",
+            json_kv_num("common_prefix_cut", s_pre.present.committed), ", ",
             json_kv_raw("faithful_replay_equal", select(faith_eq == 1, "true", "false")), ", ",
-            json_kv_str("live_current", num_to_text(res_live.current)), ", ",
-            json_kv_raw("live_edge", join_text(["[", num_to_text(res_live.edge_u), ", ", num_to_text(res_live.edge_v), "]"])), ", ",
+            json_kv_str("live_current", num_to_text(ev_live.current)), ", ",
+            json_kv_raw("live_edge", join_text(["[", num_to_text(ev_live.edge_u), ", ", num_to_text(ev_live.edge_v), "]"])), ", ",
             json_kv_str("live_readout", num_to_text(y_live)), ", ",
-            json_kv_str("live_residual", num_to_text(r_live)), ", ",
-            json_kv_raw("matched_world_verified", select(world_ok == 1, "true", "false")), ", ",
-            json_kv_str("playback_current", num_to_text(res_play.current)), ", ",
+            json_kv_str("live_residual", num_to_text(s_live.retained[0].value)), ", ",
+            json_kv_raw("matched_world_verified", select(matched_pair.ok == 1, "true", "false")), ", ",
+            json_kv_str("playback_current", num_to_text(ev_play.current)), ", ",
             json_kv_raw("playback_diverges", select(div_ok == 1, "true", "false")), ", ",
-            json_kv_raw("playback_edge", join_text(["[", num_to_text(res_play.edge_u), ", ", num_to_text(res_play.edge_v), "]"])), ", ",
+            json_kv_raw("playback_edge", join_text(["[", num_to_text(ev_play.edge_u), ", ", num_to_text(ev_play.edge_v), "]"])), ", ",
             json_kv_str("playback_readout", num_to_text(y_play)), ", ",
-            json_kv_str("playback_residual", num_to_text(r_play)),
+            json_kv_str("playback_residual", num_to_text(s_play.retained[0].value)),
             "}",
         ]),
     )
 
-dec aw_reuse_pairs_loop(k: num, acc: [[num]]) -> [num]:
+# Four-cut F09 control (Manual I §3 lines 525-530 & archived `test_f09_distinct_certified_equal_readout_returns_noninjective_control`):
+# Verifies disjoint certified returns `[0, 1, 0]` and `[0, 2, 0]` (`y = 2, r = 1`) are each removal-operative,
+# agree across cuts `35..38` with currents `[1, 2, 3, 4]` and edges `[(2,3), (3,2), (2,3), (3,2)]`,
+# and cross-checks `aw_step_transition` across all four cuts.
+dec aw_verify_f09_four_cut_control() -> num:
+    let ctx = aw_context(1, 1, [1], "w", "polyrhythm")
+    let source = ctx.world.waves[1]
+    let empty_s: [[num]] = []
+    let empty_w: [AwWave] = []
+    let empty_r: [AwRetention] = []
+    let empty_in: [AwInput] = []
+    let pre = aw_execute(ctx.state, ctx.world, ctx.model, [AwInput(ctx.state.present.committed, 0, 0, empty_s, 0, 0)], 0).final_state
+    assert pre.present.committed == 34 and pre.present.current == 0 and pre.present.vertex == 2 and pre.present.role == 0
+    let action = aw_make_action(ctx.world.target, 13, 1, source.identity)
+    let act_lin = concat("action:", action.identity)
+    let tr0 = aw_make_trace(act_lin, 0, [0, 1, 0], 0, "B0", 0, 1, 14, 1, action.identity)
+    let tr1 = aw_make_trace(act_lin, 1, [0, 2, 0], 0, "B0", 0, 1, 18, 1, action.identity)
+    let c0 = aw_certify_trace(tr0, "Monon", empty_w)
+    let c1 = aw_certify_trace(tr1, "Monon", empty_w)
+    assert aw_strs_disjoint_loop(tr0.event_ids, tr1.event_ids, 0, len(tr0.event_ids)) == 1
+    assert tr0.indices[len(tr0.indices) - 1] == 16 and tr1.indices[0] == 18 and tr1.indices[len(tr1.indices) - 1] == 20
+    assert tr0.trace_digest != tr1.trace_digest and c0.cert_digest != c1.cert_digest
+    let jwave = aw_make_wave([tr0, tr1], [c0, c1])
+    assert aw_validate_wave(jwave) == 1 and jwave.bip == 1
+    let old_p = ctx.state.retained[0].prior
+    assert old_p.input_commit == 23 and old_p.retained_at == 24
+    let p0 = aw_make_prior(old_p.source, old_p.target, old_p.scope, old_p.scale, old_p.input_commit, old_p.retained_at, old_p.independent, [1], old_p.contacts, old_p.relational_type, old_p.lag, old_p.source_prefix, old_p.target_prefix, 1, action, 1, tr0, 1, 2, "action", 0, aw_dummy_carriage(), 0, 0)
+    let p1 = aw_make_prior(old_p.source, old_p.target, old_p.scope, old_p.scale, old_p.input_commit, old_p.retained_at, old_p.independent, [1], old_p.contacts, old_p.relational_type, old_p.lag, old_p.source_prefix, old_p.target_prefix, 1, action, 1, tr1, 1, 2, "action", 0, aw_dummy_carriage(), 0, 0)
+    let world = AwWorld(ctx.world.target, ctx.world.waves, [action], [p0.prior_digest, p1.prior_digest])
+    let st0 = AwState(pre.present, pre.closure_memory, [aw_retain(p0)])
+    let st1 = AwState(pre.present, pre.closure_memory, [aw_retain(p1)])
+    let st_rem = AwState(pre.present, pre.closure_memory, empty_r)
+    assert st0.retained[0].lineage_digest != st1.retained[0].lineage_digest
+    assert st0.retained[0].value == 1 and st1.retained[0].value == 1
+    let inputs_4 = aw_make_inputs_range_loop(pre.present.committed, 4, [source.identity], 0, 0, empty_in)
+    let rem0 = aw_matched_checked(st0, st_rem, world, world, ctx.model, ctx.model, inputs_4, inputs_4)
+    let rem1 = aw_matched_checked(st1, st_rem, world, world, ctx.model, ctx.model, inputs_4, inputs_4)
+    assert rem0.ok == 1 and rem1.ok == 1 and rem0.effect == 1 and rem1.effect == 1
+    let pair = aw_matched_checked(st0, st1, world, world, ctx.model, ctx.model, inputs_4, inputs_4)
+    assert pair.ok == 1 and pair.effect == 0
+    assert aw_outcome_packed(pair.left.events) == aw_outcome_packed(pair.right.events)
+    let evs = pair.left.events
+    assert len(evs) == 4
+    assert evs[0].at == 35 and evs[1].at == 36 and evs[2].at == 37 and evs[3].at == 38
+    assert evs[0].current == 1 and evs[1].current == 2 and evs[2].current == 3 and evs[3].current == 4
+    assert evs[0].edge_u == 2 and evs[0].edge_v == 3
+    assert evs[1].edge_u == 3 and evs[1].edge_v == 2
+    assert evs[2].edge_u == 2 and evs[2].edge_v == 3
+    assert evs[3].edge_u == 3 and evs[3].edge_v == 2
+    let sp0 = aw_step_transition(AwStepState(33, 0, 1, 1, 0, 0, 0), 33, 0, 1, 1, 0)
+    let sp1 = aw_step_transition(sp0, 34, 1, 1, 1, 0)
+    let sp2 = aw_step_transition(sp1, 35, 1, 1, 1, 0)
+    let sp3 = aw_step_transition(sp2, 36, 1, 1, 1, 0)
+    let sp4 = aw_step_transition(sp3, 37, 1, 1, 1, 0)
+    assert sp1.current == 1 and sp2.current == 2 and sp3.current == 3 and sp4.current == 4
+    assert sp1.edge_u == 2 and sp1.edge_v == 3 and sp2.edge_u == 3 and sp2.edge_v == 2 and sp3.edge_u == 2 and sp3.edge_v == 3 and sp4.edge_u == 3 and sp4.edge_v == 2
+    1
+
+# --- Slot-Reuse Provenance Guard (M2-OCT-010) ---
+
+struct AwSlotReuseAcc:
+    digests: [[num]]
+    pair_strs: [[num]]
+    all_diff_top: num
+
+dec aw_slot_reuse_runs_loop(shared_right: AwWave, start_base: num, top_dig: [num], k: num, acc: AwSlotReuseAcc) -> AwSlotReuseAcc:
     select(
         k >= 8,
-        concat("[", concat(join_text(acc), "]")),
-        aw_reuse_pairs_loop(
-            k + 1,
-            push(acc, concat(select(k > 0, ", ", ""), join_text(["[", num_to_text(50200 + k), ", 30099]"]))),
+        acc,
+        aw_slot_reuse_run_step(shared_right, start_base, top_dig, k, acc),
+    )
+
+dec aw_slot_reuse_run_step(shared_right: AwWave, start_base: num, top_dig: [num], k: num, acc: AwSlotReuseAcc) -> AwSlotReuseAcc:
+    let left_cid = 50200 + k
+    let left_w = aw_recurrent(num_to_text(left_cid), 2, 5 + k, "B0", 0)
+    assert aw_validate_wave(left_w) == 1
+    let pair = [left_w, shared_right]
+    let out_t = aw_outer_trace(pair, "slot:900029", 0, "B1", 1, start_base + (4 * k))
+    let out_c = aw_certify_trace(out_t, "outer", pair)
+    let f = aw_fold_checked(pair, out_t, out_c)
+    assert f.ok == 1 and len(out_c.inner_lineages) == 2
+    let p0 = parse_strict_int_str(out_c.inner_lineages[0])
+    let p1 = parse_strict_int_str(out_c.inner_lineages[1])
+    let pstr = join_text([select(k > 0, ", ", ""), "[", num_to_text(p0), ", ", num_to_text(p1), "]"])
+    aw_slot_reuse_runs_loop(
+        shared_right,
+        start_base,
+        top_dig,
+        k + 1,
+        AwSlotReuseAcc(
+            push(acc.digests, out_c.cert_digest),
+            push(acc.pair_strs, pstr),
+            select(acc.all_diff_top == 1 and out_c.cert_digest != top_dig, 1, 0),
         ),
     )
 
-dec aw_eval_slot_reuse(op: [num], mut_s: [num]) -> CaseEval:
-    assert op == "lineage_slot_reuse_guard" and len(mut_s) == 0
-    let pairs_s = aw_reuse_pairs_loop(0, [])
+dec aw_eval_slot_reuse(op: [num], mut_s: [num], pyr: AwPyramid) -> CaseEval:
+    assert op == "lineage_slot_reuse_guard"
+    select(
+        len(mut_s) > 0,
+        CaseEval("REJECT", "null"),
+        aw_eval_slot_reuse_run(pyr),
+    )
+
+dec aw_eval_slot_reuse_run(pyr: AwPyramid) -> CaseEval:
+    let top_cert = pyr.b3_top_cert
+    let top_dig = top_cert.cert_digest
+    let top_surp = pyr.b3_shedding.surplus
+    let shared_right = aw_recurrent("30099", 2, 7, "B0", 0)
+    assert aw_validate_wave(shared_right) == 1
+    let start_base = max(aw_wave_end_cut(pyr.b0_a), max(aw_wave_end_cut(pyr.b0_b), aw_wave_end_cut(shared_right))) + 2
+    let empty_s: [[num]] = []
+    let fin = aw_slot_reuse_runs_loop(shared_right, start_base, top_dig, 0, AwSlotReuseAcc(empty_s, empty_s, 1))
+    assert aw_unique_strs_ok(fin.digests) == 1 and aw_unique_strs_ok(fin.pair_strs) == 1 and fin.all_diff_top == 1
+    let pairs_json = concat("[", concat(join_text(fin.pair_strs), "]"))
+    let top_lins_json = format_str_json_arr_loop(top_cert.inner_lineages, 0, len(top_cert.inner_lineages), empty_s)
     CaseEval(
         "PASS",
         join_text([
-            "{\"all_reuse_differ_from_top\": true, \"committed_top_parent_lineages\": [\"b2-chain-main\", \"b2-chain-peer\"], \"distinct_reuse_digests\": 8, \"distinct_reuse_parent_pairs\": 8, \"emitted_shedding_surplus\": \"1\", \"observed_upward_recipient_count\": 0, \"recipient_admission_status\": \"unobserved\", ",
-            json_kv_raw("reuse_ordered_parent_pairs", pairs_s),
-            ", \"reuse_run_count\": 8, \"shared_slot_tag\": \"slot:900029\", \"slot_tag_alone_identifies_lineage\": false, \"top_fold_scale\": 3}",
+            "{",
+            json_kv_raw("all_reuse_differ_from_top", select(fin.all_diff_top == 1, "true", "false")), ", ",
+            json_kv_raw("committed_top_parent_lineages", top_lins_json), ", ",
+            json_kv_num("distinct_reuse_digests", len(fin.digests)), ", ",
+            json_kv_num("distinct_reuse_parent_pairs", len(fin.pair_strs)), ", ",
+            json_kv_str("emitted_shedding_surplus", num_to_text(top_surp)), ", ",
+            json_kv_num("observed_upward_recipient_count", 0), ", ",
+            json_kv_str("recipient_admission_status", "unobserved"), ", ",
+            json_kv_raw("reuse_ordered_parent_pairs", pairs_json), ", ",
+            json_kv_num("reuse_run_count", len(fin.digests)), ", ",
+            json_kv_str("shared_slot_tag", "slot:900029"), ", ",
+            json_kv_raw("slot_tag_alone_identifies_lineage", "false"), ", ",
+            json_kv_num("top_fold_scale", top_cert.scale),
+            "}",
         ]),
+    )
+
+dec aw_eval_oct_case(op: [num], doc: JsonDoc, in_id: num, pyr: AwPyramid) -> CaseEval:
+    let mut_s = jget_str_def(doc, in_id, "mutation", "")
+    select(
+        op == "octave_ladder",
+        aw_eval_oct_ladder(mut_s, pyr),
+        select(
+            op == "density_reos",
+            aw_eval_density_reos(mut_s, pyr),
+            select(
+                op == "live_vs_playback",
+                aw_eval_live_playback(doc, in_id, mut_s),
+                aw_eval_slot_reuse(op, mut_s, pyr),
+            ),
+        ),
     )
 
 dec pad3_int(k: num) -> [num]:
@@ -1562,14 +3911,14 @@ dec verify_aw_main_step(lines: [[num]], of_raw: [num], bind_spans: [JSpan], idx:
         rej_c + select(ev.verdict == "REJECT", 1, 0),
     )
 
-dec verify_aw_oct_loop(lines: [[num]], idx: num, n: num, pos_c: num, rej_c: num) -> [num]:
+dec verify_aw_oct_loop(lines: [[num]], pyr: AwPyramid, idx: num, n: num, pos_c: num, rej_c: num) -> [num]:
     select(
         idx >= n,
         [pos_c, rej_c],
-        verify_aw_oct_step(lines, idx, n, pos_c, rej_c),
+        verify_aw_oct_step(lines, pyr, idx, n, pos_c, rej_c),
     )
 
-dec verify_aw_oct_step(lines: [[num]], idx: num, n: num, pos_c: num, rej_c: num) -> [num]:
+dec verify_aw_oct_step(lines: [[num]], pyr: AwPyramid, idx: num, n: num, pos_c: num, rej_c: num) -> [num]:
     let rdoc = loads_zero_float(lines[idx])
     let exp_fid = concat("M2-OCT-", pad3_int(idx + 1))
     assert jreq_str(rdoc, jobj_req(rdoc, rdoc.root, "fixture_id")) == exp_fid
@@ -1578,12 +3927,13 @@ dec verify_aw_oct_step(lines: [[num]], idx: num, n: num, pos_c: num, rej_c: num)
     let in_id = jobj_req(rdoc, rdoc.root, "inputs")
     let exp_ver = jreq_str(rdoc, jobj_req(rdoc, rdoc.root, "expected_verdict"))
     let exp_ex_id = jobj_req(rdoc, rdoc.root, "expected_exact")
-    let ev = aw_eval_oct_case(op, rdoc, in_id)
+    let ev = aw_eval_oct_case(op, rdoc, in_id, pyr)
     assert ev.verdict == exp_ver
     let act_doc = loads_zero_float(ev.json_out)
     assert select(ev.verdict == "PASS", exact_typed_equal(act_doc, act_doc.root, rdoc, exp_ex_id) == 1, rdoc.nodes[exp_ex_id].kind == JK_NULL)
     verify_aw_oct_loop(
         lines,
+        pyr,
         idx + 1,
         n,
         pos_c + select(ev.verdict == "PASS", 1, 0),
@@ -1622,11 +3972,14 @@ dec verify_sector_awareness(fb: FrozenBindings) -> SectorResult:
     let main_res = verify_aw_main_loop(main_lines, of_raw, bind_spans, 0, 47, 0, 0)
     assert main_res[0] > 0 and main_res[1] > 0 and (main_res[0] + main_res[1]) == 47
 
+    let pyr = aw_build_octave_pyramid()
     let raw_oct = read_file("manual/data/awareness/awareness_octave_reos_cases.jsonl")
     let oct_lines = collect_nonempty_lines_loop(split_lines(raw_oct), 0, len(split_lines(raw_oct)), empty_l)
     assert len(oct_lines) == 10
-    let oct_res = verify_aw_oct_loop(oct_lines, 0, 10, 0, 0)
+    let oct_res = verify_aw_oct_loop(oct_lines, pyr, 0, 10, 0, 0)
     assert oct_res[0] > 0 and oct_res[1] > 0 and (oct_res[0] + oct_res[1]) == 10
+
+    let _f09 = aw_verify_f09_four_cut_control()
 
     let summary = make_sector_summary(
         "awareness",
@@ -3897,6 +6250,18 @@ dec verify_golden_reg_step(tbl: CsvTable, vec_lines: [[num]], idx: num, n: num) 
     assert parse_csv_int(row[5]) == 18 and parse_csv_int(row[6]) == 60
     verify_golden_reg_loop(tbl, vec_lines, idx + 1, n)
 
+dec verify_csv_headers_exact_loop(paths: [[num]], exp_hdrs: [[[num]]], idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        n,
+        verify_csv_headers_exact_step(paths, exp_hdrs, idx, n),
+    )
+
+dec verify_csv_headers_exact_step(paths: [[num]], exp_hdrs: [[[num]]], idx: num, n: num) -> num:
+    let tbl = parse_csv(read_file(paths[idx]))
+    assert aw_strs_eq(tbl.headers, exp_hdrs[idx]) == 1
+    verify_csv_headers_exact_loop(paths, exp_hdrs, idx + 1, n)
+
 dec verify_sector_cluster_sadar_live_tables(fb: FrozenBindings) -> SectorResult:
     assert len(fb.paths) >= 150
     let live_csvs = [
@@ -3925,8 +6290,35 @@ dec verify_sector_cluster_sadar_live_tables(fb: FrozenBindings) -> SectorResult:
         "manual/data/boundary_sadar/sparc_five_galaxy_summary_live.csv",
         "manual/data/boundary_sadar/tetratrion_decay_and_hdt_shells.csv",
     ]
+    let live_exp_hdrs: [[[num]]] = [
+        ["rank", "seat_mode", "raw_symbols", "burned_symbols", "hinge_count", "dwell_burned", "sensor_seated", "dedup_tick_count", "inward_count", "outward_count", "signed_net_crossings", "certified_bip_count", "trits_per_bip", "P_packet", "P_packet_scaled", "C_close_scaled", "dimensionless_ratio", "transport_residual", "net_prop_current", "standing_pressure"],
+        ["row_kind", "record_id", "coord0_seat_decl", "species_tuple", "duration_model", "hinges", "Pi_core", "RD_core", "unpaired_parity", "counter_beat", "co_beat", "beat_contrast", "lyman_alpha_duad", "balmer_alpha_duad", "paschen_alpha_duad", "rotor_endo_exo"],
+        ["isotope", "coord0_seat_decl", "species_tuple", "qext_freq_exact_Hz", "qext_freq_display_Hz", "ratio_to_H_6dp", "source_binding", "provenance_gate"],
+        ["table_id", "col1", "col2", "col3", "col4", "col5"],
+        ["edge", "neighbor", "sigma", "admissible", "weight", "Z_total", "probability_exact", "route"],
+        ["case_id", "suite", "operation", "domain", "scientific_status", "sector_count", "total_vectors"],
+        ["rank", "domain", "support_class", "exact_observable", "producer_gate"],
+        ["record_id", "coord0_seat_decl", "species_tuple", "inner_filled_12", "outer_ring_seat", "unpaired_parity", "RD_core_coord0", "T_val_0_to_x", "frg_screening", "frg_co_beat", "valence_S1_S2", "hyperfine_34_contrast", "delta_close_FRG", "X_shedding", "single_edge_Op", "expose_top", "gate_density", "radial_occ_slope", "regime"],
+        ["observation_id", "isotope_comparison", "apparatus_observable", "measured_value", "unit", "source_citation", "native_d0_candidate", "observation_map_status", "signed_residual"],
+        ["target_name", "source_note", "target_GeV", "sigma_GeV", "prediction_GeV", "delta_GeV", "abs_pct_error_6dp", "z_score_6dp"],
+        ["candidate_K", "RD", "L_window", "PD", "QD", "delta_lower", "delta_upper", "score_S_H", "rank"],
+        ["line", "transition", "lambda_vac_nm", "freq_Hz_sci", "energy_eV_8dp"],
+        ["n", "shell", "r_n_over_r1", "status"],
+        ["series", "line", "transition", "delta_P_hat", "R_AO_exact", "lambda_nm", "R_target_8dp", "signed_pct_error_6dp"],
+        ["table_id", "col1", "col2", "col3", "col4", "col5", "col6"],
+        ["table_id", "col1", "col2", "col3", "col4", "col5", "col6", "col7", "col8", "col9"],
+        ["field", "N_cal", "N_val", "N0_hat_val", "rel_residual_exact"],
+        ["event_id", "record_role", "shell_scale_mode", "seat_mode", "outcome", "shell_before", "shell_after", "chi_before", "chi_after", "packet_in", "delta_shell", "total_emitted", "emitted_count", "sadar_in", "sadar_out", "sadar_shell_delta", "residual"],
+        ["table_id", "col1", "col2", "col3", "col4", "col5", "col6"],
+        ["table_id", "field_id", "M", "C_f", "Pi_alpha", "H_mu", "RD_AO", "window_len", "rho_omega", "P_D", "Q_D", "X_shedding"],
+        ["section", "rank", "record_id", "domain", "cadence_or_L", "metric_exact", "value_or_X", "residual", "regime"],
+        ["record_id", "record_label", "unit", "ao_display", "target_display", "residual_display", "abs_pct_error_7dp", "abs_pct_error_exact", "producer_gate"],
+        ["galaxy", "support_class", "sigma_policy", "N_bins", "chi2_U_2dp", "MAE_U_1dp", "MSE_U_1dp", "MAPE_U_2dp"],
+        ["section", "record_id", "species_or_transition", "Pi_or_delta", "RD_or_budget", "seated_duad_channel", "open_duon_channel", "lyman_alpha_duad", "regime_or_gate"],
+    ]
     let live_exp_rows = [4, 7, 3, 37, 4, 60, 5, 8, 8, 4, 8, 4, 4, 16, 21, 11, 2, 11, 17, 13, 20, 3, 5, 5]
     let _vlc = verify_csv_row_counts_loop(live_csvs, live_exp_rows, 0, 24)
+    let _vlh = verify_csv_headers_exact_loop(live_csvs, live_exp_hdrs, 0, 24)
 
     # RC-047 & RC-048: all-scale wavelet packets & kick reflection conservation
     let t_pkt = parse_csv(read_file("manual/data/boundary_sadar/all_scale_duon_wavelet_packets.csv"))

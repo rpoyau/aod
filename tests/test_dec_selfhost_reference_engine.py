@@ -64,7 +64,7 @@ def _find_dec_engine(tmp_path: Path) -> Path | None:
     out_eng = tmp_path / "dec-engine"
     subprocess.run(
         [str(dec_bin), "build", "dec/engine/cli.dec", "-o", str(out_eng)],
-        cwd=ROOT, check=True, timeout=60,
+        cwd=ROOT, check=True, timeout=180,
     )
     return out_eng
 
@@ -160,3 +160,111 @@ def test_self_hosted_dec_engine_verifies_all_18_sectors_and_60_vectors(tmp_path)
         "dec/vectors/rational_core.jsonl": rc_sha,
         "dec/vectors/symbolic_and_display.jsonl": sd_sha,
     }
+
+
+def _make_disposable_ws(td: Path, rel_target: str, new_bytes: bytes) -> None:
+    for entry in ROOT.iterdir():
+        if entry.name in (".git", "_build"):
+            continue
+        if entry.name == "manual":
+            (td / "manual" / "data" / "boundary_sadar").mkdir(parents=True)
+            for sub in (ROOT / "manual").iterdir():
+                if sub.name != "data":
+                    (td / "manual" / sub.name).symlink_to(sub)
+            for dsub in (ROOT / "manual" / "data").iterdir():
+                if dsub.name != "boundary_sadar":
+                    (td / "manual" / "data" / dsub.name).symlink_to(dsub)
+            for bsub in (ROOT / "manual" / "data" / "boundary_sadar").iterdir():
+                rel = f"manual/data/boundary_sadar/{bsub.name}"
+                if rel == rel_target:
+                    (td / rel).write_bytes(new_bytes)
+                else:
+                    (td / rel).symlink_to(bsub)
+        else:
+            (td / entry.name).symlink_to(entry)
+
+
+def test_r04_f09_four_cut_recurrence_and_csv_header_binding(tmp_path):
+    dec_bin = _find_dec_bin()
+    eng = _find_dec_engine(tmp_path)
+    if dec_bin is None or eng is None:
+        pytest.skip("Self-hosted dec binary not prebuilt in local environment")
+
+    # 1. Both awareness sector spellings pass 57 checks
+    for sector_name in ("awareness", "awareness_octaves_reos"):
+        res = subprocess.run(
+            [str(eng), "--sector", sector_name, "--check-zero-float"],
+            cwd=ROOT, check=True, capture_output=True, text=True, timeout=60,
+        )
+        rep = json.loads(res.stdout)
+        assert rep["sectors"][0]["checks_passed"] == 57
+        assert rep["sectors"][0]["check_outcome"] == "PASS"
+
+    # 2. Standalone R04 F09 four-cut replay probe & M2-OCT-005 committed-vertex end cuts
+    probe_src = tmp_path / "r04_f09_probe.dec"
+    probe_bin = tmp_path / "r04_f09_probe"
+    probe_src.write_text(
+        """use aod::sys:
+    write_stdout, num_to_text
+use dec::stdlib::text:
+    join_text
+use dec::engine::sectors:
+    AwStepState, aw_certify_h1_return, aw_step_transition, aw_step_equal, aw_verify_f09_four_cut_control
+
+dec run_arm(verts: [num], dwell: num, start_cut: num) -> [num]:
+    let cert = aw_certify_h1_return(verts, dwell, start_cut)
+    let travs = cert[0]
+    let retained = (2 * 1) - travs + 1
+    let st0 = AwStepState(34, 2, 0, 1, 0, 0, 2)
+    let st1 = aw_step_transition(st0, 34, 1, retained, 1, 0)
+    let st2 = aw_step_transition(st1, 35, 1, retained, 1, 0)
+    let st3 = aw_step_transition(st2, 36, 1, retained, 1, 0)
+    let st4 = aw_step_transition(st3, 37, 1, retained, 1, 0)
+    assert st1.current == 1 and st2.current == 2 and st3.current == 3 and st4.current == 4
+    assert st1.vertex == 3 and st2.vertex == 2 and st3.vertex == 3 and st4.vertex == 2
+    assert aw_step_equal(st4, AwStepState(38, 2, 0, 1, 4, 3, 2)) == 1
+    [st1.current, st2.current, st3.current, st4.current]
+
+dec main() -> ():
+    let a = run_arm([0, 1, 0], 1, 14)
+    let b = run_arm([0, 2, 0], 1, 18)
+    assert a == b
+    let c_live = aw_certify_h1_return([0, 1, 3, 2, 0], 2, 14)
+    let c_play = aw_certify_h1_return([0, 1, 0], 0, 21)
+    assert c_live[2] == 20 and c_play[2] == 23
+    assert aw_verify_f09_four_cut_control() == 1
+    let _ = write_stdout("R04_PROBE_OK\\n")
+""",
+        encoding="utf-8",
+    )
+    subprocess.run(
+        [str(dec_bin), "build", "-I", str(ROOT), str(probe_src), "-o", str(probe_bin)],
+        cwd=ROOT, check=True, timeout=180,
+    )
+    out = subprocess.run(
+        [str(probe_bin)], cwd=ROOT, check=True, capture_output=True, text=True, timeout=30
+    )
+    assert "R04_PROBE_OK" in out.stdout
+
+    # 3. Hostile R04 CSV header swap (measured_value <-> unit) MUST fail closed
+    qext_rel = "manual/data/boundary_sadar/heavy_metals_qext_observations.csv"
+    qext_lines = (ROOT / qext_rel).read_text(encoding="utf-8").splitlines(True)
+    hdr = qext_lines[0].rstrip("\r\n").split(",")
+    i_mv, i_un = hdr.index("measured_value"), hdr.index("unit")
+    hdr_swapped = list(hdr)
+    hdr_swapped[i_mv], hdr_swapped[i_un] = hdr_swapped[i_un], hdr_swapped[i_mv]
+    ws_hdr = tmp_path / "ws_hdr"
+    ws_hdr.mkdir()
+    _make_disposable_ws(ws_hdr, qext_rel, (",".join(hdr_swapped) + "\n" + "".join(qext_lines[1:])).encode("utf-8"))
+    r_hdr = subprocess.run([str(eng), "--sector", "cluster_sadar_live_tables"], cwd=ws_hdr, capture_output=True)
+    assert r_hdr.returncode != 0, "Swapping measured_value and unit headers must fail closed"
+
+    # 4. Hostile R03 Yb-171 hyperfine cell swap MUST fail closed
+    rows = [ln.rstrip("\r\n").split(",") for ln in qext_lines[1:]]
+    rows[1][i_mv], rows[2][i_mv] = rows[2][i_mv], rows[1][i_mv]
+    ws_yb = tmp_path / "ws_yb"
+    ws_yb.mkdir()
+    _make_disposable_ws(ws_yb, qext_rel, (qext_lines[0] + "".join(",".join(r) + "\n" for r in rows)).encode("utf-8"))
+    r_yb = subprocess.run([str(eng), "--sector", "cluster_sadar_live_tables"], cwd=ws_yb, capture_output=True)
+    assert r_yb.returncode != 0, "Swapping Yb-171 hyperfine cells must fail closed"
+
