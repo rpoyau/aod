@@ -5,7 +5,7 @@
       "fields_amended": [
         "source_anchor_bindings[*].path (8 entries remapped to typst/)"
       ],
-      "new_sha256": "bf34bc850decb9fb1a37ab98f6f32609827c6fbe5330c9877d777f3d39a4c339",
+      "new_sha256": "e2f65cb340bb771c650f17b5487aa9ff285c522a4a33c88c57c307be786acb96",
       "old_sha256": "ad4070efbdc8ca584812a1a947d083d2f6f4676f2aef22638dfb7f5854da4f27",
       "scientific_substance_changed": false,
       "scope": "representation_path_only"
@@ -76,7 +76,7 @@
         "formulas (81 entries): UNCHANGED",
         "frozen_sha256: 6 relocated to archive/latex_baseline_98ddfa0/, 6 canonical typst/ counterparts + 20 boundary_sadar CSVs added, 18 representation/tooling/test digests updated"
       ],
-      "new_sha256": "4c38c849933feac626f858fd4738edbf96c4f03aac6464005cc0b42defbd3be6",
+      "new_sha256": "0ffad41628cfd19afb78b7bf6eb88f9e412e131726992f503854af3d8651dffb",
       "old_sha256": "10ee953f5005054e639993d97d1b1b20bbc4b8b1e0c079d22d9156fd07efbc24",
       "scientific_substance_changed": false,
       "scope": "representation_path_and_frozen_ledger_only"
