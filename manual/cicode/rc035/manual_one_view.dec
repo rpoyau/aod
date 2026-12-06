@@ -1,0 +1,36 @@
+# A reader view of the two adjacent unit squares in Manual I, RC-035.
+# The inputs are equally oriented in the source complex. Count each occupied
+# image cell once when measuring its exposed support after folding.
+use dec::engine::vec_sadar_manual:
+    vsm_Cell2D35, vsm_add_unique_cell2d, vsm_cell2d_bdry, vsm_fold_cell2d_img,
+    vsm_expand_top2d, vsm_filter_cells2d_dim, vsm_build_bdry_mat2d, vsm_mat_vec35,
+    vsm_eval_cellular_fold_chain35
+use aod::sys:
+    write_stdout, num_to_text
+use dec::stdlib::text:
+    join_text
+
+dec fold_view_abs_sum(total: num, coefficient: num) -> num:
+    total + abs(coefficient)
+
+dec fold_view_print(label: [num], before: num, after: num) -> num:
+    write_stdout(join_text(["stage ", label, "\nbefore ", num_to_text(before), "\nafter ", num_to_text(after), "\n"]))
+
+dec show_exposed_perimeter() -> num:
+    let left = vsm_Cell2D35(0, 1, 0, 1)
+    let right = vsm_Cell2D35(1, 2, 0, 1)
+    let empty_cells: [vsm_Cell2D35] = []
+    let source = vsm_expand_top2d(vsm_expand_top2d(empty_cells, left), right)
+    let edges = vsm_filter_cells2d_dim(source, 1, 0, len(source), empty_cells)
+    let boundary = vsm_build_bdry_mat2d([left, right], edges)
+    let before = fold(vsm_mat_vec35(boundary, [1, 1]), 0, fold_view_abs_sum)
+    let folded_left = vsm_fold_cell2d_img(left)
+    let folded_right = vsm_fold_cell2d_img(right)
+    let image_cells = vsm_add_unique_cell2d([folded_left.img], folded_right.img)
+    assert len(image_cells) == 1
+    let after = len(vsm_cell2d_bdry(image_cells[0]))
+    fold_view_print("exposed_perimeter_u", before, after)
+
+dec show_occupied_area() -> num:
+    let metrics = vsm_eval_cellular_fold_chain35()
+    fold_view_print("occupied_area_u2", metrics.occ_area, metrics.img_area)

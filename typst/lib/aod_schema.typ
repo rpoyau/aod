@@ -1098,6 +1098,36 @@
     }
   }
 
+  // Labeled worked blocks (#aod-worked-block[...] <manual:worked-...>) emit section-scoped registry metadata
+  show block: it => if not it.has("label") {
+    it
+  } else {
+    it
+    let lbl = str(it.label)
+    context {
+      let el-loc = it.location()
+      let is-app = aod-in-appendix.at(el-loc)
+      let nums = counter(heading).at(el-loc)
+      let fmt = _fmt-heading-num(nums, is-app)
+      let kind = _heading-kind(nums.len(), is-app)
+      [#metadata((
+        id: lbl,
+        kind: kind,
+        number: fmt,
+        display: fmt,
+        alias: true,
+      ))<aod-ref-meta>]
+      [#metadata((
+        id: lbl,
+        kind: kind,
+        number: fmt,
+        display: fmt,
+        page: el-loc.page(),
+        alias: true,
+      ))<aod-ref-entry>]
+    }
+  }
+
   // Load bibliography (and Main registry if Manual)
   aod-load-bibliography(bib-path)
   if is-manual and main-registry-path != none {
@@ -1106,3 +1136,12 @@
 
   body
 }
+
+// --- Trusted worked-example block and verbatim CICode/D.E.C./stdout listing helpers ---
+#let aod-worked-block(breakable: false, body) = block(breakable: breakable, width: 100%, above: 0.7em, below: 0.7em)[#body]
+
+#let aod-cicode-listing(path) = block(inset: (left: 0.7em), above: 0.35em, below: 0.65em)[
+  #set par(justify: false, leading: 0.38em)
+  #show raw: set text(size: 9pt)
+  #raw(read(path).trim(at: end), block: true)
+]

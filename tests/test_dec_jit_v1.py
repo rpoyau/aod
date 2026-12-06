@@ -23,6 +23,7 @@ import json
 import os
 from pathlib import Path
 import re
+import resource
 import shutil
 import subprocess
 from typing import Any
@@ -880,8 +881,37 @@ def test_cli_controls_bad_option_unwritable_evidence_and_arg_boundary(jit_toolch
     _require(ret_ev["value"] == {"kind": "unit"}, f"expected unit return, got {ret_ev['value']}")
 
 
-def test_q4_full_end_to_end_parity_5bin_witness_and_static_regressions(jit_toolchain: dict[str, Any], tmp_path: Path):
-    """Cases 17, 18, 19: `q4-full`, `q4-permuted-bins`, and `static-regressions` (`01`, `02`, `06`)."""
+def _read_mem_total_kib() -> int:
+    meminfo = Path("/proc/meminfo")
+    if meminfo.is_file():
+        for line in meminfo.read_text(encoding="utf-8").splitlines():
+            if line.startswith("MemTotal:"):
+                parts = line.split()
+                if len(parts) >= 2 and parts[1].isdigit():
+                    return int(parts[1])
+    return 0
+
+
+def _run_with_rusage(cmd: list[str], cwd: Path, work_dir: Path, tag: str) -> tuple[int, bytes, bytes, int]:
+    """Execute `cmd` and measure exact per-process `ru_maxrss` (KiB on Linux) via `os.wait4`."""
+    out_p = work_dir / f"{tag}.stdout"
+    err_p = work_dir / f"{tag}.stderr"
+    with out_p.open("wb") as out_fh, err_p.open("wb") as err_fh:
+        proc = subprocess.Popen(cmd, cwd=cwd, stdout=out_fh, stderr=err_fh)
+        _, wait_status, rusage = os.wait4(proc.pid, 0)
+        if os.WIFEXITED(wait_status):
+            rc = os.WEXITSTATUS(wait_status)
+        elif os.WIFSIGNALED(wait_status):
+            rc = -os.WTERMSIG(wait_status)
+        else:
+            rc = 1
+        # Prevent Popen.__del__ from calling waitpid on an already-reaped PID.
+        proc.returncode = rc
+    return rc, out_p.read_bytes(), err_p.read_bytes(), int(rusage.ru_maxrss)
+
+
+def test_q4_full_end_to_end_parity_and_5bin_witness(jit_toolchain: dict[str, Any], tmp_path: Path):
+    """Cases 17 & 18: `q4-full` and resource-qualified standalone `dec/jit/q4_5bin_witness.dec` (`< 256 MiB` RSS) + `q4-permuted-bins`."""
     dec_bin = jit_toolchain["dec"]
 
     # Case 17: q4-full (`05_markov_stochastic_convergence.dec`)
@@ -907,16 +937,61 @@ def test_q4_full_end_to_end_parity_5bin_witness_and_static_regressions(jit_toolc
     ent, ret = verify_jit_witness(q4_events, "ok", "dec::examples::selfhost::05_markov_stochastic_convergence::main")
     _require(ent == 1 and ret == 1, "q4-full must enter main exactly once via JIT")
 
-    # Execute `q4-witness` natively under `dec jit` for 5-bin [12, 0, 72, 0, 24] & reversal [40, 0, 192, 0, 24]
+    # Execute standalone `dec/jit/q4_5bin_witness.dec` natively under `dec jit` (< 256 MiB peak RSS)
+    q4w_rel = "dec/jit/q4_5bin_witness.dec"
+    q4w_src_text = (ROOT / q4w_rel).read_text(encoding="utf-8")
+    _require("dec::src::dec" not in q4w_src_text, "q4_5bin_witness.dec must not import dec::src::dec")
     q4w_ev = tmp_path / "q4_5bin_witness.jsonl"
-    r_q4w = subprocess.run(
-        [str(dec_bin), "jit", "-I", str(ROOT), "--evidence", str(q4w_ev), "dec/jit/harness.dec", "--", "q4-witness"],
-        cwd=ROOT, capture_output=True, text=True, timeout=120,
+    rc_jit, out_jit, err_jit, peak_rss_kib = _run_with_rusage(
+        [str(dec_bin), "jit", "-I", str(ROOT), "--evidence", str(q4w_ev), q4w_rel],
+        cwd=ROOT,
+        work_dir=tmp_path,
+        tag="q4_5bin_jit",
     )
-    _require(r_q4w.returncode == 0, f"q4-witness under dec jit failed: {r_q4w.stderr}")
-    verify_jit_witness(load_witness_jsonl(q4w_ev), "ok", "dec::jit::harness::main")
-    q4w_doc = json.loads(r_q4w.stdout.strip())
+    _require(rc_jit == 0, f"q4_5bin_witness under dec jit failed (rc={rc_jit}): {err_jit.decode('utf-8', errors='replace')}")
+    r_q4w_static = subprocess.run(
+        [str(dec_bin), "run", "-I", str(ROOT), q4w_rel],
+        cwd=ROOT, capture_output=True, timeout=60,
+    )
+    _require(r_q4w_static.returncode == 0 and out_jit == r_q4w_static.stdout, "q4_5bin_witness static/JIT stdout mismatch")
+
+    rss_budget_kib = 256 * 1024
+    _require(0 < peak_rss_kib < rss_budget_kib, f"q4_5bin_witness peak RSS {peak_rss_kib} KiB exceeded 256 MiB ({rss_budget_kib} KiB)")
+
+    q4w_events = load_witness_jsonl(q4w_ev)
+    w_ent, w_ret = verify_jit_witness(q4w_events, "ok", "dec::jit::q4_5bin_witness::main")
+    _require(w_ent == 1 and w_ret == 1, "q4_5bin_witness must enter main once via JIT")
+    q4w_doc = json.loads(out_jit.decode("utf-8").strip())
     verify_q4_5bin_witness(q4w_doc)
+
+    mem_total_kib = _read_mem_total_kib()
+    rlim_as_soft, rlim_as_hard = resource.getrlimit(resource.RLIMIT_AS)
+    rlim_rss_soft, rlim_rss_hard = resource.getrlimit(resource.RLIMIT_RSS)
+    resource_report = {
+        "schema": "aod.dec.jit.q4_resource_report.v1",
+        "target_source": q4w_rel,
+        "target_source_sha256": _sha256_bytes((ROOT / q4w_rel).read_bytes()),
+        "compiler_sha256": _sha256_bytes(dec_bin.read_bytes()),
+        "entry": "dec::jit::q4_5bin_witness::main",
+        "exit": rc_jit,
+        "peak_rss_kib": peak_rss_kib,
+        "peak_rss_mib": round(peak_rss_kib / 1024.0, 3),
+        "rss_budget_kib": rss_budget_kib,
+        "within_256_mib_budget": peak_rss_kib < rss_budget_kib,
+        "machine_mem_total_kib": mem_total_kib,
+        "rlimit_as": [rlim_as_soft, rlim_as_hard],
+        "rlimit_rss": [rlim_rss_soft, rlim_rss_hard],
+        "witness": q4w_doc,
+    }
+    report_bytes = (json.dumps(resource_report, indent=2) + "\n").encode("utf-8")
+    (tmp_path / "jit_q4_resource_report.json").write_bytes(report_bytes)
+    env_rep = os.environ.get("AOD_JIT_RESOURCE_REPORT")
+    default_swarm_dir = Path("/home/antigravity/rpoyau/r08_swarm_delivery/aod_compiler")
+    if env_rep:
+        Path(env_rep).parent.mkdir(parents=True, exist_ok=True)
+        Path(env_rep).write_bytes(report_bytes)
+    elif default_swarm_dir.is_dir():
+        (default_swarm_dir / "jit_q4_resource_report.json").write_bytes(report_bytes)
 
     # Case 18: q4-permuted-bins (exchange shell bins 0 and 4 keeping total mass 108 -> rejected)
     permuted = deepcopy(q4w_doc)
@@ -933,25 +1008,147 @@ def test_q4_full_end_to_end_parity_5bin_witness_and_static_regressions(jit_toolc
         accepted_permuted = False
     _require(not accepted_permuted, "verifier must reject exchanged shell bins 0 and 4")
 
-    # Case 19: static-regressions (`01`, `02`, `06` under both `dec run` and `dec jit` vs pinned `.stdout`)
-    for rel_src in (
+
+@pytest.mark.parametrize(
+    "rel_src",
+    [
         "dec/examples/selfhost/01_num_only_markov_q4_wavelets.dec",
         "dec/examples/selfhost/02_num_bigtrit_stress_and_deep_q4.dec",
         "dec/examples/selfhost/06_phase_s4_opt_tco_and_arity.dec",
-    ):
-        stem = Path(rel_src).stem
-        expected_out = (ROOT / rel_src).with_suffix(".stdout").read_bytes()
-        ev_reg = tmp_path / f"{stem}.jsonl"
-        r_static = subprocess.run([str(dec_bin), "run", "-I", str(ROOT), rel_src], cwd=ROOT, capture_output=True, timeout=60)
-        r_jit_reg = subprocess.run(
-            [str(dec_bin), "jit", "-I", str(ROOT), "--evidence", str(ev_reg), rel_src],
-            cwd=ROOT, capture_output=True, timeout=60,
+    ],
+)
+def test_static_and_jit_example_regressions_01_02_06(
+    jit_toolchain: dict[str, Any],
+    tmp_path: Path,
+    rel_src: str,
+):
+    """Case 19 (`static-regressions`): `01`, `02`, `06` execute independently under both `dec run` and `dec jit`."""
+    dec_bin = jit_toolchain["dec"]
+    stem = Path(rel_src).stem
+    expected_out = (ROOT / rel_src).with_suffix(".stdout").read_bytes()
+    ev_reg = tmp_path / f"{stem}.jsonl"
+    r_static = subprocess.run([str(dec_bin), "run", "-I", str(ROOT), rel_src], cwd=ROOT, capture_output=True, timeout=60)
+    r_jit_reg = subprocess.run(
+        [str(dec_bin), "jit", "-I", str(ROOT), "--evidence", str(ev_reg), rel_src],
+        cwd=ROOT, capture_output=True, timeout=60,
+    )
+    _require(r_static.returncode == 0 and r_jit_reg.returncode == 0, f"{rel_src} non-zero exit")
+    _require(r_static.stdout == expected_out == r_jit_reg.stdout, f"{rel_src} stdout mismatch")
+    qual_main = rel_src[:-4].replace("/", "::") + "::main"
+    e_cnt, r_cnt = verify_jit_witness(load_witness_jsonl(ev_reg), "ok", qual_main)
+    _require(e_cnt == 1 and r_cnt == 1, f"{rel_src} expected 1 JIT main entry/return")
+
+
+def test_dec_syntax_operators_aot_and_jit_parity(jit_toolchain: dict[str, Any], tmp_path: Path):
+    """Acceptance ID `DEC_SYNTAX`: verify `num <id> = <expr>`, multi-arg `|>`, imported/local
+    field-labelled struct constructors, immutable `with (...)` record updates, statement-tail
+    rejection, and exploratory graph operator rejection across both AOT (`dec build`) and `dec jit`.
+    """
+    dec_bin = jit_toolchain["dec"]
+
+    # Imported struct definition in a companion module to verify cross-module labelled constructors & `with`
+    mod_dir = tmp_path / "pkg"
+    mod_dir.mkdir()
+    (mod_dir / "pair_mod.dec").write_text(
+        "struct ImportedTriple:\n"
+        "    left: num\n"
+        "    mid: num\n"
+        "    right: num\n\n"
+        "dec add3(a: num, b: num, c: num) -> num:\n"
+        "    a + b + c\n",
+        encoding="utf-8",
+    )
+
+    pos_prog = tmp_path / "pos_dec_syntax.dec"
+    pos_prog.write_text(
+        "use pkg::pair_mod:\n"
+        "    ImportedTriple, add3\n\n"
+        "dec tap(x: num) -> num:\n"
+        "    emit x\n"
+        "    x\n\n"
+        "dec observe_triple(t: ImportedTriple) -> ImportedTriple:\n"
+        "    emit t.mid\n"
+        "    t\n\n"
+        "dec main() -> ():\n"
+        "    num ratio_a = 1 / 2\n"
+        "    emit ratio_a\n"
+        "    num piped = tap(3) |> add3(tap(17), tap(5))\n"
+        "    emit piped\n"
+        "    let t0 = ImportedTriple(left: tap(2), mid: tap(4), right: tap(6))\n"
+        "    let t1 = observe_triple(t0) with (right: tap(9), left: tap(8))\n"
+        "    emit t0.left\n"
+        "    emit t0.right\n"
+        "    emit t1.left\n"
+        "    emit t1.mid\n"
+        "    emit t1.right\n",
+        encoding="utf-8",
+    )
+    expected_stdout = "1/2\n3\n17\n5\n25\n2\n4\n6\n4\n9\n8\n2\n6\n8\n4\n9\n"
+
+    pos_bin = tmp_path / "pos_dec_syntax_bin"
+    b_res = subprocess.run(
+        [str(dec_bin), "build", "-I", str(tmp_path), str(pos_prog), "-o", str(pos_bin)],
+        capture_output=True, text=True, timeout=30,
+    )
+    _require(b_res.returncode == 0 and pos_bin.is_file(), f"pos_dec_syntax AOT build failed: {b_res.stderr}")
+    aot_run = subprocess.run([str(pos_bin)], capture_output=True, text=True, timeout=30)
+    _require(aot_run.returncode == 0 and aot_run.stdout == expected_stdout, f"AOT stdout mismatch: {aot_run.stdout!r}")
+
+    pos_ev = tmp_path / "pos_dec_syntax.jsonl"
+    jit_run = subprocess.run(
+        [str(dec_bin), "jit", "-I", str(tmp_path), "--evidence", str(pos_ev), str(pos_prog)],
+        capture_output=True, text=True, timeout=30,
+    )
+    _require(jit_run.returncode == 0 and jit_run.stdout == expected_stdout, f"JIT stdout mismatch: {jit_run.stdout!r}")
+    ent, ret = verify_jit_witness(load_witness_jsonl(pos_ev), "ok", "pos_dec_syntax::main")
+    _require(ent == 1 and ret == 1, "expected 1 JIT main entry/return on pos_dec_syntax")
+
+    hdr = (
+        "struct OpPair:\n"
+        "    left: num\n"
+        "    right: num\n\n"
+        "dec twice(v: num) -> num:\n"
+        "    v * 2\n\n"
+        "dec plus(a: num, b: num) -> num:\n"
+        "    a + b\n\n"
+        "dec main() -> ():\n"
+    )
+    neg_bodies = [
+        ("extra_pipe_emit", "    emit 3 |> twice(17)\n"),
+        ("unconsumed_tail_emit", "    emit 3 |> twice + 111\n"),
+        ("unconsumed_tail_let", "    let x = 3 |> twice + 111\n    emit x\n"),
+        ("reordered_labels", "    let p = OpPair(right: 3, left: 2)\n    emit p.left\n"),
+        ("repeated_label", "    let p = OpPair(left: 2, left: 3)\n    emit p.left\n"),
+        ("unknown_label", "    let p = OpPair(left: 2, behind: 3)\n    emit p.left\n"),
+        ("missing_label", "    let p = OpPair(left: 2)\n    emit p.left\n"),
+        ("mixed_pos_then_lbl", "    let p = OpPair(2, right: 3)\n    emit p.right\n"),
+        ("mixed_lbl_then_pos", "    let p = OpPair(left: 2, 3)\n    emit p.right\n"),
+        ("update_duplicate", "    let p = OpPair(2, 3)\n    let q = p with (right: 7, right: 9)\n    emit q.right\n"),
+        ("update_unknown", "    let p = OpPair(2, 3)\n    let q = p with (behind: 7)\n    emit q.right\n"),
+        ("step_op", "    emit 3 => plus(17)\n"),
+        ("veto_op", "    emit 3 !| twice\n"),
+        ("coupling_op", "    emit 3 <~> 17\n"),
+        ("sieve_op", "    emit 3 ?> twice\n"),
+        ("annihilator_op", "    emit 3 ⊙\n"),
+    ]
+    for name, body in neg_bodies:
+        neg_src = tmp_path / f"neg_{name}.dec"
+        neg_bin = tmp_path / f"neg_{name}_bin"
+        neg_ev = tmp_path / f"neg_{name}.jsonl"
+        neg_src.write_text(hdr + body, encoding="utf-8")
+        c_res = subprocess.run(
+            [str(dec_bin), "build", "-I", str(ROOT), str(neg_src), "-o", str(neg_bin)],
+            capture_output=True, text=True, timeout=30,
         )
-        _require(r_static.returncode == 0 and r_jit_reg.returncode == 0, f"{rel_src} non-zero exit")
-        _require(r_static.stdout == expected_out == r_jit_reg.stdout, f"{rel_src} stdout mismatch")
-        qual_main = rel_src[:-4].replace("/", "::") + "::main"
-        e_cnt, r_cnt = verify_jit_witness(load_witness_jsonl(ev_reg), "ok", qual_main)
-        _require(e_cnt == 1 and r_cnt == 1, f"{rel_src} expected 1 JIT main entry/return")
+        _require(c_res.returncode > 0 and not neg_bin.exists(), f"{name}: expected clean AOT compile rejection, got rc={c_res.returncode}")
+        j_res = subprocess.run(
+            [str(dec_bin), "jit", "-I", str(ROOT), "--evidence", str(neg_ev), str(neg_src)],
+            capture_output=True, text=True, timeout=30,
+        )
+        _require(j_res.returncode == 65, f"{name}: expected JIT compile rejection exit 65, got {j_res.returncode}")
+        j_evs = load_witness_jsonl(neg_ev)
+        j_ent, j_ret = verify_jit_witness(j_evs, "error")
+        _require(j_ent == 0 and j_ret == 0, f"{name}: rejected source must never enter JIT")
 
 
 def test_dec_engine_all_18_sectors_and_60_vectors_with_rebound_compiler_digest(jit_toolchain: dict[str, Any], tmp_path: Path):
@@ -979,9 +1176,11 @@ def test_dec_engine_all_18_sectors_and_60_vectors_with_rebound_compiler_digest(j
     _require(vec_rep["vectors_verification"]["passed_vectors"] == 60, "expected 60 passed vectors")
     _require(vec_rep["vectors_verification"]["failed_vectors"] == 0, "expected 0 failed vectors")
 
-    # 2. Disposable workspace with updated `frozen_sha256["dec/src/dec.dec"]` passes all 18 sectors deterministically
+    # 2. Disposable workspace with updated `frozen_sha256` passes all 18 sectors deterministically
     cb_doc = json.loads((ROOT / "contracts/scientific/CANONICAL_BINDINGS.json").read_text(encoding="utf-8"))
-    cb_doc["frozen_sha256"]["dec/src/dec.dec"] = _sha256_bytes((ROOT / "dec/src/dec.dec").read_bytes())
+    for rel_dec in ("dec/src/dec.dec", "dec/stdlib/cluster_sadar.dec", "dec/engine/sectors.dec"):
+        if rel_dec in cb_doc["frozen_sha256"]:
+            cb_doc["frozen_sha256"][rel_dec] = _sha256_bytes((ROOT / rel_dec).read_bytes())
     ws = tmp_path / "ws_rebound"
     ws.mkdir()
     for entry in ROOT.iterdir():
@@ -1016,5 +1215,6 @@ def test_dec_engine_all_18_sectors_and_60_vectors_with_rebound_compiler_digest(j
     full = json.loads(rep1.read_text(encoding="utf-8"))
     _require(full["outcomes_summary"] == {"FAIL": 0, "PASS": 18, "total_executed": 18}, f"bad outcomes: {full['outcomes_summary']}")
     _require(full["data_coverage_audit"] == {"covered_files": 166, "status": "PASS"}, f"bad data_coverage_audit: {full['data_coverage_audit']}")
+
 
 

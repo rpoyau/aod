@@ -1,8 +1,10 @@
 """Disjoint train/held-out Markov transition-count estimator and evaluator.
 
 Enforces lineage/history isolation between training and held-out splits, preserves
-unsmoothed integer exposure and transition counts, assigns ``"undefined"`` to
-unvisited state rows, and rejects any attempt to manufacture unobserved state rows.
+unsmoothed integer exposure and transition counts, uses type-preserving collision-free
+canonical JSON state keys, assigns undefined status with empty ``{}`` transition masses
+to unvisited state rows, and validates full count/mass consistency on both production
+and reread.
 """
 from __future__ import annotations
 
@@ -12,33 +14,76 @@ from typing import Any
 
 from sympy import Rational
 
-from .exact_v1 import format_rational
+from .exact_v1 import (
+    _parse_strict_rational_str,
+    _reject_constant,
+    _reject_float,
+    _unique_object_pairs,
+    format_rational,
+)
 
 EVIDENCE_KIND_EMPIRICAL = "trace_estimated_kernel"
 EMPIRICAL_CONTRACT_V1 = "aod.markov.empirical.v1"
 
 
-def _canonical_state_key(state: Any, path: str) -> str:
+def _contains_bool(value: Any) -> bool:
+    if type(value) is bool:
+        return True
+    if isinstance(value, (list, tuple)):
+        return any(_contains_bool(item) for item in value)
+    return False
+
+
+def _normalize_state_value(state: Any, path: str, *, allow_bool: bool) -> Any:
     if type(state) is int:
-        return str(state)
+        return state
+    if type(state) is bool:
+        if not allow_bool:
+            raise ValueError(
+                f"{path}: boolean state {state!r} is not permitted unless bool is declared in state_space"
+            )
+        return state
     if type(state) is str:
         if not state:
             raise ValueError(f"{path}: state string must be non-empty")
         return state
     if isinstance(state, (list, tuple)) and len(state) > 0:
-        parts: list[str] = []
-        for idx, item in enumerate(state):
-            if type(item) not in (int, str):
-                raise ValueError(f"{path}[{idx}]: unsupported tuple state element {type(item).__name__}")
-            parts.append(str(item))
-        return "(" + ",".join(parts) + ")"
+        return [
+            _normalize_state_value(item, f"{path}[{idx}]", allow_bool=allow_bool)
+            for idx, item in enumerate(state)
+        ]
     raise ValueError(f"{path}: unsupported state representation {type(state).__name__}")
+
+
+def _canonical_state_key(state: Any, path: str, *, allow_bool: bool = True) -> str:
+    norm = _normalize_state_value(state, path, allow_bool=allow_bool)
+    return json.dumps(norm, separators=(",", ":"), ensure_ascii=True)
+
+
+def _validate_canonical_state_key_str(key: Any, path: str) -> str:
+    if type(key) is not str or not key:
+        raise ValueError(f"{path}: expected non-empty canonical state key string, got {type(key).__name__}")
+    try:
+        parsed = json.loads(
+            key,
+            object_pairs_hook=_unique_object_pairs,
+            parse_float=_reject_float,
+            parse_constant=_reject_constant,
+        )
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"{path}: invalid canonical JSON state key {key!r}: {exc}") from exc
+    recanon = _canonical_state_key(parsed, path, allow_bool=True)
+    if recanon != key:
+        raise ValueError(f"{path}: non-canonical state key {key!r} (expected {recanon!r})")
+    return key
 
 
 def _validate_history_list(
     histories: Any,
     split_name: str,
     declared_states: set[str] | None,
+    *,
+    allow_bool: bool,
 ) -> list[dict[str, Any]]:
     if not isinstance(histories, list) or len(histories) == 0:
         raise ValueError(f"{split_name}: expected non-empty list of trajectory records")
@@ -80,14 +125,15 @@ def _validate_history_list(
         if not isinstance(states_raw, (list, tuple)) or len(states_raw) < 2:
             raise ValueError(f"{path}.states: expected ordered state sequence of length >= 2")
         states = [
-            _canonical_state_key(st, f"{path}.states[{s_idx}]")
+            _canonical_state_key(st, f"{path}.states[{s_idx}]", allow_bool=allow_bool)
             for s_idx, st in enumerate(states_raw)
         ]
         if declared_states is not None:
             for s_idx, st in enumerate(states):
                 if st not in declared_states:
                     raise ValueError(
-                        f"{path}.states[{s_idx}]: state {st!r} is outside declared state_space"
+                        f"{path}.states[{s_idx}]: state {st!r} (from {states_raw[s_idx]!r}) "
+                        "is outside declared state_space"
                     )
 
         canonical_payload = json.dumps(
@@ -100,10 +146,11 @@ def _validate_history_list(
             },
             sort_keys=True,
             separators=(",", ":"),
+            ensure_ascii=True,
         ).encode("utf-8")
         digest = hashlib.sha256(canonical_payload).hexdigest()
         seq_digest = hashlib.sha256(
-            json.dumps(states, separators=(",", ":")).encode("utf-8")
+            json.dumps(states, separators=(",", ":"), ensure_ascii=True).encode("utf-8")
         ).hexdigest()
 
         normalized.append(
@@ -132,9 +179,10 @@ def estimate_kernel_and_evaluate(
     """Estimate an unsmoothed empirical transition kernel from ``train_histories``
     and evaluate next-event predictive residuals on disjoint ``held_out_histories``.
 
+    - Preserves runtime types and component boundaries in canonical JSON state keys.
     - Rejects any shared ``history_id``, ``lineage_id``, or ``run_id`` across train and held-out.
     - Rejects any attempt to smooth/fabricate transition probabilities on unvisited rows.
-    - Emits ``"undefined"`` for any state row with zero training exposure.
+    - Emits ``status="undefined"`` with empty ``transition_masses={}`` for zero-exposure rows.
     """
     if type(projection) is not str or not projection:
         raise ValueError("projection must be a non-empty string")
@@ -150,19 +198,25 @@ def estimate_kernel_and_evaluate(
 
     ordered_states: list[str] = []
     declared_set: set[str] | None = None
+    allow_bool = False
     if state_space is not None:
         if not isinstance(state_space, (list, tuple)) or len(state_space) == 0:
             raise ValueError("state_space must be a non-empty sequence when provided")
+        allow_bool = any(_contains_bool(st) for st in state_space)
         declared_set = set()
         for idx, st in enumerate(state_space):
-            key = _canonical_state_key(st, f"state_space[{idx}]")
+            key = _canonical_state_key(st, f"state_space[{idx}]", allow_bool=True)
             if key in declared_set:
-                raise ValueError(f"state_space: duplicate state {key!r}")
+                raise ValueError(f"state_space: duplicate canonical state key {key!r}")
             declared_set.add(key)
             ordered_states.append(key)
 
-    train_norm = _validate_history_list(train_histories, "train_histories", declared_set)
-    held_norm = _validate_history_list(held_out_histories, "held_out_histories", declared_set)
+    train_norm = _validate_history_list(
+        train_histories, "train_histories", declared_set, allow_bool=allow_bool
+    )
+    held_norm = _validate_history_list(
+        held_out_histories, "held_out_histories", declared_set, allow_bool=allow_bool
+    )
 
     # Enforce strict train/held-out lineage and history isolation.
     train_hids = {h["history_id"] for h in train_norm}
@@ -222,7 +276,7 @@ def estimate_kernel_and_evaluate(
                 "exposure_count": 0,
                 "transition_counts": {},
                 "unobserved_transitions": list(ordered_states),
-                "transition_masses": "undefined",
+                "transition_masses": {},
             }
         else:
             probs = {dst: Rational(cnt, exp_n) for dst, cnt in train_trans[st].items()}
@@ -378,9 +432,27 @@ def estimate_kernel_and_evaluate(
 
 
 def validate_estimated_kernel_record(record: dict[str, Any]) -> None:
-    """Validate an estimated-kernel record, rejecting lineage leakage or manufactured unvisited rows."""
+    """Validate an estimated-kernel record on production and reread.
+
+    Enforces:
+    - Canonical, collision-free declared ``state_space`` with no duplicates;
+    - Disjoint train/held-out ``history_ids`` and ``lineage_ids``;
+    - Every row key and destination key in ``transition_counts`` and ``transition_masses``
+      belongs to ``state_space``;
+    - Strict non-negative integer counts (rejecting ``bool``) summing to ``exposure_count``;
+    - ``exposure_count == 0`` => ``status == "undefined"``, ``transition_counts == {}``,
+      and ``transition_masses == {}`` (never fabricated ``0`` mass);
+    - ``exposure_count > 0`` => ``status == "supported"``, ``set(transition_masses.keys())
+      == set(transition_counts.keys())``, exact canonical ``Rational`` masses in ``[0, 1]``,
+      ``sum(masses) == 1``, and ``Rational(transition_masses[dst]) ==
+      Rational(transition_counts[dst], exposure_count)``.
+    """
     if not isinstance(record, dict):
         raise ValueError("estimated kernel record must be a JSON object")
+    if record.get("contract") != EMPIRICAL_CONTRACT_V1:
+        raise ValueError(
+            f"invalid contract {record.get('contract')!r} (expected {EMPIRICAL_CONTRACT_V1!r})"
+        )
     if record.get("evidence_kind") != EVIDENCE_KIND_EMPIRICAL:
         raise ValueError(
             f"invalid evidence_kind {record.get('evidence_kind')!r} (expected {EVIDENCE_KIND_EMPIRICAL!r})"
@@ -388,33 +460,153 @@ def validate_estimated_kernel_record(record: dict[str, Any]) -> None:
     if record.get("smoothing") != "none":
         raise ValueError(f"unsupported smoothing {record.get('smoothing')!r}")
 
-    tr_sum = record.get("train_summary", {})
-    ho_sum = record.get("held_out_summary", {})
-    overlap_hids = set(tr_sum.get("history_ids", ())) & set(ho_sum.get("history_ids", ()))
+    state_space_raw = record.get("state_space")
+    if not isinstance(state_space_raw, list) or len(state_space_raw) == 0:
+        raise ValueError("state_space must be a non-empty list of canonical state keys")
+    state_space: list[str] = []
+    state_space_set: set[str] = set()
+    for idx, raw_key in enumerate(state_space_raw):
+        key = _validate_canonical_state_key_str(raw_key, f"state_space[{idx}]")
+        if key in state_space_set:
+            raise ValueError(f"state_space: duplicate canonical state key {key!r}")
+        state_space_set.add(key)
+        state_space.append(key)
+
+    tr_sum = record.get("train_summary")
+    ho_sum = record.get("held_out_summary")
+    if not isinstance(tr_sum, dict) or not isinstance(ho_sum, dict):
+        raise ValueError("train_summary and held_out_summary must be JSON objects")
+    tr_hids = tr_sum.get("history_ids")
+    ho_hids = ho_sum.get("history_ids")
+    if not isinstance(tr_hids, list) or not tr_hids or not isinstance(ho_hids, list) or not ho_hids:
+        raise ValueError("train_summary.history_ids and held_out_summary.history_ids must be non-empty lists")
+    tr_lins = tr_sum.get("lineage_ids")
+    ho_lins = ho_sum.get("lineage_ids")
+    if not isinstance(tr_lins, list) or not tr_lins or not isinstance(ho_lins, list) or not ho_lins:
+        raise ValueError("train_summary.lineage_ids and held_out_summary.lineage_ids must be non-empty lists")
+
+    overlap_hids = set(tr_hids) & set(ho_hids)
     if overlap_hids:
         raise ValueError(f"record contains leaked history_ids: {sorted(overlap_hids)}")
-    overlap_lin = set(tr_sum.get("lineage_ids", ())) & set(ho_sum.get("lineage_ids", ()))
+    overlap_lin = set(tr_lins) & set(ho_lins)
     if overlap_lin:
         raise ValueError(f"record contains leaked lineage_ids: {sorted(overlap_lin)}")
 
     rows = record.get("state_rows")
     if not isinstance(rows, dict) or not rows:
         raise ValueError("state_rows must be a non-empty object")
+
+    extra_rows = sorted(set(rows.keys()) - state_space_set)
+    missing_rows = sorted(state_space_set - set(rows.keys()))
+    if extra_rows or missing_rows:
+        raise ValueError(
+            f"state_rows keys must match declared state_space (missing={missing_rows}, unexpected={extra_rows})"
+        )
+
     for st, row in rows.items():
+        if st not in state_space_set:
+            raise ValueError(f"state_rows[{st!r}]: row key outside declared state_space")
         if not isinstance(row, dict):
             raise ValueError(f"state_rows[{st!r}] must be an object")
+        if row.get("state") != st:
+            raise ValueError(
+                f"state_rows[{st!r}].state mismatch: got {row.get('state')!r}, expected {st!r}"
+            )
+
         exp_n = row.get("exposure_count")
         if type(exp_n) is not int or exp_n < 0:
             raise ValueError(f"state_rows[{st!r}].exposure_count must be a non-negative int")
-        if exp_n == 0:
-            if row.get("status") != "undefined" or row.get("transition_masses") != "undefined":
+
+        t_counts = row.get("transition_counts")
+        if not isinstance(t_counts, dict):
+            raise ValueError(f"state_rows[{st!r}].transition_counts must be an object")
+        count_sum = 0
+        for dst, cnt in t_counts.items():
+            if dst not in state_space_set:
                 raise ValueError(
-                    f"state_rows[{st!r}]: unvisited state row (exposure_count=0) cannot have manufactured probabilities"
+                    f"state_rows[{st!r}].transition_counts[{dst!r}]: target state outside declared state_space"
                 )
-            if row.get("transition_counts") != {}:
+            if type(cnt) is not int or cnt < 0:
                 raise ValueError(
-                    f"state_rows[{st!r}]: unvisited state row must have empty transition_counts"
+                    f"state_rows[{st!r}].transition_counts[{dst!r}] must be a strict non-negative int"
+                )
+            count_sum += cnt
+
+        if count_sum != exp_n:
+            raise ValueError(
+                f"state_rows[{st!r}]: exposure_count={exp_n} disagrees with sum(transition_counts)={count_sum}"
+            )
+
+        t_masses = row.get("transition_masses")
+        unobserved = row.get("unobserved_transitions")
+        if unobserved is not None:
+            if not isinstance(unobserved, list):
+                raise ValueError(f"state_rows[{st!r}].unobserved_transitions must be a list")
+            for u_idx, u_dst in enumerate(unobserved):
+                if type(u_dst) is not str or u_dst not in state_space_set:
+                    raise ValueError(
+                        f"state_rows[{st!r}].unobserved_transitions[{u_idx}]: target {u_dst!r} outside state_space"
+                    )
+
+        if exp_n == 0:
+            if row.get("status") != "undefined":
+                raise ValueError(
+                    f"state_rows[{st!r}]: unvisited state row (exposure_count=0) must have status='undefined'"
+                )
+            if t_counts != {}:
+                raise ValueError(
+                    f"state_rows[{st!r}]: unvisited state row must have empty transition_counts {{}}"
+                )
+            if not isinstance(t_masses, dict) or len(t_masses) != 0:
+                raise ValueError(
+                    f"state_rows[{st!r}]: unvisited state row (exposure_count=0) must have empty transition_masses {{}}"
+                )
+            if unobserved is not None and unobserved != state_space:
+                raise ValueError(
+                    f"state_rows[{st!r}]: unvisited state row unobserved_transitions must equal state_space"
                 )
         else:
-            if row.get("status") != "supported" or not isinstance(row.get("transition_masses"), dict):
-                raise ValueError(f"state_rows[{st!r}]: visited state row must report transition_masses dict")
+            if row.get("status") != "supported":
+                raise ValueError(
+                    f"state_rows[{st!r}]: visited state row (exposure_count={exp_n}) must have status='supported'"
+                )
+            if not isinstance(t_masses, dict) or len(t_masses) == 0:
+                raise ValueError(
+                    f"state_rows[{st!r}]: visited state row must report non-empty transition_masses dict"
+                )
+            for dst in t_masses:
+                if dst not in state_space_set:
+                    raise ValueError(
+                        f"state_rows[{st!r}].transition_masses[{dst!r}]: target state outside declared state_space"
+                    )
+            if set(t_masses.keys()) != set(t_counts.keys()):
+                raise ValueError(
+                    f"state_rows[{st!r}]: transition_masses keys {sorted(t_masses.keys())} "
+                    f"disagree with transition_counts keys {sorted(t_counts.keys())}"
+                )
+            mass_sum = Rational(0, 1)
+            for dst, m_str in t_masses.items():
+                m_val = _parse_strict_rational_str(
+                    m_str, f"state_rows[{st!r}].transition_masses[{dst!r}]"
+                )
+                if m_val < Rational(0, 1) or m_val > Rational(1, 1):
+                    raise ValueError(
+                        f"state_rows[{st!r}].transition_masses[{dst!r}]: probability mass {m_str!r} outside [0, 1]"
+                    )
+                expected_mass = Rational(t_counts[dst], exp_n)
+                if m_val != expected_mass:
+                    raise ValueError(
+                        f"state_rows[{st!r}].transition_masses[{dst!r}]: mass {m_str!r} disagrees with "
+                        f"count/exposure {t_counts[dst]}/{exp_n} ({format_rational(expected_mass)})"
+                    )
+                mass_sum += m_val
+            if mass_sum != Rational(1, 1):
+                raise ValueError(
+                    f"state_rows[{st!r}]: transition_masses sum to {format_rational(mass_sum)} != 1"
+                )
+            if unobserved is not None:
+                expected_unobs = [s for s in state_space if t_counts.get(s, 0) == 0]
+                if unobserved != expected_unobs:
+                    raise ValueError(
+                        f"state_rows[{st!r}].unobserved_transitions mismatch: got {unobserved}, expected {expected_unobs}"
+                    )

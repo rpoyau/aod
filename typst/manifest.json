@@ -77,7 +77,7 @@
       "surface": "main",
       "tex_sha256": "a0db3c5c2d3c51c117efe6e7c5a139bc757839d508bfa981c773fdd3d7061917",
       "tex_source": "sections/06_wave_state_relational_time.tex",
-      "typst_sha256": "69dd14313e2e2767674682d2d2410500b00149fef4b955e7c39f82b7c67a703a",
+      "typst_sha256": "03038a82f779d5ad0cff248e178163b973f17d4fb66108a8db7ce3c745227007",
       "typst_target": "typst/sections/06_wave_state_relational_time.typ"
     },
     {
@@ -117,7 +117,7 @@
       "surface": "main",
       "tex_sha256": "c47c04f45b584dc284a576301a8af43507725c207f8fd5a0bda583ab17822e04",
       "tex_source": "appendices/B_curling_curls.tex",
-      "typst_sha256": "8d9fe5e532480df27fab6a7521d9a48d1fe3f2d92199684c75438bc7282c3980",
+      "typst_sha256": "cdb0c5a5e3b9270789bf5ab614166420a4195ee25b2c3ab03b94a61c5e7a4c8d",
       "typst_target": "typst/appendices/B_curling_curls.typ"
     },
     {
@@ -197,7 +197,7 @@
       "surface": "manual",
       "tex_sha256": "7ef27143a761dda2461cd225fffe818772d4f63a4777b37198dae55ff7676f66",
       "tex_source": "manual/sections/00_native_closure_wave_temporal_fixtures.tex",
-      "typst_sha256": "5283d50aac75e4e12eca34d6978a9ad8a858797e5f843f97489c5b2aed3eb0c4",
+      "typst_sha256": "bd8d110afe8250e62838eebe1ee620a7034f639105f743bbfe6f6dcdcc6160ce",
       "typst_target": "typst/manual/sections/00_native_closure_wave_temporal_fixtures.typ"
     },
     {
@@ -221,7 +221,7 @@
       "surface": "manual",
       "tex_sha256": "13093b765131abf4bfb74e5333777f93ecb9a19ff9ca349d01a15471c71af24d",
       "tex_source": "manual/sections/01_cell_measures.tex",
-      "typst_sha256": "b3734af608e76e688e7efd95623a3df563b3f49b352e87c7b48578179061af40",
+      "typst_sha256": "e6220c0e4bf1f3ac2970d44e026f8977b2d2767e94279f25dbebb918e53498a8",
       "typst_target": "typst/manual/sections/01_cell_measures.typ"
     },
     {

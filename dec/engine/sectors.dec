@@ -7087,6 +7087,42 @@ dec verify_bs_short_win_and_route_live() -> num:
     assert r6[0] == "ctrl_truncated_03" and r6[9] == "win_0_6" and parse_csv_int(r6[10]) == 6 and parse_csv_int(r6[12]) == 0 and parse_csv_int(r6[14]) == 18 and parse_csv_int(r6[15]) == 9 and parse_csv_int(r6[16]) == 0
     15
 
+struct BsPairTokens:
+    lhs: [num]
+    rhs: [num]
+
+dec bs_split_binary_sep(s: [num], sep: num) -> BsPairTokens:
+    let n = len(s)
+    let p1 = find_char(s, sep, 0)
+    assert p1 > 0 and p1 + 1 < n
+    assert find_char(s, sep, p1 + 1) < 0
+    let lhs = slice(s, 0, p1)
+    let rhs = slice(s, p1 + 1, n)
+    assert lhs != "NONE" and rhs != "NONE" and lhs != rhs
+    BsPairTokens(lhs, rhs)
+
+dec bs_cert_cut_in_scope(cert: [num], scope_tag: [num]) -> num:
+    assert cert != "NONE"
+    assert starts_with(cert, join_text(["Cert_", scope_tag, "_"])) == 1
+    let at_pos = find_char(cert, 64, 0)
+    assert at_pos > 5 and at_pos + 2 < len(cert) and cert[at_pos + 1] == 107
+    assert find_char(cert, 64, at_pos + 1) < 0
+    let cut_val = parse_csv_int(slice(cert, at_pos + 2, len(cert)))
+    assert cut_val > 0
+    cut_val
+
+dec bs_verify_inner_wave_row(row: [[num]], exp_scope: [num]) -> [num]:
+    let row_cut = parse_csv_int(row[5])
+    assert row[3] == exp_scope and row[2] != "NONE" and row[7] == row[2]
+    assert starts_with(row[2], join_text(["W_", exp_scope, "_"])) == 1
+    assert parse_csv_int(row[9]) == 0 and row[10] == "NONE" and row[11] == "NONE"
+    assert parse_csv_int(row[12]) == 0 and parse_csv_int(row[13]) == 1
+    let certs = bs_split_binary_sep(row[8], 59)
+    let c1_cut = bs_cert_cut_in_scope(certs.lhs, exp_scope)
+    let c2_cut = bs_cert_cut_in_scope(certs.rhs, exp_scope)
+    assert c1_cut < c2_cut and c2_cut == row_cut
+    certs.rhs
+
 dec verify_bs_closure_and_fusion_live(rc_lines: [[num]]) -> num:
     let odoc = eval_vec_by_cid(rc_lines, "RC-033")
     let ev = jobj_req(odoc, odoc.root, "exact_value")
@@ -7135,13 +7171,38 @@ dec verify_bs_closure_and_fusion_live(rc_lines: [[num]]) -> num:
     let c0 = t_cf.rows[5]
     let c1 = t_cf.rows[6]
     let h0 = t_cf.rows[7]
+    assert f0[0] == "pos_fusion_chain" and f1[0] == "pos_fusion_chain" and f2[0] == "pos_fusion_chain" and f3[0] == "pos_fusion_chain" and f4[0] == "pos_fusion_chain"
     assert parse_csv_int(f0[5]) == 8 and parse_csv_int(f1[5]) == 9 and parse_csv_int(f2[5]) == 12 and parse_csv_int(f3[5]) == 16 and parse_csv_int(f4[5]) == 22
-    assert parse_csv_int(f2[9]) == 1 and f2[10] == "NONE" and parse_csv_int(f2[12]) == 0 and parse_csv_int(f2[13]) == 2
-    assert f3[2] == "F_B1_link1" and f3[10] == "Cert_B1_outer@k16" and parse_csv_int(f3[12]) == ft_pos.outer_cycles and parse_csv_int(f3[13]) == 2
-    assert f4[2] == "F_B2_chain2" and f4[11] == f3[2] and f4[10] == "Cert_B2_chain@k22" and parse_csv_int(f4[12]) == 2 and parse_csv_int(f4[13]) == 2
-    assert c0[0] == "ctrl_contact_censored" and c1[0] == "ctrl_contact_censored" and parse_csv_int(c0[5]) == 12 and parse_csv_int(c1[5]) == 24
-    assert c1[10] == "NONE" and parse_csv_int(c1[12]) == ft_cens.outer_cycles and parse_csv_int(c1[13]) == 2 and c1[14] == "CENSORED_NO_OUTER_CLOSURE_INNER_PRESERVED"
-    assert h0[0] == "hostile_same_scale" and h0[3] == "B2_over_B2" and parse_csv_int(h0[9]) == ft_same.outer_admitted and h0[10] == "NONE" and parse_csv_int(h0[12]) == 0 and h0[14] == "REJECTED_SAME_SCALE_ASCENT"
+    assert f0[2] != f1[2]
+    let cert_f0 = bs_verify_inner_wave_row(f0, "B0")
+    let cert_f1 = bs_verify_inner_wave_row(f1, "B0")
+    let f2_parents = bs_split_binary_sep(f2[7], 43)
+    let f2_certs = bs_split_binary_sep(f2[8], 43)
+    assert f2[3] == "B1_prop" and f2_parents.lhs == f0[2] and f2_parents.rhs == f1[2] and f2_certs.lhs == cert_f0 and f2_certs.rhs == cert_f1
+    assert parse_csv_int(f2[9]) == 1 and f2[10] == "NONE" and f2[11] == "NONE" and parse_csv_int(f2[12]) == 0 and parse_csv_int(f2[13]) == 2
+    let f3_parents = bs_split_binary_sep(f3[7], 43)
+    let f3_certs = bs_split_binary_sep(f3[8], 43)
+    assert f3[3] == "B1" and f3[2] == "F_B1_link1" and f3_parents.lhs == f0[2] and f3_parents.rhs == f1[2] and f3_certs.lhs == cert_f0 and f3_certs.rhs == cert_f1
+    let f3_out_cut = bs_cert_cut_in_scope(f3[10], "B1")
+    assert parse_csv_int(f3[9]) == 1 and f3[10] == "Cert_B1_outer@k16" and f3_out_cut == parse_csv_int(f3[5]) and f3[11] == "NONE"
+    assert parse_csv_int(f3[12]) == ft_pos.outer_cycles and parse_csv_int(f3[13]) == 2
+    let f4_parents = bs_split_binary_sep(f4[7], 43)
+    let f4_certs = bs_split_binary_sep(f4[8], 43)
+    assert f4[3] == "B2" and f4[2] == "F_B2_chain2" and f4[2] != f3[2] and f4[11] == f3[2]
+    assert f4_parents.lhs == f3[2] and (starts_with(f4_parents.rhs, "W_B1_") == 1 or starts_with(f4_parents.rhs, "F_B1_") == 1)
+    let f4_peer_cut = bs_cert_cut_in_scope(f4_certs.rhs, "B1")
+    assert f4_certs.lhs == f3[10] and f4_peer_cut < parse_csv_int(f4[5])
+    let f4_out_cut = bs_cert_cut_in_scope(f4[10], "B2")
+    assert parse_csv_int(f4[9]) == 1 and f4[10] == "Cert_B2_chain@k22" and f4_out_cut == parse_csv_int(f4[5]) and f4[10] != f3[10]
+    assert parse_csv_int(f4[12]) == 2 and parse_csv_int(f4[13]) == 2
+    assert c0[0] == "ctrl_contact_censored" and c1[0] == "ctrl_contact_censored" and c0[3] == "B1_prop" and c1[3] == "B1_prop"
+    assert parse_csv_int(c0[5]) == 12 and parse_csv_int(c1[5]) == 24 and c0[7] == f2[7] and c1[7] == f2[7] and c0[8] == f2[8] and c1[8] == f2[8]
+    assert c0[10] == "NONE" and c0[11] == "NONE" and c1[10] == "NONE" and c1[11] == "NONE"
+    assert parse_csv_int(c1[12]) == ft_cens.outer_cycles and parse_csv_int(c1[13]) == 2 and c1[14] == "CENSORED_NO_OUTER_CLOSURE_INNER_PRESERVED"
+    let h0_parents = bs_split_binary_sep(h0[7], 43)
+    let h0_certs = bs_split_binary_sep(h0[8], 43)
+    assert h0[0] == "hostile_same_scale" and h0[3] == "B2_over_B2" and h0[11] == f4[2] and h0_parents.lhs == f4[2] and h0_certs.lhs == f4[10]
+    assert parse_csv_int(h0[9]) == ft_same.outer_admitted and h0[10] == "NONE" and parse_csv_int(h0[12]) == 0 and h0[14] == "REJECTED_SAME_SCALE_ASCENT"
     16
 
 dec verify_sector_boundary_sadar(fb: FrozenBindings) -> SectorResult:

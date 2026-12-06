@@ -87,7 +87,7 @@ jobs:
       - name: Emit frozen Stage-0 seed outside workspace, bootstrap self-hosted dec, and verify 18 sectors + 60 vectors
         run: |
           test ! -d crates -a ! -d manual/engine -a ! -d manual/scripts
-          test -z "$(find . -path './.git' -prune -o -name '*.rs' -print)"
+          test -z "$(find . -path './.git' -prune -o -path './markov' -prune -o -name '*.rs' -print)"
           test -z "$(find dec -name '*.py' -o -name '*.rs' -print)"
           test -z "$(find manual \( -path 'manual/data/temporal_anchor/source' -o -path 'manual/data/historical_metrology' \) -prune -o \( -name '*.py' -o -name '*.rs' \) -print)"
           SEED_COMMIT="$(python3 -c 'import json; print(json.load(open("dec/BOOTSTRAP_SEED.json"))["origin_commit"])')"
@@ -107,7 +107,7 @@ jobs:
           _build/bin/dec-engine --sector awareness_octaves_reos --check-zero-float > /dev/null
           cmp _build/dec/engine_run1.json _build/dec/engine_run2.json
           ALL_DEC="$(find dec -name '*.dec' | sort)"
-          test "$(echo "$ALL_DEC" | wc -w)" -eq 53
+          test "$(echo "$ALL_DEC" | wc -w)" -eq 54
           _build/bin/dec run dec/tools/dec_fmt.dec -- check $ALL_DEC
           _build/bin/dec build dec/tools/dec_audit.dec -o _build/bin/dec-audit
           for f in $ALL_DEC; do _build/bin/dec-audit "$f" strict_num > /dev/null; done

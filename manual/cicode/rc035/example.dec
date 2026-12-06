@@ -1,0 +1,6 @@
+use local::manual_one_view:
+    show_exposed_perimeter, show_occupied_area
+
+dec main() -> ():
+    let _observation_1 = show_exposed_perimeter()
+    let _observation_2 = show_occupied_area()

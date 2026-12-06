@@ -13,7 +13,7 @@ import sys
 import tempfile
 from typing import Sequence
 
-from .empirical import estimate_kernel_and_evaluate
+from .empirical import estimate_kernel_and_evaluate, validate_estimated_kernel_record
 from .exact_v1 import CONTRACT_V1, _parse_strict_json_bytes, exact
 
 
@@ -66,6 +66,11 @@ def _build_parser() -> _StrictArgumentParser:
         help=f"Output contract identifier (default: {CONTRACT_V1}).",
     )
     p_exact.add_argument(
+        "--include-full-states",
+        action="store_true",
+        help="Include complete 64-state (vertex, incoming_axis) Q4 distributions before shell projection.",
+    )
+    p_exact.add_argument(
         "--setup",
         required=True,
         type=Path,
@@ -84,6 +89,8 @@ def _build_parser() -> _StrictArgumentParser:
     )
     p_est.add_argument(
         "--setup",
+        "--input",
+        dest="setup",
         required=True,
         type=Path,
         help="Path to empirical histories JSON input.",
@@ -94,6 +101,16 @@ def _build_parser() -> _StrictArgumentParser:
         type=Path,
         help="Destination path for empirical kernel JSON payload.",
     )
+
+    p_val = sub.add_parser(
+        "validate-empirical",
+        help="Validate a saved empirical transition-kernel JSON record.",
+    )
+    p_val.add_argument(
+        "record",
+        type=Path,
+        help="Path to saved empirical kernel JSON record.",
+    )
     return parser
 
 
@@ -103,7 +120,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         args = parser.parse_args(argv)
         if args.subcommand == "exact":
             raw_setup = args.setup.read_bytes()
-            payload = exact(raw_setup, contract=args.contract)
+            payload = exact(
+                raw_setup,
+                contract=args.contract,
+                include_full_states=args.include_full_states,
+            )
             _atomic_write_json(args.output, payload)
             return 0
         if args.subcommand == "estimate":
@@ -130,6 +151,10 @@ def main(argv: Sequence[str] | None = None) -> int:
                 manufactured_rows=raw_doc.get("manufactured_rows"),
             )
             _atomic_write_json(args.output, payload)
+            return 0
+        if args.subcommand == "validate-empirical":
+            raw_doc = _parse_strict_json_bytes(args.record.read_bytes())
+            validate_estimated_kernel_record(raw_doc)
             return 0
         raise ValueError(f"unknown subcommand: {args.subcommand!r}")
     except (OSError, ValueError, TypeError, RuntimeError) as exc:

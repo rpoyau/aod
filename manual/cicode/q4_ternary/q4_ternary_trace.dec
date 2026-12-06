@@ -1,0 +1,193 @@
+# Pure-`num` Q_4 Ternary Boundary & Retained-Memory Worked Check (`TERNARY_STOCHASTICS`)
+# Exercises named reference `shared_setup#r05_q4`, bit-0 oriented boundary (`+1` vs `-1`),
+# seed-7 4-cut trajectory with observer on/off commitment parity, exact 108-path ternary
+# crossing spectra, group-symmetrized preparation, and cut-2 incoming-axis memory conditioning.
+
+use aod::sys:
+    num_to_text, write_stdout
+use dec::stdlib::markov:
+    Q4ShellDist, Q4Walker, q4_exact_step4_ensemble, q4_walker_step, total_variation_dist
+use dec::stdlib::q4:
+    q4_bit, q4_flip_axis, q4_pick_nonback_axis
+use dec::stdlib::text:
+    join_text
+
+struct TernaryCounts:
+    neg: num
+    zero: num
+    pos: num
+
+struct Axis4Counts:
+    a0: num
+    a1: num
+    a2: num
+    a3: num
+
+dec boundary_trit(u: num, v: num, normal: num) -> num:
+    normal * (q4_bit(v, 0) - q4_bit(u, 0))
+
+dec fmt_signed(x: num) -> [num]:
+    select(x > 0, join_text(["+", num_to_text(x)]), num_to_text(x))
+
+dec add_trit(acc: TernaryCounts, t: num) -> TernaryCounts:
+    TernaryCounts(
+        acc.neg + select(t == -1, 1, 0),
+        acc.zero + select(t == 0, 1, 0),
+        acc.pos + select(t == 1, 1, 0),
+    )
+
+dec fold_path_spectrum(origin: num, normal: num, idx: num, acc: TernaryCounts) -> TernaryCounts:
+    let a1 = q4_pick_nonback_axis(-1, idx)
+    let v1 = q4_flip_axis(origin, a1)
+    let a2 = q4_pick_nonback_axis(a1, idx // 4)
+    let v2 = q4_flip_axis(v1, a2)
+    let a3 = q4_pick_nonback_axis(a2, idx // 12)
+    let v3 = q4_flip_axis(v2, a3)
+    let a4 = q4_pick_nonback_axis(a3, idx // 36)
+    let v4 = q4_flip_axis(v3, a4)
+    let c1 = add_trit(acc, boundary_trit(origin, v1, normal))
+    let c2 = add_trit(c1, boundary_trit(v1, v2, normal))
+    let c3 = add_trit(c2, boundary_trit(v2, v3, normal))
+    add_trit(c3, boundary_trit(v3, v4, normal))
+
+dec enum_spectrum_loop(origin: num, normal: num, idx: num, acc: TernaryCounts) -> TernaryCounts:
+    select(
+        idx >= 108,
+        acc,
+        enum_spectrum_loop(origin, normal, idx + 1, fold_path_spectrum(origin, normal, idx, acc)),
+    )
+
+dec enum_cut2_axes_loop(only_first_zero: num, idx: num, acc: Axis4Counts) -> Axis4Counts:
+    select(idx >= 108, acc, enum_cut2_axes_step(only_first_zero, idx, acc))
+
+dec enum_cut2_axes_step(only_first_zero: num, idx: num, acc: Axis4Counts) -> Axis4Counts:
+    let a1 = q4_pick_nonback_axis(-1, idx)
+    let a2 = q4_pick_nonback_axis(a1, idx // 4)
+    let keep = select(only_first_zero == 1, select(a1 == 0, 1, 0), 1)
+    let next_acc = Axis4Counts(
+        acc.a0 + select(keep == 1 and a2 == 0, 1, 0),
+        acc.a1 + select(keep == 1 and a2 == 1, 1, 0),
+        acc.a2 + select(keep == 1 and a2 == 2, 1, 0),
+        acc.a3 + select(keep == 1 and a2 == 3, 1, 0),
+    )
+    enum_cut2_axes_loop(only_first_zero, idx + 1, next_acc)
+
+dec unrestricted_shell_step(d: Q4ShellDist, ignored: num) -> Q4ShellDist:
+    Q4ShellDist(
+        d.p1 / 4,
+        d.p0 + d.p2 / 2,
+        3 * d.p1 / 4 + 3 * d.p3 / 4,
+        d.p2 / 2 + d.p4,
+        d.p3 / 4,
+    )
+
+dec emit_spectrum_row(tag: [num], c: TernaryCounts, denom: num) -> num:
+    write_stdout(join_text([
+        tag, " ",
+        num_to_text(c.neg), "/", num_to_text(denom), " ",
+        num_to_text(c.zero), "/", num_to_text(denom), " ",
+        num_to_text(c.pos), "/", num_to_text(denom),
+        " masses ",
+        num_to_text(c.neg / denom), " ",
+        num_to_text(c.zero / denom), " ",
+        num_to_text(c.pos / denom), "\n",
+    ]))
+
+dec main() -> ():
+    let _hdr = write_stdout("reference shared_setup/r05_q4 boundary bit0_zero normal +1 window 0..4\n")
+
+    # 1. Seed-7 raw 4-cut trajectory: run passive observer ON and OFF on identical RNG seed
+    let on0 = Q4Walker(0, -1, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+    let on1 = q4_walker_step(on0)
+    let on2 = q4_walker_step(on1)
+    let on3 = q4_walker_step(on2)
+    let on4 = q4_walker_step(on3)
+
+    let off0 = Q4Walker(0, -1, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+    let off1 = q4_walker_step(off0)
+    let off2 = q4_walker_step(off1)
+    let off3 = q4_walker_step(off2)
+    let off4 = q4_walker_step(off3)
+
+    let commit_match = select(
+        on1.q4 == off1.q4 and on2.q4 == off2.q4 and on3.q4 == off3.q4 and on4.q4 == off4.q4
+        and on1.incoming_axis == off1.incoming_axis and on2.incoming_axis == off2.incoming_axis
+        and on3.incoming_axis == off3.incoming_axis and on4.incoming_axis == off4.incoming_axis
+        and on4.rng == off4.rng,
+        1,
+        0,
+    )
+    assert commit_match == 1
+    assert [on0.q4, on1.q4, on2.q4, on3.q4, on4.q4] == [0, 1, 9, 13, 12]
+    assert [on1.incoming_axis, on2.incoming_axis, on3.incoming_axis, on4.incoming_axis] == [0, 3, 2, 0]
+
+    let tr1 = boundary_trit(on0.q4, on1.q4, 1)
+    let tr2 = boundary_trit(on1.q4, on2.q4, 1)
+    let tr3 = boundary_trit(on2.q4, on3.q4, 1)
+    let tr4 = boundary_trit(on3.q4, on4.q4, 1)
+    assert [tr1, tr2, tr3, tr4] == [1, 0, 0, -1]
+    let emp_out = add_trit(add_trit(add_trit(add_trit(TernaryCounts(0, 0, 0), tr1), tr2), tr3), tr4)
+    assert emp_out.neg == 1 and emp_out.zero == 2 and emp_out.pos == 1
+
+    let r1 = boundary_trit(on0.q4, on1.q4, -1)
+    let r2 = boundary_trit(on1.q4, on2.q4, -1)
+    let r3 = boundary_trit(on2.q4, on3.q4, -1)
+    let r4 = boundary_trit(on3.q4, on4.q4, -1)
+    assert [r1, r2, r3, r4] == [-1, 0, 0, 1]
+
+    let _l1 = write_stdout(join_text([
+        "seed7_vertices ", num_to_text(on0.q4), " ", num_to_text(on1.q4), " ",
+        num_to_text(on2.q4), " ", num_to_text(on3.q4), " ", num_to_text(on4.q4),
+        " axes ", num_to_text(on1.incoming_axis), " ", num_to_text(on2.incoming_axis), " ",
+        num_to_text(on3.incoming_axis), " ", num_to_text(on4.incoming_axis), "\n",
+    ]))
+    let _l2 = write_stdout(join_text([
+        "seed7_trits_outward ", fmt_signed(tr1), " ", fmt_signed(tr2), " ", fmt_signed(tr3), " ", fmt_signed(tr4),
+        " reversed ", fmt_signed(r1), " ", fmt_signed(r2), " ", fmt_signed(r3), " ", fmt_signed(r4), "\n",
+    ]))
+    let _l3 = write_stdout(join_text([
+        "seed7_zero_axes ", num_to_text(on2.incoming_axis), " ", num_to_text(on3.incoming_axis),
+        " observer_commit_match ", num_to_text(commit_match), "\n",
+    ]))
+
+    # 2. Exact 4-cut ternary boundary spectra: fixed v=0 (+1 vs -1) and bit-0-symmetrized {0, 1}
+    let spec_v0_out = enum_spectrum_loop(0, 1, 0, TernaryCounts(0, 0, 0))
+    let spec_v0_rev = enum_spectrum_loop(0, -1, 0, TernaryCounts(0, 0, 0))
+    let spec_v1_out = enum_spectrum_loop(1, 1, 0, TernaryCounts(0, 0, 0))
+    assert spec_v0_out.neg == 24 and spec_v0_out.zero == 324 and spec_v0_out.pos == 84
+    assert spec_v0_rev.neg == 84 and spec_v0_rev.zero == 324 and spec_v0_rev.pos == 24
+    assert spec_v1_out.neg == 84 and spec_v1_out.zero == 324 and spec_v1_out.pos == 24
+    let spec_sym = TernaryCounts(
+        spec_v0_out.neg + spec_v1_out.neg,
+        spec_v0_out.zero + spec_v1_out.zero,
+        spec_v0_out.pos + spec_v1_out.pos,
+    )
+    assert spec_sym.neg == 108 and spec_sym.zero == 648 and spec_sym.pos == 108
+    let _s1 = emit_spectrum_row("spectrum_v0_outward", spec_v0_out, 432)
+    let _s2 = emit_spectrum_row("spectrum_v0_reversed", spec_v0_rev, 432)
+    let _s3 = emit_spectrum_row("spectrum_symmetrized", spec_sym, 864)
+
+    # 3. Cut-2 axis law: unconditional (108 paths) vs conditioned on incoming axis 0 (27 paths)
+    let cut2_all = enum_cut2_axes_loop(0, 0, Axis4Counts(0, 0, 0, 0))
+    let cut2_c0 = enum_cut2_axes_loop(1, 0, Axis4Counts(0, 0, 0, 0))
+    assert cut2_all.a0 == 27 and cut2_all.a1 == 27 and cut2_all.a2 == 27 and cut2_all.a3 == 27
+    assert cut2_c0.a0 == 0 and cut2_c0.a1 == 9 and cut2_c0.a2 == 9 and cut2_c0.a3 == 9
+    let _m1 = write_stdout(join_text([
+        "cut2_axis_unconditional ", num_to_text(cut2_all.a0), " ", num_to_text(cut2_all.a1), " ",
+        num_to_text(cut2_all.a2), " ", num_to_text(cut2_all.a3), " total 108\n",
+    ]))
+    let _m2 = write_stdout(join_text([
+        "cut2_axis_given_axis0 ", num_to_text(cut2_c0.a0), " ", num_to_text(cut2_c0.a1), " ",
+        num_to_text(cut2_c0.a2), " ", num_to_text(cut2_c0.a3), " total 27\n",
+    ]))
+
+    # 4. Cut-4 shell TV between non-backtracking memory law and unrestricted 4-axis control
+    let rem = q4_exact_step4_ensemble()
+    let free = fold(range_seq(0, 4), Q4ShellDist(1, 0, 0, 0, 0), unrestricted_shell_step)
+    let tv = total_variation_dist(rem, free)
+    assert tv == (37 / 288)
+    let _tv = write_stdout(join_text([
+        "cut4_shell_tv ", num_to_text(tv),
+        " remembered_s0 ", num_to_text(rem.p0),
+        " unrestricted_s0 ", num_to_text(free.p0), "\n",
+    ]))

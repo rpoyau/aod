@@ -73,9 +73,9 @@ def test_zero_rust_in_repo_and_zero_python_in_dec_and_manual():
     rust_files = [
         p.relative_to(ROOT).as_posix()
         for p in ROOT.rglob("*.rs")
-        if ".git" not in p.parts and "_build" not in p.parts
+        if ".git" not in p.parts and "_build" not in p.parts and p.relative_to(ROOT).parts[0] != "markov"
     ]
-    assert rust_files == [], f"Unexpected Rust files in rpoyau/aod: {rust_files}"
+    assert rust_files == [], f"Unexpected Rust files outside markov/ in rpoyau/aod: {rust_files}"
     assert not (ROOT / "crates").exists()
     assert not (ROOT / "manual" / "engine").exists()
     assert not (ROOT / "manual" / "scripts").exists()

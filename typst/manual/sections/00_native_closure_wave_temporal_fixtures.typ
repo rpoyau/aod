@@ -330,3 +330,27 @@ witnessed history.
   ],
   caption: [Engine-bound eight-stage $Q_4$ D.E.C. closure, beat, fold, and $bb(Z)_4$ harmonic ledger (#raw("RC-033"), all rows admissible $op("adm") = 1$, live from #raw("native_closure_wave_dec_walk.csv")).],
 ) <tab:manual-native-closure-dec-walk>
+
+#aod-worked-block(breakable: true)[
+  #aod-paragraph[CICode worked import. Shared Main relational-cadence declaration.]
+  As an authored finite #raw("D0") demonstration fixture on scope #raw("B_12"), #raw("manual/cicode/cadence/cadence_import.ci") imports the canonical Main declaration #raw("aod.main.cadence_ratio") (from #raw("cicode/main/relational_cadence.ci"), #mainequation("main:eq:closure-phase-window"), #mainequation("main:eq:wavelet-overlap-dedup"), #mainequation("main:eq:wavelet-reference-timing"), #mainequation("main:eq:relational-time")) by exact #raw("declaration_sha256") and binds all eight open roles onto #raw("manual_one_cadence_adapter.dec").
+
+  *Consumer CICode*
+  #aod-cicode-listing("/manual/cicode/cadence/cadence_import.ci")
+  *Generated D.E.C.*
+  #aod-cicode-listing("/manual/cicode/cadence/cadence_import.dec")
+  *Native output*
+  #aod-cicode-listing("/manual/cicode/cadence/expected.stdout")
+
+  The fixture exposes admission origins #raw("100") and #raw("200") at cut #raw("0"), ordered certified reclosure IDs #raw("(101@14, 102@30, 103@50)") for lineage #raw("1") and #raw("(201@10, 202@20)") for reference lineage #raw("2"), and paired contact IDs #raw("(7001@8, 7002@16)"). On (0, 100\] it reproduces the #raw("RC-007") algebra pair #raw("3/2") forward (#raw("rcd 5")) and #raw("2/3") swapped (#raw("rcd 7")); clipping to (0, 20\] yields #raw("1/2") forward (#raw("rcd 5")) and #raw("2") reversed (#raw("rcd 7")) (#mainequation("main:eq:rcd-coupling")). Duplicating return #raw("101") leaves #raw("3/2") invariant, half-open (10, 20\] counts right-endpoint return #raw("20") while excluding #raw("10"), and replacing contact #raw("7002") with partner #raw("99") reduces bound contacts to #raw("1") (#raw("stage_only")). The same adapter verifies all four #raw("coupled_wavelet_reference") conformance outcomes: #raw("3/5") (#raw("positive")), witnessed #raw("0") (#raw("witnessed_zero")), #raw("stage_only") (#raw("one_delivered_contact")), and #raw("unavailable") (#raw("zero_reference")). Follow #raw("manual/cicode/cadence/README.md") for native AOT and JIT replay.
+] <manual:worked-cicode-cadence-import>
+
+#aod-worked-block[
+  #aod-paragraph[D.E.C. worked observation. Finite $Q_4$ ternary boundary and retained memory.]
+  On named reference #raw("worked/shared_setup.json#r05_q4"), #raw("manual/cicode/q4_ternary/q4_ternary_trace.dec") evaluates the four-cut non-reversing $Q_4$ walk across the oriented bit-0 half-cube boundary (#raw("bit0_zero"), outward normal #raw("+1") versus reversed normal #raw("-1"), window #raw("0..4")).
+
+  *Native output*
+  #aod-cicode-listing("/manual/cicode/q4_ternary/expected.stdout")
+
+  For generator seed #raw("7"), running the raw walker with the passive boundary observer enabled and disabled produces identical state and RNG commitments (#raw("observer_commit_match 1")), visiting vertices #raw("(0, 1, 9, 13, 12)") along move axes #raw("(0, 3, 2, 0)") with outward trits #raw("(+1, 0, 0, -1)"), normal-reversed trits #raw("(-1, 0, 0, +1)"), and retained zero-crossing move axes #raw("(3, 2)"). Across all #raw("108") four-cut histories, fixed preparation at vertex #raw("0") yields ternary crossing counts #raw("(24, 324, 84)/432") (masses #raw("1/18, 3/4, 7/36")), normal reversal exchanges the outer bins to #raw("(84, 324, 24)/432"), and equal-weight bit-0 preparation symmetrization on #raw("{0, 1}") restores #raw("(108, 648, 108)/864") (#raw("1/8, 3/4, 1/8")). At cut #raw("2"), move-axis counts are #raw("(27, 27, 27, 27)/108") unconditionally versus #raw("(0, 9, 9, 9)/27") given incoming axis #raw("0"), while cut-4 Hamming-shell comparison against the unrestricted four-axis control gives exact total variation #raw("37/288") (#raw("manual/cicode/q4_ternary/README.md")).
+] <manual:worked-q4-ternary-boundary>

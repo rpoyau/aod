@@ -4,7 +4,7 @@
 # Verifies:
 #   1. All 6 `dec/examples/selfhost/01..06.dec` compile via `stage2` and match golden `.stdout` byte-for-byte.
 #   2. All 12 pure-`num` `dec/examples/manual/01..12.dec` compile via `stage2` and match golden `.stdout` byte-for-byte.
-#   3. All 17 core + 7 repository + 13 `cluster_sadar` fail-closed negative controls exit nonzero.
+#   3. All 17 core + 7 repository + 19 `cluster_sadar` fail-closed negative controls exit nonzero.
 #   4. Zero raster image directives (`#image(`) across Manual `.typ` chapters.
 
 use aod::sys:
@@ -229,8 +229,70 @@ dec main() -> num:
         "cs_adjacent_period4_bip_visits",
         "use dec::stdlib::cluster_sadar:\n    BipVisit, eval_walk_bip_visits\ndec main() -> num:\n    let vs = [BipVisit(9, 9), BipVisit(18, 9), BipVisit(24, 4), BipVisit(25, 4)]\n    let _w = eval_walk_bip_visits(vs, 20, 40, 3, 2, 2, 1, 5 / 36, 5, 1)\n    0\n",
     )
-    let cs_neg_total = cs_n1 + cs_n2 + cs_n3 + cs_n4 + cs_n5 + cs_n6 + cs_n7 + cs_n8 + cs_n9 + cs_n10 + cs_n11 + cs_n12 + cs_n13
-    assert cs_neg_total == 13
+    let cs_n14 = verify_neg_one(
+        stage2,
+        work_dir,
+        "cs_shorthand_zero_elision",
+        "use dec::stdlib::cluster_sadar:\n    parse_coord0_shorthand\ndec main() -> num:\n    let _s = parse_coord0_shorthand(\"0\")\n    0\n",
+    )
+    let cs_n15 = verify_neg_one(
+        stage2,
+        work_dir,
+        "cs_shorthand_odd_missing_yro",
+        "use dec::stdlib::cluster_sadar:\n    eval_coord0_shorthand_spec\ndec main() -> num:\n    let _s = eval_coord0_shorthand_spec(0, 0, 1, 9, 0)\n    0\n",
+    )
+    let cs_n16 = verify_neg_one(
+        stage2,
+        work_dir,
+        "cs_shorthand_even_spurious_yro_spec",
+        "use dec::stdlib::cluster_sadar:\n    eval_coord0_shorthand_spec\ndec main() -> num:\n    let _s = eval_coord0_shorthand_spec(1, 0, 1, 6, 1)\n    0\n",
+    )
+    let cs_n17 = verify_neg_one(
+        stage2,
+        work_dir,
+        "cs_shorthand_parse_even_yro",
+        "use dec::stdlib::cluster_sadar:\n    parse_coord0_shorthand\ndec main() -> num:\n    let _s = parse_coord0_shorthand(\"1;0;1:6yro\")\n    0\n",
+    )
+    let cs_n18 = verify_neg_one(
+        stage2,
+        work_dir,
+        "cs_shorthand_parse_unmarked_odd",
+        "use dec::stdlib::cluster_sadar:\n    parse_coord0_shorthand\ndec main() -> num:\n    let _s = parse_coord0_shorthand(\"1;0;1:7\")\n    0\n",
+    )
+    let cs_n19 = verify_neg_one(
+        stage2,
+        work_dir,
+        "cs_endothermic_width_change_not_lift",
+        "use dec::stdlib::cluster_sadar:\n    eval_contact_fusion_rung\ndec main() -> num:\n    let f = eval_contact_fusion_rung(\"6;6\", \"2;2\", \"\", 100, 1)\n    assert f.exoshedding_lift == 1\n    0\n",
+    )
+    let cs_pos_src = join_text([
+        "use dec::stdlib::cluster_sadar:\n",
+        "    format_coord0_compact_shorthand, verify_coord0_shorthand_roundtrip, eval_contact_fusion_rung\n",
+        "dec main() -> num:\n",
+        "    let s1 = verify_coord0_shorthand_roundtrip(\"1\")\n",
+        "    assert s1.a == 1 and s1.b == 0 and s1.c == 1 and s1.enclosure_l == 6 and s1.dimon_q_d == 9\n",
+        "    let s_ion = verify_coord0_shorthand_roundtrip(\"1;0;0:6\")\n",
+        "    assert format_coord0_compact_shorthand(s_ion.a, s_ion.b, s_ion.c, s_ion.enclosure_l, s_ion.yro) == \"1;0;0:6\"\n",
+        "    let s_yro = verify_coord0_shorthand_roundtrip(\"0;0;1:9yro\")\n",
+        "    assert s_yro.yro == 1 and format_coord0_compact_shorthand(s_yro.a, s_yro.b, s_yro.c, s_yro.enclosure_l, s_yro.yro) == \"0;0;1:9yro\"\n",
+        "    let s_s32 = verify_coord0_shorthand_roundtrip(\"16;16\")\n",
+        "    assert s_s32.enclosure_l == 10 and s_s32.dimon_q_d == 0\n",
+        "    let f07 = eval_contact_fusion_rung(\"6;6\", \"2;2\", \"\", 576, 594)\n",
+        "    assert f07.enclosure_width_increased == 1 and f07.exoshedding_lift == 1 and f07.rd_fuse == 97 and f07.s_residual == 18 and f07.x_shedding == 18\n",
+        "    let f_endo = eval_contact_fusion_rung(\"6;6\", \"2;2\", \"\", 100, 1)\n",
+        "    assert f_endo.enclosure_width_increased == 1 and f_endo.exoshedding_lift == 0 and f_endo.s_residual == -99 and f_endo.x_shedding == 0\n",
+        "    let f15 = eval_contact_fusion_rung(\"26;30\", \"2;2\", \"28;32\", 2748, 2736)\n",
+        "    assert f15.enclosure_width_increased == 0 and f15.exoshedding_lift == 0 and f15.rd_fuse == 697 and f15.s_residual == -12 and f15.x_shedding == 0\n",
+        "    0\n",
+    ])
+    let pos_p = join_text([work_dir, "/pos_shorthand_fusion.dec"])
+    let pos_e = join_text([work_dir, "/pos_shorthand_fusion.elf"])
+    let _wp = write_file(pos_p, cs_pos_src)
+    assert exec_status(stage2, [pos_p, pos_e]) == 0
+    let empty_pa: [[num]] = []
+    assert exec_status(pos_e, empty_pa) == 0
+    let cs_neg_total = cs_n1 + cs_n2 + cs_n3 + cs_n4 + cs_n5 + cs_n6 + cs_n7 + cs_n8 + cs_n9 + cs_n10 + cs_n11 + cs_n12 + cs_n13 + cs_n14 + cs_n15 + cs_n16 + cs_n17 + cs_n18 + cs_n19
+    assert cs_neg_total == 19
 
     # 4. Verify zero rasters across all 16 Manual Typst files (main, 9 chapters, 6 figure modules)
     let typ_files = [

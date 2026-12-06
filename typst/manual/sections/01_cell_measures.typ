@@ -262,3 +262,19 @@ all computed without importing continuum $pi$ from $B_(upright("ext"))$.
 ) <tab:manual-cell-boundary-fold-ledger>
 
 #aod-provenance[#secref("manual:m3-cells")\; #eqref("eq:m3-disk-enclosure")\; #figref("fig:manual-cell-staircase-fold")\; #tabref("tab:manual-cell-boundary-fold-ledger").]
+
+#aod-worked-block[
+  #aod-paragraph[CICode worked example. Exposed perimeter of a folded pair.]
+  Place two unit squares side by side. Reflect the right square onto the left. Count the exposed edges and occupied cells before and after folding. The two counts use the same source and image supports.
+
+  *Structured English*
+  #aod-cicode-listing("/manual/cicode/rc035/example.ci")
+  *Generated D.E.C.*
+  #aod-cicode-listing("/manual/cicode/rc035/example.dec")
+  *Native output*
+  #aod-cicode-listing("/manual/cicode/rc035/expected.stdout")
+
+  The six outside edges of the original pair have total length $6u$. The folded support occupies one square with four exposed edges and area $u^2$. Projecting only the original outside edges yields three distinct image edges. The fourth lies along the original seam and becomes exposed after folding. The reader can follow both operations in the adjacent adapter, #raw("manual_one_view.dec"), down to the RC-035 fold and boundary matrices.
+
+  The compiler expands the compact wording to an explicit graph of passive observations and emits the D.E.C. above. Follow #raw("manual/cicode/rc035/README.md") to rebuild and check the native AOT output.
+] <manual:worked-cicode-cell-fold>

@@ -5,7 +5,7 @@
       "fields_amended": [
         "source_anchor_bindings[*].path (8 entries remapped to typst/)"
       ],
-      "new_sha256": "57ca61843210e21059741f6f76962a451f3b6e8aa328153c3ecb46ed83e050e3",
+      "new_sha256": "bf34bc850decb9fb1a37ab98f6f32609827c6fbe5330c9877d777f3d39a4c339",
       "old_sha256": "ad4070efbdc8ca584812a1a947d083d2f6f4676f2aef22638dfb7f5854da4f27",
       "scientific_substance_changed": false,
       "scope": "representation_path_only"
@@ -26,7 +26,7 @@
         "sources (2 typst/ paths + SHA-256s)",
         "equations[*].path (7 entries; all formulas unchanged)"
       ],
-      "new_sha256": "c726bda133a120a5e4ce061c52b74dcdffa6c9acd820f357b0ac1b2b5ae11855",
+      "new_sha256": "e7756566744566c2a093aedefec47e097eb511148e65bc35e1a20d2bc7f268dd",
       "old_sha256": "b1861d94cd79f4cbd81916dd2c6dd6da869e612185e4d6f2dd4cc887f1f73a0b",
       "scientific_substance_changed": false,
       "scope": "representation_path_and_source_digest_only"
@@ -40,7 +40,7 @@
         "retained_anchors[*].path (6 entries)",
         "new_anchors[*].path (2 entries)"
       ],
-      "new_sha256": "113d2f444b4a1a47f69f91fb2f7b4fe8e0d2e0ab87d1531f9d75600c43b71960",
+      "new_sha256": "b3877b9eac3900445f6abe5181e6c9c1a0e8bfe111653f54737f71dbe06e0c8f",
       "old_sha256": "e35553d9bf455cc503699b22e8e6da9f314062a0cd572f9824dded06ebbeaa6a",
       "scientific_substance_changed": true,
       "scope": "phase1_main_compaction_and_scale_invariant_sadar_source_digests"
@@ -76,7 +76,7 @@
         "formulas (81 entries): UNCHANGED",
         "frozen_sha256: 6 relocated to archive/latex_baseline_98ddfa0/, 6 canonical typst/ counterparts + 20 boundary_sadar CSVs added, 18 representation/tooling/test digests updated"
       ],
-      "new_sha256": "fe2a2de7bb26a9cc74d8976ea656d2ca121fccb0010b291a7fd04e099bc65f86",
+      "new_sha256": "4c38c849933feac626f858fd4738edbf96c4f03aac6464005cc0b42defbd3be6",
       "old_sha256": "10ee953f5005054e639993d97d1b1b20bbc4b8b1e0c079d22d9156fd07efbc24",
       "scientific_substance_changed": false,
       "scope": "representation_path_and_frozen_ledger_only"
@@ -117,7 +117,7 @@
     {
       "path": "dec/engine/sectors.dec",
       "reason": "Pure self-hosted dec compiler, standard library, and canonical 18-sector / 60-vector AOD reference engine",
-      "sha256": "13521bb7a10e44088130abf55f362a74c47fa0b61db7a72fd1bf9e2c78eb8dba"
+      "sha256": "c017553def9aaf5cf365a5c8b3ef97a2381a1832dad1fffa9e18a469deb6da9b"
     },
     {
       "path": "dec/engine/vec_cluster_heavy.dec",
@@ -137,7 +137,7 @@
     {
       "path": "dec/src/dec.dec",
       "reason": "Pure self-hosted dec compiler, standard library, and canonical 18-sector / 60-vector AOD reference engine",
-      "sha256": "2cab0b6dcdb49273418906205754bea4af610d4d5c4bc245ad74fd17f3c57620"
+      "sha256": "a576ec8cf04fb6cb270b289ce9423f5520c146dec96a458800dc9459e513cddb"
     },
     {
       "path": "dec/stdlib/chamber.dec",
@@ -147,7 +147,7 @@
     {
       "path": "dec/stdlib/cluster_sadar.dec",
       "reason": "Pure self-hosted dec compiler, standard library, and canonical 18-sector / 60-vector AOD reference engine",
-      "sha256": "93a5c34fcbd492c55348f03a38b87037dd3c5fb1e2c29bd077cffeb0b12e2018"
+      "sha256": "b05ee4f8437f82b7163598217244a012269d419b2a46b0a1d0bf0d35eb3e6bce"
     },
     {
       "path": "dec/stdlib/csv.dec",
@@ -387,7 +387,7 @@
   ],
   "frozen_sha256_amendments": [
     {
-      "new_sha256": "57ca61843210e21059741f6f76962a451f3b6e8aa328153c3ecb46ed83e050e3",
+      "new_sha256": "bf34bc850decb9fb1a37ab98f6f32609827c6fbe5330c9877d777f3d39a4c339",
       "old_sha256": "ad4070efbdc8ca584812a1a947d083d2f6f4676f2aef22638dfb7f5854da4f27",
       "path": "contracts/scientific/AWARENESS_ACTIVE_CAUSAL_SPEC.json",
       "reason": "Representation/tooling update for Typst primary authority and pure self-hosted dec reference engine (scientific formulas/values unchanged)"
@@ -405,7 +405,7 @@
       "reason": "Representation/tooling update for Typst primary authority and pure self-hosted dec reference engine (scientific formulas/values unchanged)"
     },
     {
-      "new_sha256": "b543c53099f38ad9ada817bd1279aa0580d9b978549ca80683f19e4d3ecdefd2",
+      "new_sha256": "834f5c61fd751f211aa099165469d56bf40ed2055787cc335dfd5d01b4e238aa",
       "old_sha256": "b263140c7e04fc05d2eb2a1787aed9474d8b14603f6f3cd038c25706eaa11092",
       "path": "scripts/build_release_bundle.py",
       "reason": "Representation/tooling update for Typst primary authority and pure self-hosted dec reference engine (scientific formulas/values unchanged)"
@@ -417,7 +417,7 @@
       "reason": "Representation/tooling update for Typst primary authority and pure self-hosted dec reference engine (scientific formulas/values unchanged)"
     },
     {
-      "new_sha256": "882c603974e9e88af736fbf9bfb69330020b4976b3891c0134eb8a10b851522b",
+      "new_sha256": "f23edb68531bae1aed379e470df737a4599efd8a35885270b21876a290b5a00c",
       "old_sha256": "7c19def3130f8c43a3e82a144ab9a4d2b9a320e131c6837b4f29a0d45ea31da9",
       "path": "tests/test_ci_release_builder.py",
       "reason": "Representation/tooling update for Typst primary authority and pure self-hosted dec reference engine (scientific formulas/values unchanged)"

@@ -5568,7 +5568,9 @@ dec parse_struct_fields_loop(toks: [Tok], structs: [StructDef], enums: [EnumDef]
 dec parse_struct_field_one(toks: [Tok], structs: [StructDef], enums: [EnumDef], acc: FieldAcc) -> FieldAcc:
     let p = acc.pos
     assert toks[p].kind == TK_IDENT and toks[p + 1].kind == TK_COLON
+    assert find_field_idx_loop(acc.fnames, toks[p].text, 0, len(acc.fnames)) < 0
     let tp = parse_type_toks(toks, p + 2, structs, enums)
+    assert toks[tp.pos].kind == TK_NEWLINE or toks[tp.pos].kind == TK_DEDENT or toks[tp.pos].kind == TK_EOF
     parse_struct_fields_loop(
         toks,
         structs,
@@ -5884,22 +5886,74 @@ dec emit_pipe_step(env: CgEnv, cur: ExprOut) -> ExprOut:
     select(
         tk.kind == TK_SUM_ADV,
         finish_pipe_sum(env, cur),
-        emit_pipe_fn_step(env, cur, tk),
+        emit_pipe_fn_step(env, cur),
     )
 
 dec finish_pipe_sum(env: CgEnv, cur: ExprOut) -> ExprOut:
     assert cur.ty == TY_LIST_BASE + TY_NUM
     emit_pipe_loop(env, ExprOut(cur.pos + 2, TY_NUM, cur.max_slot, call_rt1(env.is_jit, cur.code, RT_NUM_SUM_SEQ)))
 
-dec emit_pipe_fn_step(env: CgEnv, cur: ExprOut, tk: Tok) -> ExprOut:
-    assert tk.kind == TK_IDENT
-    let fidx = find_fn_idx(env.sym.fns, tk.text)
-    assert fidx >= 0 and len(env.sym.fns[fidx].param_tys) == 1
-    let step_code = cb3(cur.code, b3(0x48, 0x89, 0xC7), call_fn_m(env.is_jit, fidx))
-    emit_pipe_loop(
-        env,
-        ExprOut(cur.pos + 2, env.sym.fns[fidx].ret_ty, cur.max_slot, step_code),
+dec emit_pipe_fn_step(env: CgEnv, cur: ExprOut) -> ExprOut:
+    assert env.toks[cur.pos + 1].kind == TK_IDENT
+    let id_pos = skip_qual_prefix(env.toks, cur.pos + 1)
+    let fname = env.toks[id_pos].text
+    let after_id = id_pos + 1
+    let fidx = find_fn_idx(env.sym.fns, fname)
+    assert fidx >= 0
+    let sig = env.sym.fns[fidx]
+    let arity = len(sig.param_tys)
+    assert arity >= 1 and cur.ty == sig.param_tys[0]
+    select(
+        env.toks[after_id].kind == TK_LPAREN,
+        emit_pipe_fn_call(env, cur, fidx, sig, after_id + 1),
+        emit_pipe_fn_unary(env, cur, fidx, sig, after_id),
     )
+
+dec emit_pipe_fn_unary(env: CgEnv, cur: ExprOut, fidx: num, sig: FnSig, next_pos: num) -> ExprOut:
+    assert len(sig.param_tys) == 1
+    let step_code = cb3(cur.code, b3(0x48, 0x89, 0xC7), call_fn_m(env.is_jit, fidx))
+    emit_pipe_loop(env, ExprOut(next_pos, sig.ret_ty, cur.max_slot, step_code))
+
+dec emit_pipe_fn_call(env: CgEnv, cur: ExprOut, fidx: num, sig: FnSig, pos: num) -> ExprOut:
+    select(
+        env.toks[pos].kind == TK_RPAREN,
+        emit_pipe_fn_unary(env, cur, fidx, sig, pos + 1),
+        emit_pipe_fn_extra_args(env, cur, fidx, sig, pos),
+    )
+
+dec emit_pipe_fn_extra_args(env: CgEnv, cur: ExprOut, fidx: num, sig: FnSig, pos: num) -> ExprOut:
+    let arity = len(sig.param_tys)
+    assert arity >= 2
+    select(
+        arity <= 6,
+        emit_pipe_fn_extra_le6(env, cur, fidx, sig, pos),
+        emit_pipe_fn_extra_many(env, cur, fidx, sig, pos),
+    )
+
+dec emit_pipe_fn_extra_le6(env: CgEnv, cur: ExprOut, fidx: num, sig: FnSig, pos: num) -> ExprOut:
+    let init_chunks: [[num]] = [cb2(cur.code, b1(0x50))]
+    let acc = emit_fn_args_eval(env, sig.param_tys, ArgEvalAcc(pos, 1, cur.max_slot, init_chunks))
+    assert acc.idx == len(sig.param_tys)
+    let pops = emit_pop_args_rev(acc.idx - 1)
+    let code = cb3(join_seq(acc.chunks), pops, call_fn_m(env.is_jit, fidx))
+    emit_pipe_loop(env, ExprOut(acc.pos, sig.ret_ty, acc.max_slot, code))
+
+dec emit_pipe_fn_extra_many(env: CgEnv, cur: ExprOut, fidx: num, sig: FnSig, pos: num) -> ExprOut:
+    let arity = len(sig.param_tys)
+    let base = env.next_slot
+    let eval_env = CgEnv(env.sym, env.toks, env.locals, base + arity, env.ret_ty, env.is_jit)
+    let init_chunks: [[num]] = [cb2(cur.code, store_slot_rax(base))]
+    let ms0 = max_int(cur.max_slot, base + arity)
+    let acc = emit_fn_args_to_slots(eval_env, sig.param_tys, base, ArgEvalAcc(pos, 1, ms0, init_chunks))
+    assert acc.idx == arity
+    let extra = arity - 6
+    let pad = extra % 2
+    let pad_code = select(pad == 1, b4(0x48, 0x83, 0xEC, 0x08), "")
+    let push_extra = emit_push_stack_args_rev(base, arity - 1)
+    let load_regs = emit_load_reg_args_6(base, 0)
+    let cleanup = cb2(b3(0x48, 0x81, 0xC4), i32_le_nums((extra + pad) * 8))
+    let code = join_seq([join_seq(acc.chunks), pad_code, push_extra, load_regs, call_fn_m(env.is_jit, fidx), cleanup])
+    emit_pipe_loop(env, ExprOut(acc.pos, sig.ret_ty, acc.max_slot, code))
 
 dec emit_or(env: CgEnv, pos: num, hint_ty: num) -> ExprOut:
     let lhs = emit_and(env, pos, hint_ty)
@@ -6142,6 +6196,15 @@ dec emit_postfix(env: CgEnv, pos: num, hint_ty: num) -> ExprOut:
     let prim = emit_primary(env, pos, hint_ty)
     emit_postfix_loop(env, prim)
 
+struct WithEvalAcc:
+    pos: num
+    max_slot: num
+    seen: [num]
+    chunks: [[num]]
+
+dec make_zero_flags(n: num, acc: [num]) -> [num]:
+    select(len(acc) >= n, acc, make_zero_flags(n, push(acc, 0)))
+
 dec emit_postfix_loop(env: CgEnv, cur: ExprOut) -> ExprOut:
     let k = env.toks[cur.pos].kind
     select(
@@ -6150,9 +6213,88 @@ dec emit_postfix_loop(env: CgEnv, cur: ExprOut) -> ExprOut:
         select(
             k == TK_LBRACKET,
             emit_postfix_loop(env, emit_index_op(env, cur)),
-            cur,
+            select(
+                k == TK_IDENT and env.toks[cur.pos].text == "with",
+                emit_postfix_loop(env, emit_record_with(env, cur)),
+                cur,
+            ),
         ),
     )
+
+dec emit_record_with(env: CgEnv, cur: ExprOut) -> ExprOut:
+    assert cur.ty >= TY_STRUCT_BASE and cur.ty < TY_ENUM_BASE
+    assert env.toks[cur.pos + 1].kind == TK_LPAREN
+    let sidx = cur.ty - TY_STRUCT_BASE
+    let sdef = env.sym.structs[sidx]
+    let k = len(sdef.field_tys)
+    assert k >= 1
+    let base_slot = env.next_slot
+    let eval_env = CgEnv(env.sym, env.toks, env.locals, base_slot + 1 + k, env.ret_ty, env.is_jit)
+    let empty_flags: [num] = []
+    let zflags = make_zero_flags(k, empty_flags)
+    let init_chunks: [[num]] = [cb2(cur.code, store_slot_rax(base_slot))]
+    let ms0 = max_int(cur.max_slot, base_slot + 1 + k)
+    let acc = emit_with_fields_loop(eval_env, sdef, base_slot, WithEvalAcc(cur.pos + 2, ms0, zflags, init_chunks))
+    let alloc_hdr = cb3(
+        cb2(b1(0xBF), i32_le_nums(max_int(8, k * 8))),
+        call_rt_m(env.is_jit, RT_ALLOC),
+        b1(0x50),
+    )
+    let empty_build: [[num]] = []
+    let build_fields = emit_with_build_fields(base_slot, acc.seen, 0, k, empty_build)
+    let full_code = join_seq([join_seq(acc.chunks), alloc_hdr, build_fields, b1(0x58)])
+    ExprOut(acc.pos, cur.ty, acc.max_slot, full_code)
+
+dec emit_with_fields_loop(env: CgEnv, sdef: StructDef, base_slot: num, acc: WithEvalAcc) -> WithEvalAcc:
+    let p = acc.pos
+    assert env.toks[p].kind == TK_IDENT and env.toks[p + 1].kind == TK_COLON
+    let fname = env.toks[p].text
+    let k = len(sdef.field_names)
+    let fidx = find_field_idx_loop(sdef.field_names, fname, 0, k)
+    assert fidx >= 0 and acc.seen[fidx] == 0
+    let el = emit_expr(env, p + 2, sdef.field_tys[fidx])
+    assert el.ty == sdef.field_tys[fidx]
+    let next_seen = set_at(acc.seen, fidx, 1)
+    let st_val = cb2(el.code, store_slot_rax(base_slot + 1 + fidx))
+    let next_acc = WithEvalAcc(
+        el.pos,
+        max_int(acc.max_slot, el.max_slot),
+        next_seen,
+        push(acc.chunks, st_val),
+    )
+    select(
+        env.toks[el.pos].kind == TK_COMMA,
+        select(
+            env.toks[el.pos + 1].kind == TK_RPAREN,
+            WithEvalAcc(el.pos + 2, next_acc.max_slot, next_acc.seen, next_acc.chunks),
+            emit_with_fields_loop(env, sdef, base_slot, WithEvalAcc(el.pos + 1, next_acc.max_slot, next_acc.seen, next_acc.chunks)),
+        ),
+        finish_with_fields(env.toks, next_acc),
+    )
+
+dec finish_with_fields(toks: [Tok], acc: WithEvalAcc) -> WithEvalAcc:
+    assert toks[acc.pos].kind == TK_RPAREN
+    WithEvalAcc(acc.pos + 1, acc.max_slot, acc.seen, acc.chunks)
+
+dec emit_with_build_fields(base_slot: num, seen: [num], idx: num, k: num, acc: [[num]]) -> [num]:
+    select(
+        idx >= k,
+        join_seq(acc),
+        emit_with_build_one(base_slot, seen, idx, k, acc),
+    )
+
+dec emit_with_build_one(base_slot: num, seen: [num], idx: num, k: num, acc: [[num]]) -> [num]:
+    let load_val = select(
+        seen[idx] == 1,
+        load_slot_rax(base_slot + 1 + idx),
+        cb2(load_slot_rax(base_slot), cb2(b3(0x48, 0x8B, 0x80), i32_le_nums(idx * 8))),
+    )
+    let store_f = cb3(
+        load_val,
+        b4(0x48, 0x8B, 0x0C, 0x24),
+        cb2(b3(0x48, 0x89, 0x81), i32_le_nums(idx * 8)),
+    )
+    emit_with_build_fields(base_slot, seen, idx + 1, k, push(acc, store_f))
 
 dec emit_field_proj(env: CgEnv, cur: ExprOut) -> ExprOut:
     assert env.toks[cur.pos + 1].kind == TK_IDENT
@@ -6898,14 +7040,22 @@ dec emit_struct_ctor(env: CgEnv, sidx: num, pos: num) -> ExprOut:
     )
 
 dec finish_struct_ctor(env: CgEnv, sidx: num, pos: num, ftys: [num], alloc_hdr: [num]) -> ExprOut:
+    let sdef = env.sym.structs[sidx]
+    let is_labelled = env.toks[pos].kind == TK_IDENT and env.toks[pos + 1].kind == TK_COLON
     let empty_chunks: [[num]] = []
-    let acc = emit_struct_fields_eval(env, ftys, ArgEvalAcc(pos, 0, env.next_slot, empty_chunks))
+    let acc = select(
+        is_labelled,
+        emit_struct_labelled_eval(env, sdef, ArgEvalAcc(pos, 0, env.next_slot, empty_chunks)),
+        emit_struct_fields_eval(env, ftys, ArgEvalAcc(pos, 0, env.next_slot, empty_chunks)),
+    )
     assert acc.idx == len(ftys)
     let code = cb3(alloc_hdr, join_seq(acc.chunks), b1(0x58))
     ExprOut(acc.pos, TY_STRUCT_BASE + sidx, acc.max_slot, code)
 
 dec emit_struct_fields_eval(env: CgEnv, ftys: [num], acc: ArgEvalAcc) -> ArgEvalAcc:
+    assert not (env.toks[acc.pos].kind == TK_IDENT and env.toks[acc.pos + 1].kind == TK_COLON)
     let el = emit_expr(env, acc.pos, ftys[acc.idx])
+    assert el.ty == ftys[acc.idx]
     let st_f = cb3(
         el.code,
         b4(0x48, 0x8B, 0x0C, 0x24),
@@ -6926,6 +7076,34 @@ dec emit_struct_fields_eval(env: CgEnv, ftys: [num], acc: ArgEvalAcc) -> ArgEval
 dec advance_comma_struct_eval(env: CgEnv, ftys: [num], acc: ArgEvalAcc) -> ArgEvalAcc:
     assert env.toks[acc.pos].kind == TK_COMMA
     emit_struct_fields_eval(env, ftys, ArgEvalAcc(acc.pos + 1, acc.idx, acc.max_slot, acc.chunks))
+
+dec emit_struct_labelled_eval(env: CgEnv, sdef: StructDef, acc: ArgEvalAcc) -> ArgEvalAcc:
+    let p = acc.pos
+    assert env.toks[p].kind == TK_IDENT and env.toks[p + 1].kind == TK_COLON
+    assert env.toks[p].text == sdef.field_names[acc.idx]
+    let fty = sdef.field_tys[acc.idx]
+    let el = emit_expr(env, p + 2, fty)
+    assert el.ty == fty
+    let st_f = cb3(
+        el.code,
+        b4(0x48, 0x8B, 0x0C, 0x24),
+        cb2(b3(0x48, 0x89, 0x81), i32_le_nums(acc.idx * 8)),
+    )
+    let next_acc = ArgEvalAcc(
+        el.pos,
+        acc.idx + 1,
+        max_int(acc.max_slot, el.max_slot),
+        push(acc.chunks, st_f),
+    )
+    select(
+        next_acc.idx < len(sdef.field_tys),
+        advance_comma_struct_labelled(env, sdef, next_acc),
+        ArgEvalAcc(expect_close_paren(env.toks, el.pos), next_acc.idx, next_acc.max_slot, next_acc.chunks),
+    )
+
+dec advance_comma_struct_labelled(env: CgEnv, sdef: StructDef, acc: ArgEvalAcc) -> ArgEvalAcc:
+    assert env.toks[acc.pos].kind == TK_COMMA
+    emit_struct_labelled_eval(env, sdef, ArgEvalAcc(acc.pos + 1, acc.idx, acc.max_slot, acc.chunks))
 
 dec emit_user_fn_by_name(env: CgEnv, w: [num], pos: num) -> ExprOut:
     let fidx = find_fn_idx(env.sym.fns, w)
@@ -6952,6 +7130,7 @@ dec finish_user_fn_call(env: CgEnv, fidx: num, sig: FnSig, pos: num) -> ExprOut:
 
 dec emit_fn_args_to_slots(env: CgEnv, ptys: [num], base: num, acc: ArgEvalAcc) -> ArgEvalAcc:
     let el = emit_expr(env, acc.pos, ptys[acc.idx])
+    assert el.ty == ptys[acc.idx]
     let st_el = cb2(el.code, store_slot_rax(base + acc.idx))
     let next_acc = ArgEvalAcc(
         el.pos,
@@ -7001,6 +7180,7 @@ dec finish_user_fn_call_many(env: CgEnv, fidx: num, sig: FnSig, pos: num) -> Exp
 
 dec emit_fn_args_eval(env: CgEnv, ptys: [num], acc: ArgEvalAcc) -> ArgEvalAcc:
     let el = emit_expr(env, acc.pos, ptys[acc.idx])
+    assert el.ty == ptys[acc.idx]
     let push_el = cb2(el.code, b1(0x50))
     let next_acc = ArgEvalAcc(
         el.pos,
@@ -7027,25 +7207,51 @@ dec emit_pop_args_rev(idx: num) -> [num]:
 
 # --- Statements, Signature-Matrix Arms, & Function Lowering ---
 
+dec is_num_let_stmt(toks: [Tok], pos: num) -> num:
+    toks[pos].kind == TK_IDENT and toks[pos].text == "num" and toks[pos + 1].kind == TK_IDENT
+
+dec is_stmt_term(k: num) -> num:
+    k == TK_NEWLINE or k == TK_DEDENT or k == TK_EOF
+
 dec compile_stmt(env: CgEnv, pos: num) -> StmtOut:
     let k = env.toks[pos].kind
     select(
         k == TK_LET,
         compile_let_stmt(env, pos + 1),
         select(
-            k == TK_ASSERT,
-            compile_assert_stmt(env, pos + 1),
+            is_num_let_stmt(env.toks, pos),
+            compile_num_let_stmt(env, pos + 1),
             select(
-                k == TK_EMIT,
-                compile_emit_stmt(env, pos + 1),
+                k == TK_ASSERT,
+                compile_assert_stmt(env, pos + 1),
                 select(
-                    k == TK_RETURN,
-                    compile_expr_stmt(env, pos + 1),
-                    compile_expr_stmt(env, pos),
+                    k == TK_EMIT,
+                    compile_emit_stmt(env, pos + 1),
+                    select(
+                        k == TK_RETURN,
+                        compile_expr_stmt(env, pos + 1),
+                        compile_expr_stmt(env, pos),
+                    ),
                 ),
             ),
         ),
     )
+
+dec compile_num_let_stmt(env: CgEnv, pos: num) -> StmtOut:
+    assert env.toks[pos].kind == TK_IDENT
+    let vname = env.toks[pos].text
+    assert env.toks[pos + 1].kind == TK_ASSIGN
+    let rhs = emit_expr(env, pos + 2, TY_NUM)
+    assert rhs.ty == TY_NUM
+    let slot = env.next_slot
+    let new_next = max_int(slot + 1, rhs.max_slot)
+    let new_locals = select(
+        vname == "_",
+        env.locals,
+        push(env.locals, LocalVar(vname, slot, TY_NUM)),
+    )
+    let new_env = CgEnv(env.sym, env.toks, new_locals, new_next, env.ret_ty, env.is_jit)
+    StmtOut(rhs.pos, new_env, 0, cb2(rhs.code, store_slot_rax(slot)))
 
 dec compile_let_stmt(env: CgEnv, pos: num) -> StmtOut:
     assert env.toks[pos].kind == TK_IDENT
@@ -7058,6 +7264,7 @@ dec compile_let_stmt(env: CgEnv, pos: num) -> StmtOut:
     )
     assert env.toks[ann.pos].kind == TK_ASSIGN
     let rhs = emit_expr(env, ann.pos + 1, ann.ty)
+    assert ann.ty == 0 or rhs.ty == ann.ty
     let vty = select(ann.ty != 0, ann.ty, rhs.ty)
     let slot = env.next_slot
     let new_next = max_int(slot + 1, rhs.max_slot)
@@ -7178,7 +7385,7 @@ dec compile_stmts_loop_tco(env: CgEnv, pos: num, sig: FnSig, cur_off: num, chunk
             k == TK_EOF,
             BlockOut(p, env.next_slot, cb2(join_seq(chunks), b5(0x48, 0x89, 0xEC, 0x5D, 0xC3))),
             select(
-                k == TK_LET or k == TK_ASSERT or k == TK_EMIT,
+                k == TK_LET or k == TK_ASSERT or k == TK_EMIT or is_num_let_stmt(env.toks, p),
                 compile_stmts_next_tco(env, p, sig, cur_off, chunks),
                 compile_stmts_tail_tco(env, p, k, sig, cur_off, chunks),
             ),
@@ -7187,11 +7394,13 @@ dec compile_stmts_loop_tco(env: CgEnv, pos: num, sig: FnSig, cur_off: num, chunk
 
 dec compile_stmts_next_tco(env: CgEnv, p: num, sig: FnSig, cur_off: num, chunks: [[num]]) -> BlockOut:
     let st = compile_stmt(env, p)
+    assert is_stmt_term(env.toks[st.pos].kind)
     compile_stmts_loop_tco(st.env, st.pos, sig, cur_off + len(st.code), push(chunks, st.code))
 
 dec compile_stmts_tail_tco(env: CgEnv, p: num, k: num, sig: FnSig, cur_off: num, chunks: [[num]]) -> BlockOut:
     let expr_pos = select(k == TK_RETURN, p + 1, p)
     let tail = emit_tail_expr_tco(env, expr_pos, sig, cur_off)
+    assert is_stmt_term(env.toks[tail.pos].kind)
     let next_p = skip_newlines(env.toks, tail.pos)
     let nk = env.toks[next_p].kind
     assert nk == TK_DEDENT or nk == TK_EOF

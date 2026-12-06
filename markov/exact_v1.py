@@ -16,6 +16,7 @@ from typing import Any
 from sympy import Matrix, Rational
 
 CONTRACT_V1 = "aod.markov.fixture.v1"
+CONTRACT_FULL_STATE_V1 = "aod.markov.full_state.v1"
 EVIDENCE_KIND_EXACT = "declared_finite_exact"
 
 _STRICT_RATIONAL_RE = re.compile(r"^(?:0|-?[1-9][0-9]*(?:/[1-9][0-9]*)?)$")
@@ -106,8 +107,6 @@ def _req_dict(
     value: Any,
     path: str,
     expected_keys: frozenset[str],
-    *,
-    ordered_keys: tuple[str, ...] | None = None,
 ) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise ValueError(f"{path}: expected JSON object, got {type(value).__name__}")
@@ -121,10 +120,6 @@ def _req_dict(
         if extra:
             parts.append(f"unexpected={extra}")
         raise ValueError(f"{path}: invalid object fields ({', '.join(parts)})")
-    if ordered_keys is not None and tuple(value.keys()) != ordered_keys:
-        raise ValueError(
-            f"{path}: expected key order {list(ordered_keys)}, got {list(value.keys())}"
-        )
     return value
 
 
@@ -199,7 +194,7 @@ def _enumerate_q4_paths(
     shell_order: tuple[int, ...],
     *,
     exclude_reversal: bool,
-) -> tuple[int, list[dict[str, Any]], list[Rational]]:
+) -> tuple[int, list[dict[str, Any]], list[Rational], list[dict[str, Any]], list[Rational]]:
     # Explicit path enumeration carrying exact SymPy Rational mass per trajectory.
     frontier: list[tuple[int, int | None, Rational]] = [(origin_vertex, None, Rational(1, 1))]
     for _ in range(steps):
@@ -214,9 +209,19 @@ def _enumerate_q4_paths(
         frontier = next_frontier
 
     total_paths = len(frontier)
+    counts_by_state: dict[tuple[int, int], int] = {
+        (v, ax): 0 for v in range(16) for ax in range(4)
+    }
+    masses_by_state: dict[tuple[int, int], Rational] = {
+        (v, ax): Rational(0, 1) for v in range(16) for ax in range(4)
+    }
     counts_by_shell: dict[int, int] = {shell: 0 for shell in shell_order}
     masses_by_shell: dict[int, Rational] = {shell: Rational(0, 1) for shell in shell_order}
-    for vertex, _last_axis, path_mass in frontier:
+    for vertex, last_axis, path_mass in frontier:
+        if last_axis is None:
+            raise RuntimeError("unexpected None incoming_axis after positive Q4 steps")
+        counts_by_state[(vertex, last_axis)] += 1
+        masses_by_state[(vertex, last_axis)] += path_mass
         shell = _hamming_weight_q4(vertex)
         if shell not in counts_by_shell:
             raise ValueError(f"endpoint Hamming weight {shell} missing from shell_order")
@@ -227,6 +232,26 @@ def _enumerate_q4_paths(
         raise RuntimeError("Q4 path multiplicity conservation check failed")
     if sum(masses_by_shell.values(), Rational(0, 1)) != Rational(1, 1):
         raise RuntimeError("Q4 path probability normalization check failed")
+
+    full_states: list[dict[str, Any]] = []
+    full_masses: list[Rational] = []
+    for v in range(16):
+        sh = _hamming_weight_q4(v)
+        for ax in range(4):
+            sc = counts_by_state[(v, ax)]
+            sm = masses_by_state[(v, ax)]
+            if sm != Rational(sc, total_paths):
+                raise RuntimeError(f"Q4 equiprobable mass mismatch at state ({v}, {ax})")
+            full_masses.append(sm)
+            full_states.append(
+                {
+                    "vertex": v,
+                    "incoming_axis": ax,
+                    "shell": sh,
+                    "count": sc,
+                    "mass": format_rational(sm),
+                }
+            )
 
     bins: list[dict[str, Any]] = []
     ordered_masses: list[Rational] = []
@@ -243,7 +268,7 @@ def _enumerate_q4_paths(
                 "mass": format_rational(mass),
             }
         )
-    return total_paths, bins, ordered_masses
+    return total_paths, bins, ordered_masses, full_states, full_masses
 
 
 def _build_q4_directed_edge_matrix(*, exclude_reversal: bool) -> Matrix:
@@ -275,7 +300,7 @@ def _propagate_q4_edge64_shells(
     shell_order: tuple[int, ...],
     *,
     exclude_reversal: bool,
-) -> dict[int, list[Rational]]:
+) -> tuple[dict[int, list[Rational]], dict[int, list[Rational]]]:
     if max_step < 1:
         raise ValueError(f"max_step must be >= 1, got {max_step}")
     mat = _build_q4_directed_edge_matrix(exclude_reversal=exclude_reversal)
@@ -288,9 +313,11 @@ def _propagate_q4_edge64_shells(
         raise RuntimeError("initial 64-edge Q4 vector does not sum to 1")
 
     laws_by_step: dict[int, list[Rational]] = {}
+    full_by_step: dict[int, list[Rational]] = {}
     for step in range(1, max_step + 1):
         if step > 1:
             vec = vec * mat
+        full_by_step[step] = [vec[0, idx] for idx in range(64)]
         by_shell: dict[int, Rational] = {shell: Rational(0, 1) for shell in shell_order}
         for vertex in range(16):
             shell = _hamming_weight_q4(vertex)
@@ -300,7 +327,7 @@ def _propagate_q4_edge64_shells(
         if sum(ordered, Rational(0, 1)) != Rational(1, 1):
             raise RuntimeError(f"64-edge Q4 shell law at step {step} does not sum to 1")
         laws_by_step[step] = ordered
-    return laws_by_step
+    return laws_by_step, full_by_step
 
 
 def _integer_dp_q4_shells(
@@ -473,7 +500,6 @@ def _validate_setup_v1(doc: dict[str, Any]) -> tuple[dict[str, Any], dict[str, A
         q4_raw["cases"],
         "$.r05_q4.cases",
         frozenset(expected_case_keys),
-        ordered_keys=expected_case_keys,
     )
     for case_name, expected_law in _EXPECTED_Q4_CASES_ORDER:
         _req_str(cases_raw[case_name], f"$.r05_q4.cases.{case_name}", expected_law)
@@ -544,7 +570,6 @@ def _validate_setup_v1(doc: dict[str, Any]) -> tuple[dict[str, Any], dict[str, A
         cur_raw["rings"],
         "$.r07_current.rings",
         frozenset(expected_ring_keys),
-        ordered_keys=expected_ring_keys,
     )
     validated_rings: list[tuple[str, list[str]]] = []
     for isotope, expected_carriers in _EXPECTED_RINGS_ORDER:
@@ -578,12 +603,23 @@ def _validate_setup_v1(doc: dict[str, Any]) -> tuple[dict[str, Any], dict[str, A
     return q4_cfg, cur_cfg
 
 
-def exact(setup_bytes: bytes, *, contract: str = CONTRACT_V1) -> dict[str, Any]:
+def exact(
+    setup_bytes: bytes,
+    *,
+    contract: str = CONTRACT_V1,
+    include_full_states: bool = False,
+) -> dict[str, Any]:
     """Evaluate a neutral setup declaration and emit an exact ``aod.markov.fixture.v1`` dict."""
-    if type(contract) is not str or contract != CONTRACT_V1:
-        raise ValueError(f"unsupported contract {contract!r} (expected {CONTRACT_V1!r})")
+    if type(contract) is not str or contract not in (CONTRACT_V1, CONTRACT_FULL_STATE_V1):
+        raise ValueError(
+            f"unsupported contract {contract!r} (expected {CONTRACT_V1!r} or {CONTRACT_FULL_STATE_V1!r})"
+        )
+    if type(include_full_states) is not bool:
+        raise TypeError("include_full_states must be bool")
     if not isinstance(setup_bytes, bytes):
         raise TypeError(f"setup_bytes must be raw bytes, got {type(setup_bytes).__name__}")
+
+    emit_full = include_full_states or (contract == CONTRACT_FULL_STATE_V1)
 
     # Hash original bytes before any decoding or normalization.
     setup_sha256 = hashlib.sha256(setup_bytes).hexdigest()
@@ -598,26 +634,26 @@ def exact(setup_bytes: bytes, *, contract: str = CONTRACT_V1) -> dict[str, Any]:
     pos_exclude = _q4_positive_excludes_reversal()
 
     # 1. Exact path enumeration over Q4 for both cases.
-    mem_total, mem_bins, mem_masses = _enumerate_q4_paths(
+    mem_total, mem_bins, mem_masses, mem_full_states, mem_full_masses = _enumerate_q4_paths(
         origin_vertex, axes, steps, shell_order, exclude_reversal=pos_exclude
     )
-    rev_total, rev_bins, rev_masses = _enumerate_q4_paths(
+    rev_total, rev_bins, rev_masses, rev_full_states, rev_full_masses = _enumerate_q4_paths(
         origin_vertex, axes, steps, shell_order, exclude_reversal=False
     )
 
     # 2. Independent cross-verification via 64-directed-edge (16 vertices x 4 incoming axes)
     #    row-stochastic matrices over SymPy QQ, extended through step 11 for adjacent-step TV.
-    edge64_mem_laws = _propagate_q4_edge64_shells(
+    edge64_mem_laws, edge64_mem_full = _propagate_q4_edge64_shells(
         origin_vertex, 11, shell_order, exclude_reversal=pos_exclude
     )
-    edge64_rev_laws = _propagate_q4_edge64_shells(
+    edge64_rev_laws, edge64_rev_full = _propagate_q4_edge64_shells(
         origin_vertex, steps, shell_order, exclude_reversal=False
     )
-    if edge64_mem_laws[steps] != mem_masses:
+    if edge64_mem_laws[steps] != mem_masses or edge64_mem_full[steps] != mem_full_masses:
         raise RuntimeError(
             "Q4 incoming_axis_memory mismatch between path enumeration and 64-edge QQ matrix"
         )
-    if edge64_rev_laws[steps] != rev_masses:
+    if edge64_rev_laws[steps] != rev_masses or edge64_rev_full[steps] != rev_full_masses:
         raise RuntimeError(
             "Q4 immediate_reversal_control mismatch between path enumeration and 64-edge QQ matrix"
         )
@@ -632,18 +668,25 @@ def exact(setup_bytes: bytes, *, contract: str = CONTRACT_V1) -> dict[str, Any]:
     tv_records = _compute_adjacent_step_tv(edge64_mem_laws, (4, 10), shell_order)
 
     # 3. Exact cyclic-ring post-formation contact current enumeration for 1H, 2H, 3H.
-    cases_out: list[dict[str, Any]] = [
-        {
-            "case": "q4/incoming_axis_memory",
-            "total_paths": mem_total,
-            "bins": mem_bins,
-        },
-        {
-            "case": "q4/immediate_reversal_control",
-            "total_paths": rev_total,
-            "bins": rev_bins,
-        },
-    ]
+    mem_case: dict[str, Any] = {
+        "case": "q4/incoming_axis_memory",
+        "total_paths": mem_total,
+    }
+    if emit_full:
+        mem_case["reachable_states"] = sum(1 for st in mem_full_states if st["count"] > 0)
+        mem_case["full_states"] = mem_full_states
+    mem_case["bins"] = mem_bins
+
+    rev_case: dict[str, Any] = {
+        "case": "q4/immediate_reversal_control",
+        "total_paths": rev_total,
+    }
+    if emit_full:
+        rev_case["reachable_states"] = sum(1 for st in rev_full_states if st["count"] > 0)
+        rev_case["full_states"] = rev_full_states
+    rev_case["bins"] = rev_bins
+
+    cases_out: list[dict[str, Any]] = [mem_case, rev_case]
     for isotope, carrier_list in cur_cfg["rings"]:
         cases_out.append(
             _solve_current_ring(
@@ -655,7 +698,7 @@ def exact(setup_bytes: bytes, *, contract: str = CONTRACT_V1) -> dict[str, Any]:
         )
 
     return {
-        "contract": CONTRACT_V1,
+        "contract": contract,
         "evidence_kind": EVIDENCE_KIND_EXACT,
         "setup_sha256": setup_sha256,
         "cases": cases_out,

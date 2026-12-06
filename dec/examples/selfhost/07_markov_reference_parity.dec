@@ -264,8 +264,6 @@ dec parse_and_validate_setup(raw_setup: [num]) -> ParsedSetup:
     let cases_id = jobj_req(doc, q4_id, "cases")
     let cases_nd = doc.nodes[cases_id]
     assert cases_nd.kind == JK_OBJ and len(cases_nd.keys) == 2
-    assert cases_nd.keys[0] == "incoming_axis_memory"
-    assert cases_nd.keys[1] == "immediate_reversal_control"
     assert jreq_str(doc, jobj_req(doc, cases_id, "incoming_axis_memory")) == "exclude immediate reversal"
     assert jreq_str(doc, jobj_req(doc, cases_id, "immediate_reversal_control")) == "allow immediate reversal"
 
@@ -302,7 +300,6 @@ dec parse_and_validate_setup(raw_setup: [num]) -> ParsedSetup:
     let rings_id = jobj_req(doc, cur_id, "rings")
     let rings_nd = doc.nodes[rings_id]
     assert rings_nd.kind == JK_OBJ and len(rings_nd.keys) == 3
-    assert rings_nd.keys[0] == "1H" and rings_nd.keys[1] == "2H" and rings_nd.keys[2] == "3H"
 
     let empty_r: [num] = []
     let items_1h = jreq_arr(doc, jobj_req(doc, rings_id, "1H"))

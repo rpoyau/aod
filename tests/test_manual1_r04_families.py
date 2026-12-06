@@ -30,8 +30,11 @@ from fractions import Fraction
 import hashlib
 import json
 import math
+import os
 from pathlib import Path
 import re
+import shutil
+import subprocess
 import tempfile
 
 import pytest
@@ -231,3 +234,118 @@ def test_r04_family4_contact_fusion_lanes_and_disposable_mutation():
         with mut_csv.open(encoding="utf-8") as fh:
             mut_cj = [int(r["cut"]) for r in csv.DictReader(fh) if r["lineage_id"] == "W_j_reference"]
         _require(mut_cj != [2, 12, 22], "Mutated disposable copy must diverge from expected cuts [2, 12, 22]")
+
+
+def _resolve_dec_engine_for_manual1(work_dir: Path) -> Path | None:
+    env_eng = os.environ.get("AOD_DEC_ENGINE_BIN")
+    if env_eng and Path(env_eng).is_file():
+        return Path(env_eng).resolve()
+    # Always prefer freshly compiling `dec/engine/cli.dec` when `AOD_DEC_BIN` or `_build/bin/dec` is present
+    # so updated `dec/engine/sectors.dec` logic is exercised directly.
+    dec_cands = []
+    env_dec = os.environ.get("AOD_DEC_BIN")
+    if env_dec:
+        dec_cands.append(Path(env_dec))
+    dec_cands.extend([
+        ROOT / "_build/bin/dec",
+        Path("/home/antigravity/rpoyau/r08_swarm_delivery/aod_compiler/dec_r08"),
+    ])
+    w_dec = shutil.which("dec")
+    if w_dec:
+        dec_cands.append(Path(w_dec))
+    for cand in dec_cands:
+        if cand.is_file():
+            out_eng = work_dir / "dec-engine"
+            subprocess.run(
+                [str(cand.resolve()), "build", "-I", str(ROOT), "dec/engine/cli.dec", "-o", str(out_eng)],
+                cwd=ROOT, check=True, timeout=180,
+            )
+            return out_eng
+    if (ROOT / "_build/bin/dec-engine").is_file():
+        return (ROOT / "_build/bin/dec-engine").resolve()
+    return None
+
+
+def test_r04_family4_native_dec_engine_rejects_rebound_f5_parent_tampering(tmp_path: Path):
+    """R08 Finding 5: mutating F5 (`f4`) parent/certificate columns (`col 7`, `col 8`) in
+    `contact_fusion_closure_control_dec.csv` must fail `dec-engine --sector boundary_sadar`
+    even when `CANONICAL_BINDINGS.json` SHA-256 digests are freshly recomputed.
+    """
+    eng_bin = _resolve_dec_engine_for_manual1(tmp_path)
+    if eng_bin is None:
+        pytest.skip("Neither `AOD_DEC_BIN` nor `_build/bin/dec` is available to build `dec-engine`")
+
+    rel_cf = "manual/data/boundary_sadar/contact_fusion_closure_control_dec.csv"
+    with (ROOT / rel_cf).open(encoding="utf-8", newline="") as fh:
+        orig_rows = list(csv.reader(fh))
+    _require(len(orig_rows) == 9 and orig_rows[5][1] == "F5_chain_link_B2", "Unexpected F5 row position")
+
+    def build_disposable_ws(name: str, rows_to_write: list[list[str]]) -> Path:
+        ws = tmp_path / name
+        ws.mkdir()
+        (ws / "manual/data/boundary_sadar").mkdir(parents=True)
+        for entry in ROOT.iterdir():
+            if entry.name in (".git", "_build", "contracts", "manual"):
+                continue
+            (ws / entry.name).symlink_to(entry)
+        for m_entry in (ROOT / "manual").iterdir():
+            if m_entry.name != "data":
+                (ws / "manual" / m_entry.name).symlink_to(m_entry)
+        for d_entry in (ROOT / "manual/data").iterdir():
+            if d_entry.name != "boundary_sadar":
+                (ws / "manual/data" / d_entry.name).symlink_to(d_entry)
+        for bs_file in (ROOT / "manual/data/boundary_sadar").iterdir():
+            if bs_file.name != "contact_fusion_closure_control_dec.csv":
+                (ws / "manual/data/boundary_sadar" / bs_file.name).symlink_to(bs_file)
+
+        cf_out = ws / rel_cf
+        with cf_out.open("w", encoding="utf-8", newline="") as out_fh:
+            writer = csv.writer(out_fh, lineterminator="\n")
+            writer.writerows(rows_to_write)
+        cf_sha = hashlib.sha256(cf_out.read_bytes()).hexdigest()
+
+        cb_doc = json.loads((ROOT / "contracts/scientific/CANONICAL_BINDINGS.json").read_text(encoding="utf-8"))
+        cb_doc["frozen_sha256"][rel_cf] = cf_sha
+        for rel_dec in ("dec/src/dec.dec", "dec/stdlib/cluster_sadar.dec", "dec/engine/sectors.dec"):
+            if rel_dec in cb_doc["frozen_sha256"]:
+                cb_doc["frozen_sha256"][rel_dec] = hashlib.sha256((ROOT / rel_dec).read_bytes()).hexdigest()
+
+        (ws / "contracts/scientific").mkdir(parents=True)
+        for csub in (ROOT / "contracts").iterdir():
+            if csub.name != "scientific":
+                (ws / "contracts" / csub.name).symlink_to(csub)
+        for sfile in (ROOT / "contracts/scientific").iterdir():
+            if sfile.name == "CANONICAL_BINDINGS.json":
+                (ws / "contracts/scientific/CANONICAL_BINDINGS.json").write_text(
+                    json.dumps(cb_doc, indent=2) + "\n", encoding="utf-8"
+                )
+            else:
+                (ws / "contracts/scientific" / sfile.name).symlink_to(sfile)
+        return ws
+
+    # Positive baseline with rebound hashes must succeed
+    ws_ok = build_disposable_ws("ws_pos", orig_rows)
+    r_ok = subprocess.run(
+        [str(eng_bin), "--sector", "boundary_sadar", "--check-zero-float", "--report", str(tmp_path / "pos.json")],
+        cwd=ws_ok, capture_output=True, text=True, timeout=60,
+    )
+    _require(r_ok.returncode == 0, f"Positive rebound baseline failed: {r_ok.stderr}")
+
+    # Negative controls with freshly recomputed SHA-256 bindings must ALL fail closed
+    tampered_cases = [
+        ("unrelated_parents_none_certs", "UNRELATED_A+UNRELATED_B", "NONE"),
+        ("unrelated_parents_b1_certs", "UNRELATED_A+UNRELATED_B", "Cert_B1_outer@k16+Cert_B1_P@k14"),
+        ("forged_prev_link_cert", "F_B1_link1+W_B1_peer", "Cert_B1_forged@k16+Cert_B1_P@k14"),
+        ("swapped_parent_order", "W_B1_peer+F_B1_link1", "Cert_B1_outer@k16+Cert_B1_P@k14"),
+    ]
+    for tag, bad_parents, bad_certs in tampered_cases:
+        mut_rows = [list(r) for r in orig_rows]
+        mut_rows[5][7] = bad_parents
+        mut_rows[5][8] = bad_certs
+        ws_bad = build_disposable_ws(f"ws_{tag}", mut_rows)
+        r_bad = subprocess.run(
+            [str(eng_bin), "--sector", "boundary_sadar", "--check-zero-float", "--report", str(tmp_path / f"{tag}.json")],
+            cwd=ws_bad, capture_output=True, text=True, timeout=60,
+        )
+        _require(r_bad.returncode != 0, f"Tampered F5 case {tag!r} unexpectedly passed dec-engine!")
+

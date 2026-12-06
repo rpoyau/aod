@@ -1,0 +1,220 @@
+# Pure-`num` D.E.C. Adapter for Manual I `aod.main.cadence_ratio` Consumer
+# Verifies certified return deduplication, half-open `(u, v]` windowing, directional RCD,
+# partner-lineage contact authentication, and all 4 `coupled_wavelet_reference` conformance vectors.
+
+use aod::sys:
+    num_to_text, write_stdout
+use dec::stdlib::text:
+    join_text
+
+const KIND_RATIO: num = 1
+const KIND_STAGE_ONLY: num = 2
+const KIND_UNAVAILABLE: num = 3
+
+const PROFILE_RECURRENT: num = 1
+const PROFILE_WAVELET_REF: num = 2
+
+struct M1ReturnWitness:
+    ret_id: num
+    lineage: num
+    cut: num
+    is_origin: num
+
+struct M1ContactWitness:
+    contact_id: num
+    left_lineage: num
+    right_lineage: num
+    cut: num
+    rcd_fwd: num
+    rcd_rev: num
+
+struct M1CadenceOutcome:
+    kind_code: num
+    ratio_val: num
+    q_comp: num
+    q_ref: num
+    distinct_contacts: num
+    rcd_total: num
+
+dec contains_num_loop(xs: [num], idx: num, n: num, target: num) -> num:
+    select(
+        idx >= n,
+        0,
+        select(xs[idx] == target, 1, contains_num_loop(xs, idx + 1, n, target)),
+    )
+
+dec count_eligible_returns_loop(rets: [M1ReturnWitness], idx: num, n: num, lin: num, win_lo: num, win_hi: num, seen_ids: [num], cnt: num) -> num:
+    select(
+        idx >= n,
+        cnt,
+        count_eligible_returns_step(rets, idx, n, lin, win_lo, win_hi, seen_ids, cnt),
+    )
+
+dec count_eligible_returns_step(rets: [M1ReturnWitness], idx: num, n: num, lin: num, win_lo: num, win_hi: num, seen_ids: [num], cnt: num) -> num:
+    let r = rets[idx]
+    let in_half_open = (r.cut > win_lo) and (r.cut <= win_hi)
+    let eligible = (r.lineage == lin) and (r.is_origin == 0) and in_half_open
+    let already = contains_num_loop(seen_ids, 0, len(seen_ids), r.ret_id)
+    let next_seen = select(eligible and (already == 0), push(seen_ids, r.ret_id), seen_ids)
+    let next_cnt = select(eligible and (already == 0), cnt + 1, cnt)
+    count_eligible_returns_loop(rets, idx + 1, n, lin, win_lo, win_hi, next_seen, next_cnt)
+
+struct M1ContactScan:
+    distinct_cnt: num
+    rcd_sum: num
+
+dec scan_bound_contacts_loop(cs: [M1ContactWitness], idx: num, n: num, comp_lin: num, ref_lin: num, win_lo: num, win_hi: num, seen_ids: [num], cnt: num, rcd_acc: num) -> M1ContactScan:
+    select(
+        idx >= n,
+        M1ContactScan(cnt, rcd_acc),
+        scan_bound_contacts_step(cs, idx, n, comp_lin, ref_lin, win_lo, win_hi, seen_ids, cnt, rcd_acc),
+    )
+
+dec scan_bound_contacts_step(cs: [M1ContactWitness], idx: num, n: num, comp_lin: num, ref_lin: num, win_lo: num, win_hi: num, seen_ids: [num], cnt: num, rcd_acc: num) -> M1ContactScan:
+    let c = cs[idx]
+    let in_closed = (c.cut >= win_lo) and (c.cut <= win_hi)
+    let fwd_match = (c.left_lineage == comp_lin) and (c.right_lineage == ref_lin)
+    let rev_match = (c.left_lineage == ref_lin) and (c.right_lineage == comp_lin)
+    let matched = in_closed and (fwd_match or rev_match)
+    let already = contains_num_loop(seen_ids, 0, len(seen_ids), c.contact_id)
+    let dir_rcd = select(fwd_match, c.rcd_fwd, c.rcd_rev)
+    let next_seen = select(matched and (already == 0), push(seen_ids, c.contact_id), seen_ids)
+    let next_cnt = select(matched and (already == 0), cnt + 1, cnt)
+    let next_rcd = select(matched and (already == 0), rcd_acc + dir_rcd, rcd_acc)
+    scan_bound_contacts_loop(cs, idx + 1, n, comp_lin, ref_lin, win_lo, win_hi, next_seen, next_cnt, next_rcd)
+
+dec eval_main_cadence_m1(comp_lin: num, ref_lin: num, win_lo: num, win_hi: num, rets: [M1ReturnWitness], contacts: [M1ContactWitness], profile_code: num) -> M1CadenceOutcome:
+    let empty_ids: [num] = []
+    select(
+        (comp_lin == ref_lin) or (win_lo >= win_hi),
+        M1CadenceOutcome(KIND_UNAVAILABLE, 0, 0, 0, 0, 0),
+        eval_main_cadence_m1_valid(comp_lin, ref_lin, win_lo, win_hi, rets, contacts, profile_code, empty_ids),
+    )
+
+dec eval_main_cadence_m1_valid(comp_lin: num, ref_lin: num, win_lo: num, win_hi: num, rets: [M1ReturnWitness], contacts: [M1ContactWitness], profile_code: num, empty_ids: [num]) -> M1CadenceOutcome:
+    let q_c = count_eligible_returns_loop(rets, 0, len(rets), comp_lin, win_lo, win_hi, empty_ids, 0)
+    let q_r = count_eligible_returns_loop(rets, 0, len(rets), ref_lin, win_lo, win_hi, empty_ids, 0)
+    let cscan = scan_bound_contacts_loop(contacts, 0, len(contacts), comp_lin, ref_lin, win_lo, win_hi, empty_ids, 0, 0)
+    let dc = cscan.distinct_cnt
+    select(
+        dc == 1,
+        M1CadenceOutcome(KIND_STAGE_ONLY, 0, q_c, q_r, dc, cscan.rcd_sum),
+        select(
+            (dc < 2) or (q_r <= 0),
+            M1CadenceOutcome(KIND_UNAVAILABLE, 0, q_c, q_r, dc, cscan.rcd_sum),
+            select(
+                (profile_code == PROFILE_RECURRENT) and (q_c <= 0),
+                M1CadenceOutcome(KIND_UNAVAILABLE, 0, q_c, q_r, dc, cscan.rcd_sum),
+                M1CadenceOutcome(KIND_RATIO, q_c / q_r, q_c, q_r, dc, cscan.rcd_sum),
+            ),
+        ),
+    )
+
+dec build_synthetic_returns_loop(lin: num, base_id: num, idx: num, count: num, step_cut: num, acc: [M1ReturnWitness]) -> [M1ReturnWitness]:
+    select(
+        idx >= count,
+        acc,
+        build_synthetic_returns_loop(
+            lin,
+            base_id,
+            idx + 1,
+            count,
+            step_cut,
+            push(acc, M1ReturnWitness(base_id + idx, lin, (idx + 1) * step_cut, 0)),
+        ),
+    )
+
+dec format_kind(k: num) -> [num]:
+    select(k == KIND_RATIO, "ratio", select(k == KIND_STAGE_ONLY, "stage_only", "unavailable"))
+
+dec format_val(out: M1CadenceOutcome) -> [num]:
+    select(out.kind_code == KIND_RATIO, num_to_text(out.ratio_val), "null")
+
+dec emit_m1_case(label: [num], out: M1CadenceOutcome) -> num:
+    write_stdout(join_text([
+        "case ", label,
+        " kind ", format_kind(out.kind_code),
+        " value ", format_val(out),
+        " q_comp ", num_to_text(out.q_comp),
+        " q_ref ", num_to_text(out.q_ref),
+        " contacts ", num_to_text(out.distinct_contacts),
+        " rcd ", num_to_text(out.rcd_total),
+        "\n",
+    ]))
+
+dec run_manual_one_cadence(decl_sha: [num], comp_lin: num, ref_lin: num, win_lo: num, win_hi: num) -> num:
+    assert len(decl_sha) == 64
+    let base_rets = [
+        M1ReturnWitness(100, comp_lin, 0, 1),
+        M1ReturnWitness(101, comp_lin, 14, 0),
+        M1ReturnWitness(102, comp_lin, 30, 0),
+        M1ReturnWitness(103, comp_lin, 50, 0),
+        M1ReturnWitness(200, ref_lin, 0, 1),
+        M1ReturnWitness(201, ref_lin, 10, 0),
+        M1ReturnWitness(202, ref_lin, 20, 0),
+    ]
+    let base_contacts = [
+        M1ContactWitness(7001, comp_lin, ref_lin, 8, 2, 3),
+        M1ContactWitness(7002, comp_lin, ref_lin, 16, 3, 4),
+    ]
+
+    # 1. Wide (0, 100] forward (3, 2) -> 3/2 and swapped -> 2/3 (RC-007 algebra & witness check)
+    let wide_fwd = eval_main_cadence_m1(comp_lin, ref_lin, win_lo, win_hi, base_rets, base_contacts, PROFILE_RECURRENT)
+    let wide_swp = eval_main_cadence_m1(ref_lin, comp_lin, win_lo, win_hi, base_rets, base_contacts, PROFILE_RECURRENT)
+    assert wide_fwd.kind_code == KIND_RATIO and wide_fwd.ratio_val == (3 / 2)
+    assert wide_swp.kind_code == KIND_RATIO and wide_swp.ratio_val == (2 / 3)
+    let _e1 = emit_m1_case("wide_forward", wide_fwd)
+    let _e2 = emit_m1_case("wide_swapped", wide_swp)
+
+    # 2. Clipped (0, 20] forward -> 1/2 (RCD 5) and reversed -> 2 (RCD 7)
+    let clip_fwd = eval_main_cadence_m1(comp_lin, ref_lin, 0, 20, base_rets, base_contacts, PROFILE_RECURRENT)
+    let clip_rev = eval_main_cadence_m1(ref_lin, comp_lin, 0, 20, base_rets, base_contacts, PROFILE_RECURRENT)
+    assert clip_fwd.kind_code == KIND_RATIO and clip_fwd.ratio_val == (1 / 2) and clip_fwd.rcd_total == 5
+    assert clip_rev.kind_code == KIND_RATIO and clip_rev.ratio_val == 2 and clip_rev.rcd_total == 7
+    let _e3 = emit_m1_case("clipped_forward", clip_fwd)
+    let _e4 = emit_m1_case("clipped_reversed", clip_rev)
+
+    # 3. Duplicate return ID idempotence & half-open (10, 20] endpoint check + wrong-partner contact rejection
+    let dup_rets = push(base_rets, M1ReturnWitness(101, comp_lin, 14, 0))
+    let dup_eval = eval_main_cadence_m1(comp_lin, ref_lin, 0, 100, dup_rets, base_contacts, PROFILE_RECURRENT)
+    assert dup_eval.kind_code == KIND_RATIO and dup_eval.q_comp == 3 and dup_eval.ratio_val == (3 / 2)
+    let _e5 = emit_m1_case("duplicate_return_idempotent", dup_eval)
+
+    let endpoint_contacts = [
+        M1ContactWitness(7011, comp_lin, ref_lin, 12, 2, 3),
+        M1ContactWitness(7012, comp_lin, ref_lin, 18, 3, 4),
+    ]
+    let ep_eval = eval_main_cadence_m1(comp_lin, ref_lin, 10, 20, base_rets, endpoint_contacts, PROFILE_RECURRENT)
+    assert ep_eval.kind_code == KIND_RATIO and ep_eval.q_comp == 1 and ep_eval.q_ref == 1 and ep_eval.ratio_val == 1
+    let _e6 = emit_m1_case("half_open_endpoints", ep_eval)
+
+    let wrong_partner_contacts = [
+        M1ContactWitness(7001, comp_lin, ref_lin, 8, 2, 3),
+        M1ContactWitness(7002, comp_lin, 99, 16, 3, 4),
+    ]
+    let wp_eval = eval_main_cadence_m1(comp_lin, ref_lin, 0, 100, base_rets, wrong_partner_contacts, PROFILE_RECURRENT)
+    assert wp_eval.kind_code == KIND_STAGE_ONLY and wp_eval.distinct_contacts == 1
+    let _e7 = emit_m1_case("wrong_partner_rejected", wp_eval)
+
+    # 4. All 4 `coupled_wavelet_reference` conformance vectors (`MAIN_DECLARATION`)
+    let empty_r: [M1ReturnWitness] = []
+    let pos_rets = build_synthetic_returns_loop(ref_lin, 2000, 0, 5, 10, build_synthetic_returns_loop(comp_lin, 1000, 0, 3, 15, empty_r))
+    let cv_pos = eval_main_cadence_m1(comp_lin, ref_lin, 0, 100, pos_rets, base_contacts, PROFILE_WAVELET_REF)
+    assert cv_pos.kind_code == KIND_RATIO and cv_pos.ratio_val == (3 / 5)
+    let _c1 = emit_m1_case("conformance_positive", cv_pos)
+
+    let wz_rets = build_synthetic_returns_loop(ref_lin, 3000, 0, 10, 8, [M1ReturnWitness(1000, comp_lin, 0, 1)])
+    let cv_wz = eval_main_cadence_m1(comp_lin, ref_lin, 0, 100, wz_rets, base_contacts, PROFILE_WAVELET_REF)
+    assert cv_wz.kind_code == KIND_RATIO and cv_wz.ratio_val == 0
+    let _c2 = emit_m1_case("conformance_witnessed_zero", cv_wz)
+
+    let one_contact = [M1ContactWitness(7001, comp_lin, ref_lin, 8, 2, 3)]
+    let cv_stage = eval_main_cadence_m1(comp_lin, ref_lin, 0, 100, wz_rets, one_contact, PROFILE_WAVELET_REF)
+    assert cv_stage.kind_code == KIND_STAGE_ONLY and cv_stage.distinct_contacts == 1
+    let _c3 = emit_m1_case("conformance_one_delivered_contact", cv_stage)
+
+    let zr_rets = build_synthetic_returns_loop(comp_lin, 4000, 0, 3, 15, [M1ReturnWitness(4900, ref_lin, 0, 1)])
+    let cv_zr = eval_main_cadence_m1(comp_lin, ref_lin, 0, 100, zr_rets, base_contacts, PROFILE_WAVELET_REF)
+    assert cv_zr.kind_code == KIND_UNAVAILABLE and cv_zr.q_ref == 0
+    let _c4 = emit_m1_case("conformance_zero_reference", cv_zr)
+    1

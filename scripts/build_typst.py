@@ -111,6 +111,18 @@ def compute_manual_sources_digest(root: Path) -> tuple[str, list[str]]:
     manual_figs_dir = root / "typst" / "lib" / "figures" / "manual"
     if manual_figs_dir.is_dir():
         files.extend(sorted(manual_figs_dir.glob("*.typ")))
+    rc035_dir = root / "manual/cicode/rc035"
+    files.extend(rc035_dir / name for name in (
+        "example.ci", "expanded.ci", "example.dec", "expected.stdout", "manual_one_view.dec", "README.md",
+    ))
+    cadence_dir = root / "manual/cicode/cadence"
+    files.extend(cadence_dir / name for name in (
+        "cadence_import.ci", "cadence_import.dec", "manual_one_cadence_adapter.dec", "expected.stdout", "README.md",
+    ))
+    q4_ternary_dir = root / "manual/cicode/q4_ternary"
+    files.extend(q4_ternary_dir / name for name in (
+        "q4_ternary_trace.dec", "expected.stdout", "README.md",
+    ))
     manual_data_dir = root / "manual" / "data"
     if manual_data_dir.is_dir():
         files.extend(sorted(manual_data_dir.rglob("*.csv")))
