@@ -1,0 +1,11 @@
+run_id,event_key,record_kind,lineage_id,boundary_id,window_tag,cut,tie_order,event_role,cum_closures,post_anchor_bips,cadence_status,source_witness
+run_rc037_pair_01,T1_i_c1,commitment_closure,W_i_compared,B_pair,half_open_0_30,2,1,anchor_closure,1,0,ANCHOR_ORIGIN,Cert_C_i_1@cut2
+run_rc037_pair_01,T1_j_r1,commitment_closure,W_j_reference,B_pair,half_open_0_30,2,2,anchor_closure,1,0,ANCHOR_ORIGIN,Cert_C_j_1@cut2
+run_rc037_pair_01,T1_x_e1,bound_pair_contact,W_i_W_j_pair,B_pair,half_open_0_30,2,3,pair_contact,1,0,BOUND_CONTACT_1,S_I_B_pair:e1_x@cut2
+run_rc037_pair_01,T1_i_c2,commitment_closure,W_i_compared,B_pair,half_open_0_30,10,1,reclosure_bip,2,1,BIP_1_DEFINED,Cert_C_i_2@cut10
+run_rc037_pair_01,T1_j_r2,commitment_closure,W_j_reference,B_pair,half_open_0_30,12,1,reclosure_bip,2,1,BIP_1_DEFINED,Cert_C_j_2@cut12
+run_rc037_pair_01,T1_i_c3,commitment_closure,W_i_compared,B_pair,half_open_0_30,18,1,reclosure_bip,3,2,BIP_2_DEFINED,Cert_C_i_3@cut18
+run_rc037_pair_01,T1_j_r3,commitment_closure,W_j_reference,B_pair,half_open_0_30,22,1,reclosure_bip,3,2,BIP_2_DEFINED,Cert_C_j_3@cut22
+run_rc037_pair_01,T1_x_e2,bound_pair_contact,W_i_W_j_pair,B_pair,half_open_0_30,22,2,pair_contact,3,2,BOUND_CONTACT_2,S_I_B_pair:e2_x@cut22
+run_rc037_pair_01,T1_i_c4,commitment_closure,W_i_compared,B_pair,half_open_0_30,26,1,reclosure_bip,4,3,BIP_3_DEFINED,Cert_C_i_4@cut26
+ctrl_single_ret_01,C0_single_ret,single_return_control,W_k_single,B_pair,half_open_0_30,14,1,single_return_only,1,0,UNDEFINED_SINGLE_RETURN,Cert_C_k_1@cut14

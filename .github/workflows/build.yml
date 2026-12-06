@@ -107,7 +107,7 @@ jobs:
           _build/bin/dec-engine --sector awareness_octaves_reos --check-zero-float > /dev/null
           cmp _build/dec/engine_run1.json _build/dec/engine_run2.json
           ALL_DEC="$(find dec -name '*.dec' | sort)"
-          test "$(echo "$ALL_DEC" | wc -w)" -eq 50
+          test "$(echo "$ALL_DEC" | wc -w)" -eq 53
           _build/bin/dec run dec/tools/dec_fmt.dec -- check $ALL_DEC
           _build/bin/dec build dec/tools/dec_audit.dec -o _build/bin/dec-audit
           for f in $ALL_DEC; do _build/bin/dec-audit "$f" strict_num > /dev/null; done

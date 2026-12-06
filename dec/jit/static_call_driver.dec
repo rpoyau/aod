@@ -1,0 +1,152 @@
+# Independent Pure-`num` Static-ELF Control Driver (`dec/jit/static_call_driver.dec`)
+# Compiles and executes fixture functions via ahead-of-time static ELF (`dec build`),
+# recording `backend: "static-elf"` and `entry_count: 0` (`static-is-not-dispatch`).
+
+use aod::sys:
+    cli_args, read_file, write_file, write_stdout, exec_status, sha256_hex, num_to_text
+use dec::stdlib::text:
+    join_text
+
+struct ScdOpts:
+    ok: num
+    dec_bin: [num]
+    src_file: [num]
+    work_dir: [num]
+    entry_sym: [num]
+    ev_path: [num]
+    has_ev: num
+    calls: [[num]]
+
+dec scd_default_opts() -> ScdOpts:
+    let empty_c: [[num]] = []
+    ScdOpts(1, "", "", "", "f", "", 0, empty_c)
+
+dec scd_bad_opts() -> ScdOpts:
+    let empty_c: [[num]] = []
+    ScdOpts(0, "", "", "", "", "", 0, empty_c)
+
+dec scd_parse_loop(args: [[num]], pos: num, n: num, st: ScdOpts) -> ScdOpts:
+    select(
+        pos >= n,
+        st,
+        select(pos + 1 >= n, scd_bad_opts(), scd_parse_pair(args, pos, n, st, args[pos], args[pos + 1])),
+    )
+
+dec scd_parse_pair(args: [[num]], pos: num, n: num, st: ScdOpts, flag: [num], val: [num]) -> ScdOpts:
+    select(
+        flag == "--dec-bin",
+        scd_parse_loop(args, pos + 2, n, ScdOpts(1, val, st.src_file, st.work_dir, st.entry_sym, st.ev_path, st.has_ev, st.calls)),
+        select(
+            flag == "--src-file",
+            scd_parse_loop(args, pos + 2, n, ScdOpts(1, st.dec_bin, val, st.work_dir, st.entry_sym, st.ev_path, st.has_ev, st.calls)),
+            select(
+                flag == "--work-dir",
+                scd_parse_loop(args, pos + 2, n, ScdOpts(1, st.dec_bin, st.src_file, val, st.entry_sym, st.ev_path, st.has_ev, st.calls)),
+                scd_parse_pair2(args, pos, n, st, flag, val),
+            ),
+        ),
+    )
+
+dec scd_parse_pair2(args: [[num]], pos: num, n: num, st: ScdOpts, flag: [num], val: [num]) -> ScdOpts:
+    select(
+        flag == "--entry",
+        scd_parse_loop(args, pos + 2, n, ScdOpts(1, st.dec_bin, st.src_file, st.work_dir, val, st.ev_path, st.has_ev, st.calls)),
+        select(
+            flag == "--evidence",
+            scd_parse_loop(args, pos + 2, n, ScdOpts(1, st.dec_bin, st.src_file, st.work_dir, st.entry_sym, val, 1, st.calls)),
+            select(
+                flag == "--call",
+                scd_parse_loop(args, pos + 2, n, ScdOpts(1, st.dec_bin, st.src_file, st.work_dir, st.entry_sym, st.ev_path, st.has_ev, push(st.calls, val))),
+                scd_bad_opts(),
+            ),
+        ),
+    )
+
+dec scd_find_ch(s: [num], ch: num, pos: num, n: num) -> num:
+    select(pos >= n, -1, select(s[pos] == ch, pos, scd_find_ch(s, ch, pos + 1, n)))
+
+dec scd_split_csv(csv: [num], pos: num, n: num, acc: [[num]]) -> [[num]]:
+    let cpos = scd_find_ch(csv, 44, pos, n)
+    select(
+        cpos < 0,
+        push(acc, slice(csv, pos, n)),
+        scd_split_csv(csv, cpos + 1, n, push(acc, slice(csv, pos, cpos))),
+    )
+
+dec scd_fmt_lit_expr(lit: [num]) -> [num]:
+    let slash = scd_find_ch(lit, 47, 0, len(lit))
+    select(
+        slash < 0,
+        lit,
+        join_text(["(", slice(lit, 0, slash), " / ", slice(lit, slash + 1, len(lit)), ")"]),
+    )
+
+dec scd_fmt_args_expr(items: [[num]], idx: num, n: num, acc: [[num]]) -> [num]:
+    select(
+        idx >= n,
+        join_text(acc),
+        scd_fmt_args_step(items, idx, n, acc),
+    )
+
+dec scd_fmt_args_step(items: [[num]], idx: num, n: num, acc: [[num]]) -> [num]:
+    let pfx = select(idx == 0, "", ", ")
+    scd_fmt_args_expr(items, idx + 1, n, push(push(acc, pfx), scd_fmt_lit_expr(items[idx])))
+
+dec scd_build_call_stmt(entry_sym: [num], csv: [num]) -> [num]:
+    let empty_s: [[num]] = []
+    let items = select(len(csv) == 0, empty_s, scd_split_csv(csv, 0, len(csv), empty_s))
+    let empty_a: [[num]] = []
+    let arg_txt = scd_fmt_args_expr(items, 0, len(items), empty_a)
+    join_text(["    emit ", entry_sym, "(", arg_txt, ")\n"])
+
+dec scd_build_stmts_loop(entry_sym: [num], calls: [[num]], idx: num, n: num, acc: [[num]]) -> [num]:
+    select(
+        idx >= n,
+        join_text(acc),
+        scd_build_stmts_loop(entry_sym, calls, idx + 1, n, push(acc, scd_build_call_stmt(entry_sym, calls[idx]))),
+    )
+
+dec scd_write_static_witness(opts: ScdOpts, elf_sha: [num]) -> num:
+    let comp_sha = sha256_hex(read_file(opts.dec_bin))
+    let src_sha = sha256_hex(read_file(opts.src_file))
+    let doc = join_text([
+        "{\"schema\":\"aod.dec.jit.events.v1\",\"acceptance_id\":\"JIT\",\"run_id\":\"static-elf-control-01\",\"seq\":0,\"event\":\"start\",\"requested_backend\":\"static-elf\",\"target_abi\":\"x86_64-linux-elf64\",\"compiler_sha256\":\"",
+        comp_sha,
+        "\",\"runtime_sha256\":\"",
+        elf_sha,
+        "\",\"process_id\":1}\n",
+        "{\"schema\":\"aod.dec.jit.events.v1\",\"acceptance_id\":\"JIT\",\"run_id\":\"static-elf-control-01\",\"seq\":1,\"event\":\"compiled\",\"unit_id\":\"",
+        elf_sha,
+        "\",\"entry\":\"fixture::unit::",
+        opts.entry_sym,
+        "\",\"signature\":{\"parameters\":[\"num\"],\"result\":\"num\"},\"sources\":[{\"path\":\"fixture/unit.dec\",\"sha256\":\"",
+        src_sha,
+        "\"}],\"code_sha256\":\"",
+        elf_sha,
+        "\"}\n",
+        "{\"schema\":\"aod.dec.jit.events.v1\",\"acceptance_id\":\"JIT\",\"run_id\":\"static-elf-control-01\",\"seq\":2,\"event\":\"end\",\"exit\":0,\"status\":\"ok\",\"actual_backend\":\"static-elf\",\"entry_count\":0,\"return_count\":0}\n",
+    ])
+    write_file(opts.ev_path, doc)
+
+dec main() -> ():
+    let args = cli_args()
+    let opts = scd_parse_loop(args, 1, len(args), scd_default_opts())
+    assert opts.ok == 1 and len(opts.dec_bin) > 0 and len(opts.src_file) > 0 and len(opts.work_dir) > 0
+    let base_src = read_file(opts.src_file)
+    let empty_a: [[num]] = []
+    let body = select(
+        len(opts.calls) == 0,
+        "    assert 1 == 1\n",
+        scd_build_stmts_loop(opts.entry_sym, opts.calls, 0, len(opts.calls), empty_a),
+    )
+    let full_src = join_text([base_src, "\ndec main() -> ():\n", body])
+    let prog_dec = join_text([opts.work_dir, "/static_call_prog.dec"])
+    let prog_elf = join_text([opts.work_dir, "/static_call_prog.elf"])
+    let _ = write_file(prog_dec, full_src)
+    let rc_build = exec_status(opts.dec_bin, ["build", prog_dec, "-o", prog_elf])
+    assert rc_build == 0
+    let elf_sha = sha256_hex(read_file(prog_elf))
+    let _ = select(opts.has_ev == 1, scd_write_static_witness(opts, elf_sha), 0)
+    let empty_run_args: [[num]] = []
+    let rc_run = exec_status(prog_elf, empty_run_args)
+    assert rc_run == 0

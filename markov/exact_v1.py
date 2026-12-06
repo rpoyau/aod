@@ -1,0 +1,663 @@
+"""Exact finite-law evaluator for contract ``aod.markov.fixture.v1``.
+
+Zero imports or file reads of ``dec/``, ``worked/``, ``fixtures/``, or native outputs.
+All arithmetic uses exact integers and SymPy ``Rational`` / ``Matrix`` over ``QQ``.
+"""
+from __future__ import annotations
+
+from collections import Counter
+import hashlib
+import itertools
+import json
+import math
+import re
+from typing import Any
+
+from sympy import Matrix, Rational
+
+CONTRACT_V1 = "aod.markov.fixture.v1"
+EVIDENCE_KIND_EXACT = "declared_finite_exact"
+
+_STRICT_RATIONAL_RE = re.compile(r"^(?:0|-?[1-9][0-9]*(?:/[1-9][0-9]*)?)$")
+
+_EXPECTED_TOP_KEYS = frozenset({"r05_q4", "r07_current"})
+_EXPECTED_Q4_KEYS = frozenset(
+    {
+        "model",
+        "axes",
+        "origin_vertex",
+        "initial_incoming_axis",
+        "path_law",
+        "window_steps",
+        "observable",
+        "shell_order",
+        "cases",
+    }
+)
+_EXPECTED_Q4_CASES_ORDER = (
+    ("incoming_axis_memory", "exclude immediate reversal"),
+    ("immediate_reversal_control", "allow immediate reversal"),
+)
+_EXPECTED_CURRENT_KEYS = frozenset(
+    {
+        "model",
+        "support",
+        "initial_orientation_response",
+        "initial_reflection_memory",
+        "orientation_law",
+        "sign_masses",
+        "commit_offset",
+        "boundary",
+        "window",
+        "observable",
+        "duration_by_carrier",
+        "rings",
+    }
+)
+_EXPECTED_CARRIERS = frozenset({"proton", "neutron", "electron"})
+_EXPECTED_RINGS_ORDER = (
+    ("1H", ["proton", "electron"]),
+    ("2H", ["proton", "neutron", "electron"]),
+    ("3H", ["proton", "neutron", "neutron", "electron"]),
+)
+
+
+def _unique_object_pairs(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    obj: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in obj:
+            raise ValueError(f"duplicate JSON object key: {key!r}")
+        obj[key] = value
+    return obj
+
+
+def _reject_float(token: str) -> Any:
+    raise ValueError(f"floating-point JSON literal is not permitted: {token!r}")
+
+
+def _reject_constant(token: str) -> Any:
+    raise ValueError(f"non-finite JSON constant is not permitted: {token!r}")
+
+
+def _parse_strict_json_bytes(raw_bytes: bytes) -> dict[str, Any]:
+    if not isinstance(raw_bytes, bytes):
+        raise TypeError(f"setup_bytes must be bytes, got {type(raw_bytes).__name__}")
+    try:
+        text = raw_bytes.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise ValueError(f"setup_bytes is not valid UTF-8: {exc}") from exc
+    if text.startswith("\ufeff"):
+        raise ValueError("UTF-8 BOM is not permitted in setup_bytes")
+    try:
+        parsed = json.loads(
+            text,
+            object_pairs_hook=_unique_object_pairs,
+            parse_float=_reject_float,
+            parse_constant=_reject_constant,
+        )
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"invalid JSON syntax: {exc}") from exc
+    if not isinstance(parsed, dict):
+        raise ValueError(f"$: expected JSON object, got {type(parsed).__name__}")
+    return parsed
+
+
+def _req_dict(
+    value: Any,
+    path: str,
+    expected_keys: frozenset[str],
+    *,
+    ordered_keys: tuple[str, ...] | None = None,
+) -> dict[str, Any]:
+    if not isinstance(value, dict):
+        raise ValueError(f"{path}: expected JSON object, got {type(value).__name__}")
+    actual_keys = set(value.keys())
+    missing = sorted(expected_keys - actual_keys)
+    extra = sorted(actual_keys - expected_keys)
+    if missing or extra:
+        parts: list[str] = []
+        if missing:
+            parts.append(f"missing={missing}")
+        if extra:
+            parts.append(f"unexpected={extra}")
+        raise ValueError(f"{path}: invalid object fields ({', '.join(parts)})")
+    if ordered_keys is not None and tuple(value.keys()) != ordered_keys:
+        raise ValueError(
+            f"{path}: expected key order {list(ordered_keys)}, got {list(value.keys())}"
+        )
+    return value
+
+
+def _req_strict_int(value: Any, path: str) -> int:
+    if type(value) is not int:
+        raise ValueError(f"{path}: expected strict integer, got {type(value).__name__}")
+    return value
+
+
+def _req_str(value: Any, path: str, expected: str | None = None) -> str:
+    if type(value) is not str:
+        raise ValueError(f"{path}: expected string, got {type(value).__name__}")
+    if expected is not None and value != expected:
+        raise ValueError(f"{path}: unsupported declaration {value!r} (expected {expected!r})")
+    return value
+
+
+def _parse_strict_rational_str(value: Any, path: str) -> Rational:
+    raw = _req_str(value, path)
+    if not _STRICT_RATIONAL_RE.match(raw):
+        raise ValueError(f"{path}: invalid canonical rational string {raw!r}")
+    if "/" in raw:
+        num_s, den_s = raw.split("/", 1)
+        num_i = int(num_s)
+        den_i = int(den_s)
+        if den_i <= 1 or math.gcd(abs(num_i), den_i) != 1:
+            raise ValueError(f"{path}: non-reduced rational string {raw!r}")
+        return Rational(num_i, den_i)
+    return Rational(int(raw), 1)
+
+
+def format_rational(value: Rational) -> str:
+    if not isinstance(value, Rational):
+        raise TypeError(f"expected SymPy Rational, got {type(value).__name__}")
+    p = int(value.p)
+    q = int(value.q)
+    if q <= 0:
+        raise ValueError(f"invalid Rational denominator: {q}")
+    if p == 0:
+        return "0"
+    if q == 1:
+        return str(p)
+    return f"{p}/{q}"
+
+
+def _hamming_weight_q4(vertex: int) -> int:
+    if type(vertex) is not int or vertex < 0 or vertex > 15:
+        raise ValueError(f"Q4 vertex out of range 0..15: {vertex!r}")
+    return (vertex & 1) + ((vertex >> 1) & 1) + ((vertex >> 2) & 1) + ((vertex >> 3) & 1)
+
+
+def _admissible_q4_axes(
+    axes: tuple[int, ...],
+    previous_axis: int | None,
+    *,
+    exclude_reversal: bool,
+) -> tuple[int, ...]:
+    if not exclude_reversal or previous_axis is None:
+        return axes
+    return tuple(ax for ax in axes if ax != previous_axis)
+
+
+def _q4_positive_excludes_reversal() -> bool:
+    """Hook returning True for the positive non-reversing Q4 case (fault-injectable in tests)."""
+    return True
+
+
+def _enumerate_q4_paths(
+    origin_vertex: int,
+    axes: tuple[int, ...],
+    steps: int,
+    shell_order: tuple[int, ...],
+    *,
+    exclude_reversal: bool,
+) -> tuple[int, list[dict[str, Any]], list[Rational]]:
+    # Explicit path enumeration carrying exact SymPy Rational mass per trajectory.
+    frontier: list[tuple[int, int | None, Rational]] = [(origin_vertex, None, Rational(1, 1))]
+    for _ in range(steps):
+        next_frontier: list[tuple[int, int | None, Rational]] = []
+        for vertex, prev_axis, path_mass in frontier:
+            admissible = _admissible_q4_axes(axes, prev_axis, exclude_reversal=exclude_reversal)
+            if not admissible:
+                raise ValueError("empty admissible axis set during Q4 enumeration")
+            branch_prob = Rational(1, len(admissible))
+            for axis in admissible:
+                next_frontier.append((vertex ^ (1 << axis), axis, path_mass * branch_prob))
+        frontier = next_frontier
+
+    total_paths = len(frontier)
+    counts_by_shell: dict[int, int] = {shell: 0 for shell in shell_order}
+    masses_by_shell: dict[int, Rational] = {shell: Rational(0, 1) for shell in shell_order}
+    for vertex, _last_axis, path_mass in frontier:
+        shell = _hamming_weight_q4(vertex)
+        if shell not in counts_by_shell:
+            raise ValueError(f"endpoint Hamming weight {shell} missing from shell_order")
+        counts_by_shell[shell] += 1
+        masses_by_shell[shell] += path_mass
+
+    if sum(counts_by_shell.values()) != total_paths:
+        raise RuntimeError("Q4 path multiplicity conservation check failed")
+    if sum(masses_by_shell.values(), Rational(0, 1)) != Rational(1, 1):
+        raise RuntimeError("Q4 path probability normalization check failed")
+
+    bins: list[dict[str, Any]] = []
+    ordered_masses: list[Rational] = []
+    for shell in shell_order:
+        cnt = counts_by_shell[shell]
+        mass = masses_by_shell[shell]
+        if mass != Rational(cnt, total_paths):
+            raise RuntimeError(f"Q4 equiprobable mass mismatch in shell {shell}")
+        ordered_masses.append(mass)
+        bins.append(
+            {
+                "label": shell,
+                "count": cnt,
+                "mass": format_rational(mass),
+            }
+        )
+    return total_paths, bins, ordered_masses
+
+
+def _build_q4_directed_edge_matrix(*, exclude_reversal: bool) -> Matrix:
+    """Construct the 64x64 row-stochastic matrix on (vertex in 0..15, incoming_axis in 0..3) over QQ."""
+    rows: list[list[Rational]] = [
+        [Rational(0, 1) for _ in range(64)] for _ in range(64)
+    ]
+    axes = (0, 1, 2, 3)
+    for vertex in range(16):
+        for inc_axis in axes:
+            src_idx = 4 * vertex + inc_axis
+            admissible = _admissible_q4_axes(axes, inc_axis, exclude_reversal=exclude_reversal)
+            step_prob = Rational(1, len(admissible))
+            for nxt_axis in admissible:
+                nxt_vertex = vertex ^ (1 << nxt_axis)
+                dst_idx = 4 * nxt_vertex + nxt_axis
+                rows[src_idx][dst_idx] += step_prob
+    mat = Matrix(rows)
+    for row_idx in range(64):
+        row_sum = sum(mat.row(row_idx), Rational(0, 1))
+        if row_sum != Rational(1, 1):
+            raise RuntimeError(f"64-edge Q4 matrix row {row_idx} is not stochastic: sum={row_sum}")
+    return mat
+
+
+def _propagate_q4_edge64_shells(
+    origin_vertex: int,
+    max_step: int,
+    shell_order: tuple[int, ...],
+    *,
+    exclude_reversal: bool,
+) -> dict[int, list[Rational]]:
+    if max_step < 1:
+        raise ValueError(f"max_step must be >= 1, got {max_step}")
+    mat = _build_q4_directed_edge_matrix(exclude_reversal=exclude_reversal)
+    init_entries = [Rational(0, 1) for _ in range(64)]
+    for axis in range(4):
+        first_vertex = origin_vertex ^ (1 << axis)
+        init_entries[4 * first_vertex + axis] = Rational(1, 4)
+    vec = Matrix(1, 64, init_entries)
+    if sum(vec, Rational(0, 1)) != Rational(1, 1):
+        raise RuntimeError("initial 64-edge Q4 vector does not sum to 1")
+
+    laws_by_step: dict[int, list[Rational]] = {}
+    for step in range(1, max_step + 1):
+        if step > 1:
+            vec = vec * mat
+        by_shell: dict[int, Rational] = {shell: Rational(0, 1) for shell in shell_order}
+        for vertex in range(16):
+            shell = _hamming_weight_q4(vertex)
+            v_mass = sum((vec[0, 4 * vertex + ax] for ax in range(4)), Rational(0, 1))
+            by_shell[shell] += v_mass
+        ordered = [by_shell[shell] for shell in shell_order]
+        if sum(ordered, Rational(0, 1)) != Rational(1, 1):
+            raise RuntimeError(f"64-edge Q4 shell law at step {step} does not sum to 1")
+        laws_by_step[step] = ordered
+    return laws_by_step
+
+
+def _integer_dp_q4_shells(
+    origin_vertex: int,
+    max_step: int,
+    shell_order: tuple[int, ...],
+    *,
+    exclude_reversal: bool,
+) -> dict[int, list[Rational]]:
+    counts: Counter[tuple[int, int | None]] = Counter({(origin_vertex, None): 1})
+    axes = (0, 1, 2, 3)
+    laws: dict[int, list[Rational]] = {}
+    for step in range(1, max_step + 1):
+        nxt: Counter[tuple[int, int | None]] = Counter()
+        for (vertex, prev_axis), mult in counts.items():
+            for axis in _admissible_q4_axes(axes, prev_axis, exclude_reversal=exclude_reversal):
+                nxt[(vertex ^ (1 << axis), axis)] += mult
+        counts = nxt
+        total = sum(counts.values())
+        by_shell = {shell: 0 for shell in shell_order}
+        for (vertex, _), mult in counts.items():
+            by_shell[_hamming_weight_q4(vertex)] += mult
+        laws[step] = [Rational(by_shell[shell], total) for shell in shell_order]
+    return laws
+
+
+def _compute_adjacent_step_tv(
+    shell_laws: dict[int, list[Rational]],
+    steps_to_check: tuple[int, ...],
+    shell_order: tuple[int, ...],
+) -> list[dict[str, Any]]:
+    stationary_by_shell = {
+        shell: Rational(math.comb(4, shell), 16) for shell in range(5)
+    }
+    stationary = [stationary_by_shell[shell] for shell in shell_order]
+    if sum(stationary, Rational(0, 1)) != Rational(1, 1):
+        raise RuntimeError("Q4 stationary shell distribution does not sum to 1")
+
+    records: list[dict[str, Any]] = []
+    for step in steps_to_check:
+        law_t = shell_laws[step]
+        law_t1 = shell_laws[step + 1]
+        avg = [(a + b) * Rational(1, 2) for a, b in zip(law_t, law_t1, strict=True)]
+        if sum(avg, Rational(0, 1)) != Rational(1, 1):
+            raise RuntimeError(f"adjacent-step Q4 average at step {step} does not sum to 1")
+        tv = sum((abs(val - st) for val, st in zip(avg, stationary, strict=True)), Rational(0, 1)) * Rational(1, 2)
+        records.append({"step": step, "value": format_rational(tv)})
+    return records
+
+
+def _solve_current_ring(
+    isotope: str,
+    carriers: list[str],
+    duration_by_carrier: dict[str, int],
+    sign_masses: dict[int, Rational],
+) -> dict[str, Any]:
+    n = len(carriers)
+    if n < 2:
+        raise ValueError(f"r07_current.rings.{isotope}: ring must contain at least 2 carriers")
+    durations = [duration_by_carrier[name] for name in carriers]
+    offsets = [
+        durations[i] * (durations[i] + durations[(i - 1) % n])
+        for i in range(n)
+    ]
+    active = [offsets[i] < offsets[(i + 1) % n] for i in range(n)]
+
+    total_paths = 1 << n
+    counts_by_current: dict[int, int] = {}
+    masses_by_current: dict[int, Rational] = {}
+    for signs in itertools.product((-1, 1), repeat=n):
+        path_mass = Rational(1, 1)
+        endpoint = 0
+        for idx, sign_v in enumerate(signs):
+            path_mass *= sign_masses[sign_v]
+            if active[idx]:
+                endpoint += -sign_v * durations[idx]
+        counts_by_current[endpoint] = counts_by_current.get(endpoint, 0) + 1
+        masses_by_current[endpoint] = masses_by_current.get(endpoint, Rational(0, 1)) + path_mass
+
+    sorted_labels = sorted(counts_by_current.keys())
+    if sum(counts_by_current.values()) != total_paths:
+        raise RuntimeError(f"current/{isotope}: total orientation paths mismatch")
+    if sum(masses_by_current.values(), Rational(0, 1)) != Rational(1, 1):
+        raise RuntimeError(f"current/{isotope}: probability mass does not sum to 1")
+
+    bins: list[dict[str, Any]] = []
+    mean = Rational(0, 1)
+    for label in sorted_labels:
+        cnt = counts_by_current[label]
+        mass = masses_by_current[label]
+        if mass != Rational(cnt, total_paths):
+            raise RuntimeError(f"current/{isotope}: equiprobable mass mismatch at {label}")
+        mean += Rational(label, 1) * mass
+        bins.append(
+            {
+                "label": label,
+                "count": cnt,
+                "mass": format_rational(mass),
+            }
+        )
+
+    variance = sum(
+        (((Rational(label, 1) - mean) ** 2) * masses_by_current[label] for label in sorted_labels),
+        Rational(0, 1),
+    )
+    return {
+        "case": f"current/{isotope}",
+        "total_paths": total_paths,
+        "bins": bins,
+        "mean": format_rational(mean),
+        "variance": format_rational(variance),
+    }
+
+
+def _validate_setup_v1(doc: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+    _req_dict(doc, "$", _EXPECTED_TOP_KEYS)
+
+    q4_raw = _req_dict(doc["r05_q4"], "$.r05_q4", _EXPECTED_Q4_KEYS)
+    _req_str(q4_raw["model"], "$.r05_q4.model", "four-bit cube with single-axis flips")
+
+    axes_raw = q4_raw["axes"]
+    if not isinstance(axes_raw, list):
+        raise ValueError(f"$.r05_q4.axes: expected list, got {type(axes_raw).__name__}")
+    axes = [_req_strict_int(item, f"$.r05_q4.axes[{idx}]") for idx, item in enumerate(axes_raw)]
+    if axes != [0, 1, 2, 3]:
+        raise ValueError(f"$.r05_q4.axes: expected [0, 1, 2, 3], got {axes!r}")
+
+    origin_vertex = _req_strict_int(q4_raw["origin_vertex"], "$.r05_q4.origin_vertex")
+    if origin_vertex < 0 or origin_vertex > 15:
+        raise ValueError(f"$.r05_q4.origin_vertex: must be in 0..15, got {origin_vertex}")
+
+    if q4_raw["initial_incoming_axis"] is not None:
+        raise ValueError(
+            f"$.r05_q4.initial_incoming_axis: expected null, got {q4_raw['initial_incoming_axis']!r}"
+        )
+
+    _req_str(
+        q4_raw["path_law"],
+        "$.r05_q4.path_law",
+        "uniform over admissible axes at every step",
+    )
+
+    win_raw = q4_raw["window_steps"]
+    if not isinstance(win_raw, list) or len(win_raw) != 2:
+        raise ValueError("$.r05_q4.window_steps: expected 2-element integer list [0, 4]")
+    win_start = _req_strict_int(win_raw[0], "$.r05_q4.window_steps[0]")
+    win_end = _req_strict_int(win_raw[1], "$.r05_q4.window_steps[1]")
+    if win_start != 0 or win_end <= 0:
+        raise ValueError(f"$.r05_q4.window_steps: invalid window [{win_start}, {win_end}]")
+    if win_end != 4:
+        raise ValueError(
+            f"$.r05_q4.window_steps: contract {CONTRACT_V1} requires 4 moves [0, 4], got [{win_start}, {win_end}]"
+        )
+
+    _req_str(
+        q4_raw["observable"],
+        "$.r05_q4.observable",
+        "Hamming weight of the final vertex",
+    )
+
+    shells_raw = q4_raw["shell_order"]
+    if not isinstance(shells_raw, list):
+        raise ValueError(f"$.r05_q4.shell_order: expected list, got {type(shells_raw).__name__}")
+    shells = [_req_strict_int(item, f"$.r05_q4.shell_order[{idx}]") for idx, item in enumerate(shells_raw)]
+    if shells != [0, 1, 2, 3, 4]:
+        raise ValueError(f"$.r05_q4.shell_order: expected [0, 1, 2, 3, 4], got {shells!r}")
+
+    expected_case_keys = tuple(name for name, _ in _EXPECTED_Q4_CASES_ORDER)
+    cases_raw = _req_dict(
+        q4_raw["cases"],
+        "$.r05_q4.cases",
+        frozenset(expected_case_keys),
+        ordered_keys=expected_case_keys,
+    )
+    for case_name, expected_law in _EXPECTED_Q4_CASES_ORDER:
+        _req_str(cases_raw[case_name], f"$.r05_q4.cases.{case_name}", expected_law)
+
+    cur_raw = _req_dict(doc["r07_current"], "$.r07_current", _EXPECTED_CURRENT_KEYS)
+    _req_str(
+        cur_raw["model"],
+        "$.r07_current.model",
+        "conditional coupled-preparation first round",
+    )
+    _req_str(cur_raw["support"], "$.r07_current.support", "ordered cyclic ring")
+    if _req_strict_int(cur_raw["initial_orientation_response"], "$.r07_current.initial_orientation_response") != 0:
+        raise ValueError("$.r07_current.initial_orientation_response: expected 0")
+    if _req_strict_int(cur_raw["initial_reflection_memory"], "$.r07_current.initial_reflection_memory") != 0:
+        raise ValueError("$.r07_current.initial_reflection_memory: expected 0")
+    _req_str(
+        cur_raw["orientation_law"],
+        "$.r07_current.orientation_law",
+        "independent signs on the carriers",
+    )
+
+    sm_raw = _req_dict(cur_raw["sign_masses"], "$.r07_current.sign_masses", frozenset({"-1", "+1"}))
+    mass_neg = _parse_strict_rational_str(sm_raw["-1"], "$.r07_current.sign_masses['-1']")
+    mass_pos = _parse_strict_rational_str(sm_raw["+1"], "$.r07_current.sign_masses['+1']")
+    if mass_neg < 0 or mass_pos < 0:
+        raise ValueError("$.r07_current.sign_masses: negative sign mass is not permitted")
+    if mass_neg + mass_pos != Rational(1, 1):
+        raise ValueError(
+            f"$.r07_current.sign_masses: sign masses must sum to 1, got {format_rational(mass_neg + mass_pos)}"
+        )
+    if mass_neg != Rational(1, 2) or mass_pos != Rational(1, 2):
+        raise ValueError(
+            f"$.r07_current.sign_masses: contract {CONTRACT_V1} requires equiprobable ('1/2', '1/2')"
+        )
+
+    _req_str(cur_raw["commit_offset"], "$.r07_current.commit_offset", "r[i] * (r[i] + r[previous])")
+    _req_str(
+        cur_raw["boundary"],
+        "$.r07_current.boundary",
+        "post-formation oriented contacts at the prepared outer closure",
+    )
+    _req_str(
+        cur_raw["window"],
+        "$.r07_current.window",
+        "end of formation through the first outer commit",
+    )
+    _req_str(
+        cur_raw["observable"],
+        "$.r07_current.observable",
+        "sum -sign[i] * r[i] where offset[i] < offset[next]",
+    )
+
+    dur_raw = _req_dict(cur_raw["duration_by_carrier"], "$.r07_current.duration_by_carrier", _EXPECTED_CARRIERS)
+    durations: dict[str, int] = {}
+    for carrier_name in ("proton", "neutron", "electron"):
+        dur_val = _req_strict_int(
+            dur_raw[carrier_name],
+            f"$.r07_current.duration_by_carrier.{carrier_name}",
+        )
+        if dur_val <= 0:
+            raise ValueError(
+                f"$.r07_current.duration_by_carrier.{carrier_name}: duration must be positive, got {dur_val}"
+            )
+        durations[carrier_name] = dur_val
+
+    expected_ring_keys = tuple(iso for iso, _ in _EXPECTED_RINGS_ORDER)
+    rings_raw = _req_dict(
+        cur_raw["rings"],
+        "$.r07_current.rings",
+        frozenset(expected_ring_keys),
+        ordered_keys=expected_ring_keys,
+    )
+    validated_rings: list[tuple[str, list[str]]] = []
+    for isotope, expected_carriers in _EXPECTED_RINGS_ORDER:
+        ring_val = rings_raw[isotope]
+        if not isinstance(ring_val, list):
+            raise ValueError(f"$.r07_current.rings.{isotope}: expected list of carrier names")
+        carrier_list = [
+            _req_str(cname, f"$.r07_current.rings.{isotope}[{idx}]")
+            for idx, cname in enumerate(ring_val)
+        ]
+        for cname in carrier_list:
+            if cname not in durations:
+                raise ValueError(f"$.r07_current.rings.{isotope}: unknown carrier {cname!r}")
+        if carrier_list != expected_carriers:
+            raise ValueError(
+                f"$.r07_current.rings.{isotope}: expected neutral carrier order {expected_carriers}, got {carrier_list}"
+            )
+        validated_rings.append((isotope, carrier_list))
+
+    q4_cfg = {
+        "origin_vertex": origin_vertex,
+        "axes": tuple(axes),
+        "steps": win_end,
+        "shell_order": tuple(shells),
+    }
+    cur_cfg = {
+        "durations": durations,
+        "sign_masses": {-1: mass_neg, 1: mass_pos},
+        "rings": validated_rings,
+    }
+    return q4_cfg, cur_cfg
+
+
+def exact(setup_bytes: bytes, *, contract: str = CONTRACT_V1) -> dict[str, Any]:
+    """Evaluate a neutral setup declaration and emit an exact ``aod.markov.fixture.v1`` dict."""
+    if type(contract) is not str or contract != CONTRACT_V1:
+        raise ValueError(f"unsupported contract {contract!r} (expected {CONTRACT_V1!r})")
+    if not isinstance(setup_bytes, bytes):
+        raise TypeError(f"setup_bytes must be raw bytes, got {type(setup_bytes).__name__}")
+
+    # Hash original bytes before any decoding or normalization.
+    setup_sha256 = hashlib.sha256(setup_bytes).hexdigest()
+    doc = _parse_strict_json_bytes(setup_bytes)
+    q4_cfg, cur_cfg = _validate_setup_v1(doc)
+
+    origin_vertex: int = q4_cfg["origin_vertex"]
+    axes: tuple[int, ...] = q4_cfg["axes"]
+    steps: int = q4_cfg["steps"]
+    shell_order: tuple[int, ...] = q4_cfg["shell_order"]
+
+    pos_exclude = _q4_positive_excludes_reversal()
+
+    # 1. Exact path enumeration over Q4 for both cases.
+    mem_total, mem_bins, mem_masses = _enumerate_q4_paths(
+        origin_vertex, axes, steps, shell_order, exclude_reversal=pos_exclude
+    )
+    rev_total, rev_bins, rev_masses = _enumerate_q4_paths(
+        origin_vertex, axes, steps, shell_order, exclude_reversal=False
+    )
+
+    # 2. Independent cross-verification via 64-directed-edge (16 vertices x 4 incoming axes)
+    #    row-stochastic matrices over SymPy QQ, extended through step 11 for adjacent-step TV.
+    edge64_mem_laws = _propagate_q4_edge64_shells(
+        origin_vertex, 11, shell_order, exclude_reversal=pos_exclude
+    )
+    edge64_rev_laws = _propagate_q4_edge64_shells(
+        origin_vertex, steps, shell_order, exclude_reversal=False
+    )
+    if edge64_mem_laws[steps] != mem_masses:
+        raise RuntimeError(
+            "Q4 incoming_axis_memory mismatch between path enumeration and 64-edge QQ matrix"
+        )
+    if edge64_rev_laws[steps] != rev_masses:
+        raise RuntimeError(
+            "Q4 immediate_reversal_control mismatch between path enumeration and 64-edge QQ matrix"
+        )
+
+    dp_mem_laws = _integer_dp_q4_shells(
+        origin_vertex, 11, shell_order, exclude_reversal=pos_exclude
+    )
+    for horizon in range(1, 12):
+        if dp_mem_laws[horizon] != edge64_mem_laws[horizon]:
+            raise RuntimeError(f"Q4 step-{horizon} mismatch between integer DP and 64-edge QQ matrix")
+
+    tv_records = _compute_adjacent_step_tv(edge64_mem_laws, (4, 10), shell_order)
+
+    # 3. Exact cyclic-ring post-formation contact current enumeration for 1H, 2H, 3H.
+    cases_out: list[dict[str, Any]] = [
+        {
+            "case": "q4/incoming_axis_memory",
+            "total_paths": mem_total,
+            "bins": mem_bins,
+        },
+        {
+            "case": "q4/immediate_reversal_control",
+            "total_paths": rev_total,
+            "bins": rev_bins,
+        },
+    ]
+    for isotope, carrier_list in cur_cfg["rings"]:
+        cases_out.append(
+            _solve_current_ring(
+                isotope,
+                carrier_list,
+                cur_cfg["durations"],
+                cur_cfg["sign_masses"],
+            )
+        )
+
+    return {
+        "contract": CONTRACT_V1,
+        "evidence_kind": EVIDENCE_KIND_EXACT,
+        "setup_sha256": setup_sha256,
+        "cases": cases_out,
+        "q4_memory_adjacent_step_tv": tv_records,
+    }

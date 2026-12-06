@@ -144,7 +144,7 @@ def test_self_hosted_dec_engine_verifies_all_18_sectors_and_60_vectors(tmp_path)
     assert data["sector_count"] == 18
     assert data["outcomes_summary"] == {"FAIL": 0, "PASS": 18, "total_executed": 18}
     assert data["zero_float_policy_audit"]["status"] == "PASS"
-    assert data["data_coverage_audit"] == {"covered_files": 163, "status": "PASS"}
+    assert data["data_coverage_audit"] == {"covered_files": 166, "status": "PASS"}
     vv = data["vectors_verification"]
     assert vv["status"] == "PASS"
     assert vv["rational_core_count"] == 52

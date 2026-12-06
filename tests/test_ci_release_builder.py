@@ -129,6 +129,7 @@ SOURCE_DIRECTORY_TYPES = {
     "figures_jpg": {".png", ".jpg"},
     "latex": {".tex", ".bib", ".png", ".jpg", ".json"},
     "manual": {".tex", ".bib", ".csv", ".dat", ".jsonl", ".png", ".jpg", ".md"},
+    "markov": {".py", ".md"},
     "scripts": {".py"},
     "tests": {".py"},
     "typst": {".typ", ".json"},

@@ -265,8 +265,9 @@ validate registry consistency rather than absent external traces). Execute
 == Five-boundary $Q_4$ D.E.C. closure, beat, and fold walk <manual:m1:dec-closure-walk>
 
 On subcomplex $R_(upright("cl")) = brace.l 0000, 0001, 0011 brace.r subset V(Q_4)$,
-vector #raw("RC-033") (#raw("manual/data/boundary_sadar/native_closure_wave_dec_walk.csv"),
-verified by #raw("dec-engine --sector boundary_sadar --verify-vectors --check-zero-float")) executes the eight-stage
+vector #raw("RC-033") (#raw("manual/data/boundary_sadar/native_closure_wave_dec_walk.csv"))
+and the companion lineage-lane ledger #raw("manual/data/boundary_sadar/contact_fusion_closure_control_dec.csv")
+(both verified cell-for-cell by #raw("dec-engine --sector boundary_sadar --verify-vectors --check-zero-float")) execute the eight-stage
 D.E.C. witness across
 $B_(upright("monon")) arrow.r B_(upright("asym")) arrow.r B_(upright("wave")) arrow.r B_(upright("fold")) arrow.r B_(upright("harm"))$
 (#figref("fig:manual-native-closure-q4-walk"),
@@ -274,12 +275,27 @@ $B_(upright("monon")) arrow.r B_(upright("asym")) arrow.r B_(upright("wave")) ar
 $0_D^2 arrow.r m = 0$ via #raw("xxxxx... is x") while keeping $0_H$ certifies
 the $(2, 1)$ Monon ($M 1$); the reflected $1 + 3$ path yields $(4, 1)$ ($M 2$);
 cuts $(0, 10, 20)$ yield two beats of separation $10$ with $n_F = 1$ ($M 3$);
-$op("Fold")^(arrow.t)$ adds one outer cycle while preserving the inner wave ($M 4$)
-alongside antisymmetric AFC swap fluxes $(+ 1 slash 2, - 1 slash 2)$ ($M 5$); and
-at $N = 4$ the downstream $bb(Z)_4$ DFT maps $(1, 0, - 1, 0)$ to the unnormalized
-DFT sum $N hat(x) = (0, 2, 0, 2)$ (equivalently $1 slash N$-normalized
-$hat(x) = (0, 1 slash 2, 0, 1 slash 2)$) with exact $bb(Z)[i]$ inverse residual
-$0 slash 1$ without certifying closure ($M 6$).
+trace-evaluated $op("Fold")^(arrow.t)$ under preassembled preparation adds one outer cycle
+while preserving the inner wave ($M 4$) alongside antisymmetric AFC swap fluxes
+$(+ 1 slash 2, - 1 slash 2)$ ($M 5$); and at $N = 4$ the downstream $bb(Z)_4$ DFT maps
+$(1, 0, - 1, 0)$ to the unnormalized DFT sum $N hat(x) = (0, 2, 0, 2)$ (equivalently
+$1 slash N$-normalized $hat(x) = (0, 1 slash 2, 0, 1 slash 2)$) with exact $bb(Z)[i]$ inverse
+residual $0 slash 1$ without certifying closure ($M 6$).
+
+To answer when an observed contact acquires a new outer identity and becomes an input to the
+next chain link, Panel (c) of #figref("fig:manual-native-closure-q4-walk") plots separate
+constituent lanes #raw("W_B0_left") (#raw("Cert_B0_L@k4;Cert_B0_L@k8")) and #raw("W_B0_right")
+(#raw("Cert_B0_R@k5;Cert_B0_R@k9")) on $(0, 24]$: contact and lifted-support admission at
+cut $12$ contribute zero outer cycles until independent outer closure at cut $16$
+(#raw("Cert_B1_outer@k16")) admits #raw("F_B1_link1"), which the next link #raw("F_B2_chain2")
+cites explicitly with #raw("W_B1_peer") at cut $22$ (#raw("Cert_B2_chain@k22"), extending to
+seven occupied cells on $B_3$ in #raw("M2-OCT-001") while rejecting same-scale $B_2$ offer
+#raw("M2-OCT-002")). Under matched preparation without an outer
+return by cutoff $k = 24$ (#raw("ctrl_contact_censored")), outer cycles remain $0$ and outer
+certificate #raw("NONE") while both inner certificates survive intact. Aggregate and toy fold
+rows illustrate prepared D0 admission mechanics only; free-running molecular formation in
+Manual III inherits this admission contract and trace-ID schema while requiring its own joint
+witnessed history.
 
 
 #figure(

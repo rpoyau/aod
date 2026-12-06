@@ -192,7 +192,7 @@
       "typst_section": "typst/sections/06_field.typ",
       "label": "fig:v39-cycle-disturbance-shedding",
       "caption_sha256": "c9c9551543319d9ad64e56fe21d82631e98e0768f5c712c974779c825c1a4ed2",
-      "caption_excerpt": "Temporal cycle lead–lag disturbance and shedding. On the declared boundary/window $B = ( partial F, omega )$, the schematic $Delta_e^(chi up",
+      "caption_excerpt": "Temporal cycle lead\u2013lag disturbance and shedding. On the declared boundary/window $B = ( partial F, omega )$, the schematic $Delta_e^(chi up",
       "raster_path": "figures_jpg/cycle_disturbance_shedding.png",
       "raster_sha256": "64e5559ad3f2a6ed1d8933e328923634be8871367958d4723e2d293a6ef7c1be",
       "raster_bytes": 199209,
@@ -237,7 +237,7 @@
       "provenance_class": "DATA_BACKED_VERIFIED",
       "figure_subtype": "three_panel_timeseries_and_stackplot",
       "generator_script": "dec/engine/sectors.dec",
-      "generator_script_sha256": "c5d76907d7d8fbc37c7314ee04dd6f76a8ad2f9abe88e3dff5e0ff8b986c3314",
+      "generator_script_sha256": "13521bb7a10e44088130abf55f362a74c47fa0b61db7a72fd1bf9e2c78eb8dba",
       "data_sources": [
         {
           "path": "wavelet_shedding_simulation.csv",
@@ -276,7 +276,7 @@
       "provenance_class": "DATA_BACKED_VERIFIED",
       "figure_subtype": "3d_trajectory_and_delta3_histograms",
       "generator_script": "dec/engine/sectors.dec",
-      "generator_script_sha256": "c5d76907d7d8fbc37c7314ee04dd6f76a8ad2f9abe88e3dff5e0ff8b986c3314",
+      "generator_script_sha256": "13521bb7a10e44088130abf55f362a74c47fa0b61db7a72fd1bf9e2c78eb8dba",
       "data_sources": [
         {
           "path": "manual/data/brownian/brownian_sample_track.csv",
@@ -323,14 +323,14 @@
       "provenance_class": "DATA_BACKED_VERIFIED",
       "figure_subtype": "errorbar_comparison_plot",
       "generator_script": "dec/engine/sectors.dec",
-      "generator_script_sha256": "c5d76907d7d8fbc37c7314ee04dd6f76a8ad2f9abe88e3dff5e0ff8b986c3314",
+      "generator_script_sha256": "13521bb7a10e44088130abf55f362a74c47fa0b61db7a72fd1bf9e2c78eb8dba",
       "data_sources": [
         {
           "path": "manual/data/higgs/higgs_external_lhc_mass_comparison_after_freeze.csv",
           "sha256": "a87e3e915367fe044ddd703d12f4a94f4ad61c509a3d312f91ebf5015c075a2b"
         }
       ],
-      "provenance_notes": "Four LHC target mass ± sigma points vs horizontal dashed frozen external map line at 124.928 GeV.",
+      "provenance_notes": "Four LHC target mass \u00b1 sigma points vs horizontal dashed frozen external map line at 124.928 GeV.",
       "target_typst_component": "typst/lib/figures/manual/higgs_mass_comparison.typ",
       "target_exported_pdf": "latex/manual/figures/generated/higgs-mass-comparison.pdf",
       "conversion_status": "CONVERTED_VECTOR",
@@ -362,7 +362,7 @@
       "provenance_class": "DATA_BACKED_VERIFIED",
       "figure_subtype": "six_stage_trace_flow_schematic",
       "generator_script": "dec/engine/sectors.dec",
-      "generator_script_sha256": "c5d76907d7d8fbc37c7314ee04dd6f76a8ad2f9abe88e3dff5e0ff8b986c3314",
+      "generator_script_sha256": "13521bb7a10e44088130abf55f362a74c47fa0b61db7a72fd1bf9e2c78eb8dba",
       "data_sources": [
         {
           "path": "manual/data/higgs/higgs_trace_internal_candidates_selection.csv",
@@ -405,7 +405,7 @@
       "provenance_class": "DATA_BACKED_VERIFIED",
       "figure_subtype": "signed_bar_chart",
       "generator_script": "dec/engine/sectors.dec",
-      "generator_script_sha256": "c5d76907d7d8fbc37c7314ee04dd6f76a8ad2f9abe88e3dff5e0ff8b986c3314",
+      "generator_script_sha256": "13521bb7a10e44088130abf55f362a74c47fa0b61db7a72fd1bf9e2c78eb8dba",
       "data_sources": [
         {
           "path": "manual/data/higgs/higgs_trace_internal_candidates_selection.csv",
@@ -595,7 +595,7 @@
       "provenance_class": "DATA_BACKED_VERIFIED",
       "figure_subtype": "bar_chart",
       "generator_script": "dec/engine/sectors.dec",
-      "generator_script_sha256": "c5d76907d7d8fbc37c7314ee04dd6f76a8ad2f9abe88e3dff5e0ff8b986c3314",
+      "generator_script_sha256": "13521bb7a10e44088130abf55f362a74c47fa0b61db7a72fd1bf9e2c78eb8dba",
       "data_sources": [
         {
           "path": "manual/data/derived/sparc_declaration_controls.csv",
@@ -634,7 +634,7 @@
       "provenance_class": "DATA_BACKED_VERIFIED",
       "figure_subtype": "two_series_line_plot",
       "generator_script": "dec/engine/sectors.dec",
-      "generator_script_sha256": "c5d76907d7d8fbc37c7314ee04dd6f76a8ad2f9abe88e3dff5e0ff8b986c3314",
+      "generator_script_sha256": "13521bb7a10e44088130abf55f362a74c47fa0b61db7a72fd1bf9e2c78eb8dba",
       "data_sources": [
         {
           "path": "manual/data/derived/sparc_five_galaxy_per_bin.csv",
@@ -673,7 +673,7 @@
       "provenance_class": "DATA_BACKED_VERIFIED",
       "figure_subtype": "residual_line_plot",
       "generator_script": "dec/engine/sectors.dec",
-      "generator_script_sha256": "c5d76907d7d8fbc37c7314ee04dd6f76a8ad2f9abe88e3dff5e0ff8b986c3314",
+      "generator_script_sha256": "13521bb7a10e44088130abf55f362a74c47fa0b61db7a72fd1bf9e2c78eb8dba",
       "data_sources": [
         {
           "path": "manual/data/derived/sparc_five_galaxy_per_bin.csv",
@@ -712,7 +712,7 @@
       "provenance_class": "DATA_BACKED_VERIFIED",
       "figure_subtype": "two_series_line_plot",
       "generator_script": "dec/engine/sectors.dec",
-      "generator_script_sha256": "c5d76907d7d8fbc37c7314ee04dd6f76a8ad2f9abe88e3dff5e0ff8b986c3314",
+      "generator_script_sha256": "13521bb7a10e44088130abf55f362a74c47fa0b61db7a72fd1bf9e2c78eb8dba",
       "data_sources": [
         {
           "path": "manual/data/derived/sparc_five_galaxy_per_bin.csv",
@@ -911,7 +911,7 @@
       "provenance_class": "DATA_BACKED_VERIFIED",
       "figure_subtype": "five_panel_3d_step_strip_bar_plot",
       "generator_script": "dec/engine/sectors.dec",
-      "generator_script_sha256": "c5d76907d7d8fbc37c7314ee04dd6f76a8ad2f9abe88e3dff5e0ff8b986c3314",
+      "generator_script_sha256": "13521bb7a10e44088130abf55f362a74c47fa0b61db7a72fd1bf9e2c78eb8dba",
       "data_sources": [
         {
           "path": "manual/data/run_tumble/run_tumble_trace_20_ticks.csv",
@@ -1026,7 +1026,7 @@
       "provenance_class": "DATA_BACKED_VERIFIED",
       "figure_subtype": "grouped_count_gate_card",
       "generator_script": "dec/engine/sectors.dec",
-      "generator_script_sha256": "c5d76907d7d8fbc37c7314ee04dd6f76a8ad2f9abe88e3dff5e0ff8b986c3314",
+      "generator_script_sha256": "13521bb7a10e44088130abf55f362a74c47fa0b61db7a72fd1bf9e2c78eb8dba",
       "data_sources": [
         {
           "path": "manual/data/lensing/k4_3d_timeflow_input_gate.csv",
@@ -1531,13 +1531,17 @@
         {
           "path": "manual/data/boundary_sadar/native_closure_wave_dec_walk.csv",
           "sha256": "5cdff18ece2ca0ad66d2a4d12ee09eb3c76db10316a2583c031df00653ee2969"
+        },
+        {
+          "path": "manual/data/boundary_sadar/contact_fusion_closure_control_dec.csv",
+          "sha256": "1201473a9094a134bdf431875996f9b99908d3368fa347f3c90a1290d6cc5663"
         }
       ],
       "provenance_notes": "Eight-stage Q4 closure, asymmetric return, beat cadence, Fold shell, and Z4 harmonic readout (vector RC-033).",
       "target_typst_component": "typst/lib/figures/manual/native_closure_q4_dec_walk.typ",
       "target_exported_pdf": "latex/manual/figures/generated/native-closure-q4-dec-walk.pdf",
       "conversion_status": "AUTHORED_NATIVE_VECTOR",
-      "typst_component_sha256": "6b5af5448e23cbf0cf449115fa2fca935e45f30abd739b7f96f7c672c997964f",
+      "typst_component_sha256": "9c6738e2ed895cea2335c7b66a81f709c3e4a5c43b98fd83167d0510add34cc9",
       "exported_pdf_sha256": "d7de09683452394402d8301e39472d7b33723e5b452e3e8039905aeb903d89ba",
       "exported_pdf_bytes": 40079,
       "exported_page_points": [
@@ -1609,7 +1613,7 @@
       "target_typst_component": "typst/lib/figures/manual/cell_staircase_fold_boundary.typ",
       "target_exported_pdf": "latex/manual/figures/generated/cell-staircase-fold-boundary.pdf",
       "conversion_status": "AUTHORED_NATIVE_VECTOR",
-      "typst_component_sha256": "a74b294eef1e99b0f3dc73520e8e845e4838a794b359f258f74f1150ddb267b2",
+      "typst_component_sha256": "008d11597f19c2e374746cd11cc62da4665c1bcb9d2788f44b3e3b0180f7c036",
       "exported_pdf_sha256": "0561476591629e6fd89bee418e99b8053fd3729d84402036babc6b65e50ef947",
       "exported_pdf_bytes": 57881,
       "exported_page_points": [
@@ -1675,13 +1679,17 @@
         {
           "path": "manual/data/boundary_sadar/temporal_si_bridge_dec_ledger.csv",
           "sha256": "9b38a547aa93394113e5c2ed0c2d841b2b9a8e0e22ea8f73cf0c9c5ff0305a5b"
+        },
+        {
+          "path": "manual/data/boundary_sadar/temporal_coupled_lineages_events_dec.csv",
+          "sha256": "f4f86b5a2ff277bce934a6fa8c5f3583d58c78a07bc8075a765c58ab5fecf96c"
         }
       ],
       "provenance_notes": "Relational closure-beat time, conditional Cesium/Hydrogen SI bridge chains, and held-out transfer rejection residuals (vector RC-037).",
       "target_typst_component": "typst/lib/figures/manual/temporal_si_bridge_feynman.typ",
       "target_exported_pdf": "latex/manual/figures/generated/temporal-si-bridge-feynman.pdf",
       "conversion_status": "AUTHORED_NATIVE_VECTOR",
-      "typst_component_sha256": "c996bd528a3ccf18b0bb96592a4cdbec8d680a548d98f418f721d13c9fc2a52b",
+      "typst_component_sha256": "051e4fbbd5c7a2ae4add2e53a31a9998e7af7e5d40082d8c1ad879b4fb1372b1",
       "exported_pdf_sha256": "3a16fc865bcc997a503f85fe652643b0c39aba2a12f526f7f57790af65e92850",
       "exported_pdf_bytes": 53934,
       "exported_page_points": [
@@ -1711,13 +1719,17 @@
         {
           "path": "manual/data/boundary_sadar/short_window_rcd_dec_ledger.csv",
           "sha256": "26a0959a30c67a998b29cd924f452c1ed5e58d05571ee46af2c9d2ee8e8b38b4"
+        },
+        {
+          "path": "manual/data/boundary_sadar/packet_two_boundary_route_dec.csv",
+          "sha256": "fc575993ee6fbaadd4c029dc6d4c90d7a0865c3166efff8e8adf829ced7c7464"
         }
       ],
       "provenance_notes": "Short-window RCD clipping, overhang conservation p^D + Q^D = 3 RD, and odd-window yro shedding activation (vector RC-038).",
       "target_typst_component": "typst/lib/figures/manual/short_window_boundary_feynman.typ",
       "target_exported_pdf": "latex/manual/figures/generated/short-window-boundary-feynman.pdf",
       "conversion_status": "AUTHORED_NATIVE_VECTOR",
-      "typst_component_sha256": "4a8bcd3e6289c326d345236f41c36281f4b5e3c41ff2878f02384633f2e546d8",
+      "typst_component_sha256": "7ab614666aa4a76529d0c41ee56826d5f91b4a65a701f9caff9555d0ed648797",
       "exported_pdf_sha256": "519fb85ccf1097ea8f15358039019d5217dbb4f4659d68db025ec374aec1f0e6",
       "exported_pdf_bytes": 41193,
       "exported_page_points": [

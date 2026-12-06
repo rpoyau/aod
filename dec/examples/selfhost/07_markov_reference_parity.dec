@@ -1,0 +1,753 @@
+# Blinded Pure-`num` Native Markov & Coupled-Current Producer (`dec/examples/selfhost/07_markov_reference_parity.dec`)
+# ZERO floats; ZERO Python/SymPy imports; compiled directly to static libc-free ELF64 by self-hosted `dec`.
+# Modes:
+#   1. Default (`<bin>`): evaluates the neutral setup parameters dynamically and emits summary lines matching `.stdout`.
+#   2. Blinded producer (`<bin> --setup <setup.json> --output <out.json>`): validates the raw setup JSON, computes
+#      `sha256_hex(raw_setup)`, evaluates all 5 exact cases + Q_4 adjacent-step TV at t=4, 10, and writes `aod.markov.fixture.v1`.
+
+use aod::sys:
+    cli_args, read_file, write_file, write_stdout, num_to_text, sha256_hex
+use dec::stdlib::q4:
+    Q4ShellDist, q4_flip_axis, q4_hamming, q4_pick_nonback_axis, q4_shell_dist
+use dec::stdlib::markov:
+    Q4EnsembleCounts, q4_stationary_dist, dist_sum, total_variation_dist, q4_step_tv_to_stationary
+use dec::stdlib::json:
+    JK_NULL, JK_INT, JK_STR, JK_ARR, JK_OBJ, JsonDoc, loads_zero_float,
+    jobj_req, jreq_int, jreq_str, jreq_arr
+use dec::stdlib::text:
+    join_text, json_quote, parse_printed_rational_checked
+
+struct CliCfg:
+    mode: num
+    contract_name: [num]
+    setup_path: [num]
+    output_path: [num]
+
+struct Q4SetupCfg:
+    origin_vertex: num
+    steps: num
+    sh0: num
+    sh1: num
+    sh2: num
+    sh3: num
+    sh4: num
+
+struct CurrentSetupCfg:
+    d_proton: num
+    d_neutron: num
+    d_electron: num
+    r_1h: [num]
+    r_2h: [num]
+    r_3h: [num]
+
+struct ParsedSetup:
+    setup_sha: [num]
+    q4: Q4SetupCfg
+    cur: CurrentSetupCfg
+
+struct CurrentBin:
+    label: num
+    count: num
+
+struct CurrentCaseResult:
+    isotope: [num]
+    total_paths: num
+    bins: [CurrentBin]
+    mean: num
+    variance: num
+
+struct Q4PathFoldCtx:
+    origin_v: num
+    counts: Q4EnsembleCounts
+
+dec mul2_step(x: num) -> num:
+    x * 2
+
+dec pow2(exp: num) -> num:
+    assert exp >= 0
+    select(exp == 0, 1, walk(1, exp, mul2_step))
+
+dec is_cont_byte(b: num) -> num:
+    b >= 128 and b <= 191
+
+dec utf8_valid_loop(bs: [num], pos: num, n: num) -> num:
+    select(
+        pos >= n,
+        1,
+        utf8_valid_step(bs, pos, n),
+    )
+
+dec utf8_valid_step(bs: [num], pos: num, n: num) -> num:
+    let b0 = bs[pos]
+    select(
+        b0 < 128,
+        utf8_valid_loop(bs, pos + 1, n),
+        select(
+            b0 >= 194 and b0 <= 223,
+            select(
+                pos + 1 < n and is_cont_byte(bs[pos + 1]),
+                utf8_valid_loop(bs, pos + 2, n),
+                0,
+            ),
+            select(
+                b0 >= 224 and b0 <= 239,
+                utf8_valid_3byte(bs, pos, n, b0),
+                select(
+                    b0 >= 240 and b0 <= 244,
+                    utf8_valid_4byte(bs, pos, n, b0),
+                    0,
+                ),
+            ),
+        ),
+    )
+
+dec utf8_valid_3byte(bs: [num], pos: num, n: num, b0: num) -> num:
+    select(
+        pos + 2 >= n,
+        0,
+        utf8_valid_3byte_check(bs, pos, n, b0, bs[pos + 1], bs[pos + 2]),
+    )
+
+dec utf8_valid_3byte_check(bs: [num], pos: num, n: num, b0: num, b1: num, b2: num) -> num:
+    let bad_overlong = b0 == 224 and b1 < 160
+    let bad_surrogate = b0 == 237 and b1 >= 160
+    select(
+        is_cont_byte(b1) and is_cont_byte(b2) and (not bad_overlong) and (not bad_surrogate),
+        utf8_valid_loop(bs, pos + 3, n),
+        0,
+    )
+
+dec utf8_valid_4byte(bs: [num], pos: num, n: num, b0: num) -> num:
+    select(
+        pos + 3 >= n,
+        0,
+        utf8_valid_4byte_check(bs, pos, n, b0, bs[pos + 1], bs[pos + 2], bs[pos + 3]),
+    )
+
+dec utf8_valid_4byte_check(bs: [num], pos: num, n: num, b0: num, b1: num, b2: num, b3: num) -> num:
+    let bad_low = b0 == 240 and b1 < 144
+    let bad_high = b0 == 244 and b1 >= 144
+    select(
+        is_cont_byte(b1) and is_cont_byte(b2) and is_cont_byte(b3) and (not bad_low) and (not bad_high),
+        utf8_valid_loop(bs, pos + 4, n),
+        0,
+    )
+
+dec is_valid_utf8_no_bom(bs: [num]) -> num:
+    let n = len(bs)
+    let has_bom = n >= 3 and bs[0] == 239 and bs[1] == 187 and bs[2] == 191
+    select(has_bom, 0, utf8_valid_loop(bs, 0, n))
+
+dec parse_cli_loop(args: [[num]], pos: num, n: num, cfg: CliCfg) -> CliCfg:
+    select(
+        pos >= n,
+        cfg,
+        parse_cli_step(args, pos, n, cfg),
+    )
+
+dec parse_cli_step(args: [[num]], pos: num, n: num, cfg: CliCfg) -> CliCfg:
+    let flag = args[pos]
+    assert pos + 1 < n
+    let val = args[pos + 1]
+    assert len(val) > 0
+    select(
+        flag == "--setup",
+        parse_cli_set_setup(args, pos + 2, n, cfg, val),
+        select(
+            flag == "--output",
+            parse_cli_set_output(args, pos + 2, n, cfg, val),
+            select(
+                flag == "--contract",
+                parse_cli_set_contract(args, pos + 2, n, cfg, val),
+                parse_cli_bad_flag(cfg),
+            ),
+        ),
+    )
+
+dec parse_cli_set_setup(args: [[num]], next_pos: num, n: num, cfg: CliCfg, val: [num]) -> CliCfg:
+    assert len(cfg.setup_path) == 0
+    parse_cli_loop(args, next_pos, n, CliCfg(1, cfg.contract_name, val, cfg.output_path))
+
+dec parse_cli_set_output(args: [[num]], next_pos: num, n: num, cfg: CliCfg, val: [num]) -> CliCfg:
+    assert len(cfg.output_path) == 0
+    parse_cli_loop(args, next_pos, n, CliCfg(1, cfg.contract_name, cfg.setup_path, val))
+
+dec parse_cli_set_contract(args: [[num]], next_pos: num, n: num, cfg: CliCfg, val: [num]) -> CliCfg:
+    assert val == "aod.markov.fixture.v1"
+    parse_cli_loop(args, next_pos, n, CliCfg(1, val, cfg.setup_path, cfg.output_path))
+
+dec parse_cli_bad_flag(cfg: CliCfg) -> CliCfg:
+    assert 0 == 1
+    cfg
+
+dec parse_cli(args: [[num]]) -> CliCfg:
+    let n = len(args)
+    select(
+        n == 1,
+        CliCfg(0, "aod.markov.fixture.v1", "", ""),
+        parse_cli_nonempty(args, n),
+    )
+
+dec parse_cli_nonempty(args: [[num]], n: num) -> CliCfg:
+    let start_pos = select(args[1] == "exact", 2, 1)
+    let cfg = parse_cli_loop(args, start_pos, n, CliCfg(1, "aod.markov.fixture.v1", "", ""))
+    assert cfg.contract_name == "aod.markov.fixture.v1"
+    assert len(cfg.setup_path) > 0 and len(cfg.output_path) > 0
+    cfg
+
+dec lookup_carrier_dur(cname: [num], dp: num, dn: num, de: num) -> num:
+    select(
+        cname == "proton",
+        dp,
+        select(cname == "neutron", dn, select(cname == "electron", de, -1)),
+    )
+
+dec parse_ring_carriers_loop(doc: JsonDoc, items: [num], idx: num, n: num, expected_names: [[num]], dp: num, dn: num, de: num, acc: [num]) -> [num]:
+    assert n == len(expected_names)
+    select(
+        idx >= n,
+        acc,
+        parse_ring_carriers_step(doc, items, idx, n, expected_names, dp, dn, de, acc),
+    )
+
+dec parse_ring_carriers_step(doc: JsonDoc, items: [num], idx: num, n: num, expected_names: [[num]], dp: num, dn: num, de: num, acc: [num]) -> [num]:
+    let cname = jreq_str(doc, items[idx])
+    assert cname == expected_names[idx]
+    let dval = lookup_carrier_dur(cname, dp, dn, de)
+    assert dval > 0
+    parse_ring_carriers_loop(doc, items, idx + 1, n, expected_names, dp, dn, de, push(acc, dval))
+
+dec parse_and_validate_setup(raw_setup: [num]) -> ParsedSetup:
+    assert len(raw_setup) > 0
+    assert is_valid_utf8_no_bom(raw_setup) == 1
+    let setup_sha = sha256_hex(raw_setup)
+    let doc = loads_zero_float(raw_setup)
+    let root_nd = doc.nodes[doc.root]
+    assert root_nd.kind == JK_OBJ and len(root_nd.keys) == 2
+
+    let q4_id = jobj_req(doc, doc.root, "r05_q4")
+    let cur_id = jobj_req(doc, doc.root, "r07_current")
+    assert len(doc.nodes[q4_id].keys) == 9
+    assert len(doc.nodes[cur_id].keys) == 12
+
+    assert jreq_str(doc, jobj_req(doc, q4_id, "model")) == "four-bit cube with single-axis flips"
+    let axes_items = jreq_arr(doc, jobj_req(doc, q4_id, "axes"))
+    assert len(axes_items) == 4
+    assert jreq_int(doc, axes_items[0]) == 0
+    assert jreq_int(doc, axes_items[1]) == 1
+    assert jreq_int(doc, axes_items[2]) == 2
+    assert jreq_int(doc, axes_items[3]) == 3
+
+    let origin_v = jreq_int(doc, jobj_req(doc, q4_id, "origin_vertex"))
+    assert origin_v >= 0 and origin_v <= 15
+
+    let init_ax_id = jobj_req(doc, q4_id, "initial_incoming_axis")
+    assert doc.nodes[init_ax_id].kind == JK_NULL
+    assert jreq_str(doc, jobj_req(doc, q4_id, "path_law")) == "uniform over admissible axes at every step"
+
+    let win_items = jreq_arr(doc, jobj_req(doc, q4_id, "window_steps"))
+    assert len(win_items) == 2
+    assert jreq_int(doc, win_items[0]) == 0
+    let steps = jreq_int(doc, win_items[1])
+    assert steps == 4
+
+    assert jreq_str(doc, jobj_req(doc, q4_id, "observable")) == "Hamming weight of the final vertex"
+    let sh_items = jreq_arr(doc, jobj_req(doc, q4_id, "shell_order"))
+    assert len(sh_items) == 5
+    let sh0 = jreq_int(doc, sh_items[0])
+    let sh1 = jreq_int(doc, sh_items[1])
+    let sh2 = jreq_int(doc, sh_items[2])
+    let sh3 = jreq_int(doc, sh_items[3])
+    let sh4 = jreq_int(doc, sh_items[4])
+    assert sh0 == 0 and sh1 == 1 and sh2 == 2 and sh3 == 3 and sh4 == 4
+
+    let cases_id = jobj_req(doc, q4_id, "cases")
+    let cases_nd = doc.nodes[cases_id]
+    assert cases_nd.kind == JK_OBJ and len(cases_nd.keys) == 2
+    assert cases_nd.keys[0] == "incoming_axis_memory"
+    assert cases_nd.keys[1] == "immediate_reversal_control"
+    assert jreq_str(doc, jobj_req(doc, cases_id, "incoming_axis_memory")) == "exclude immediate reversal"
+    assert jreq_str(doc, jobj_req(doc, cases_id, "immediate_reversal_control")) == "allow immediate reversal"
+
+    assert jreq_str(doc, jobj_req(doc, cur_id, "model")) == "conditional coupled-preparation first round"
+    assert jreq_str(doc, jobj_req(doc, cur_id, "support")) == "ordered cyclic ring"
+    assert jreq_int(doc, jobj_req(doc, cur_id, "initial_orientation_response")) == 0
+    assert jreq_int(doc, jobj_req(doc, cur_id, "initial_reflection_memory")) == 0
+    assert jreq_str(doc, jobj_req(doc, cur_id, "orientation_law")) == "independent signs on the carriers"
+
+    let sm_id = jobj_req(doc, cur_id, "sign_masses")
+    assert len(doc.nodes[sm_id].keys) == 2
+    let s_neg = jreq_str(doc, jobj_req(doc, sm_id, "-1"))
+    let s_pos = jreq_str(doc, jobj_req(doc, sm_id, "+1"))
+    let pr_neg = parse_printed_rational_checked(s_neg, 1)
+    let pr_pos = parse_printed_rational_checked(s_pos, 1)
+    assert pr_neg.ok == 1 and pr_pos.ok == 1
+    assert num_to_text(pr_neg.val) == s_neg and num_to_text(pr_pos.val) == s_pos
+    assert pr_neg.val >= 0 and pr_pos.val >= 0
+    assert pr_neg.val + pr_pos.val == 1
+    assert pr_neg.val == 1 / 2 and pr_pos.val == 1 / 2
+
+    assert jreq_str(doc, jobj_req(doc, cur_id, "commit_offset")) == "r[i] * (r[i] + r[previous])"
+    assert jreq_str(doc, jobj_req(doc, cur_id, "boundary")) == "post-formation oriented contacts at the prepared outer closure"
+    assert jreq_str(doc, jobj_req(doc, cur_id, "window")) == "end of formation through the first outer commit"
+    assert jreq_str(doc, jobj_req(doc, cur_id, "observable")) == "sum -sign[i] * r[i] where offset[i] < offset[next]"
+
+    let dur_id = jobj_req(doc, cur_id, "duration_by_carrier")
+    assert len(doc.nodes[dur_id].keys) == 3
+    let dp = jreq_int(doc, jobj_req(doc, dur_id, "proton"))
+    let dn = jreq_int(doc, jobj_req(doc, dur_id, "neutron"))
+    let de = jreq_int(doc, jobj_req(doc, dur_id, "electron"))
+    assert dp > 0 and dn > 0 and de > 0
+
+    let rings_id = jobj_req(doc, cur_id, "rings")
+    let rings_nd = doc.nodes[rings_id]
+    assert rings_nd.kind == JK_OBJ and len(rings_nd.keys) == 3
+    assert rings_nd.keys[0] == "1H" and rings_nd.keys[1] == "2H" and rings_nd.keys[2] == "3H"
+
+    let empty_r: [num] = []
+    let items_1h = jreq_arr(doc, jobj_req(doc, rings_id, "1H"))
+    let items_2h = jreq_arr(doc, jobj_req(doc, rings_id, "2H"))
+    let items_3h = jreq_arr(doc, jobj_req(doc, rings_id, "3H"))
+    let r_1h = parse_ring_carriers_loop(doc, items_1h, 0, len(items_1h), ["proton", "electron"], dp, dn, de, empty_r)
+    let r_2h = parse_ring_carriers_loop(doc, items_2h, 0, len(items_2h), ["proton", "neutron", "electron"], dp, dn, de, empty_r)
+    let r_3h = parse_ring_carriers_loop(doc, items_3h, 0, len(items_3h), ["proton", "neutron", "neutron", "electron"], dp, dn, de, empty_r)
+
+    ParsedSetup(
+        setup_sha,
+        Q4SetupCfg(origin_v, steps, sh0, sh1, sh2, sh3, sh4),
+        CurrentSetupCfg(dp, dn, de, r_1h, r_2h, r_3h),
+    )
+
+# --- Exact Q_4 108-Path Non-Reversing & 256-Path Reversal-Control Enumeration ---
+
+dec add_shell_hit(c: Q4EnsembleCounts, h: num) -> Q4EnsembleCounts:
+    Q4EnsembleCounts(
+        c.c0 + select(h == 0, 1, 0),
+        c.c1 + select(h == 1, 1, 0),
+        c.c2 + select(h == 2, 1, 0),
+        c.c3 + select(h == 3, 1, 0),
+        c.c4 + select(h == 4, 1, 0),
+    )
+
+dec q4_memory_fold(ctx: Q4PathFoldCtx, idx: num) -> Q4PathFoldCtx:
+    let a1 = q4_pick_nonback_axis(-1, idx)
+    let v1 = q4_flip_axis(ctx.origin_v, a1)
+    let a2 = q4_pick_nonback_axis(a1, idx // 4)
+    let v2 = q4_flip_axis(v1, a2)
+    let a3 = q4_pick_nonback_axis(a2, idx // 12)
+    let v3 = q4_flip_axis(v2, a3)
+    let a4 = q4_pick_nonback_axis(a3, idx // 36)
+    let v4 = q4_flip_axis(v3, a4)
+    let h = q4_hamming(v4)
+    Q4PathFoldCtx(ctx.origin_v, add_shell_hit(ctx.counts, h))
+
+dec q4_reversal_fold(ctx: Q4PathFoldCtx, idx: num) -> Q4PathFoldCtx:
+    let a1 = idx % 4
+    let v1 = q4_flip_axis(ctx.origin_v, a1)
+    let a2 = (idx // 4) % 4
+    let v2 = q4_flip_axis(v1, a2)
+    let a3 = (idx // 16) % 4
+    let v3 = q4_flip_axis(v2, a3)
+    let a4 = (idx // 64) % 4
+    let v4 = q4_flip_axis(v3, a4)
+    let h = q4_hamming(v4)
+    Q4PathFoldCtx(ctx.origin_v, add_shell_hit(ctx.counts, h))
+
+dec solve_q4_memory_counts(origin_v: num) -> Q4EnsembleCounts:
+    let fin = fold(
+        range_seq(0, 108),
+        Q4PathFoldCtx(origin_v, Q4EnsembleCounts(0, 0, 0, 0, 0)),
+        q4_memory_fold,
+    )
+    assert fin.counts.c0 + fin.counts.c1 + fin.counts.c2 + fin.counts.c3 + fin.counts.c4 == 108
+    fin.counts
+
+dec solve_q4_reversal_counts(origin_v: num) -> Q4EnsembleCounts:
+    let fin = fold(
+        range_seq(0, 256),
+        Q4PathFoldCtx(origin_v, Q4EnsembleCounts(0, 0, 0, 0, 0)),
+        q4_reversal_fold,
+    )
+    assert fin.counts.c0 + fin.counts.c1 + fin.counts.c2 + fin.counts.c3 + fin.counts.c4 == 256
+    fin.counts
+
+dec counts_to_dist(c: Q4EnsembleCounts, total: num) -> Q4ShellDist:
+    let d = Q4ShellDist(c.c0 / total, c.c1 / total, c.c2 / total, c.c3 / total, c.c4 / total)
+    assert dist_sum(d) == 1
+    d
+
+# --- Exact 64-Directed-Edge (16 Vertices x 4 Incoming Axes) Propagation for Arbitrary Origin ---
+
+dec init_edge64_loop(origin_v: num, idx: num, acc: [num]) -> [num]:
+    select(
+        idx >= 64,
+        acc,
+        init_edge64_step(origin_v, idx, acc),
+    )
+
+dec init_edge64_step(origin_v: num, idx: num, acc: [num]) -> [num]:
+    let u = idx // 4
+    let ax = idx % 4
+    let hit = select(u == q4_flip_axis(origin_v, ax), 1 / 4, 0)
+    init_edge64_loop(origin_v, idx + 1, push(acc, hit))
+
+dec edge64_next_entry(cur: [num], idx: num) -> num:
+    let u = idx // 4
+    let ax = idx % 4
+    let prev_u = q4_flip_axis(u, ax)
+    let base = 4 * prev_u
+    let m0 = select(ax == 0, 0, cur[base])
+    let m1 = select(ax == 1, 0, cur[base + 1])
+    let m2 = select(ax == 2, 0, cur[base + 2])
+    let m3 = select(ax == 3, 0, cur[base + 3])
+    (m0 + m1 + m2 + m3) * (1 / 3)
+
+dec edge64_step_loop(cur: [num], idx: num, acc: [num]) -> [num]:
+    select(
+        idx >= 64,
+        acc,
+        edge64_step_loop(cur, idx + 1, push(acc, edge64_next_entry(cur, idx))),
+    )
+
+dec edge64_markov_step(cur: [num]) -> [num]:
+    let empty_e: [num] = []
+    edge64_step_loop(cur, 0, empty_e)
+
+dec project_edge64_loop(edges: [num], idx: num, d: Q4ShellDist) -> Q4ShellDist:
+    select(
+        idx >= 64,
+        d,
+        project_edge64_step(edges, idx, d),
+    )
+
+dec project_edge64_step(edges: [num], idx: num, d: Q4ShellDist) -> Q4ShellDist:
+    let h = q4_hamming(idx // 4)
+    let w = edges[idx]
+    let nd = Q4ShellDist(
+        d.p0 + select(h == 0, w, 0),
+        d.p1 + select(h == 1, w, 0),
+        d.p2 + select(h == 2, w, 0),
+        d.p3 + select(h == 3, w, 0),
+        d.p4 + select(h == 4, w, 0),
+    )
+    project_edge64_loop(edges, idx + 1, nd)
+
+dec q4_edge64_shell_dist(origin_v: num, steps: num) -> Q4ShellDist:
+    assert steps >= 1
+    let empty_e: [num] = []
+    let e1 = init_edge64_loop(origin_v, 0, empty_e)
+    let et = select(steps == 1, e1, walk(e1, steps - 1, edge64_markov_step))
+    let d = project_edge64_loop(et, 0, Q4ShellDist(0, 0, 0, 0, 0))
+    assert dist_sum(d) == 1
+    d
+
+dec q4_origin_adjacent_step_tv(origin_v: num, step_t: num) -> num:
+    let da = q4_edge64_shell_dist(origin_v, step_t)
+    let db = q4_edge64_shell_dist(origin_v, step_t + 1)
+    let avg = Q4ShellDist(
+        (da.p0 + db.p0) / 2,
+        (da.p1 + db.p1) / 2,
+        (da.p2 + db.p2) / 2,
+        (da.p3 + db.p3) / 2,
+        (da.p4 + db.p4) / 2,
+    )
+    assert dist_sum(avg) == 1
+    let tv = total_variation_dist(avg, q4_stationary_dist())
+    let _chk = select(origin_v == 0, assert_origin0_tv(step_t, tv), 0)
+    tv
+
+dec assert_origin0_tv(step_t: num, tv: num) -> num:
+    assert tv == q4_step_tv_to_stationary(step_t)
+    0
+
+# --- Exact First-Round Cyclic-Ring Current Enumeration ---
+
+dec build_offsets_loop(r: [num], idx: num, n: num, acc: [num]) -> [num]:
+    select(
+        idx >= n,
+        acc,
+        build_offsets_step(r, idx, n, acc),
+    )
+
+dec build_offsets_step(r: [num], idx: num, n: num, acc: [num]) -> [num]:
+    let prev_idx = select(idx == 0, n - 1, idx - 1)
+    let off = r[idx] * (r[idx] + r[prev_idx])
+    build_offsets_loop(r, idx + 1, n, push(acc, off))
+
+dec eval_ring_mask_loop(r: [num], offsets: [num], mask: num, idx: num, n: num, acc: num) -> num:
+    select(
+        idx >= n,
+        acc,
+        eval_ring_mask_step(r, offsets, mask, idx, n, acc),
+    )
+
+dec eval_ring_mask_step(r: [num], offsets: [num], mask: num, idx: num, n: num, acc: num) -> num:
+    let bit_val = (mask // pow2(idx)) % 2
+    let sign_v = select(bit_val == 1, 1, -1)
+    let next_idx = select(idx + 1 == n, 0, idx + 1)
+    let contrib = select(offsets[idx] < offsets[next_idx], -sign_v * r[idx], 0)
+    eval_ring_mask_loop(r, offsets, mask, idx + 1, n, acc + contrib)
+
+dec insert_sorted_bin_loop(bins: [CurrentBin], val: num, pos: num, n: num, inserted: num, acc: [CurrentBin]) -> [CurrentBin]:
+    select(
+        pos >= n,
+        select(inserted, acc, push(acc, CurrentBin(val, 1))),
+        insert_sorted_bin_step(bins, val, pos, n, inserted, acc),
+    )
+
+dec insert_sorted_bin_step(bins: [CurrentBin], val: num, pos: num, n: num, inserted: num, acc: [CurrentBin]) -> [CurrentBin]:
+    let cur = bins[pos]
+    select(
+        inserted,
+        insert_sorted_bin_loop(bins, val, pos + 1, n, 1, push(acc, cur)),
+        select(
+            cur.label == val,
+            insert_sorted_bin_loop(bins, val, pos + 1, n, 1, push(acc, CurrentBin(cur.label, cur.count + 1))),
+            select(
+                val < cur.label,
+                insert_sorted_bin_loop(
+                    bins,
+                    val,
+                    pos + 1,
+                    n,
+                    1,
+                    push(push(acc, CurrentBin(val, 1)), cur),
+                ),
+                insert_sorted_bin_loop(bins, val, pos + 1, n, 0, push(acc, cur)),
+            ),
+        ),
+    )
+
+dec enumerate_ring_masks_loop(r: [num], offsets: [num], mask: num, total_paths: num, n: num, bins: [CurrentBin]) -> [CurrentBin]:
+    select(
+        mask >= total_paths,
+        bins,
+        enumerate_ring_masks_step(r, offsets, mask, total_paths, n, bins),
+    )
+
+dec enumerate_ring_masks_step(r: [num], offsets: [num], mask: num, total_paths: num, n: num, bins: [CurrentBin]) -> [CurrentBin]:
+    let endpoint = eval_ring_mask_loop(r, offsets, mask, 0, n, 0)
+    let empty_b: [CurrentBin] = []
+    let next_bins = insert_sorted_bin_loop(bins, endpoint, 0, len(bins), 0, empty_b)
+    enumerate_ring_masks_loop(r, offsets, mask + 1, total_paths, n, next_bins)
+
+dec sum_bin_counts_loop(bins: [CurrentBin], idx: num, acc: num) -> num:
+    select(idx >= len(bins), acc, sum_bin_counts_loop(bins, idx + 1, acc + bins[idx].count))
+
+dec sum_bin_mean_loop(bins: [CurrentBin], total_paths: num, idx: num, acc: num) -> num:
+    select(
+        idx >= len(bins),
+        acc,
+        sum_bin_mean_loop(bins, total_paths, idx + 1, acc + (bins[idx].label * (bins[idx].count / total_paths))),
+    )
+
+dec sum_bin_var_loop(bins: [CurrentBin], total_paths: num, mean: num, idx: num, acc: num) -> num:
+    select(
+        idx >= len(bins),
+        acc,
+        sum_bin_var_step(bins, total_paths, mean, idx, acc),
+    )
+
+dec sum_bin_var_step(bins: [CurrentBin], total_paths: num, mean: num, idx: num, acc: num) -> num:
+    let diff = bins[idx].label - mean
+    let term = (diff * diff) * (bins[idx].count / total_paths)
+    sum_bin_var_loop(bins, total_paths, mean, idx + 1, acc + term)
+
+dec solve_current_ring(isotope: [num], r: [num]) -> CurrentCaseResult:
+    let n = len(r)
+    assert n >= 2
+    let empty_o: [num] = []
+    let offsets = build_offsets_loop(r, 0, n, empty_o)
+    let total_paths = pow2(n)
+    let empty_b: [CurrentBin] = []
+    let bins = enumerate_ring_masks_loop(r, offsets, 0, total_paths, n, empty_b)
+    assert sum_bin_counts_loop(bins, 0, 0) == total_paths
+    let mean = sum_bin_mean_loop(bins, total_paths, 0, 0)
+    let variance = sum_bin_var_loop(bins, total_paths, mean, 0, 0)
+    CurrentCaseResult(isotope, total_paths, bins, mean, variance)
+
+# --- Canonical `aod.markov.fixture.v1` JSON & Summary Formatting ---
+
+dec fmt_bin_json(label: num, count: num, total_paths: num) -> [num]:
+    let mass = count / total_paths
+    join_text([
+        "        {\n",
+        "          \"label\": ", num_to_text(label), ",\n",
+        "          \"count\": ", num_to_text(count), ",\n",
+        "          \"mass\": ", json_quote(num_to_text(mass)), "\n",
+        "        }",
+    ])
+
+dec fmt_q4_case_json(case_name: [num], total_paths: num, c: Q4EnsembleCounts) -> [num]:
+    join_text([
+        "    {\n",
+        "      \"case\": ", json_quote(case_name), ",\n",
+        "      \"total_paths\": ", num_to_text(total_paths), ",\n",
+        "      \"bins\": [\n",
+        fmt_bin_json(0, c.c0, total_paths), ",\n",
+        fmt_bin_json(1, c.c1, total_paths), ",\n",
+        fmt_bin_json(2, c.c2, total_paths), ",\n",
+        fmt_bin_json(3, c.c3, total_paths), ",\n",
+        fmt_bin_json(4, c.c4, total_paths), "\n",
+        "      ]\n",
+        "    }",
+    ])
+
+dec fmt_current_bins_loop(bins: [CurrentBin], total_paths: num, idx: num, n: num, acc: [[num]]) -> [num]:
+    select(
+        idx >= n,
+        join_text(acc),
+        fmt_current_bins_step(bins, total_paths, idx, n, acc),
+    )
+
+dec fmt_current_bins_step(bins: [CurrentBin], total_paths: num, idx: num, n: num, acc: [[num]]) -> [num]:
+    let sep = select(idx + 1 < n, ",\n", "\n")
+    let item = concat(fmt_bin_json(bins[idx].label, bins[idx].count, total_paths), sep)
+    fmt_current_bins_loop(bins, total_paths, idx + 1, n, push(acc, item))
+
+dec fmt_current_case_json(res: CurrentCaseResult) -> [num]:
+    let empty_a: [[num]] = []
+    let bins_txt = fmt_current_bins_loop(res.bins, res.total_paths, 0, len(res.bins), empty_a)
+    join_text([
+        "    {\n",
+        "      \"case\": ", json_quote(concat("current/", res.isotope)), ",\n",
+        "      \"total_paths\": ", num_to_text(res.total_paths), ",\n",
+        "      \"bins\": [\n",
+        bins_txt,
+        "      ],\n",
+        "      \"mean\": ", json_quote(num_to_text(res.mean)), ",\n",
+        "      \"variance\": ", json_quote(num_to_text(res.variance)), "\n",
+        "    }",
+    ])
+
+dec fmt_fixture_v1_json(setup_sha: [num], c_mem: Q4EnsembleCounts, c_rev: Q4EnsembleCounts, res_1h: CurrentCaseResult, res_2h: CurrentCaseResult, res_3h: CurrentCaseResult, tv4: num, tv10: num) -> [num]:
+    join_text([
+        "{\n",
+        "  \"contract\": \"aod.markov.fixture.v1\",\n",
+        "  \"evidence_kind\": \"declared_finite_exact\",\n",
+        "  \"setup_sha256\": ", json_quote(setup_sha), ",\n",
+        "  \"cases\": [\n",
+        fmt_q4_case_json("q4/incoming_axis_memory", 108, c_mem), ",\n",
+        fmt_q4_case_json("q4/immediate_reversal_control", 256, c_rev), ",\n",
+        fmt_current_case_json(res_1h), ",\n",
+        fmt_current_case_json(res_2h), ",\n",
+        fmt_current_case_json(res_3h), "\n",
+        "  ],\n",
+        "  \"q4_memory_adjacent_step_tv\": [\n",
+        "    {\n",
+        "      \"step\": 4,\n",
+        "      \"value\": ", json_quote(num_to_text(tv4)), "\n",
+        "    },\n",
+        "    {\n",
+        "      \"step\": 10,\n",
+        "      \"value\": ", json_quote(num_to_text(tv10)), "\n",
+        "    }\n",
+        "  ]\n",
+        "}\n",
+    ])
+
+dec fmt_q4_summary_line(case_name: [num], total_paths: num, c: Q4EnsembleCounts) -> [num]:
+    join_text([
+        case_name,
+        " total_paths=", num_to_text(total_paths),
+        " counts=",
+        num_to_text(c.c0), ",", num_to_text(c.c1), ",", num_to_text(c.c2), ",", num_to_text(c.c3), ",", num_to_text(c.c4),
+        " masses=",
+        num_to_text(c.c0 / total_paths), ",",
+        num_to_text(c.c1 / total_paths), ",",
+        num_to_text(c.c2 / total_paths), ",",
+        num_to_text(c.c3 / total_paths), ",",
+        num_to_text(c.c4 / total_paths),
+        "\n",
+    ])
+
+dec fmt_current_summary_bins_loop(bins: [CurrentBin], total_paths: num, idx: num, n: num, acc: [[num]]) -> [num]:
+    select(
+        idx >= n,
+        join_text(acc),
+        fmt_current_summary_bins_step(bins, total_paths, idx, n, acc),
+    )
+
+dec fmt_current_summary_bins_step(bins: [CurrentBin], total_paths: num, idx: num, n: num, acc: [[num]]) -> [num]:
+    let sep = select(idx + 1 < n, ",", "")
+    let b = bins[idx]
+    let piece = join_text([num_to_text(b.label), ":", num_to_text(b.count), ":", num_to_text(b.count / total_paths), sep])
+    fmt_current_summary_bins_loop(bins, total_paths, idx + 1, n, push(acc, piece))
+
+dec fmt_current_summary_line(res: CurrentCaseResult) -> [num]:
+    let empty_a: [[num]] = []
+    let bins_s = fmt_current_summary_bins_loop(res.bins, res.total_paths, 0, len(res.bins), empty_a)
+    join_text([
+        "current/", res.isotope,
+        " total_paths=", num_to_text(res.total_paths),
+        " mean=", num_to_text(res.mean),
+        " variance=", num_to_text(res.variance),
+        " bins=", bins_s,
+        "\n",
+    ])
+
+dec run_default_summary() -> num:
+    let origin_v = 0
+    let c_mem = solve_q4_memory_counts(origin_v)
+    let c_rev = solve_q4_reversal_counts(origin_v)
+    let d_mem = counts_to_dist(c_mem, 108)
+    let _d_rev = counts_to_dist(c_rev, 256)
+    assert total_variation_dist(d_mem, q4_shell_dist(4)) == 0
+    assert total_variation_dist(d_mem, q4_edge64_shell_dist(origin_v, 4)) == 0
+
+    let tv4 = q4_origin_adjacent_step_tv(origin_v, 4)
+    let tv10 = q4_origin_adjacent_step_tv(origin_v, 10)
+    assert tv4 > tv10
+
+    let res_1h = solve_current_ring("1H", [61, 9])
+    let res_2h = solve_current_ring("2H", [61, 137, 9])
+    let res_3h = solve_current_ring("3H", [61, 137, 137, 9])
+    assert res_1h.mean == 0 and res_2h.mean == 0 and res_3h.mean == 0
+
+    let summary = join_text([
+        fmt_q4_summary_line("q4/incoming_axis_memory", 108, c_mem),
+        fmt_q4_summary_line("q4/immediate_reversal_control", 256, c_rev),
+        join_text(["q4_memory_adjacent_step_tv step4=", num_to_text(tv4), " step10=", num_to_text(tv10), "\n"]),
+        fmt_current_summary_line(res_1h),
+        fmt_current_summary_line(res_2h),
+        fmt_current_summary_line(res_3h),
+    ])
+    let _w = write_stdout(summary)
+    0
+
+dec run_blinded_producer(cfg: CliCfg) -> num:
+    let raw_setup = read_file(cfg.setup_path)
+    let parsed = parse_and_validate_setup(raw_setup)
+    let origin_v = parsed.q4.origin_vertex
+
+    let c_mem = solve_q4_memory_counts(origin_v)
+    let c_rev = solve_q4_reversal_counts(origin_v)
+    let d_mem = counts_to_dist(c_mem, 108)
+    let _d_rev = counts_to_dist(c_rev, 256)
+    assert total_variation_dist(d_mem, q4_edge64_shell_dist(origin_v, 4)) == 0
+
+    let tv4 = q4_origin_adjacent_step_tv(origin_v, 4)
+    let tv10 = q4_origin_adjacent_step_tv(origin_v, 10)
+    assert tv4 > tv10
+
+    let res_1h = solve_current_ring("1H", parsed.cur.r_1h)
+    let res_2h = solve_current_ring("2H", parsed.cur.r_2h)
+    let res_3h = solve_current_ring("3H", parsed.cur.r_3h)
+
+    let out_json = fmt_fixture_v1_json(
+        parsed.setup_sha,
+        c_mem,
+        c_rev,
+        res_1h,
+        res_2h,
+        res_3h,
+        tv4,
+        tv10,
+    )
+    let nw = write_file(cfg.output_path, out_json)
+    assert nw == len(out_json)
+    0
+
+dec main() -> num:
+    let cfg = parse_cli(cli_args())
+    select(cfg.mode == 0, run_default_summary(), run_blinded_producer(cfg))

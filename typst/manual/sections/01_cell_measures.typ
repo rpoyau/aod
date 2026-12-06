@@ -195,13 +195,20 @@ metric weights and isolate evaluation constants from construction.
 == Five-boundary cell-enclosure and cellular fold D.E.C. ledger <manual:m3-cells:dec-staircase-fold>
 
 Vector #raw("RC-035") (#raw("manual/data/boundary_sadar/cell_measures_staircase_fold_dec.csv"),
-verified by #raw("dec-engine") #raw("--sector") #raw("boundary_sadar")
-#raw("--verify-vectors") #raw("--check-zero-float")) binds the
-unified 2D disk and 4D tesseract microcell enclosures across $n in brace.l 1, 2, 4, 8, 16, 32 brace.r$
-together with the two-square fold chain map $B_d^L F_d = F_(d - 1) B_d^K$ along
+verified cell-for-cell by #raw("dec-engine") #raw("--sector") #raw("boundary_sadar")
+#raw("--verify-vectors") #raw("--check-zero-float")) answers which occupied microcells
+contribute to area or volume and which exposed faces survive folding or refinement across
+$n in brace.l 1, 2, 4, 8, 16, 32 brace.r$ together with the two-square fold chain map
+$B_d^L F_d = F_(d - 1) B_d^K$ along
 $B_(upright("cell")) arrow.r B_(upright("stair")) arrow.r B_(upright("fold")) arrow.r B_(upright("audit")) arrow.r B_(upright("ext"))$.
-At $n = 32$, the 2D bracket narrows to $A_(32)^(+) - A_(32)^(-) = 63 slash 256$ with
-$C_(32) r - 2 A_(32)^(+) = 191 slash 128 > 0$ ($C_n = 8$), while the 4D tesseract bracket
+Throughout, geometric $pi$ and full turn $tau = 2 pi$ remain strictly typed apart from
+the finite branch-support count $Pi$, zero-denominator cross-ratios remain typed #raw("null")
+at $n = 1$, and the two-square fold measures (occupied area $2 arrow.r 1 thin u^2$, exposed
+perimeter $6 arrow.r 4 thin u$, oriented top sum $0$, unsigned multiplicity $2$ with retained
+preimage lineages #raw("square-left") and #raw("square-right") across the cancelled vertical
+seam) remain strictly separate from the disk and four-ball enclosure counts.
+At $n = 32$, the 2D bracket narrows to $A_(32)^(+) - A_(32)^(-) = 63 slash 256$ with axial
+residual $C_(32) r - 2 A_(32)^(+) = 191 slash 128 > 0$ ($C_n = 8$), while the 4D tesseract bracket
 narrows to $V_(4,32)^(+) - V_(4,32)^(-) = 4285 slash 4096$ with pure finite-4-cube bounds
 $pi_(upright("4D"),32) in [3047 slash 1024, 3389 slash 1024]$ ($[2.975586, 3.309570]$),
 exposed staircase 3-boundary $B_(3,upright("stair"),32)^(+) = 9179 slash 256 eq.not 64$,
@@ -253,3 +260,5 @@ all computed without importing continuum $pi$ from $B_(upright("ext"))$.
   ],
   caption: [Unified 2D unit-disk and opened #raw("G6") 4D tesseract-to-$pi$ dyadic rational enclosure and staircase falsifier ledger (#raw("RC-035"), live from #raw("cell_measures_staircase_fold_dec.csv")). Throughout, $r = 1 thin u$, the 2D axial perimeter is fixed at $C_n = 8 thin u$, and the bounding 4-cube 3-boundary is fixed at $B_(3,upright("box")) = 64 thin u^3$ (strictly distinct from $B_(3,upright("stair"),n)^(+) = 8 V_(3,n)^(+)$ for all $n gt.eq 4$).],
 ) <tab:manual-cell-boundary-fold-ledger>
+
+#aod-provenance[#secref("manual:m3-cells")\; #eqref("eq:m3-disk-enclosure")\; #figref("fig:manual-cell-staircase-fold")\; #tabref("tab:manual-cell-boundary-fold-ledger").]

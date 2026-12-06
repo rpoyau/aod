@@ -1,0 +1,392 @@
+# Internal Self-Hosted Pure-`num` JIT Session & Q_4 Witness Harness (`dec/jit/harness.dec`)
+# Exercises multi-call handle reuse, body substitution, control-plane negative checks,
+# typed traps, and exact Q_4 5-bin vs unrestricted-reversal Markov witnesses.
+
+use aod::sys:
+    cli_args, read_file, write_file, write_stdout, num_to_text
+use dec::stdlib::q4:
+    q4_flip_axis, q4_hamming
+use dec::stdlib::markov:
+    Q4EnsembleCounts, q4_step4_traj_fold, q4_step_tv_to_stationary
+use dec::src::dec:
+    JIT_ABI_V1, TY_NUM, JitSession, JitUnit, JitMatHandle, JitPrepOut, JitMatOut, JitInvokeOut, ParseNumOut,
+    __dec_jit_open_excl, __dec_jit_exit_group, jit_write_stderr_diag,
+    jit_session_open, jit_session_open_id, jit_prepare_file, jit_prepare_source, jit_prepare_source_target,
+    jit_inject_unresolved_reloc, jit_materialize, jit_record_dispatch_unavailable,
+    jit_invoke, jit_close, jit_finish_session, parse_fixture_num_lit, json_quote, format_num_list_json, join_seq
+
+struct JhOpts:
+    ok: num
+    mode: [num]
+    logical_path: [num]
+    src_file: [num]
+    inc_root: [num]
+    entry_sym: [num]
+    ev_path: [num]
+    has_ev: num
+    desc_path: [num]
+    control_name: [num]
+    use_file_loader: num
+    calls: [[num]]
+
+dec jh_default_opts(mode: [num]) -> JhOpts:
+    let empty_c: [[num]] = []
+    JhOpts(1, mode, "fixture/unit.dec", "", "", "f", "", 0, "", "", 0, empty_c)
+
+dec jh_bad_opts() -> JhOpts:
+    let empty_c: [[num]] = []
+    JhOpts(0, "", "", "", "", "", "", 0, "", "", 0, empty_c)
+
+dec jh_parse_opts_loop(args: [[num]], pos: num, n: num, st: JhOpts) -> JhOpts:
+    select(
+        pos >= n,
+        st,
+        select(pos + 1 >= n, jh_bad_opts(), jh_parse_opt_pair(args, pos, n, st, args[pos], args[pos + 1])),
+    )
+
+dec jh_parse_opt_pair(args: [[num]], pos: num, n: num, st: JhOpts, flag: [num], val: [num]) -> JhOpts:
+    select(
+        flag == "--logical-path" or flag == "--name",
+        jh_parse_opts_loop(args, pos + 2, n, JhOpts(1, st.mode, val, st.src_file, st.inc_root, st.entry_sym, st.ev_path, st.has_ev, st.desc_path, st.control_name, st.use_file_loader, st.calls)),
+        select(
+            flag == "--src-file",
+            jh_parse_opts_loop(args, pos + 2, n, JhOpts(1, st.mode, st.logical_path, val, st.inc_root, st.entry_sym, st.ev_path, st.has_ev, st.desc_path, st.control_name, 0, st.calls)),
+            select(
+                flag == "--file",
+                jh_parse_opts_loop(args, pos + 2, n, JhOpts(1, st.mode, st.logical_path, val, st.inc_root, st.entry_sym, st.ev_path, st.has_ev, st.desc_path, st.control_name, 1, st.calls)),
+                jh_parse_opt_pair2(args, pos, n, st, flag, val),
+            ),
+        ),
+    )
+
+dec jh_parse_opt_pair2(args: [[num]], pos: num, n: num, st: JhOpts, flag: [num], val: [num]) -> JhOpts:
+    select(
+        flag == "-I",
+        jh_parse_opts_loop(args, pos + 2, n, JhOpts(1, st.mode, st.logical_path, st.src_file, val, st.entry_sym, st.ev_path, st.has_ev, st.desc_path, st.control_name, st.use_file_loader, st.calls)),
+        select(
+            flag == "--entry",
+            jh_parse_opts_loop(args, pos + 2, n, JhOpts(1, st.mode, st.logical_path, st.src_file, st.inc_root, val, st.ev_path, st.has_ev, st.desc_path, st.control_name, st.use_file_loader, st.calls)),
+            select(
+                flag == "--evidence",
+                jh_parse_opts_loop(args, pos + 2, n, JhOpts(1, st.mode, st.logical_path, st.src_file, st.inc_root, st.entry_sym, val, 1, st.desc_path, st.control_name, st.use_file_loader, st.calls)),
+                jh_parse_opt_pair3(args, pos, n, st, flag, val),
+            ),
+        ),
+    )
+
+dec jh_parse_opt_pair3(args: [[num]], pos: num, n: num, st: JhOpts, flag: [num], val: [num]) -> JhOpts:
+    select(
+        flag == "--descriptor",
+        jh_parse_opts_loop(args, pos + 2, n, JhOpts(1, st.mode, st.logical_path, st.src_file, st.inc_root, st.entry_sym, st.ev_path, st.has_ev, val, st.control_name, st.use_file_loader, st.calls)),
+        select(
+            flag == "--control",
+            jh_parse_opts_loop(args, pos + 2, n, JhOpts(1, st.mode, st.logical_path, st.src_file, st.inc_root, st.entry_sym, st.ev_path, st.has_ev, st.desc_path, val, st.use_file_loader, st.calls)),
+            select(
+                flag == "--call",
+                jh_parse_opts_loop(args, pos + 2, n, JhOpts(1, st.mode, st.logical_path, st.src_file, st.inc_root, st.entry_sym, st.ev_path, st.has_ev, st.desc_path, st.control_name, st.use_file_loader, push(st.calls, val))),
+                jh_bad_opts(),
+            ),
+        ),
+    )
+
+dec jh_find_comma(s: [num], pos: num, n: num) -> num:
+    select(pos >= n, -1, select(s[pos] == 44, pos, jh_find_comma(s, pos + 1, n)))
+
+dec jh_split_csv_loop(csv: [num], pos: num, n: num, acc: [[num]]) -> [[num]]:
+    let cpos = jh_find_comma(csv, pos, n)
+    select(
+        cpos < 0,
+        push(acc, slice(csv, pos, n)),
+        jh_split_csv_loop(csv, cpos + 1, n, push(acc, slice(csv, pos, cpos))),
+    )
+
+struct JhParsedCall:
+    ok: num
+    vals: [num]
+
+dec jh_parse_call_items(items: [[num]], idx: num, n: num, acc: [num]) -> JhParsedCall:
+    select(
+        idx >= n,
+        JhParsedCall(1, acc),
+        jh_parse_call_item_one(items, idx, n, acc),
+    )
+
+dec jh_parse_call_item_one(items: [[num]], idx: num, n: num, acc: [num]) -> JhParsedCall:
+    let p = parse_fixture_num_lit(items[idx])
+    select(
+        p.ok == 0,
+        JhParsedCall(0, acc),
+        jh_parse_call_items(items, idx + 1, n, push(acc, p.val)),
+    )
+
+dec jh_parse_call_csv(csv: [num]) -> JhParsedCall:
+    let empty_v: [num] = []
+    let empty_s: [[num]] = []
+    select(
+        len(csv) == 0,
+        JhParsedCall(1, empty_v),
+        jh_parse_call_nonempty(jh_split_csv_loop(csv, 0, len(csv), empty_s), empty_v),
+    )
+
+dec jh_parse_call_nonempty(items: [[num]], empty_v: [num]) -> JhParsedCall:
+    jh_parse_call_items(items, 0, len(items), empty_v)
+
+dec jh_open_ev_or_die(opts: JhOpts) -> num:
+    let fd = select(opts.has_ev == 1, __dec_jit_open_excl(opts.ev_path), -1)
+    select(
+        opts.has_ev == 1 and fd < 0,
+        jh_die_ev_open(),
+        fd,
+    )
+
+dec jh_die_ev_open() -> num:
+    let _ = jit_write_stderr_diag("evidence", "evidence_io", "cannot create fresh evidence file")
+    __dec_jit_exit_group(73)
+
+dec jh_die_usage() -> num:
+    let _ = jit_write_stderr_diag("usage", "invalid_arguments", "invalid harness arguments")
+    __dec_jit_exit_group(64)
+
+dec jh_finish_err(sess: JitSession) -> num:
+    let _ = jit_write_stderr_diag(sess.err_phase, sess.err_code, "harness session failed")
+    let rc = jit_finish_session(sess)
+    __dec_jit_exit_group(rc)
+
+dec jh_emit_ret_if_num(ret_ty: num, val: num) -> num:
+    select(ret_ty == TY_NUM, jh_emit_one_num(val), 0)
+
+dec jh_emit_one_num(val: num) -> num:
+    emit val
+    1
+
+dec jh_maybe_write_desc(desc_path: [num], desc_octets: [num]) -> num:
+    select(len(desc_path) > 0, write_file(desc_path, desc_octets), 0)
+
+dec jh_run_calls_loop(sess: JitSession, h: JitMatHandle, calls: [[num]], idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        __dec_jit_exit_group(jit_finish_session(sess)),
+        jh_run_call_step(sess, h, calls, idx, n),
+    )
+
+dec jh_run_call_step(sess: JitSession, h: JitMatHandle, calls: [[num]], idx: num, n: num) -> num:
+    let parsed = jh_parse_call_csv(calls[idx])
+    select(
+        parsed.ok == 0,
+        jh_die_usage(),
+        jh_run_call_invoke(sess, h, calls, idx, n, parsed.vals),
+    )
+
+dec jh_run_call_invoke(sess: JitSession, h: JitMatHandle, calls: [[num]], idx: num, n: num, arg_vals: [num]) -> num:
+    let inv = jit_invoke(sess, h, arg_vals)
+    select(
+        inv.ok == 0,
+        jh_finish_err(inv.sess),
+        jh_run_call_after_ok(inv.sess, h, calls, idx, n, inv.val),
+    )
+
+dec jh_run_call_after_ok(sess: JitSession, h: JitMatHandle, calls: [[num]], idx: num, n: num, val: num) -> num:
+    let _ = jh_emit_ret_if_num(h.ret_ty, val)
+    jh_run_calls_loop(sess, h, calls, idx + 1, n)
+
+dec jh_run_call_session(opts: JhOpts) -> num:
+    let valid = opts.ok == 1 and len(opts.src_file) > 0 and len(opts.entry_sym) > 0
+    select(not valid, jh_die_usage(), jh_run_call_session_go(opts))
+
+dec jh_run_call_session_go(opts: JhOpts) -> num:
+    let ev_fd = jh_open_ev_or_die(opts)
+    let s0 = jit_session_open(opts.has_ev, ev_fd, [opts.logical_path])
+    let prep = select(
+        opts.use_file_loader == 1,
+        jit_prepare_file(s0, opts.src_file, opts.inc_root, opts.entry_sym, 1),
+        jit_prepare_source(s0, opts.logical_path, read_file(opts.src_file), opts.inc_root, opts.entry_sym),
+    )
+    select(
+        prep.unit.ok == 0,
+        jh_finish_err(prep.sess),
+        jh_run_call_session_mat(opts, prep.sess, prep.unit),
+    )
+
+dec jh_run_call_session_mat(opts: JhOpts, sess: JitSession, unit: JitUnit) -> num:
+    let _ = jh_maybe_write_desc(opts.desc_path, unit.desc_octets)
+    let mat = jit_materialize(sess, unit)
+    select(
+        mat.handle.ok == 0,
+        jh_finish_err(mat.sess),
+        jh_run_calls_loop(mat.sess, mat.handle, opts.calls, 0, len(opts.calls)),
+    )
+
+# --- Control-Plane Negative Modes (`harness-control`) ---
+
+dec jh_ctrl_suppress_dispatch(s0: JitSession, opts: JhOpts, raw_src: [num]) -> num:
+    let prep = jit_prepare_source(s0, opts.logical_path, raw_src, opts.inc_root, opts.entry_sym)
+    assert prep.unit.ok == 1
+    let _ = jh_maybe_write_desc(opts.desc_path, prep.unit.desc_octets)
+    let mat = jit_materialize(prep.sess, prep.unit)
+    assert mat.handle.ok == 1
+    let s_fail = jit_record_dispatch_unavailable(mat.sess, mat.handle)
+    jh_finish_err(s_fail)
+
+dec jh_ctrl_compile_module(s0: JitSession, opts: JhOpts, raw_src: [num]) -> num:
+    let prep = jit_prepare_source(s0, opts.logical_path, raw_src, opts.inc_root, opts.entry_sym)
+    assert prep.unit.ok == 0
+    jh_finish_err(prep.sess)
+
+dec jh_ctrl_wrong_arity(s0: JitSession, opts: JhOpts, raw_src: [num]) -> num:
+    let prep = jit_prepare_source(s0, opts.logical_path, raw_src, opts.inc_root, opts.entry_sym)
+    assert prep.unit.ok == 1
+    let mat = jit_materialize(prep.sess, prep.unit)
+    assert mat.handle.ok == 1
+    let no_args: [num] = []
+    let inv = jit_invoke(mat.sess, mat.handle, no_args)
+    assert inv.ok == 0
+    jh_finish_err(inv.sess)
+
+dec jh_ctrl_incompat_target(s0: JitSession, opts: JhOpts, raw_src: [num]) -> num:
+    let prep = jit_prepare_source_target(s0, opts.logical_path, raw_src, opts.inc_root, opts.entry_sym, "dec-num-jit-linux-aarch64-v1")
+    assert prep.unit.ok == 0
+    jh_finish_err(prep.sess)
+
+dec jh_ctrl_bad_reloc(s0: JitSession, opts: JhOpts, raw_src: [num]) -> num:
+    let prep = jit_prepare_source(s0, opts.logical_path, raw_src, opts.inc_root, opts.entry_sym)
+    assert prep.unit.ok == 1
+    let bad_unit = jit_inject_unresolved_reloc(prep.unit)
+    let mat = jit_materialize(prep.sess, bad_unit)
+    assert mat.handle.ok == 0
+    jh_finish_err(mat.sess)
+
+dec jh_ctrl_closed_handle(s0: JitSession, opts: JhOpts, raw_src: [num]) -> num:
+    let prep = jit_prepare_source(s0, opts.logical_path, raw_src, opts.inc_root, opts.entry_sym)
+    assert prep.unit.ok == 1
+    let mat = jit_materialize(prep.sess, prep.unit)
+    assert mat.handle.ok == 1
+    let sc1 = jit_close(mat.sess)
+    let sc2 = jit_close(sc1)
+    let inv = jit_invoke(sc2, mat.handle, [1 / 3])
+    assert inv.ok == 0
+    jh_finish_err(inv.sess)
+
+dec jh_ctrl_foreign_handle(s1: JitSession, opts: JhOpts, raw_src: [num]) -> num:
+    let s2 = jit_session_open_id(2, JIT_ABI_V1, 0, -1, [opts.logical_path])
+    let prep2 = jit_prepare_source(s2, opts.logical_path, raw_src, opts.inc_root, opts.entry_sym)
+    assert prep2.unit.ok == 1
+    let mat2 = jit_materialize(prep2.sess, prep2.unit)
+    assert mat2.handle.ok == 1
+    let inv1 = jit_invoke(s1, mat2.handle, [1 / 3])
+    let _ = jit_close(mat2.sess)
+    assert inv1.ok == 0
+    jh_finish_err(inv1.sess)
+
+dec jh_run_control(opts: JhOpts) -> num:
+    let valid = opts.ok == 1 and len(opts.src_file) > 0 and len(opts.control_name) > 0
+    select(not valid, jh_die_usage(), jh_run_control_go(opts))
+
+dec jh_run_control_go(opts: JhOpts) -> num:
+    let raw_src = read_file(opts.src_file)
+    let ev_fd = jh_open_ev_or_die(opts)
+    let s0 = jit_session_open(opts.has_ev, ev_fd, [opts.logical_path])
+    let c = opts.control_name
+    select(
+        c == "suppress_dispatch_after_materialization",
+        jh_ctrl_suppress_dispatch(s0, opts, raw_src),
+        select(
+            c == "compile_module",
+            jh_ctrl_compile_module(s0, opts, raw_src),
+            select(
+                c == "invoke_with_no_args",
+                jh_ctrl_wrong_arity(s0, opts, raw_src),
+                jh_run_control_go2(s0, opts, raw_src, c),
+            ),
+        ),
+    )
+
+dec jh_run_control_go2(s0: JitSession, opts: JhOpts, raw_src: [num], c: [num]) -> num:
+    select(
+        c == "request_aarch64_target_on_v1_host",
+        jh_ctrl_incompat_target(s0, opts, raw_src),
+        select(
+            c == "unresolved_symbol_in_test_unit_before_publication",
+            jh_ctrl_bad_reloc(s0, opts, raw_src),
+            select(
+                c == "close_session_twice_then_call_old_handle",
+                jh_ctrl_closed_handle(s0, opts, raw_src),
+                select(
+                    c == "use_live_handle_from_different_session",
+                    jh_ctrl_foreign_handle(s0, opts, raw_src),
+                    jh_die_usage(),
+                ),
+            ),
+        ),
+    )
+
+# --- Exact Q_4 5-Bin Non-Backtracking vs Immediate-Reversal Witness (`q4-witness`) ---
+
+dec jh_q4_rev4_traj_fold(acc: Q4EnsembleCounts, idx: num) -> Q4EnsembleCounts:
+    let a1 = idx % 4
+    let v1 = q4_flip_axis(0, a1)
+    let a2 = (idx // 4) % 4
+    let v2 = q4_flip_axis(v1, a2)
+    let a3 = (idx // 16) % 4
+    let v3 = q4_flip_axis(v2, a3)
+    let a4 = (idx // 64) % 4
+    let v4 = q4_flip_axis(v3, a4)
+    let h = q4_hamming(v4)
+    Q4EnsembleCounts(
+        acc.c0 + select(h == 0, 1, 0),
+        acc.c1 + select(h == 1, 1, 0),
+        acc.c2 + select(h == 2, 1, 0),
+        acc.c3 + select(h == 3, 1, 0),
+        acc.c4 + select(h == 4, 1, 0),
+    )
+
+dec jh_run_q4_witness() -> num:
+    let nb = fold(range_seq(0, 108), Q4EnsembleCounts(0, 0, 0, 0, 0), q4_step4_traj_fold)
+    let nb_paths = nb.c0 + nb.c1 + nb.c2 + nb.c3 + nb.c4
+    assert nb_paths == 108
+    let rev = fold(range_seq(0, 256), Q4EnsembleCounts(0, 0, 0, 0, 0), jh_q4_rev4_traj_fold)
+    let rev_paths = rev.c0 + rev.c1 + rev.c2 + rev.c3 + rev.c4
+    assert rev_paths == 256
+    let tv4 = q4_step_tv_to_stationary(4)
+    let tv10 = q4_step_tv_to_stationary(10)
+    let line = join_seq([
+        "{\"schema\":\"aod.dec.jit.q4_witness.v1\",\"step4_counts\":",
+        format_num_list_json([nb.c0, nb.c1, nb.c2, nb.c3, nb.c4]),
+        ",\"step4_paths\":",
+        num_to_text(nb_paths),
+        ",\"tv_first_two\":[",
+        json_quote(num_to_text(tv4)),
+        ",",
+        json_quote(num_to_text(tv10)),
+        "],\"reversal_control_counts\":",
+        format_num_list_json([rev.c0, rev.c1, rev.c2, rev.c3, rev.c4]),
+        ",\"reversal_control_paths\":",
+        num_to_text(rev_paths),
+        "}\n",
+    ])
+    write_stdout(line)
+
+dec jh_dispatch(args: [[num]], n: num) -> num:
+    select(
+        n < 2,
+        jh_die_usage(),
+        jh_dispatch_sub(args, n, args[1]),
+    )
+
+dec jh_dispatch_sub(args: [[num]], n: num, sub: [num]) -> num:
+    select(
+        sub == "q4-witness",
+        select(n == 2, jh_run_q4_witness(), jh_die_usage()),
+        select(
+            sub == "call-session",
+            jh_run_call_session(jh_parse_opts_loop(args, 2, n, jh_default_opts("call-session"))),
+            select(
+                sub == "control",
+                jh_run_control(jh_parse_opts_loop(args, 2, n, jh_default_opts("control"))),
+                jh_die_usage(),
+            ),
+        ),
+    )
+
+dec main() -> ():
+    let args = cli_args()
+    let _ = jh_dispatch(args, len(args))

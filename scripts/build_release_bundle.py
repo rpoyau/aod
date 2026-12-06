@@ -104,7 +104,7 @@ INCLUDE_TOP_LEVEL = [
     ".github", ".zenodo.json", ".zenodo_doi", "BUILD.md", "CHANGELOG.md",
     "CANONICAL_VERSION.txt", "LICENSE", "README.md", "archive", "contracts",
     "cycle_shedding_summary.tex", "dec", "figures_jpg", "latex", "manual",
-    "refs.bib", "requirements-ci.txt", "scripts", "tests", "typst",
+    "markov", "refs.bib", "requirements-ci.txt", "scripts", "tests", "typst",
     "wavelet_shedding_simulation.csv", "wavelet_shedding_summary.tex",
 ]
 

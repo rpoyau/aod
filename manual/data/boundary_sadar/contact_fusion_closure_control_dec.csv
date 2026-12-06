@@ -1,0 +1,9 @@
+arm_id,step_key,lane_id,scope_id,window_tag,cut,event_role,constituent_ids,inner_certs,lift_admitted,outer_cert,prev_link_id,outer_cycles,inner_preserved,status_verdict
+pos_fusion_chain,F1_inner_L,W_B0_left,B0,win_0_24,8,inner_wave_admitted,W_B0_left,Cert_B0_L@k4;Cert_B0_L@k8,0,NONE,NONE,0,1,ADMITTED_CONSTITUENT_L
+pos_fusion_chain,F2_inner_R,W_B0_right,B0,win_0_24,9,inner_wave_admitted,W_B0_right,Cert_B0_R@k5;Cert_B0_R@k9,0,NONE,NONE,0,1,ADMITTED_CONSTITUENT_R
+pos_fusion_chain,F3_contact_lift,W_B0_L_R_contact,B1_prop,win_0_24,12,contact_and_lifted_support,W_B0_left+W_B0_right,Cert_B0_L@k8+Cert_B0_R@k9,1,NONE,NONE,0,2,LIFT_ADMITTED_AWAITING_CLOSURE
+pos_fusion_chain,F4_outer_close_B1,F_B1_link1,B1,win_0_24,16,independent_outer_closure,W_B0_left+W_B0_right,Cert_B0_L@k8+Cert_B0_R@k9,1,Cert_B1_outer@k16,NONE,1,2,FUSED_OUTER_IDENTITY_LINK1
+pos_fusion_chain,F5_chain_link_B2,F_B2_chain2,B2,win_0_24,22,next_link_chain_closure,F_B1_link1+W_B1_peer,Cert_B1_outer@k16+Cert_B1_P@k14,1,Cert_B2_chain@k22,F_B1_link1,2,2,CHAIN_LINK2_CITES_PREV_LINK1
+ctrl_contact_censored,C1_matched_contact,W_B0_L_R_contact,B1_prop,win_0_24,12,matched_contact_and_lift,W_B0_left+W_B0_right,Cert_B0_L@k8+Cert_B0_R@k9,1,NONE,NONE,0,2,MATCHED_CONTACT_PREFIX
+ctrl_contact_censored,C2_window_end_censored,F_B1_unclosed,B1_prop,win_0_24,24,window_end_no_outer_return,W_B0_left+W_B0_right,Cert_B0_L@k8+Cert_B0_R@k9,1,NONE,NONE,0,2,CENSORED_NO_OUTER_CLOSURE_INNER_PRESERVED
+hostile_same_scale,H1_same_scale_B2,F_B2_rejected,B2_over_B2,win_0_24,23,same_scale_fold_offer,F_B2_chain2+W_B2_peer,Cert_B2_chain@k22+Cert_B2_P@k20,0,NONE,F_B2_chain2,0,2,REJECTED_SAME_SCALE_ASCENT

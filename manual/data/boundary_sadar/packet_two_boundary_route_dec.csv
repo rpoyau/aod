@@ -1,0 +1,8 @@
+arm_id,step_key,packet_id,prior_origin,sender_boundary,sender_normal,receiver_boundary,receiver_normal,route_segment,window_tag,cut,active_boundary,signed_crossing,hinge_0H,active_pD,pending_QD,retained_rec_burden,sadar_in,sadar_out,sadar_delta,certified_return_ids,cutoff_persistence
+route_seated_01,R1_emit_origin,pkt_route_E2_01,W_emit_parent_S3,dT_R_emit,outward,dT_R_rec,outward,sender_interior,win_0_12,4,dT_R_emit,0,1,12,15,0,0,0,0,cert_emit@k2;cert_emit@k4,IN_FLIGHT_PRE_SHED
+route_seated_01,R2_emit_exit,pkt_route_E2_01,W_emit_parent_S3,dT_R_emit,outward,dT_R_rec,outward,dT_R_emit_to_gamma_shed,win_0_12,9,dT_R_emit,1,1,27,0,0,0,5,-5,cert_emit@k2;cert_emit@k4,EMITTED_ALONG_OUTWARD_NORMAL
+route_seated_01,R3_rec_entry,pkt_route_E2_01,W_emit_parent_S3,dT_R_emit,outward,dT_R_rec,outward,gamma_shed_to_dT_R_rec,win_0_12,10,dT_R_rec,-1,1,15,12,0,-5,0,5,NONE,ENTERED_AGAINST_OUTWARD_NORMAL
+route_seated_01,R4_rec_seated,pkt_route_E2_01,W_emit_parent_S3,dT_R_emit,outward,dT_R_rec,outward,dT_R_rec_seated_duad,win_0_12,12,dT_R_rec,0,1,27,0,27,-5,0,5,cert_rec@k11;cert_rec@k12,SEATED_RETAINED_AT_CUTOFF
+ctrl_reflected_02,C1_rec_entry_blocked,pkt_ctrl_refl_02,W_emit_parent_S3,dT_R_emit,outward,dT_R_rec,outward,gamma_shed_to_dT_R_rec,win_0_12,10,dT_R_rec,-1,1,15,12,0,-5,0,5,NONE,SEAT_BLOCKED_ENTRY
+ctrl_reflected_02,C2_rec_reflected_exit,pkt_ctrl_refl_02,W_emit_parent_S3,dT_R_emit,outward,dT_R_rec,outward,dT_R_rec_reflected_out,win_0_12,12,dT_R_rec,1,1,27,0,0,-5,5,0,NONE,REFLECTED_ZERO_RETENTION
+ctrl_truncated_03,C3_emit_clipped_win6,pkt_ctrl_trunc_03,W_emit_parent_S3,dT_R_emit,outward,dT_R_rec,outward,sender_clipped_no_release,win_0_6,6,dT_R_emit,0,1,18,9,0,0,0,0,cert_emit@k2;cert_emit@k4,TRUNCATED_PENDING_OVERHANG_Q9
