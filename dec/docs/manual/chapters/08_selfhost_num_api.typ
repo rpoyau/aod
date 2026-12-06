@@ -74,7 +74,7 @@ Source SHA-256: `0699c6c5ef4998c8130f59072696fd9d8de5f060e1a7f6a42435f6664715ac2
 
 == Module #text(font: ("Latin Modern Mono", "DejaVu Sans Mono"), size: 0.88em)[dec/stdlib/cluster_sadar.dec] <sec:num-api-2>
 
-Source SHA-256: `b05ee4f8437f82b7163598217244a012269d419b2a46b0a1d0bf0d35eb3e6bce` (10 consts, 5 enums, 23 structs, 69 decs).
+Source SHA-256: `d7cecec3368c02e9fc629b1d3cd99621e87d5c219c2812a9bc52b9be03510eb3` (10 consts, 5 enums, 23 structs, 70 decs).
 
 #block(width: 100%)[
   #set text(size: 7.9pt)
@@ -191,6 +191,7 @@ Source SHA-256: `b05ee4f8437f82b7163598217244a012269d419b2a46b0a1d0bf0d35eb3e6bc
     [`dec`], [`verify_coord0_shorthand_roundtrip`], [`dec verify_coord0_shorthand_roundtrip(expr: [num])` #box[`-> Coord0ShorthandSpec`]],
     [`dec`], [`compressed_branch_support`], [`dec compressed_branch_support(sp: Coord0ShorthandSpec)` #box[`-> num`]],
     [`dec`], [`eval_contact_fusion_rung`], [`dec eval_contact_fusion_rung(expr_f: [num], expr_g: [num], rebalance_expr: [num], c_close_decl: num, p_d_decl: num)` #box[`-> ContactFusionRungAudit`]],
+    [`dec`], [`eval_contact_fusion_rung_witnessed`], [`dec eval_contact_fusion_rung_witnessed(expr_f: [num], expr_g: [num], rebalance_expr: [num], c_close_decl: num, p_d_decl: num, recipient_id: [num], route_witness: [num], admission_witness: num)` #box[`-> ContactFusionRungAudit`]],
     bottomrule,
   )
 ]

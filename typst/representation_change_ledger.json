@@ -117,7 +117,7 @@
     {
       "path": "dec/engine/sectors.dec",
       "reason": "Pure self-hosted dec compiler, standard library, and canonical 18-sector / 60-vector AOD reference engine",
-      "sha256": "c017553def9aaf5cf365a5c8b3ef97a2381a1832dad1fffa9e18a469deb6da9b"
+      "sha256": "43683da6bb4cb7e140a8939a4951cef79aebac310196d071be06371cd2c4d20a"
     },
     {
       "path": "dec/engine/vec_cluster_heavy.dec",
@@ -137,7 +137,7 @@
     {
       "path": "dec/src/dec.dec",
       "reason": "Pure self-hosted dec compiler, standard library, and canonical 18-sector / 60-vector AOD reference engine",
-      "sha256": "a576ec8cf04fb6cb270b289ce9423f5520c146dec96a458800dc9459e513cddb"
+      "sha256": "94472a49a7bea9f6df1519d5f007ee6d27d0df83f4b62ec2918737ab2bef907b"
     },
     {
       "path": "dec/stdlib/chamber.dec",
@@ -147,7 +147,7 @@
     {
       "path": "dec/stdlib/cluster_sadar.dec",
       "reason": "Pure self-hosted dec compiler, standard library, and canonical 18-sector / 60-vector AOD reference engine",
-      "sha256": "b05ee4f8437f82b7163598217244a012269d419b2a46b0a1d0bf0d35eb3e6bce"
+      "sha256": "d7cecec3368c02e9fc629b1d3cd99621e87d5c219c2812a9bc52b9be03510eb3"
     },
     {
       "path": "dec/stdlib/csv.dec",
@@ -387,7 +387,7 @@
   ],
   "frozen_sha256_amendments": [
     {
-      "new_sha256": "bf34bc850decb9fb1a37ab98f6f32609827c6fbe5330c9877d777f3d39a4c339",
+      "new_sha256": "e2f65cb340bb771c650f17b5487aa9ff285c522a4a33c88c57c307be786acb96",
       "old_sha256": "ad4070efbdc8ca584812a1a947d083d2f6f4676f2aef22638dfb7f5854da4f27",
       "path": "contracts/scientific/AWARENESS_ACTIVE_CAUSAL_SPEC.json",
       "reason": "Representation/tooling update for Typst primary authority and pure self-hosted dec reference engine (scientific formulas/values unchanged)"

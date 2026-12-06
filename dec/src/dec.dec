@@ -5509,26 +5509,34 @@ dec skip_newlines(toks: [Tok], pos: num) -> num:
 dec collect_struct_stub(acc: [StructDef], src_and_blk: TopBlock, src: [num]) -> [StructDef]:
     let hdr_end = find_nl(src, src_and_blk.start, src_and_blk.end_pos)
     let toks = lex_slice(src, src_and_blk.start, hdr_end)
-    assert toks[0].kind == TK_STRUCT and toks[1].kind == TK_IDENT
+    assert toks[0].kind == TK_STRUCT and toks[1].kind == TK_IDENT and toks[2].kind == TK_COLON and (toks[3].kind == TK_NEWLINE or toks[3].kind == TK_EOF)
     let empty_names: [[num]] = []
     let empty_tys: [num] = []
     push(acc, StructDef(toks[1].text, empty_names, empty_tys))
+
+dec finish_enum_variants(toks: [Tok], p: num, acc: [[num]]) -> [[num]]:
+    let p_after = select(toks[p].kind == TK_DEDENT, p + 1, p)
+    let p_eof = skip_newlines(toks, p_after)
+    assert toks[p_eof].kind == TK_EOF
+    acc
 
 dec parse_enum_variants_loop(toks: [Tok], pos: num, acc: [[num]]) -> [[num]]:
     let p = skip_newlines(toks, pos)
     select(
         toks[p].kind == TK_DEDENT or toks[p].kind == TK_EOF,
-        acc,
+        finish_enum_variants(toks, p, acc),
         parse_enum_variant_one(toks, p, acc),
     )
 
 dec parse_enum_variant_one(toks: [Tok], p: num, acc: [[num]]) -> [[num]]:
     assert toks[p].kind == TK_IDENT
+    assert toks[p + 1].kind == TK_NEWLINE or toks[p + 1].kind == TK_DEDENT or toks[p + 1].kind == TK_EOF
+    assert find_field_idx_loop(acc, toks[p].text, 0, len(acc)) < 0
     parse_enum_variants_loop(toks, p + 1, push(acc, toks[p].text))
 
 dec collect_enum_def(acc: [EnumDef], blk: TopBlock, src: [num]) -> [EnumDef]:
     let toks = lex_slice(src, blk.start, blk.end_pos)
-    assert toks[0].kind == TK_ENUM and toks[1].kind == TK_IDENT and toks[2].kind == TK_COLON
+    assert toks[0].kind == TK_ENUM and toks[1].kind == TK_IDENT and toks[2].kind == TK_COLON and toks[3].kind == TK_NEWLINE
     let p0 = skip_newlines(toks, 3)
     assert toks[p0].kind == TK_INDENT
     let empty_vars: [[num]] = []
@@ -5664,6 +5672,12 @@ dec finish_signed_int_tok(toks: [Tok], pos: num) -> PatLitOut:
     assert toks[pos].kind == TK_INT
     PatLitOut(pos + 1, toks[pos].val)
 
+dec finish_const_def(toks: [Tok], end_pos: num, ann_ty: num, def: ConstDef) -> ConstDef:
+    assert ann_ty == 0 or ann_ty == def.ty
+    let p_eof = skip_newlines(toks, end_pos)
+    assert toks[p_eof].kind == TK_EOF
+    def
+
 dec parse_const_block(src: [num], blk: TopBlock, structs: [StructDef], enums: [EnumDef]) -> ConstDef:
     let toks = lex_slice(src, blk.start, blk.end_pos)
     assert toks[0].kind == TK_CONST and toks[1].kind == TK_IDENT
@@ -5678,34 +5692,34 @@ dec parse_const_block(src: [num], blk: TopBlock, structs: [StructDef], enums: [E
     let k = toks[vpos].kind
     select(
         k == TK_HINGE,
-        ConstDef(cname, CK_RAW_WORD, NUM_HINGE_WORD, 1, "", TY_NUM),
+        finish_const_def(toks, vpos + 1, ann.ty, ConstDef(cname, CK_RAW_WORD, NUM_HINGE_WORD, 1, "", TY_NUM)),
         select(
             k == TK_DUON_ZERO,
-            ConstDef(cname, CK_RAW_WORD, 0, 1, "", TY_NUM),
+            finish_const_def(toks, vpos + 1, ann.ty, ConstDef(cname, CK_RAW_WORD, 0, 1, "", TY_NUM)),
             select(
                 k == TK_STR,
-                ConstDef(cname, CK_STR, 0, 1, toks[vpos].text, TY_LIST_BASE + TY_NUM),
-                parse_numeric_const(cname, toks, vpos),
+                finish_const_def(toks, vpos + 1, ann.ty, ConstDef(cname, CK_STR, 0, 1, toks[vpos].text, TY_LIST_BASE + TY_NUM)),
+                parse_numeric_const(cname, toks, vpos, ann.ty),
             ),
         ),
     )
 
-dec parse_numeric_const(cname: [num], toks: [Tok], vpos: num) -> ConstDef:
+dec parse_numeric_const(cname: [num], toks: [Tok], vpos: num, ann_ty: num) -> ConstDef:
     let p_out = parse_signed_int_tok(toks, vpos)
     select(
         toks[p_out.pos].kind == TK_SLASH,
-        parse_ratio_const_den(cname, p_out.val, toks, p_out.pos + 1),
+        parse_ratio_const_den(cname, p_out.val, toks, p_out.pos + 1, ann_ty),
         select(
             p_out.val >= -TRIT31_BIAS and p_out.val <= TRIT31_BIAS,
-            ConstDef(cname, CK_RAW_WORD, pack_trit31_const(p_out.val), 1, "", TY_NUM),
-            ConstDef(cname, CK_INT_VAL, p_out.val, 1, "", TY_NUM),
+            finish_const_def(toks, p_out.pos, ann_ty, ConstDef(cname, CK_RAW_WORD, pack_trit31_const(p_out.val), 1, "", TY_NUM)),
+            finish_const_def(toks, p_out.pos, ann_ty, ConstDef(cname, CK_INT_VAL, p_out.val, 1, "", TY_NUM)),
         ),
     )
 
-dec parse_ratio_const_den(cname: [num], p_val: num, toks: [Tok], q_pos: num) -> ConstDef:
+dec parse_ratio_const_den(cname: [num], p_val: num, toks: [Tok], q_pos: num, ann_ty: num) -> ConstDef:
     let q_out = parse_signed_int_tok(toks, q_pos)
     assert q_out.val != 0
-    ConstDef(cname, CK_RATIO, p_val, q_out.val, "", TY_NUM)
+    finish_const_def(toks, q_out.pos, ann_ty, ConstDef(cname, CK_RATIO, p_val, q_out.val, "", TY_NUM))
 
 struct SymBuildState:
     src: [num]
@@ -5746,11 +5760,15 @@ dec sym_build_step(st: SymBuildState, blk: TopBlock) -> SymBuildState:
 
 dec sym_fill_struct(st: SymBuildState, blk: TopBlock) -> SymBuildState:
     let toks = lex_slice(st.src, blk.start, blk.end_pos)
+    assert toks[2].kind == TK_COLON and toks[3].kind == TK_NEWLINE
     let p0 = skip_newlines(toks, 3)
-    assert toks[2].kind == TK_COLON and toks[p0].kind == TK_INDENT
+    assert toks[p0].kind == TK_INDENT
     let empty_names: [[num]] = []
     let empty_tys: [num] = []
     let fa = parse_struct_fields_loop(toks, st.structs, st.enums, FieldAcc(p0 + 1, empty_names, empty_tys))
+    let p_after = select(toks[fa.pos].kind == TK_DEDENT, fa.pos + 1, fa.pos)
+    let p_eof = skip_newlines(toks, p_after)
+    assert toks[p_eof].kind == TK_EOF
     let sdef = StructDef(toks[1].text, fa.fnames, fa.ftys)
     SymBuildState(
         st.src,
@@ -7529,7 +7547,7 @@ dec compile_arm_at(sym: SymTab, toks: [Tok], sig: FnSig, lparen_pos: num, arms_o
         parse_type_toks(toks, w_out.pos + 1, sym.structs, sym.enums).pos,
         w_out.pos,
     )
-    assert toks[p_ret].kind == TK_COLON
+    assert toks[p_ret].kind == TK_COLON and toks[p_ret + 1].kind == TK_NEWLINE
     let p_ind = skip_newlines(toks, p_ret + 1)
     assert toks[p_ind].kind == TK_INDENT
     let body_env = CgEnv(sym, toks, pa.locals, max_int(arity, w_out.max_slot), sig.ret_ty, is_jit)
@@ -7606,14 +7624,19 @@ dec compile_dec_fn(src: [num], sym: SymTab, sig: FnSig) -> [num]:
 
 dec compile_single_arm_fn(sym: SymTab, toks: [Tok], sig: FnSig, arity: num, is_jit: num) -> [num]:
     let arm = compile_arm_at(sym, toks, sig, 2, 0, is_jit)
+    let p_eof = skip_newlines(toks, arm.pos)
+    assert toks[p_eof].kind == TK_EOF
     cb2(build_fn_prologue(arity, arm.max_slot), arm.code)
 
 dec compile_multi_arm_fn(sym: SymTab, toks: [Tok], sig: FnSig, arity: num, is_jit: num) -> [num]:
-    assert toks[2].kind == TK_COLON
+    assert toks[2].kind == TK_COLON and toks[3].kind == TK_NEWLINE
     let p0 = skip_newlines(toks, 3)
     assert toks[p0].kind == TK_INDENT
     let empty_arms: [[num]] = []
     let ma = compile_multi_arms_loop(sym, toks, sig, MultiArmAcc(p0 + 1, arity, 0, empty_arms), is_jit)
+    let p_after = select(toks[ma.pos].kind == TK_DEDENT, ma.pos + 1, ma.pos)
+    let p_eof = skip_newlines(toks, p_after)
+    assert toks[p_eof].kind == TK_EOF
     cb2(build_fn_prologue(arity, ma.max_slot), join_seq(ma.chunks))
 
 # --- Multi-File `use` Module Graph Loader ---

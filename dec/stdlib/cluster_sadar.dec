@@ -1455,6 +1455,7 @@ dec cs_parse_uint_step(buf: [num], pos: num, n: num, acc: num) -> num:
 
 dec cs_parse_uint_slice(buf: [num], lo: num, hi: num) -> num:
     assert hi > lo
+    assert select((hi - lo) > 1, buf[lo] != 48, 1)
     cs_parse_uint_loop(buf, lo, hi, 0)
 
 dec cs_ends_with_yro(buf: [num]) -> num:
@@ -1488,7 +1489,11 @@ dec parse_coord0_shorthand(expr: [num]) -> Coord0ShorthandSpec:
     let has_yro = select(has_l == 1, cs_ends_with_yro(l_buf), 0)
     let l_num_hi = select(has_yro == 1, len(l_buf) - 3, len(l_buf))
     let enc_l = select(has_l == 1, cs_parse_uint_slice(l_buf, 0, l_num_hi), coord0_default_l(a))
-    assert select(has_l == 1, has_yro == ((enc_l % 2) == 1), a >= 1)
+    assert select(
+        has_l == 1,
+        semi1 >= 0 and semi2 >= 0 and (has_yro == ((enc_l % 2) == 1)),
+        select(semi1 < 0, a >= 1, semi2 < 0 and a >= 1 and b >= 1),
+    )
     let yro = select(has_l == 1, has_yro, 0)
     eval_coord0_shorthand_spec(a, b, c, enc_l, yro)
 
@@ -1496,6 +1501,7 @@ dec verify_coord0_shorthand_roundtrip(expr: [num]) -> Coord0ShorthandSpec:
     let sp = parse_coord0_shorthand(expr)
     let comp = format_coord0_compact_shorthand(sp.a, sp.b, sp.c, sp.enclosure_l, sp.yro)
     let full = format_coord0_full_shorthand(sp.a, sp.b, sp.c, sp.enclosure_l, sp.yro)
+    assert expr == comp or expr == full
     let p_comp = parse_coord0_shorthand(comp)
     let p_full = parse_coord0_shorthand(full)
     assert p_comp.a == sp.a and p_comp.b == sp.b and p_comp.c == sp.c and p_comp.enclosure_l == sp.enclosure_l and p_comp.yro == sp.yro
@@ -1528,8 +1534,6 @@ dec eval_contact_fusion_rung(expr_f: [num], expr_g: [num], rebalance_expr: [num]
     let rd_fuse = pi_f + h_mu + pi_g
     let s_res = p_d_decl - c_close_decl
     let x_shed = cs_max(0, s_res)
-    let prod_admitted = select(prod.enclosure_l >= 6 and prod.yro == 0 and (prod.enclosure_l % 2) == 0, 1, 0)
-    let lifted = select(width_inc == 1 and prod_admitted == 1 and s_res > 0 and x_shed > 0, 1, 0)
     ContactFusionRungAudit(
         f_sp,
         g_sp,
@@ -1541,7 +1545,7 @@ dec eval_contact_fusion_rung(expr_f: [num], expr_g: [num], rebalance_expr: [num]
         l_in_max,
         prod.enclosure_l,
         width_inc,
-        lifted,
+        0,
         pi_f,
         h_mu,
         pi_g,
@@ -1550,4 +1554,43 @@ dec eval_contact_fusion_rung(expr_f: [num], expr_g: [num], rebalance_expr: [num]
         c_close_decl,
         s_res,
         x_shed,
+    )
+
+dec eval_contact_fusion_rung_witnessed(expr_f: [num], expr_g: [num], rebalance_expr: [num], c_close_decl: num, p_d_decl: num, recipient_id: [num], route_witness: [num], admission_witness: num) -> ContactFusionRungAudit:
+    assert admission_witness == 0 or admission_witness == 1
+    let base = eval_contact_fusion_rung(expr_f, expr_g, rebalance_expr, c_close_decl, p_d_decl)
+    let f_full = format_coord0_full_shorthand(base.lhs_f.a, base.lhs_f.b, base.lhs_f.c, base.lhs_f.enclosure_l, base.lhs_f.yro)
+    let g_full = format_coord0_full_shorthand(base.lhs_g.a, base.lhs_g.b, base.lhs_g.c, base.lhs_g.enclosure_l, base.lhs_g.yro)
+    let has_rec = select(
+        len(recipient_id) > 0 and recipient_id != "NONE" and recipient_id != base.lhs_f_compact and recipient_id != base.lhs_g_compact and recipient_id != f_full and recipient_id != g_full and len(route_witness) > 0 and route_witness != "NONE",
+        1,
+        0,
+    )
+    assert select(admission_witness == 1, has_rec == 1, 1)
+    let prod_admitted = select(base.prod.enclosure_l >= 6 and base.prod.yro == 0 and (base.prod.enclosure_l % 2) == 0, 1, 0)
+    let lifted = select(
+        base.enclosure_width_increased == 1 and prod_admitted == 1 and base.s_residual > 0 and base.x_shedding > 0 and admission_witness == 1 and has_rec == 1,
+        1,
+        0,
+    )
+    ContactFusionRungAudit(
+        base.lhs_f,
+        base.lhs_g,
+        base.prod,
+        base.lhs_f_compact,
+        base.lhs_g_compact,
+        base.product_short,
+        base.product_full,
+        base.l_in_max,
+        base.l_out,
+        base.enclosure_width_increased,
+        lifted,
+        base.pi_f_hat,
+        base.h_mu,
+        base.pi_g_hat,
+        base.rd_fuse,
+        base.p_d_rung,
+        base.c_close_rung,
+        base.s_residual,
+        base.x_shedding,
     )

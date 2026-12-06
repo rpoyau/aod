@@ -4,7 +4,7 @@
 # Verifies:
 #   1. All 6 `dec/examples/selfhost/01..06.dec` compile via `stage2` and match golden `.stdout` byte-for-byte.
 #   2. All 12 pure-`num` `dec/examples/manual/01..12.dec` compile via `stage2` and match golden `.stdout` byte-for-byte.
-#   3. All 17 core + 7 repository + 19 `cluster_sadar` fail-closed negative controls exit nonzero.
+#   3. All 20 core + 7 repository + 26 `cluster_sadar` fail-closed negative controls exit nonzero.
 #   4. Zero raster image directives (`#image(`) across Manual `.typ` chapters.
 
 use aod::sys:
@@ -53,6 +53,13 @@ dec verify_neg_one(stage2: [num], work_dir: [num], tag: [num], code: [num]) -> n
     let empty_a: [[num]] = []
     let rc = exec_status(elf_p, empty_a)
     assert rc != 0
+    1
+
+dec verify_compile_fail_one(stage2: [num], work_dir: [num], tag: [num], code: [num]) -> num:
+    let src_p = join_text([work_dir, "/cfail_", tag, ".dec"])
+    let elf_p = join_text([work_dir, "/cfail_", tag, ".elf"])
+    let _w = write_file(src_p, code)
+    assert exec_status(stage2, [src_p, elf_p]) != 0
     1
 
 dec verify_neg_file_loop(stage2: [num], work_dir: [num], stems: [[num]], idx: num, n: num) -> num:
@@ -118,7 +125,7 @@ dec main() -> num:
     ]
     let m_checked = verify_manual_examples_loop(stage2, work_dir, m_stems, 0, len(m_stems))
 
-    # 3. Compile & verify 17 inline + 7 repository + 13 cluster_sadar fail-closed negative controls via stage2
+    # 3. Compile & verify 20 inline + 7 repository + 26 cluster_sadar fail-closed negative controls via stage2
     let n1 = verify_neg_one(stage2, work_dir, "div_hinge", "dec main() -> num:\n    1 / 0_H\n")
     let n2 = verify_neg_one(stage2, work_dir, "div_zero", "dec main() -> num:\n    1 / 0_D\n")
     let n3 = verify_neg_one(stage2, work_dir, "add_hinge", "dec main() -> num:\n    1 + 0_H\n")
@@ -136,8 +143,11 @@ dec main() -> num:
     let n15 = verify_neg_one(stage2, work_dir, "ind_not_two", "dec id_num(x: num) -> num:\n    x\ndec main() -> num:\n    not id_num(2)\n")
     let n16 = verify_neg_one(stage2, work_dir, "ind_assert_two", "dec id_num(x: num) -> num:\n    x\ndec main() -> num:\n    assert id_num(2)\n    0\n")
     let n17 = verify_neg_one(stage2, work_dir, "ind_select_hinge", "dec id_num(x: num) -> num:\n    x\ndec main() -> num:\n    select(id_num(0_H), 1, 0)\n")
-    let neg_total = n1 + n2 + n3 + n4 + n5 + n6 + n7 + n8 + n9 + n10 + n11 + n12 + n13 + n14 + n15 + n16 + n17
-    assert neg_total == 17
+    let n18 = verify_compile_fail_one(stage2, work_dir, "const_trailing_toks", "const C: num = 3 + 4 )\ndec main() -> num:\n    C\n")
+    let n19 = verify_compile_fail_one(stage2, work_dir, "const_type_mismatch", "const C: [num] = 5\ndec main() -> num:\n    0\n")
+    let n20 = verify_compile_fail_one(stage2, work_dir, "enum_trailing_toks", "enum E:\n    A B\ndec main() -> num:\n    0\n")
+    let neg_total = n1 + n2 + n3 + n4 + n5 + n6 + n7 + n8 + n9 + n10 + n11 + n12 + n13 + n14 + n15 + n16 + n17 + n18 + n19 + n20
+    assert neg_total == 20
 
     let mnc_stems = [
         "nc01_qext_delta_nu_leak",
@@ -265,9 +275,51 @@ dec main() -> num:
         "cs_endothermic_width_change_not_lift",
         "use dec::stdlib::cluster_sadar:\n    eval_contact_fusion_rung\ndec main() -> num:\n    let f = eval_contact_fusion_rung(\"6;6\", \"2;2\", \"\", 100, 1)\n    assert f.exoshedding_lift == 1\n    0\n",
     )
+    let cs_n20 = verify_neg_one(
+        stage2,
+        work_dir,
+        "cs_shorthand_two_field_with_l",
+        "use dec::stdlib::cluster_sadar:\n    parse_coord0_shorthand\ndec main() -> num:\n    let _s = parse_coord0_shorthand(\"1;2:6\")\n    0\n",
+    )
+    let cs_n21 = verify_neg_one(
+        stage2,
+        work_dir,
+        "cs_shorthand_one_field_with_l",
+        "use dec::stdlib::cluster_sadar:\n    parse_coord0_shorthand\ndec main() -> num:\n    let _s = parse_coord0_shorthand(\"1:8\")\n    0\n",
+    )
+    let cs_n22 = verify_neg_one(
+        stage2,
+        work_dir,
+        "cs_shorthand_two_field_zero_b",
+        "use dec::stdlib::cluster_sadar:\n    parse_coord0_shorthand\ndec main() -> num:\n    let _s = parse_coord0_shorthand(\"1;0\")\n    0\n",
+    )
+    let cs_n23 = verify_neg_one(
+        stage2,
+        work_dir,
+        "cs_shorthand_three_field_missing_l",
+        "use dec::stdlib::cluster_sadar:\n    parse_coord0_shorthand\ndec main() -> num:\n    let _s = parse_coord0_shorthand(\"1;2;1\")\n    0\n",
+    )
+    let cs_n24 = verify_neg_one(
+        stage2,
+        work_dir,
+        "cs_shorthand_leading_zeros",
+        "use dec::stdlib::cluster_sadar:\n    parse_coord0_shorthand\ndec main() -> num:\n    let _s = parse_coord0_shorthand(\"01;0;1:06\")\n    0\n",
+    )
+    let cs_n25 = verify_neg_one(
+        stage2,
+        work_dir,
+        "cs_unwitnessed_fusion_claims_lift",
+        "use dec::stdlib::cluster_sadar:\n    eval_contact_fusion_rung\ndec main() -> num:\n    let f = eval_contact_fusion_rung(\"6;6\", \"2;2\", \"\", 576, 594)\n    assert f.exoshedding_lift == 1\n    0\n",
+    )
+    let cs_n26 = verify_neg_one(
+        stage2,
+        work_dir,
+        "cs_witnessed_fusion_missing_recipient",
+        "use dec::stdlib::cluster_sadar:\n    eval_contact_fusion_rung_witnessed\ndec main() -> num:\n    let _f = eval_contact_fusion_rung_witnessed(\"6;6\", \"2;2\", \"\", 576, 594, \"\", \"Lift_C6_to_C8_closed\", 1)\n    0\n",
+    )
     let cs_pos_src = join_text([
         "use dec::stdlib::cluster_sadar:\n",
-        "    format_coord0_compact_shorthand, verify_coord0_shorthand_roundtrip, eval_contact_fusion_rung\n",
+        "    format_coord0_compact_shorthand, verify_coord0_shorthand_roundtrip, eval_contact_fusion_rung, eval_contact_fusion_rung_witnessed\n",
         "dec main() -> num:\n",
         "    let s1 = verify_coord0_shorthand_roundtrip(\"1\")\n",
         "    assert s1.a == 1 and s1.b == 0 and s1.c == 1 and s1.enclosure_l == 6 and s1.dimon_q_d == 9\n",
@@ -277,9 +329,11 @@ dec main() -> num:
         "    assert s_yro.yro == 1 and format_coord0_compact_shorthand(s_yro.a, s_yro.b, s_yro.c, s_yro.enclosure_l, s_yro.yro) == \"0;0;1:9yro\"\n",
         "    let s_s32 = verify_coord0_shorthand_roundtrip(\"16;16\")\n",
         "    assert s_s32.enclosure_l == 10 and s_s32.dimon_q_d == 0\n",
-        "    let f07 = eval_contact_fusion_rung(\"6;6\", \"2;2\", \"\", 576, 594)\n",
+        "    let f07_unw = eval_contact_fusion_rung(\"6;6\", \"2;2\", \"\", 576, 594)\n",
+        "    assert f07_unw.enclosure_width_increased == 1 and f07_unw.exoshedding_lift == 0 and f07_unw.rd_fuse == 97 and f07_unw.s_residual == 18 and f07_unw.x_shedding == 18\n",
+        "    let f07 = eval_contact_fusion_rung_witnessed(\"6;6\", \"2;2\", \"\", 576, 594, \"8;8\", \"Lift_C6_to_C8_closed\", 1)\n",
         "    assert f07.enclosure_width_increased == 1 and f07.exoshedding_lift == 1 and f07.rd_fuse == 97 and f07.s_residual == 18 and f07.x_shedding == 18\n",
-        "    let f_endo = eval_contact_fusion_rung(\"6;6\", \"2;2\", \"\", 100, 1)\n",
+        "    let f_endo = eval_contact_fusion_rung_witnessed(\"6;6\", \"2;2\", \"\", 100, 1, \"8;8\", \"Lift_C6_to_C8_closed\", 1)\n",
         "    assert f_endo.enclosure_width_increased == 1 and f_endo.exoshedding_lift == 0 and f_endo.s_residual == -99 and f_endo.x_shedding == 0\n",
         "    let f15 = eval_contact_fusion_rung(\"26;30\", \"2;2\", \"28;32\", 2748, 2736)\n",
         "    assert f15.enclosure_width_increased == 0 and f15.exoshedding_lift == 0 and f15.rd_fuse == 697 and f15.s_residual == -12 and f15.x_shedding == 0\n",
@@ -291,8 +345,8 @@ dec main() -> num:
     assert exec_status(stage2, [pos_p, pos_e]) == 0
     let empty_pa: [[num]] = []
     assert exec_status(pos_e, empty_pa) == 0
-    let cs_neg_total = cs_n1 + cs_n2 + cs_n3 + cs_n4 + cs_n5 + cs_n6 + cs_n7 + cs_n8 + cs_n9 + cs_n10 + cs_n11 + cs_n12 + cs_n13 + cs_n14 + cs_n15 + cs_n16 + cs_n17 + cs_n18 + cs_n19
-    assert cs_neg_total == 19
+    let cs_neg_total = cs_n1 + cs_n2 + cs_n3 + cs_n4 + cs_n5 + cs_n6 + cs_n7 + cs_n8 + cs_n9 + cs_n10 + cs_n11 + cs_n12 + cs_n13 + cs_n14 + cs_n15 + cs_n16 + cs_n17 + cs_n18 + cs_n19 + cs_n20 + cs_n21 + cs_n22 + cs_n23 + cs_n24 + cs_n25 + cs_n26
+    assert cs_neg_total == 26
 
     # 4. Verify zero rasters across all 16 Manual Typst files (main, 9 chapters, 6 figure modules)
     let typ_files = [

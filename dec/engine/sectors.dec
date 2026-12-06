@@ -7189,9 +7189,9 @@ dec verify_bs_closure_and_fusion_live(rc_lines: [[num]]) -> num:
     let f4_parents = bs_split_binary_sep(f4[7], 43)
     let f4_certs = bs_split_binary_sep(f4[8], 43)
     assert f4[3] == "B2" and f4[2] == "F_B2_chain2" and f4[2] != f3[2] and f4[11] == f3[2]
-    assert f4_parents.lhs == f3[2] and (starts_with(f4_parents.rhs, "W_B1_") == 1 or starts_with(f4_parents.rhs, "F_B1_") == 1)
+    assert f4_parents.lhs == f3[2] and f4_parents.rhs != f4_parents.lhs and (starts_with(f4_parents.rhs, "W_B1_") == 1 or starts_with(f4_parents.rhs, "F_B1_") == 1)
     let f4_peer_cut = bs_cert_cut_in_scope(f4_certs.rhs, "B1")
-    assert f4_certs.lhs == f3[10] and f4_peer_cut < parse_csv_int(f4[5])
+    assert f4_certs.lhs == f3[10] and f4_certs.rhs != f4_certs.lhs and f4_peer_cut < parse_csv_int(f4[5])
     let f4_out_cut = bs_cert_cut_in_scope(f4[10], "B2")
     assert parse_csv_int(f4[9]) == 1 and f4[10] == "Cert_B2_chain@k22" and f4_out_cut == parse_csv_int(f4[5]) and f4[10] != f3[10]
     assert parse_csv_int(f4[12]) == 2 and parse_csv_int(f4[13]) == 2
