@@ -74,7 +74,7 @@ Source SHA-256: `6c096bd3474d560a5e037234c30b6b9bc3f1e1341fe856655c50939ff63bfbe
 
 == Module #text(font: ("Latin Modern Mono", "DejaVu Sans Mono"), size: 0.88em)[dec/stdlib/cluster_sadar.dec] <sec:num-api-2>
 
-Source SHA-256: `d7cecec3368c02e9fc629b1d3cd99621e87d5c219c2812a9bc52b9be03510eb3` (10 consts, 5 enums, 23 structs, 70 decs).
+Source SHA-256: `1707cba4169dc3ed3820865d1ed3e7c8ff6bc8b313a9ca9be60eec8aee1bb7ef` (10 consts, 5 enums, 23 structs, 70 decs).
 
 #block(width: 100%)[
   #set text(size: 7.9pt)

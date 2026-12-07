@@ -4,7 +4,7 @@
 # Verifies:
 #   1. All 6 `dec/examples/selfhost/01..06.dec` compile via `stage2` and match golden `.stdout` byte-for-byte.
 #   2. All 12 pure-`num` `dec/examples/manual/01..12.dec` compile via `stage2` and match golden `.stdout` byte-for-byte.
-#   3. All 20 core + 7 repository + 28 `cluster_sadar` / `chamber` fail-closed negative controls exit nonzero.
+#   3. All 20 core + 7 repository + 31 `cluster_sadar` / `chamber` / `vec_cluster_heavy` fail-closed negative controls exit nonzero.
 #   4. Zero raster image directives (`#image(`) across Manual `.typ` chapters.
 
 use aod::sys:
@@ -13,6 +13,10 @@ use dec::stdlib::support:
     proton_336
 use dec::stdlib::chamber:
     WallMode, ModelProvenance, Vec3, Box3, CarrierSpec, ChamberState, SensorRegion, make_carrier, run_chamber_committed_edges
+use dec::stdlib::cluster_sadar:
+    TickInterval, WalkStep, eval_walk_window
+use dec::engine::vec_cluster_heavy:
+    VchCarrierReplaySt, vch_carrier_step_traced
 use dec::stdlib::text:
     join_text, contains_text, json_kv_str, json_kv_num
 
@@ -333,6 +337,24 @@ dec main() -> num:
         "ch_closing_exit_claims_bip",
         "use dec::stdlib::support:\n    proton_336\nuse dec::stdlib::chamber:\n    WallMode, ModelProvenance, Vec3, Box3, CarrierSpec, ChamberState, SensorRegion, make_carrier, run_chamber_committed_edges\ndec main() -> num:\n    let c = make_carrier(CarrierSpec(1, Vec3(10, 32, 32), Vec3(1, 0, 0), proton_336(), 1, 1, 1, 10))\n    let st = ChamberState(ModelProvenance::DeclaredSandboxNotS3Authenticated, WallMode::Open, Box3(0, 64, 0, 64, 0, 64), 0, 3, 4, [c], 0, 0, 0, 0, 0, 0, 0, 0)\n    let r = run_chamber_committed_edges(st, 3, SensorRegion(8, Box3(10, 12, 31, 33, 31, 33)), 1)\n    assert r.tally.certified_bip_count == 1\n    0\n",
     )
+    let cs_n29 = verify_neg_one(
+        stage2,
+        work_dir,
+        "cs_walk_post_hinge_unrefl_then_refl",
+        "use dec::stdlib::cluster_sadar:\n    TickInterval, WalkStep, eval_walk_window\ndec main() -> num:\n    let steps = [WalkStep(1, 0, 1, 1, 1, 1, 1), WalkStep(2, 1, 3, 0_H, -1, 1, 1), WalkStep(3, 3, 2, 1, -1, 1, 1), WalkStep(4, 2, 0, -1, -1, 1, 1)]\n    let a = eval_walk_window(steps, [TickInterval(1, 4)], 1, 1)\n    assert a.certified_completions == 1\n    0\n",
+    )
+    let cs_n30 = verify_neg_one(
+        stage2,
+        work_dir,
+        "cs_walk_double_hinge_reverted",
+        "use dec::stdlib::cluster_sadar:\n    TickInterval, WalkStep, eval_walk_window\ndec main() -> num:\n    let steps = [WalkStep(1, 0, 1, 1, 1, 1, 1), WalkStep(2, 1, 3, 0_H, -1, 1, 1), WalkStep(3, 3, 7, -1, -1, 1, 1), WalkStep(4, 7, 6, 0_H, 1, 1, 1), WalkStep(5, 6, 2, 1, 1, 1, 1), WalkStep(6, 2, 0, 1, 1, 1, 1)]\n    let a = eval_walk_window(steps, [TickInterval(1, 6)], 1, 1)\n    assert a.certified_completions == 1\n    0\n",
+    )
+    let cs_n31 = verify_neg_one(
+        stage2,
+        work_dir,
+        "vch_replay_dwell_advances_hinge",
+        "use dec::engine::vec_cluster_heavy:\n    VchCarrierReplaySt, vch_carrier_step_traced\ndec main() -> num:\n    let empty_l: [[num]] = []\n    let st0 = VchCarrierReplaySt(\"neg\", 0, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, empty_l)\n    let st1 = vch_carrier_step_traced(st0, 0, 1, \"0_D\", empty_l)\n    assert st1.leg_stage == 2\n    0\n",
+    )
     let ch_ctrl_c = make_carrier(CarrierSpec(1, Vec3(10, 32, 32), Vec3(1, 0, 0), proton_336(), 1, 1, 1, 10))
     let ch_ctrl_st = ChamberState(
         ModelProvenance::DeclaredSandboxNotS3Authenticated,
@@ -363,13 +385,50 @@ dec main() -> num:
     assert ch_both.tally.inward_count == 1 and ch_both.tally.outward_count == 0
     assert ch_both.final_state.total_returns == 1
     assert ch_both.tally.certified_bip_count == 1 and ch_both.tally.has_certified_bip and len(ch_both.bip_certificates) == 1
+    let w_case_a = [
+        WalkStep(1, 0, 1, 1, 1, 1, 1),
+        WalkStep(2, 1, 3, 0_H, -1, 1, 1),
+        WalkStep(3, 3, 2, 1, -1, 1, 1),
+        WalkStep(4, 2, 0, -1, -1, 1, 1),
+    ]
+    let aud_case_a = eval_walk_window(w_case_a, [TickInterval(1, 4)], 1, 1)
+    assert aud_case_a.certified_completions == 0 and aud_case_a.reclosure_bips == 0 and (not aud_case_a.has_certified_bip)
+    let w_case_b = [
+        WalkStep(1, 0, 1, 1, 1, 1, 1),
+        WalkStep(2, 1, 3, 0_H, -1, 1, 1),
+        WalkStep(3, 3, 7, -1, -1, 1, 1),
+        WalkStep(4, 7, 6, 0_H, 1, 1, 1),
+        WalkStep(5, 6, 2, 1, 1, 1, 1),
+        WalkStep(6, 2, 0, 1, 1, 1, 1),
+    ]
+    let aud_case_b = eval_walk_window(w_case_b, [TickInterval(1, 6)], 1, 1)
+    assert aud_case_b.certified_completions == 0 and aud_case_b.reclosure_bips == 0 and (not aud_case_b.has_certified_bip)
+    let w_case_a_then_valid = [
+        WalkStep(1, 0, 1, 1, 1, 1, 1),
+        WalkStep(2, 1, 3, 0_H, -1, 1, 1),
+        WalkStep(3, 3, 2, 1, -1, 1, 1),
+        WalkStep(4, 2, 0, -1, -1, 1, 1),
+        WalkStep(5, 0, 1, 1, -1, 1, 1),
+        WalkStep(6, 1, 3, 0_H, 1, 1, 1),
+        WalkStep(7, 3, 2, -1, 1, 1, 1),
+        WalkStep(8, 2, 0, -1, 1, 1, 1),
+    ]
+    let aud_case_a_rec = eval_walk_window(w_case_a_then_valid, [TickInterval(1, 8)], 1, 1)
+    assert aud_case_a_rec.certified_completions == 1 and aud_case_a_rec.reclosure_bips == 1 and aud_case_a_rec.has_certified_bip
+    let empty_rl: [[num]] = []
+    let vch_st0 = VchCarrierReplaySt("ctrl", 0, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, empty_rl)
+    let vch_st_d = vch_carrier_step_traced(vch_st0, 0, 1, "0_D", empty_rl)
+    let vch_st_h = vch_carrier_step_traced(vch_st0, 0, 1, "0_H", empty_rl)
+    assert vch_st_d.leg_stage == 1 and vch_st_h.leg_stage == 2
     let cs_pos_src = join_text([
         "use dec::stdlib::support:\n",
         "    proton_336\n",
         "use dec::stdlib::chamber:\n",
         "    WallMode, ModelProvenance, Vec3, Box3, CarrierSpec, ChamberState, SensorRegion, make_carrier, run_chamber_committed_edges\n",
         "use dec::stdlib::cluster_sadar:\n",
-        "    format_coord0_compact_shorthand, verify_coord0_shorthand_roundtrip, eval_contact_fusion_rung, eval_contact_fusion_rung_witnessed\n",
+        "    TickInterval, WalkStep, eval_walk_window, format_coord0_compact_shorthand, verify_coord0_shorthand_roundtrip, eval_contact_fusion_rung, eval_contact_fusion_rung_witnessed\n",
+        "use dec::engine::vec_cluster_heavy:\n",
+        "    VchCarrierReplaySt, vch_carrier_step_traced\n",
         "dec main() -> num:\n",
         "    let s1 = verify_coord0_shorthand_roundtrip(\"1\")\n",
         "    assert s1.a == 1 and s1.b == 0 and s1.c == 1 and s1.enclosure_l == 6 and s1.dimon_q_d == 9\n",
@@ -395,6 +454,13 @@ dec main() -> num:
         "    assert r_out.tally.outward_count == 1 and r_out.final_state.total_returns == 1 and r_out.tally.certified_bip_count == 0 and len(r_out.bip_certificates) == 0\n",
         "    let r_both = run_chamber_committed_edges(st, 3, SensorRegion(9, Box3(12, 13, 31, 33, 31, 33)), 1)\n",
         "    assert r_both.tally.certified_bip_count == 1 and len(r_both.bip_certificates) == 1\n",
+        "    let wa = eval_walk_window([WalkStep(1, 0, 1, 1, 1, 1, 1), WalkStep(2, 1, 3, 0_H, -1, 1, 1), WalkStep(3, 3, 2, 1, -1, 1, 1), WalkStep(4, 2, 0, -1, -1, 1, 1)], [TickInterval(1, 4)], 1, 1)\n",
+        "    let wb = eval_walk_window([WalkStep(1, 0, 1, 1, 1, 1, 1), WalkStep(2, 1, 3, 0_H, -1, 1, 1), WalkStep(3, 3, 7, -1, -1, 1, 1), WalkStep(4, 7, 6, 0_H, 1, 1, 1), WalkStep(5, 6, 2, 1, 1, 1, 1), WalkStep(6, 2, 0, 1, 1, 1, 1)], [TickInterval(1, 6)], 1, 1)\n",
+        "    assert wa.certified_completions == 0 and wb.certified_completions == 0\n",
+        "    let empty_rl: [[num]] = []\n",
+        "    let vst0 = VchCarrierReplaySt(\"ctrl\", 0, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, empty_rl)\n",
+        "    assert vch_carrier_step_traced(vst0, 0, 1, \"0_D\", empty_rl).leg_stage == 1\n",
+        "    assert vch_carrier_step_traced(vst0, 0, 1, \"0_H\", empty_rl).leg_stage == 2\n",
         "    0\n",
     ])
     let pos_p = join_text([work_dir, "/pos_shorthand_fusion.dec"])
@@ -403,8 +469,8 @@ dec main() -> num:
     assert exec_status(stage2, [pos_p, pos_e]) == 0
     let empty_pa: [[num]] = []
     assert exec_status(pos_e, empty_pa) == 0
-    let cs_neg_total = cs_n1 + cs_n2 + cs_n3 + cs_n4 + cs_n5 + cs_n6 + cs_n7 + cs_n8 + cs_n9 + cs_n10 + cs_n11 + cs_n12 + cs_n13 + cs_n14 + cs_n15 + cs_n16 + cs_n17 + cs_n18 + cs_n19 + cs_n20 + cs_n21 + cs_n22 + cs_n23 + cs_n24 + cs_n25 + cs_n26 + cs_n27 + cs_n28
-    assert cs_neg_total == 28
+    let cs_neg_total = cs_n1 + cs_n2 + cs_n3 + cs_n4 + cs_n5 + cs_n6 + cs_n7 + cs_n8 + cs_n9 + cs_n10 + cs_n11 + cs_n12 + cs_n13 + cs_n14 + cs_n15 + cs_n16 + cs_n17 + cs_n18 + cs_n19 + cs_n20 + cs_n21 + cs_n22 + cs_n23 + cs_n24 + cs_n25 + cs_n26 + cs_n27 + cs_n28 + cs_n29 + cs_n30 + cs_n31
+    assert cs_neg_total == 31
 
     # 4. Verify zero rasters across all 16 Manual Typst files (main, 9 chapters, 6 figure modules)
     let typ_files = [

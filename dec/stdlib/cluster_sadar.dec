@@ -531,15 +531,24 @@ dec walk_window_in_win(acc: WalkScanAcc, st: WalkStep, is_hinge: num, is_polar: 
     let p_legs1 = p_legs0 + select(is_polar, 1, 0)
     let out_t1 = select(is_polar and l_stg0 == 0, st.role_trit, out_t0)
     let l_stg1 = select(
-        is_polar,
+        l_stg0 < 0,
+        -1,
         select(
-            l_stg0 == 0,
-            1,
-            select(l_stg0 == 2 and structural_eq(st.role_trit, -out_t0), 3, l_stg0),
+            is_polar,
+            select(
+                l_stg0 == 0,
+                1,
+                select(
+                    l_stg0 == 1,
+                    select(structural_eq(st.role_trit, out_t0), 1, -1),
+                    select(structural_eq(st.role_trit, -out_t0), 3, -1),
+                ),
+            ),
+            select(is_hinge, select(l_stg0 == 1, 2, -1), l_stg0),
         ),
-        select(is_hinge and l_stg0 == 1, 2, l_stg0),
     )
-    let closed_now = (st.v_to == c_start) and is_polar and (l_stg1 == 3) and (p_legs1 >= 2)
+    let at_origin = st.v_to == c_start
+    let closed_now = at_origin and is_polar and structural_eq(st.role_trit, -out_t0) and (l_stg1 == 3) and (p_legs1 >= 2)
     let cert_add = select(closed_now and vis1, 1, 0)
     WalkScanAcc(
         acc.ivs,
@@ -549,10 +558,10 @@ dec walk_window_in_win(acc: WalkScanAcc, st: WalkStep, is_hinge: num, is_polar: 
         st.chi_mu,
         st.cut,
         1,
-        select(closed_now, 0, p_legs1),
-        select(closed_now, 0, l_stg1),
-        select(closed_now, 0, out_t1),
-        select(closed_now, st.inside_after == 1, vis1),
+        select(at_origin, 0, p_legs1),
+        select(at_origin, 0, l_stg1),
+        select(at_origin, 0, out_t1),
+        select(at_origin, st.inside_after == 1, vis1),
         next_hf,
         acc.inward + d_in,
         acc.outward + d_out,

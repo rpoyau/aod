@@ -261,12 +261,13 @@ dec vch_carrier_step_traced(st: VchCarrierReplaySt, edge_bit: num, v_next: num, 
     let vis1 = select(now_in == 1, 1, st.visited_sensor)
     let step_trit = select(role_s == "+1", 1, select(role_s == "-1", -1, 0))
     let is_pol = step_trit != 0
+    let is_h = role_s == "0_H"
     let p_legs1 = st.phase_legs + select(is_pol, 1, 0)
     let out_t1 = select(is_pol and (st.leg_stage == 0), step_trit, st.outbound_trit)
     let l_stg1 = select(
         is_pol,
         select(st.leg_stage == 0, 1, select((st.leg_stage == 2) and (step_trit == -st.outbound_trit), 3, st.leg_stage)),
-        select(st.leg_stage == 1, 2, st.leg_stage),
+        select(is_h and (st.leg_stage == 1), 2, st.leg_stage),
     )
     let closed_bip = (v_next == st.start_v) and is_pol and (l_stg1 == 3) and (p_legs1 >= 2)
     let add_bip = select(closed_bip and (vis1 == 1), 1, 0)
@@ -726,15 +727,24 @@ dec vch_cert_scan_in_win(st: VchCertScanSt, next_has_lin: num, next_lin: [num], 
     let p_legs1 = p_legs0 + select(is_polar, 1, 0)
     let out_l1 = select(is_polar and l_stg0 == 0, step_lane_i, out_l0)
     let l_stg1 = select(
-        is_polar,
+        l_stg0 < 0,
+        -1,
         select(
-            l_stg0 == 0,
-            1,
-            select(l_stg0 == 2 and step_lane_i == (-out_l0), 3, l_stg0),
+            is_polar,
+            select(
+                l_stg0 == 0,
+                1,
+                select(
+                    l_stg0 == 1,
+                    select(structural_eq(step_lane_i, out_l0), 1, -1),
+                    select(structural_eq(step_lane_i, -out_l0), 3, -1),
+                ),
+            ),
+            select(is_hinge, select(l_stg0 == 1, 2, -1), l_stg0),
         ),
-        select(is_hinge and l_stg0 == 1, 2, l_stg0),
     )
-    let closed_now = (vt == c_start) and is_polar and (l_stg1 == 3) and (p_legs1 >= 2)
+    let at_origin = vt == c_start
+    let closed_now = at_origin and is_polar and structural_eq(step_lane_i, -out_l0) and (l_stg1 == 3) and (p_legs1 >= 2)
     let emit_cert = closed_now and (vis1 == 1)
     let pres = select(s_chi == 1, "AO", "OA")
     let cert_tok = select(
@@ -756,14 +766,14 @@ dec vch_cert_scan_in_win(st: VchCertScanSt, next_has_lin: num, next_lin: [num], 
         s_chi,
         s_cut,
         1,
-        select(closed_now, 0, p_legs1),
-        select(closed_now, 0, l_stg1),
-        select(closed_now, 0, out_l1),
-        select(closed_now, select(in_after == 1, 1, 0), vis1),
+        select(at_origin, 0, p_legs1),
+        select(at_origin, 0, l_stg1),
+        select(at_origin, 0, out_l1),
+        select(at_origin, select(in_after == 1, 1, 0), vis1),
         next_hf,
         st.walk_in + d_in,
         st.walk_out + d_out,
-        select(closed_now, empty_cs, cyc1),
+        select(at_origin, empty_cs, cyc1),
         sc1,
         select(emit_cert, push(st.certs, cert_tok), st.certs),
         select(emit_cert, push(st.paths, path_tok), st.paths),
