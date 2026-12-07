@@ -76,7 +76,7 @@
         "formulas (81 entries): UNCHANGED",
         "frozen_sha256: 6 relocated to archive/latex_baseline_98ddfa0/, 6 canonical typst/ counterparts + 20 boundary_sadar CSVs added, 18 representation/tooling/test digests updated"
       ],
-      "new_sha256": "a17a1874b391addeb3243f1b65e763786444d86c7e68a48acaeba7eeb5ea2461",
+      "new_sha256": "6bdf89fdac1167b79593010dbcebe8f614c383a544133fe64c0c2ed2c01fabad",
       "old_sha256": "10ee953f5005054e639993d97d1b1b20bbc4b8b1e0c079d22d9156fd07efbc24",
       "scientific_substance_changed": false,
       "scope": "representation_path_and_frozen_ledger_only"
@@ -137,7 +137,7 @@
     {
       "path": "dec/src/dec.dec",
       "reason": "Pure self-hosted dec compiler, standard library, and canonical 18-sector / 60-vector AOD reference engine",
-      "sha256": "94472a49a7bea9f6df1519d5f007ee6d27d0df83f4b62ec2918737ab2bef907b"
+      "sha256": "a469c3d674c3246c77cd30ed52d997af7fea14f6caae71e3aeccf18c048997d1"
     },
     {
       "path": "dec/stdlib/chamber.dec",
@@ -417,7 +417,7 @@
       "reason": "Representation/tooling update for Typst primary authority and pure self-hosted dec reference engine (scientific formulas/values unchanged)"
     },
     {
-      "new_sha256": "f23edb68531bae1aed379e470df737a4599efd8a35885270b21876a290b5a00c",
+      "new_sha256": "1f8709721199f2226eaf0a78d06251a652d87433b6916e5ec48dc74e69c7448b",
       "old_sha256": "7c19def3130f8c43a3e82a144ab9a4d2b9a320e131c6837b4f29a0d45ea31da9",
       "path": "tests/test_ci_release_builder.py",
       "reason": "Representation/tooling update for Typst primary authority and pure self-hosted dec reference engine (scientific formulas/values unchanged)"

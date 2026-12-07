@@ -4,11 +4,23 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::json::{dumps_compact, parse_strict_json_bytes, JsonValue};
-use super::rational::{BigInt, BigRational};
+use super::rational::{BigInt, BigRational, BigUint};
 use super::sha256::sha256_hex;
 
 pub const EVIDENCE_KIND_EMPIRICAL: &str = "trace_estimated_kernel";
 pub const EMPIRICAL_CONTRACT_V1: &str = "aod.markov.empirical.v1";
+
+pub fn sample_variance_denominator_big(trajectories: &BigUint) -> Result<BigUint, String> {
+    if trajectories <= &BigUint::one() {
+        return Err("sample variance denominator requires trajectories > 1".to_string());
+    }
+    let pred = trajectories.sub_exact(&BigUint::one())?;
+    Ok(trajectories.mul_ref(&pred))
+}
+
+pub fn sample_variance_denominator(trajectories: u64) -> Result<BigUint, String> {
+    sample_variance_denominator_big(&BigUint::from_u64(trajectories))
+}
 
 pub fn contains_bool(val: &JsonValue) -> bool {
     match val {
@@ -469,7 +481,7 @@ pub fn estimate_from_bytes(input_bytes: &[u8]) -> Result<JsonValue, String> {
                 ]),
             ));
         } else if n_ho == 0 {
-            let var_b = BigRational::from_u64_ratio(1, 4 * n_tr)?;
+            let var_b = BigRational::new(BigInt::one(), BigUint::from_u64(n_tr).mul_u32(4))?;
             per_state_entries.push((
                 st.clone(),
                 JsonValue::Object(vec![
@@ -499,8 +511,11 @@ pub fn estimate_from_bytes(input_bytes: &[u8]) -> Result<JsonValue, String> {
                 l1 = l1.add_ref(&ho_p.sub_ref(&row_p[di]).abs());
             }
             let tv_res = l1.mul_ref(&half);
-            let var_b = BigRational::from_u64_ratio(1, 4 * n_tr)?
-                .add_ref(&BigRational::from_u64_ratio(1, 4 * n_ho)?);
+            let var_b = BigRational::new(BigInt::one(), BigUint::from_u64(n_tr).mul_u32(4))?
+                .add_ref(&BigRational::new(
+                    BigInt::one(),
+                    BigUint::from_u64(n_ho).mul_u32(4),
+                )?);
             per_state_entries.push((
                 st.clone(),
                 JsonValue::Object(vec![
@@ -544,8 +559,8 @@ pub fn estimate_from_bytes(input_bytes: &[u8]) -> Result<JsonValue, String> {
                 let d = b.sub_ref(&mean_b);
                 sq_sum = sq_sum.add_ref(&d.mul_ref(&d));
             }
-            let denom = supported_held_transitions * (supported_held_transitions - 1);
-            let var = sq_sum.mul_ref(&BigRational::from_u64_ratio(1, denom)?);
+            let denom = sample_variance_denominator(supported_held_transitions)?;
+            let var = sq_sum.mul_ref(&BigRational::new(BigInt::one(), denom)?);
             var.to_canonical_string()
         } else {
             "undefined".to_string()
@@ -688,6 +703,55 @@ pub fn validate_empirical_bytes(record_bytes: &[u8]) -> Result<(), String> {
     validate_empirical_value(&record)
 }
 
+fn validate_steps_times_trajectories(
+    obj: &JsonValue,
+    path: &str,
+    total_transitions: &BigUint,
+    required: bool,
+) -> Result<(), String> {
+    let steps_opt = obj.obj_get("steps");
+    let traj_opt = obj.obj_get("trajectories");
+    if !required && steps_opt.is_none() && traj_opt.is_none() {
+        return Ok(());
+    }
+    let steps_bi = obj
+        .obj_req(path, "steps")?
+        .as_int(&format!("{path}.steps"))?;
+    let traj_bi = obj
+        .obj_req(path, "trajectories")?
+        .as_int(&format!("{path}.trajectories"))?;
+    if !steps_bi.is_positive() {
+        return Err(format!("{path}.steps: must be positive integer, got {steps_bi}"));
+    }
+    if !traj_bi.is_positive() {
+        return Err(format!(
+            "{path}.trajectories: must be positive integer, got {traj_bi}"
+        ));
+    }
+    let expected_total = steps_bi.magnitude().mul_ref(traj_bi.magnitude());
+    if total_transitions != &expected_total {
+        return Err(format!(
+            "{path}: total_transitions ({total_transitions}) != steps * trajectories ({} * {} = {expected_total})",
+            steps_bi, traj_bi
+        ));
+    }
+    if let Some(denom_v) = obj.obj_get("sample_variance_denominator") {
+        let denom_bi = denom_v.as_int(&format!("{path}.sample_variance_denominator"))?;
+        if !denom_bi.is_positive() {
+            return Err(format!(
+                "{path}.sample_variance_denominator: must be positive integer"
+            ));
+        }
+        let expected_denom = sample_variance_denominator_big(traj_bi.magnitude())?;
+        if denom_bi.magnitude() != &expected_denom {
+            return Err(format!(
+                "{path}.sample_variance_denominator: got {denom_bi}, expected trajectories * (trajectories - 1) = {expected_denom}"
+            ));
+        }
+    }
+    Ok(())
+}
+
 pub fn validate_empirical_value(record: &JsonValue) -> Result<(), String> {
     let _ = record.as_object("$")?;
     let contract = record.obj_req("$", "contract")?.as_str("$.contract")?;
@@ -709,6 +773,13 @@ pub fn validate_empirical_value(record: &JsonValue) -> Result<(), String> {
         return Err(format!("unsupported smoothing {sm:?}"));
     }
 
+    if let Some(rid_v) = record.obj_get("run_id") {
+        let rid = rid_v.as_str("$.run_id")?;
+        if rid.trim().is_empty() {
+            return Err("$.run_id: expected non-empty string".to_string());
+        }
+    }
+
     let ss_arr = record
         .obj_req("$", "state_space")?
         .as_array("$.state_space")?;
@@ -726,52 +797,6 @@ pub fn validate_empirical_value(record: &JsonValue) -> Result<(), String> {
         state_space.push(key);
     }
 
-    let tr_sum = record.obj_req("$", "train_summary")?;
-    let ho_sum = record.obj_req("$", "held_out_summary")?;
-    let tr_hids_arr = tr_sum
-        .obj_req("$.train_summary", "history_ids")?
-        .as_array("$.train_summary.history_ids")?;
-    let ho_hids_arr = ho_sum
-        .obj_req("$.held_out_summary", "history_ids")?
-        .as_array("$.held_out_summary.history_ids")?;
-    if tr_hids_arr.is_empty() || ho_hids_arr.is_empty() {
-        return Err("history_ids must be non-empty".to_string());
-    }
-    let mut tr_hids = BTreeSet::new();
-    for v in tr_hids_arr {
-        tr_hids.insert(v.as_str("train.history_id")?.to_string());
-    }
-    let mut ho_hids = BTreeSet::new();
-    for v in ho_hids_arr {
-        ho_hids.insert(v.as_str("held.history_id")?.to_string());
-    }
-    let shared_h: Vec<String> = tr_hids.intersection(&ho_hids).cloned().collect();
-    if !shared_h.is_empty() {
-        return Err(format!("record contains leaked history_ids: {shared_h:?}"));
-    }
-
-    let tr_lins_arr = tr_sum
-        .obj_req("$.train_summary", "lineage_ids")?
-        .as_array("$.train_summary.lineage_ids")?;
-    let ho_lins_arr = ho_sum
-        .obj_req("$.held_out_summary", "lineage_ids")?
-        .as_array("$.held_out_summary.lineage_ids")?;
-    if tr_lins_arr.is_empty() || ho_lins_arr.is_empty() {
-        return Err("lineage_ids must be non-empty".to_string());
-    }
-    let mut tr_lins = BTreeSet::new();
-    for v in tr_lins_arr {
-        tr_lins.insert(v.as_str("train.lineage_id")?.to_string());
-    }
-    let mut ho_lins = BTreeSet::new();
-    for v in ho_lins_arr {
-        ho_lins.insert(v.as_str("held.lineage_id")?.to_string());
-    }
-    let shared_l: Vec<String> = tr_lins.intersection(&ho_lins).cloned().collect();
-    if !shared_l.is_empty() {
-        return Err(format!("record contains leaked lineage_ids: {shared_l:?}"));
-    }
-
     let rows = record.obj_req("$", "state_rows")?.as_object("$.state_rows")?;
     if rows.is_empty() {
         return Err("state_rows must be a non-empty object".to_string());
@@ -780,6 +805,9 @@ pub fn validate_empirical_value(record: &JsonValue) -> Result<(), String> {
     if row_keys != state_space_set {
         return Err("state_rows keys must match declared state_space".to_string());
     }
+
+    let mut total_row_exposure = BigUint::zero();
+    let mut row_exposure_by_state: BTreeMap<String, BigInt> = BTreeMap::new();
 
     for (st, row) in rows {
         let rpath = format!("state_rows[{st:?}]");
@@ -794,6 +822,8 @@ pub fn validate_empirical_value(record: &JsonValue) -> Result<(), String> {
         if exp_bi.is_negative() {
             return Err(format!("{rpath}.exposure_count must be non-negative"));
         }
+        total_row_exposure = total_row_exposure.add_ref(exp_bi.magnitude());
+        row_exposure_by_state.insert(st.clone(), exp_bi.clone());
 
         let tc_entries = row
             .obj_req(&rpath, "transition_counts")?
@@ -915,5 +945,304 @@ pub fn validate_empirical_value(record: &JsonValue) -> Result<(), String> {
         }
     }
 
+    let has_split_summaries =
+        record.obj_get("train_summary").is_some() || record.obj_get("held_out_summary").is_some();
+
+    if has_split_summaries {
+        let tr_sum = record.obj_req("$", "train_summary")?;
+        let ho_sum = record.obj_req("$", "held_out_summary")?;
+        let tr_hids_arr = tr_sum
+            .obj_req("$.train_summary", "history_ids")?
+            .as_array("$.train_summary.history_ids")?;
+        let ho_hids_arr = ho_sum
+            .obj_req("$.held_out_summary", "history_ids")?
+            .as_array("$.held_out_summary.history_ids")?;
+        if tr_hids_arr.is_empty() || ho_hids_arr.is_empty() {
+            return Err("history_ids must be non-empty".to_string());
+        }
+        let mut tr_hids = BTreeSet::new();
+        for v in tr_hids_arr {
+            let s = v.as_str("train.history_id")?;
+            if s.trim().is_empty() {
+                return Err("train_summary.history_ids entries must be non-empty".to_string());
+            }
+            tr_hids.insert(s.to_string());
+        }
+        let mut ho_hids = BTreeSet::new();
+        for v in ho_hids_arr {
+            let s = v.as_str("held.history_id")?;
+            if s.trim().is_empty() {
+                return Err("held_out_summary.history_ids entries must be non-empty".to_string());
+            }
+            ho_hids.insert(s.to_string());
+        }
+        let shared_h: Vec<String> = tr_hids.intersection(&ho_hids).cloned().collect();
+        if !shared_h.is_empty() {
+            return Err(format!("record contains leaked history_ids: {shared_h:?}"));
+        }
+
+        let tr_lins_arr = tr_sum
+            .obj_req("$.train_summary", "lineage_ids")?
+            .as_array("$.train_summary.lineage_ids")?;
+        let ho_lins_arr = ho_sum
+            .obj_req("$.held_out_summary", "lineage_ids")?
+            .as_array("$.held_out_summary.lineage_ids")?;
+        if tr_lins_arr.is_empty() || ho_lins_arr.is_empty() {
+            return Err("lineage_ids must be non-empty".to_string());
+        }
+        let mut tr_lins = BTreeSet::new();
+        for v in tr_lins_arr {
+            let s = v.as_str("train.lineage_id")?;
+            if s.trim().is_empty() {
+                return Err("train_summary.lineage_ids entries must be non-empty".to_string());
+            }
+            tr_lins.insert(s.to_string());
+        }
+        let mut ho_lins = BTreeSet::new();
+        for v in ho_lins_arr {
+            let s = v.as_str("held.lineage_id")?;
+            if s.trim().is_empty() {
+                return Err("held_out_summary.lineage_ids entries must be non-empty".to_string());
+            }
+            ho_lins.insert(s.to_string());
+        }
+        let shared_l: Vec<String> = tr_lins.intersection(&ho_lins).cloned().collect();
+        if !shared_l.is_empty() {
+            return Err(format!("record contains leaked lineage_ids: {shared_l:?}"));
+        }
+
+        let tr_tot_bi = tr_sum
+            .obj_req("$.train_summary", "total_transitions")?
+            .as_int("$.train_summary.total_transitions")?;
+        if tr_tot_bi.is_negative() {
+            return Err("$.train_summary.total_transitions must be non-negative".to_string());
+        }
+        if tr_tot_bi.magnitude() != &total_row_exposure {
+            return Err(format!(
+                "$.train_summary.total_transitions ({tr_tot_bi}) disagrees with sum(exposure_count) ({total_row_exposure})"
+            ));
+        }
+        validate_steps_times_trajectories(
+            tr_sum,
+            "$.train_summary",
+            tr_tot_bi.magnitude(),
+            false,
+        )?;
+        validate_steps_times_trajectories(record, "$", tr_tot_bi.magnitude(), false)?;
+
+        let ho_tot_bi = ho_sum
+            .obj_req("$.held_out_summary", "total_transitions")?
+            .as_int("$.held_out_summary.total_transitions")?;
+        if ho_tot_bi.is_negative() {
+            return Err("$.held_out_summary.total_transitions must be non-negative".to_string());
+        }
+        validate_steps_times_trajectories(
+            ho_sum,
+            "$.held_out_summary",
+            ho_tot_bi.magnitude(),
+            false,
+        )?;
+
+        let ho_eval = record.obj_req("$", "held_out_evaluation")?;
+        let _ = ho_eval.as_object("$.held_out_evaluation")?;
+        let sup_bi = ho_eval
+            .obj_req("$.held_out_evaluation", "supported_transitions")?
+            .as_int("$.held_out_evaluation.supported_transitions")?;
+        let und_bi = ho_eval
+            .obj_req("$.held_out_evaluation", "undefined_row_transitions")?
+            .as_int("$.held_out_evaluation.undefined_row_transitions")?;
+        if sup_bi.is_negative() || und_bi.is_negative() {
+            return Err(
+                "$.held_out_evaluation transition counts must be non-negative".to_string(),
+            );
+        }
+        if &sup_bi.add_ref(und_bi) != ho_tot_bi {
+            return Err(format!(
+                "$.held_out_evaluation: supported_transitions ({sup_bi}) + undefined_row_transitions ({und_bi}) != held_out_summary.total_transitions ({ho_tot_bi})"
+            ));
+        }
+        let per_st = ho_eval
+            .obj_req("$.held_out_evaluation", "per_state")?
+            .as_object("$.held_out_evaluation.per_state")?;
+        let ps_keys: BTreeSet<String> = per_st.iter().map(|(k, _)| k.clone()).collect();
+        if ps_keys != state_space_set {
+            return Err(
+                "$.held_out_evaluation.per_state keys must match declared state_space".to_string(),
+            );
+        }
+        let mut ho_exp_sum = BigInt::zero();
+        for (st, ps_row) in per_st {
+            let pspath = format!("$.held_out_evaluation.per_state[{st:?}]");
+            let tr_e = ps_row
+                .obj_req(&pspath, "train_exposure_count")?
+                .as_int(&format!("{pspath}.train_exposure_count"))?;
+            if tr_e != &row_exposure_by_state[st] {
+                return Err(format!(
+                    "{pspath}.train_exposure_count ({tr_e}) != state_rows[{st:?}].exposure_count ({})",
+                    row_exposure_by_state[st]
+                ));
+            }
+            let ho_e = ps_row
+                .obj_req(&pspath, "held_out_exposure_count")?
+                .as_int(&format!("{pspath}.held_out_exposure_count"))?;
+            if ho_e.is_negative() {
+                return Err(format!("{pspath}.held_out_exposure_count must be non-negative"));
+            }
+            ho_exp_sum = ho_exp_sum.add_ref(ho_e);
+        }
+        if &ho_exp_sum != ho_tot_bi {
+            return Err(format!(
+                "$.held_out_evaluation.per_state: sum(held_out_exposure_count) ({ho_exp_sum}) != held_out_summary.total_transitions ({ho_tot_bi})"
+            ));
+        }
+    } else {
+        // Single-run fixed-horizon trajectory-ensemble empirical record:
+        // Requires non-empty `run_id`, `held_out_evaluation == false`, and `total_transitions == steps * trajectories`.
+        let rid = record.obj_req("$", "run_id")?.as_str("$.run_id")?;
+        if rid.trim().is_empty() {
+            return Err("$.run_id: expected non-empty string".to_string());
+        }
+        let ho_eval = record.obj_req("$", "held_out_evaluation")?;
+        if *ho_eval != JsonValue::Bool(false) {
+            return Err(
+                "$.held_out_evaluation: single-run empirical record requires held_out_evaluation == false"
+                    .to_string(),
+            );
+        }
+        let tot_bi = record
+            .obj_req("$", "total_transitions")?
+            .as_int("$.total_transitions")?;
+        if tot_bi.is_negative() {
+            return Err("$.total_transitions: must be non-negative integer".to_string());
+        }
+        validate_steps_times_trajectories(record, "$", tot_bi.magnitude(), true)?;
+        if tot_bi.magnitude() != &total_row_exposure {
+            return Err(format!(
+                "$.total_transitions ({tot_bi}) disagrees with sum(exposure_count) ({total_row_exposure})"
+            ));
+        }
+    }
+
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn valid_single_run_json() -> String {
+        r#"{
+  "contract": "aod.markov.empirical.v1",
+  "evidence_kind": "trace_estimated_kernel",
+  "smoothing": "none",
+  "run_id": "mc_q4_run_01",
+  "steps": 4,
+  "trajectories": 10,
+  "total_transitions": 40,
+  "held_out_evaluation": false,
+  "state_space": ["0", "1"],
+  "state_rows": {
+    "0": {
+      "state": "0",
+      "status": "supported",
+      "exposure_count": 25,
+      "transition_counts": {"0": 10, "1": 15},
+      "transition_masses": {"0": "2/5", "1": "3/5"}
+    },
+    "1": {
+      "state": "1",
+      "status": "supported",
+      "exposure_count": 15,
+      "transition_counts": {"0": 15},
+      "transition_masses": {"0": "1"}
+    }
+  }
+}"#
+        .to_string()
+    }
+
+    #[test]
+    fn reread_single_run_valid_and_negative_controls() {
+        let base = valid_single_run_json();
+        validate_empirical_bytes(base.as_bytes()).expect("valid single-run empirical record must pass");
+
+        // Negative 1a: total_transitions != steps * trajectories
+        let bad_prod = base.replace("\"total_transitions\": 40", "\"total_transitions\": 39");
+        let err_prod = validate_empirical_bytes(bad_prod.as_bytes()).unwrap_err();
+        assert!(err_prod.contains("steps * trajectories"), "unexpected err: {err_prod}");
+
+        // Negative 1b: 64-bit wrapping product spoof (2^33 * 2^32 == 2^65, wraps to 0 in u64, or (2^32 + 1) * 2^32 wraps to 2^32)
+        // Here steps = 4294967296 (2^32), trajectories = 4294967297 (2^32 + 1); wrapping u64 product would be 4294967296!
+        let wrap_spoof = r#"{
+  "contract": "aod.markov.empirical.v1",
+  "evidence_kind": "trace_estimated_kernel",
+  "smoothing": "none",
+  "run_id": "mc_wrap_spoof",
+  "steps": 4294967296,
+  "trajectories": 4294967297,
+  "total_transitions": 4294967296,
+  "held_out_evaluation": false,
+  "state_space": ["0"],
+  "state_rows": {
+    "0": {
+      "state": "0",
+      "status": "supported",
+      "exposure_count": 4294967296,
+      "transition_counts": {"0": 4294967296},
+      "transition_masses": {"0": "1"}
+    }
+  }
+}"#;
+        let err_wrap = validate_empirical_bytes(wrap_spoof.as_bytes()).unwrap_err();
+        assert!(err_wrap.contains("steps * trajectories"), "unexpected err: {err_wrap}");
+
+        // Negative 2: held_out_evaluation != false
+        let bad_ho = base.replace("\"held_out_evaluation\": false", "\"held_out_evaluation\": true");
+        let err_ho = validate_empirical_bytes(bad_ho.as_bytes()).unwrap_err();
+        assert!(err_ho.contains("held_out_evaluation == false"), "unexpected err: {err_ho}");
+
+        // Negative 3: empty run_id
+        let bad_rid = base.replace("\"run_id\": \"mc_q4_run_01\"", "\"run_id\": \"\"");
+        let err_rid = validate_empirical_bytes(bad_rid.as_bytes()).unwrap_err();
+        assert!(err_rid.contains("run_id"), "unexpected err: {err_rid}");
+    }
+
+    #[test]
+    fn large_trajectories_sample_variance_denominator_no_u64_overflow() {
+        // trajectories = 2^33 + 7 = 8589934599 => n * (n - 1) = 73786976406507356202 > u64::MAX (18446744073709551615)
+        let large_n: u64 = (1_u64 << 33) + 7;
+        let denom = sample_variance_denominator(large_n).unwrap();
+        let exp = BigUint::from_dec_str("73786976406507356202").unwrap();
+        assert_eq!(denom, exp);
+        assert!(denom.to_u64().is_none(), "denominator must exceed u64::MAX without overflow");
+
+        // Negative: trajectories <= 1 rejected
+        assert!(sample_variance_denominator(0).is_err());
+        assert!(sample_variance_denominator(1).is_err());
+
+        // Negative: mismatched sample_variance_denominator in reread JSON rejected
+        let bad_denom = r#"{
+  "contract": "aod.markov.empirical.v1",
+  "evidence_kind": "trace_estimated_kernel",
+  "smoothing": "none",
+  "run_id": "mc_large_var",
+  "steps": 1,
+  "trajectories": 8589934599,
+  "total_transitions": 8589934599,
+  "sample_variance_denominator": 12345,
+  "held_out_evaluation": false,
+  "state_space": ["0"],
+  "state_rows": {
+    "0": {
+      "state": "0",
+      "status": "supported",
+      "exposure_count": 8589934599,
+      "transition_counts": {"0": 8589934599},
+      "transition_masses": {"0": "1"}
+    }
+  }
+}"#;
+        let err_d = validate_empirical_bytes(bad_denom.as_bytes()).unwrap_err();
+        assert!(err_d.contains("sample_variance_denominator"), "unexpected err: {err_d}");
+    }
 }

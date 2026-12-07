@@ -171,7 +171,8 @@ def expected_source_inventory(root):
         'historical_metrology/source_bindings.json', 'temporal_anchor/source_members.json',
         'temporal_anchor/inputs.json', 'temporal_anchor/report.json',
         'temporal_anchor/cases/baseline.json.gz', 'temporal_anchor/cases/second_support_pair.json.gz',
-        'temporal_anchor/cases/compared_population.json.gz', 'temporal_anchor/cases/reference_exposure.json.gz'))
+        'temporal_anchor/cases/compared_population.json.gz', 'temporal_anchor/cases/reference_exposure.json.gz',
+        'markov/setups/r05_q4_3d_cubic.json'))
     historical = root / 'manual/data/historical_metrology'
     paths.update(historical / name for name in json.loads((historical / 'source_bindings.json').read_text())['files'])
     anchor = root / 'manual/data/temporal_anchor'

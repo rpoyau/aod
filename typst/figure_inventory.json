@@ -1497,13 +1497,13 @@
       "generator_script": null,
       "generator_script_sha256": null,
       "data_sources": [],
-      "provenance_notes": "Self-hosted pure-num 5-boundary Manual calculation spine referencing dec (stage2 == stage3) and dec-engine (18 sectors, 163 covered files, 60/60 golden vectors RC-001..RC-052 + SD-001..SD-008, 52 live CSV-bound tables).",
+      "provenance_notes": "Self-hosted pure-num 5-boundary Manual calculation spine referencing dec (stage2 == stage3) and dec-engine (18 sectors, 166 covered files, 60/60 golden vectors RC-001..RC-052 + SD-001..SD-008, 53 live CSV-bound tables).",
       "target_typst_component": "typst/lib/figures/manual/five_boundary_calculation_spine.typ",
       "target_exported_pdf": "latex/manual/figures/generated/five-boundary-calculation-spine.pdf",
       "conversion_status": "AUTHORED_NATIVE_VECTOR",
-      "typst_component_sha256": "160655d809309be69649779e2dcb1752b5f5381a62cf215ec47bbdca89f37d74",
-      "exported_pdf_sha256": "f7adef8cea95366e1507d81eece8870e43641de980d3212ddf894039c1b35667",
-      "exported_pdf_bytes": 47370,
+      "typst_component_sha256": "a3af0577b00f7ca731af0b1d093a41c9d7267d8277931df8602d4839cbe647dc",
+      "exported_pdf_sha256": "27600c4659d158c9fd70c9bc5ad022e2c184fb5a1bf7959601d90e74994cd763",
+      "exported_pdf_bytes": 47367,
       "exported_page_points": [
         425.197,
         252.283
@@ -1542,8 +1542,8 @@
       "target_exported_pdf": "latex/manual/figures/generated/native-closure-q4-dec-walk.pdf",
       "conversion_status": "AUTHORED_NATIVE_VECTOR",
       "typst_component_sha256": "9c6738e2ed895cea2335c7b66a81f709c3e4a5c43b98fd83167d0510add34cc9",
-      "exported_pdf_sha256": "d7de09683452394402d8301e39472d7b33723e5b452e3e8039905aeb903d89ba",
-      "exported_pdf_bytes": 40079,
+      "exported_pdf_sha256": "073597129b6df3d4c8875a6c627eeb05f40d14398ea75c35a48668457ee661a9",
+      "exported_pdf_bytes": 51377,
       "exported_page_points": [
         425.197,
         249.449
@@ -1614,8 +1614,8 @@
       "target_exported_pdf": "latex/manual/figures/generated/cell-staircase-fold-boundary.pdf",
       "conversion_status": "AUTHORED_NATIVE_VECTOR",
       "typst_component_sha256": "008d11597f19c2e374746cd11cc62da4665c1bcb9d2788f44b3e3b0180f7c036",
-      "exported_pdf_sha256": "0561476591629e6fd89bee418e99b8053fd3729d84402036babc6b65e50ef947",
-      "exported_pdf_bytes": 57881,
+      "exported_pdf_sha256": "f1befc12ec1281a935127a2e5f6c6582af3aaf6593219ce426e66d0eefe59f36",
+      "exported_pdf_bytes": 58740,
       "exported_page_points": [
         425.197,
         260.787
@@ -1690,8 +1690,8 @@
       "target_exported_pdf": "latex/manual/figures/generated/temporal-si-bridge-feynman.pdf",
       "conversion_status": "AUTHORED_NATIVE_VECTOR",
       "typst_component_sha256": "051e4fbbd5c7a2ae4add2e53a31a9998e7af7e5d40082d8c1ad879b4fb1372b1",
-      "exported_pdf_sha256": "3a16fc865bcc997a503f85fe652643b0c39aba2a12f526f7f57790af65e92850",
-      "exported_pdf_bytes": 53934,
+      "exported_pdf_sha256": "c1734ad368d5131a98b2babb990844fee7df3e69f8b0d3f77aed6d661865bd01",
+      "exported_pdf_bytes": 59314,
       "exported_page_points": [
         425.197,
         286.299
@@ -1729,9 +1729,9 @@
       "target_typst_component": "typst/lib/figures/manual/short_window_boundary_feynman.typ",
       "target_exported_pdf": "latex/manual/figures/generated/short-window-boundary-feynman.pdf",
       "conversion_status": "AUTHORED_NATIVE_VECTOR",
-      "typst_component_sha256": "7ab614666aa4a76529d0c41ee56826d5f91b4a65a701f9caff9555d0ed648797",
-      "exported_pdf_sha256": "519fb85ccf1097ea8f15358039019d5217dbb4f4659d68db025ec374aec1f0e6",
-      "exported_pdf_bytes": 41193,
+      "typst_component_sha256": "c6297e429af2477b2619c44d4a7922539e46b90ac95bb175810c9e5650e08e81",
+      "exported_pdf_sha256": "f61d9dfed3373af1416aedbd759b479ea51f0d40e3db2cb65f1b2331dada7de0",
+      "exported_pdf_bytes": 52121,
       "exported_page_points": [
         425.197,
         266.457
@@ -1953,13 +1953,13 @@
           "sha256": "2f13d1b0f1b1c171cdfa15abe9ecdef4aeeaac18f61be281bc766e509d1b79cd"
         }
       ],
-      "provenance_notes": "Self-hosted dec / dec-engine live CSV-driven master registry atlas reading engine_golden_registry_live.csv (60 vectors, 18 sectors, 163 covered files, 44 CSVs), rest_energy_sadar_debris_atlas.csv, and solar_o0_boundary_dec_audit.csv.",
+      "provenance_notes": "Self-hosted dec / dec-engine live CSV-driven master registry atlas reading engine_golden_registry_live.csv (60 vectors, 18 sectors, 166 covered files, 47 CSVs), rest_energy_sadar_debris_atlas.csv, and solar_o0_boundary_dec_audit.csv.",
       "target_typst_component": "typst/lib/figures/manual/registry_engine_coverage_atlas.typ",
       "target_exported_pdf": "latex/manual/figures/generated/registry-engine-coverage-atlas.pdf",
       "conversion_status": "AUTHORED_NATIVE_VECTOR",
-      "typst_component_sha256": "c5eee188aeb65371c80e9d2cfa9cce55fa7aab27da891524bd2690a22b8a003e",
-      "exported_pdf_sha256": "8e773bee8053e122bc2da1be175486afd4f723170311a15be9702538cd85fd76",
-      "exported_pdf_bytes": 32863,
+      "typst_component_sha256": "1448e1673f8e83131c7658561f7b68c9fa8ea336ec50798d649003c9bb6da58b",
+      "exported_pdf_sha256": "837ab5b0e5c1a3716ac8eebb14772cee2db7f5e2adc1d6aa8c63a2e75d5480d9",
+      "exported_pdf_bytes": 32987,
       "exported_page_points": [
         425.197,
         266.457

@@ -7456,6 +7456,22 @@ dec parse_enum_pat_val(toks: [Tok], pos: num, enums: [EnumDef]) -> PatLitOut:
     assert vidx >= 0
     PatLitOut(id_pos + 1, vidx)
 
+dec fail_dup_arm_param(p_nm: [num]) -> num:
+    let _w = __dec_jit_write_fd(2, cb3("compile error: duplicate parameter name: ", p_nm, "\n"))
+    assert 0 == 1
+    0
+
+dec check_arm_param_unique(locals: [LocalVar], p_nm: [num], is_bind: num) -> num:
+    select(
+        (not is_bind) or p_nm == "_",
+        1,
+        select(
+            find_local_idx_loop(locals, p_nm, len(locals) - 1) < 0,
+            1,
+            fail_dup_arm_param(p_nm),
+        ),
+    )
+
 dec parse_arm_params(toks: [Tok], structs: [StructDef], enums: [EnumDef], acc: ArmParamAcc) -> ArmParamAcc:
     select(
         toks[acc.pos].kind == TK_RPAREN,
@@ -7474,6 +7490,7 @@ dec parse_arm_param_one(toks: [Tok], structs: [StructDef], enums: [EnumDef], acc
     )
     assert toks[pat_lit.pos].kind == TK_COLON
     let tp = parse_type_toks(toks, pat_lit.pos + 1, structs, enums)
+    let _uniq = check_arm_param_unique(acc.locals, toks[p].text, is_bind)
     let next_locals = select(
         is_bind and toks[p].text != "_",
         push(acc.locals, LocalVar(toks[p].text, acc.idx, tp.ty)),

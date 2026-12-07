@@ -431,12 +431,56 @@ def estimate_kernel_and_evaluate(
     return record
 
 
+def sample_variance_denominator(trajectories: int) -> int:
+    """Return exact integer sample-variance denominator ``n * (n - 1)`` without fixed-width overflow."""
+    if type(trajectories) is not int or trajectories <= 1:
+        raise ValueError(
+            f"sample_variance_denominator requires trajectories >= 2 int, got {trajectories!r}"
+        )
+    return trajectories * (trajectories - 1)
+
+
+def _validate_steps_times_trajectories(
+    obj: dict[str, Any],
+    path: str,
+    total_transitions: int,
+    *,
+    required: bool,
+) -> None:
+    has_steps = "steps" in obj
+    has_traj = "trajectories" in obj
+    if not required and not has_steps and not has_traj:
+        return
+    steps = obj.get("steps")
+    traj = obj.get("trajectories")
+    if type(steps) is not int or steps <= 0:
+        raise ValueError(f"{path}.steps: must be positive integer, got {steps!r}")
+    if type(traj) is not int or traj <= 0:
+        raise ValueError(f"{path}.trajectories: must be positive integer, got {traj!r}")
+    expected_total = steps * traj
+    if total_transitions != expected_total:
+        raise ValueError(
+            f"{path}: total_transitions ({total_transitions}) != steps * trajectories ({steps} * {traj} = {expected_total})"
+        )
+    if "sample_variance_denominator" in obj:
+        denom = obj.get("sample_variance_denominator")
+        if type(denom) is not int or denom <= 0:
+            raise ValueError(f"{path}.sample_variance_denominator: must be positive integer")
+        expected_denom = sample_variance_denominator(traj)
+        if denom != expected_denom:
+            raise ValueError(
+                f"{path}.sample_variance_denominator: got {denom}, expected trajectories * (trajectories - 1) = {expected_denom}"
+            )
+
+
 def validate_estimated_kernel_record(record: dict[str, Any]) -> None:
     """Validate an estimated-kernel record on production and reread.
 
     Enforces:
     - Canonical, collision-free declared ``state_space`` with no duplicates;
-    - Disjoint train/held-out ``history_ids`` and ``lineage_ids``;
+    - Disjoint train/held-out ``history_ids`` and ``lineage_ids`` on split records,
+      or non-empty ``run_id``, ``held_out_evaluation == False``, and
+      ``total_transitions == steps * trajectories`` on single-run records;
     - Every row key and destination key in ``transition_counts`` and ``transition_masses``
       belongs to ``state_space``;
     - Strict non-negative integer counts (rejecting ``bool``) summing to ``exposure_count``;
@@ -460,6 +504,11 @@ def validate_estimated_kernel_record(record: dict[str, Any]) -> None:
     if record.get("smoothing") != "none":
         raise ValueError(f"unsupported smoothing {record.get('smoothing')!r}")
 
+    if "run_id" in record:
+        rid = record.get("run_id")
+        if type(rid) is not str or not rid.strip():
+            raise ValueError("$.run_id: expected non-empty string")
+
     state_space_raw = record.get("state_space")
     if not isinstance(state_space_raw, list) or len(state_space_raw) == 0:
         raise ValueError("state_space must be a non-empty list of canonical state keys")
@@ -472,26 +521,6 @@ def validate_estimated_kernel_record(record: dict[str, Any]) -> None:
         state_space_set.add(key)
         state_space.append(key)
 
-    tr_sum = record.get("train_summary")
-    ho_sum = record.get("held_out_summary")
-    if not isinstance(tr_sum, dict) or not isinstance(ho_sum, dict):
-        raise ValueError("train_summary and held_out_summary must be JSON objects")
-    tr_hids = tr_sum.get("history_ids")
-    ho_hids = ho_sum.get("history_ids")
-    if not isinstance(tr_hids, list) or not tr_hids or not isinstance(ho_hids, list) or not ho_hids:
-        raise ValueError("train_summary.history_ids and held_out_summary.history_ids must be non-empty lists")
-    tr_lins = tr_sum.get("lineage_ids")
-    ho_lins = ho_sum.get("lineage_ids")
-    if not isinstance(tr_lins, list) or not tr_lins or not isinstance(ho_lins, list) or not ho_lins:
-        raise ValueError("train_summary.lineage_ids and held_out_summary.lineage_ids must be non-empty lists")
-
-    overlap_hids = set(tr_hids) & set(ho_hids)
-    if overlap_hids:
-        raise ValueError(f"record contains leaked history_ids: {sorted(overlap_hids)}")
-    overlap_lin = set(tr_lins) & set(ho_lins)
-    if overlap_lin:
-        raise ValueError(f"record contains leaked lineage_ids: {sorted(overlap_lin)}")
-
     rows = record.get("state_rows")
     if not isinstance(rows, dict) or not rows:
         raise ValueError("state_rows must be a non-empty object")
@@ -502,6 +531,9 @@ def validate_estimated_kernel_record(record: dict[str, Any]) -> None:
         raise ValueError(
             f"state_rows keys must match declared state_space (missing={missing_rows}, unexpected={extra_rows})"
         )
+
+    total_row_exposure = 0
+    row_exposure_by_state: dict[str, int] = {}
 
     for st, row in rows.items():
         if st not in state_space_set:
@@ -516,6 +548,8 @@ def validate_estimated_kernel_record(record: dict[str, Any]) -> None:
         exp_n = row.get("exposure_count")
         if type(exp_n) is not int or exp_n < 0:
             raise ValueError(f"state_rows[{st!r}].exposure_count must be a non-negative int")
+        total_row_exposure += exp_n
+        row_exposure_by_state[st] = exp_n
 
         t_counts = row.get("transition_counts")
         if not isinstance(t_counts, dict):
@@ -610,3 +644,101 @@ def validate_estimated_kernel_record(record: dict[str, Any]) -> None:
                     raise ValueError(
                         f"state_rows[{st!r}].unobserved_transitions mismatch: got {unobserved}, expected {expected_unobs}"
                     )
+
+    has_split_summaries = ("train_summary" in record) or ("held_out_summary" in record)
+    if has_split_summaries:
+        tr_sum = record.get("train_summary")
+        ho_sum = record.get("held_out_summary")
+        if not isinstance(tr_sum, dict) or not isinstance(ho_sum, dict):
+            raise ValueError("train_summary and held_out_summary must be JSON objects")
+        tr_hids = tr_sum.get("history_ids")
+        ho_hids = ho_sum.get("history_ids")
+        if (
+            not isinstance(tr_hids, list)
+            or not tr_hids
+            or not isinstance(ho_hids, list)
+            or not ho_hids
+            or any(type(s) is not str or not s.strip() for s in (*tr_hids, *ho_hids))
+        ):
+            raise ValueError("train_summary.history_ids and held_out_summary.history_ids must be non-empty string lists")
+        tr_lins = tr_sum.get("lineage_ids")
+        ho_lins = ho_sum.get("lineage_ids")
+        if (
+            not isinstance(tr_lins, list)
+            or not tr_lins
+            or not isinstance(ho_lins, list)
+            or not ho_lins
+            or any(type(s) is not str or not s.strip() for s in (*tr_lins, *ho_lins))
+        ):
+            raise ValueError("train_summary.lineage_ids and held_out_summary.lineage_ids must be non-empty string lists")
+
+        overlap_hids = set(tr_hids) & set(ho_hids)
+        if overlap_hids:
+            raise ValueError(f"record contains leaked history_ids: {sorted(overlap_hids)}")
+        overlap_lin = set(tr_lins) & set(ho_lins)
+        if overlap_lin:
+            raise ValueError(f"record contains leaked lineage_ids: {sorted(overlap_lin)}")
+
+        tr_tot = tr_sum.get("total_transitions")
+        if type(tr_tot) is not int or tr_tot < 0:
+            raise ValueError("$.train_summary.total_transitions must be a non-negative int")
+        if tr_tot != total_row_exposure:
+            raise ValueError(
+                f"$.train_summary.total_transitions ({tr_tot}) disagrees with sum(exposure_count) ({total_row_exposure})"
+            )
+        _validate_steps_times_trajectories(tr_sum, "$.train_summary", tr_tot, required=False)
+        _validate_steps_times_trajectories(record, "$", tr_tot, required=False)
+
+        ho_tot = ho_sum.get("total_transitions")
+        if type(ho_tot) is not int or ho_tot < 0:
+            raise ValueError("$.held_out_summary.total_transitions must be a non-negative int")
+        _validate_steps_times_trajectories(ho_sum, "$.held_out_summary", ho_tot, required=False)
+
+        ho_eval = record.get("held_out_evaluation")
+        if not isinstance(ho_eval, dict):
+            raise ValueError("$.held_out_evaluation must be a JSON object on split empirical records")
+        sup_tr = ho_eval.get("supported_transitions")
+        und_tr = ho_eval.get("undefined_row_transitions")
+        if type(sup_tr) is not int or sup_tr < 0 or type(und_tr) is not int or und_tr < 0:
+            raise ValueError("$.held_out_evaluation transition counts must be non-negative ints")
+        if sup_tr + und_tr != ho_tot:
+            raise ValueError(
+                f"$.held_out_evaluation: supported_transitions ({sup_tr}) + undefined_row_transitions ({und_tr}) != held_out_summary.total_transitions ({ho_tot})"
+            )
+        per_st = ho_eval.get("per_state")
+        if not isinstance(per_st, dict) or set(per_st.keys()) != state_space_set:
+            raise ValueError("$.held_out_evaluation.per_state keys must match declared state_space")
+        ho_exp_sum = 0
+        for st, ps_row in per_st.items():
+            if not isinstance(ps_row, dict):
+                raise ValueError(f"$.held_out_evaluation.per_state[{st!r}] must be an object")
+            tr_e = ps_row.get("train_exposure_count")
+            if type(tr_e) is not int or tr_e != row_exposure_by_state[st]:
+                raise ValueError(
+                    f"$.held_out_evaluation.per_state[{st!r}].train_exposure_count ({tr_e!r}) != state_rows[{st!r}].exposure_count ({row_exposure_by_state[st]})"
+                )
+            ho_e = ps_row.get("held_out_exposure_count")
+            if type(ho_e) is not int or ho_e < 0:
+                raise ValueError(f"$.held_out_evaluation.per_state[{st!r}].held_out_exposure_count must be non-negative int")
+            ho_exp_sum += ho_e
+        if ho_exp_sum != ho_tot:
+            raise ValueError(
+                f"$.held_out_evaluation.per_state: sum(held_out_exposure_count) ({ho_exp_sum}) != held_out_summary.total_transitions ({ho_tot})"
+            )
+    else:
+        rid = record.get("run_id")
+        if type(rid) is not str or not rid.strip():
+            raise ValueError("$.run_id: expected non-empty string")
+        ho_eval = record.get("held_out_evaluation")
+        if type(ho_eval) is not bool or ho_eval is not False:
+            raise ValueError(
+                "$.held_out_evaluation: single-run empirical record requires held_out_evaluation == false"
+            )
+        tot_tr = record.get("total_transitions")
+        if type(tot_tr) is not int or tot_tr < 0:
+            raise ValueError("$.total_transitions: must be non-negative integer")
+        _validate_steps_times_trajectories(record, "$", tot_tr, required=True)
+        if tot_tr != total_row_exposure:
+            raise ValueError(
+                f"$.total_transitions ({tot_tr}) disagrees with sum(exposure_count) ({total_row_exposure})"
+            )

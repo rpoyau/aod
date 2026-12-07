@@ -6,6 +6,7 @@ All arithmetic uses exact integers and SymPy ``Rational`` / ``Matrix`` over ``QQ
 from __future__ import annotations
 
 from collections import Counter
+from fractions import Fraction
 import hashlib
 import itertools
 import json
@@ -195,42 +196,72 @@ def _enumerate_q4_paths(
     *,
     exclude_reversal: bool,
 ) -> tuple[int, list[dict[str, Any]], list[Rational], list[dict[str, Any]], list[Rational]]:
-    # Explicit path enumeration carrying exact SymPy Rational mass per trajectory.
-    frontier: list[tuple[int, int | None, Rational]] = [(origin_vertex, None, Rational(1, 1))]
-    for _ in range(steps):
-        next_frontier: list[tuple[int, int | None, Rational]] = []
-        for vertex, prev_axis, path_mass in frontier:
-            admissible = _admissible_q4_axes(axes, prev_axis, exclude_reversal=exclude_reversal)
-            if not admissible:
-                raise ValueError("empty admissible axis set during Q4 enumeration")
-            branch_prob = Rational(1, len(admissible))
-            for axis in admissible:
-                next_frontier.append((vertex ^ (1 << axis), axis, path_mass * branch_prob))
-        frontier = next_frontier
+    if steps < 1:
+        raise ValueError(f"Q4 window steps must be >= 1, got {steps}")
+    _hamming_weight_q4(origin_vertex)
 
-    total_paths = len(frontier)
+    # Exact 64-state ((vertex, incoming_axis) in 16 x 4) Fraction dynamic programming: O(64 * |axes| * steps).
+    adm0 = _admissible_q4_axes(axes, None, exclude_reversal=exclude_reversal)
+    if not adm0:
+        raise ValueError("empty admissible axis set during Q4 enumeration")
+    init_prob = Fraction(1, len(adm0))
     counts_by_state: dict[tuple[int, int], int] = {
         (v, ax): 0 for v in range(16) for ax in range(4)
     }
-    masses_by_state: dict[tuple[int, int], Rational] = {
-        (v, ax): Rational(0, 1) for v in range(16) for ax in range(4)
+    frac_by_state: dict[tuple[int, int], Fraction] = {
+        (v, ax): Fraction(0, 1) for v in range(16) for ax in range(4)
     }
+    for ax in adm0:
+        nxt_v = origin_vertex ^ (1 << ax)
+        counts_by_state[(nxt_v, ax)] += 1
+        frac_by_state[(nxt_v, ax)] += init_prob
+
+    if steps > 1:
+        transitions: dict[tuple[int, int], tuple[tuple[tuple[int, int], ...], Fraction]] = {}
+        for v in range(16):
+            for prev_ax in axes:
+                adm = _admissible_q4_axes(axes, prev_ax, exclude_reversal=exclude_reversal)
+                if adm:
+                    transitions[(v, prev_ax)] = (
+                        tuple((v ^ (1 << ax), ax) for ax in adm),
+                        Fraction(1, len(adm)),
+                    )
+        for _ in range(1, steps):
+            next_counts: dict[tuple[int, int], int] = {
+                (v, ax): 0 for v in range(16) for ax in range(4)
+            }
+            next_fracs: dict[tuple[int, int], Fraction] = {
+                (v, ax): Fraction(0, 1) for v in range(16) for ax in range(4)
+            }
+            for state_key, cnt in counts_by_state.items():
+                if cnt == 0:
+                    continue
+                if state_key not in transitions:
+                    raise ValueError("empty admissible axis set during Q4 enumeration")
+                dst_keys, bp = transitions[state_key]
+                step_mass = frac_by_state[state_key] * bp
+                for dst_key in dst_keys:
+                    next_counts[dst_key] += cnt
+                    next_fracs[dst_key] += step_mass
+            counts_by_state = next_counts
+            frac_by_state = next_fracs
+
+    total_paths = sum(counts_by_state.values())
     counts_by_shell: dict[int, int] = {shell: 0 for shell in shell_order}
-    masses_by_shell: dict[int, Rational] = {shell: Rational(0, 1) for shell in shell_order}
-    for vertex, last_axis, path_mass in frontier:
-        if last_axis is None:
-            raise RuntimeError("unexpected None incoming_axis after positive Q4 steps")
-        counts_by_state[(vertex, last_axis)] += 1
-        masses_by_state[(vertex, last_axis)] += path_mass
+    fracs_by_shell: dict[int, Fraction] = {shell: Fraction(0, 1) for shell in shell_order}
+    for (vertex, last_axis), cnt in counts_by_state.items():
+        f_mass = frac_by_state[(vertex, last_axis)]
+        if cnt == 0 and f_mass == 0:
+            continue
         shell = _hamming_weight_q4(vertex)
         if shell not in counts_by_shell:
             raise ValueError(f"endpoint Hamming weight {shell} missing from shell_order")
-        counts_by_shell[shell] += 1
-        masses_by_shell[shell] += path_mass
+        counts_by_shell[shell] += cnt
+        fracs_by_shell[shell] += f_mass
 
     if sum(counts_by_shell.values()) != total_paths:
         raise RuntimeError("Q4 path multiplicity conservation check failed")
-    if sum(masses_by_shell.values(), Rational(0, 1)) != Rational(1, 1):
+    if sum(fracs_by_shell.values(), Fraction(0, 1)) != Fraction(1, 1):
         raise RuntimeError("Q4 path probability normalization check failed")
 
     full_states: list[dict[str, Any]] = []
@@ -239,9 +270,10 @@ def _enumerate_q4_paths(
         sh = _hamming_weight_q4(v)
         for ax in range(4):
             sc = counts_by_state[(v, ax)]
-            sm = masses_by_state[(v, ax)]
-            if sm != Rational(sc, total_paths):
+            sf = frac_by_state[(v, ax)]
+            if sf != Fraction(sc, total_paths):
                 raise RuntimeError(f"Q4 equiprobable mass mismatch at state ({v}, {ax})")
+            sm = Rational(sf.numerator, sf.denominator)
             full_masses.append(sm)
             full_states.append(
                 {
@@ -257,9 +289,10 @@ def _enumerate_q4_paths(
     ordered_masses: list[Rational] = []
     for shell in shell_order:
         cnt = counts_by_shell[shell]
-        mass = masses_by_shell[shell]
-        if mass != Rational(cnt, total_paths):
+        sf = fracs_by_shell[shell]
+        if sf != Fraction(cnt, total_paths):
             raise RuntimeError(f"Q4 equiprobable mass mismatch in shell {shell}")
+        mass = Rational(sf.numerator, sf.denominator)
         ordered_masses.append(mass)
         bins.append(
             {
@@ -303,29 +336,46 @@ def _propagate_q4_edge64_shells(
 ) -> tuple[dict[int, list[Rational]], dict[int, list[Rational]]]:
     if max_step < 1:
         raise ValueError(f"max_step must be >= 1, got {max_step}")
-    mat = _build_q4_directed_edge_matrix(exclude_reversal=exclude_reversal)
-    init_entries = [Rational(0, 1) for _ in range(64)]
+    axes = (0, 1, 2, 3)
+    sparse_rows: list[tuple[tuple[int, ...], Fraction]] = []
+    for vertex in range(16):
+        for inc_axis in axes:
+            admissible = _admissible_q4_axes(axes, inc_axis, exclude_reversal=exclude_reversal)
+            step_prob = Fraction(1, len(admissible))
+            dsts = tuple(4 * (vertex ^ (1 << nxt_ax)) + nxt_ax for nxt_ax in admissible)
+            if step_prob * len(dsts) != Fraction(1, 1):
+                raise RuntimeError("64-edge Q4 matrix row is not stochastic")
+            sparse_rows.append((dsts, step_prob))
+
+    vec = [Fraction(0, 1) for _ in range(64)]
     for axis in range(4):
         first_vertex = origin_vertex ^ (1 << axis)
-        init_entries[4 * first_vertex + axis] = Rational(1, 4)
-    vec = Matrix(1, 64, init_entries)
-    if sum(vec, Rational(0, 1)) != Rational(1, 1):
+        vec[4 * first_vertex + axis] = Fraction(1, 4)
+    if sum(vec, Fraction(0, 1)) != Fraction(1, 1):
         raise RuntimeError("initial 64-edge Q4 vector does not sum to 1")
 
     laws_by_step: dict[int, list[Rational]] = {}
     full_by_step: dict[int, list[Rational]] = {}
     for step in range(1, max_step + 1):
         if step > 1:
-            vec = vec * mat
-        full_by_step[step] = [vec[0, idx] for idx in range(64)]
-        by_shell: dict[int, Rational] = {shell: Rational(0, 1) for shell in shell_order}
+            next_vec = [Fraction(0, 1) for _ in range(64)]
+            for src_idx, mass in enumerate(vec):
+                if mass == 0:
+                    continue
+                dsts, step_prob = sparse_rows[src_idx]
+                contrib = mass * step_prob
+                for dst_idx in dsts:
+                    next_vec[dst_idx] += contrib
+            vec = next_vec
+        full_by_step[step] = [Rational(f.numerator, f.denominator) for f in vec]
+        by_shell: dict[int, Fraction] = {shell: Fraction(0, 1) for shell in shell_order}
         for vertex in range(16):
             shell = _hamming_weight_q4(vertex)
-            v_mass = sum((vec[0, 4 * vertex + ax] for ax in range(4)), Rational(0, 1))
+            v_mass = sum((vec[4 * vertex + ax] for ax in range(4)), Fraction(0, 1))
             by_shell[shell] += v_mass
-        ordered = [by_shell[shell] for shell in shell_order]
-        if sum(ordered, Rational(0, 1)) != Rational(1, 1):
+        if sum(by_shell.values(), Fraction(0, 1)) != Fraction(1, 1):
             raise RuntimeError(f"64-edge Q4 shell law at step {step} does not sum to 1")
+        ordered = [Rational(by_shell[shell].numerator, by_shell[shell].denominator) for shell in shell_order]
         laws_by_step[step] = ordered
     return laws_by_step, full_by_step
 
@@ -442,7 +492,11 @@ def _solve_current_ring(
     }
 
 
-def _validate_setup_v1(doc: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+def _validate_setup_v1(
+    doc: dict[str, Any],
+    *,
+    strict_fixture_v1: bool = True,
+) -> tuple[dict[str, Any], dict[str, Any]]:
     _req_dict(doc, "$", _EXPECTED_TOP_KEYS)
 
     q4_raw = _req_dict(doc["r05_q4"], "$.r05_q4", _EXPECTED_Q4_KEYS)
@@ -475,9 +529,9 @@ def _validate_setup_v1(doc: dict[str, Any]) -> tuple[dict[str, Any], dict[str, A
         raise ValueError("$.r05_q4.window_steps: expected 2-element integer list [0, 4]")
     win_start = _req_strict_int(win_raw[0], "$.r05_q4.window_steps[0]")
     win_end = _req_strict_int(win_raw[1], "$.r05_q4.window_steps[1]")
-    if win_start != 0 or win_end <= 0:
+    if win_start != 0 or win_end <= 0 or win_end > 10_000:
         raise ValueError(f"$.r05_q4.window_steps: invalid window [{win_start}, {win_end}]")
-    if win_end != 4:
+    if strict_fixture_v1 and win_end != 4:
         raise ValueError(
             f"$.r05_q4.window_steps: contract {CONTRACT_V1} requires 4 moves [0, 4], got [{win_start}, {win_end}]"
         )
@@ -530,7 +584,7 @@ def _validate_setup_v1(doc: dict[str, Any]) -> tuple[dict[str, Any], dict[str, A
         raise ValueError(
             f"$.r07_current.sign_masses: sign masses must sum to 1, got {format_rational(mass_neg + mass_pos)}"
         )
-    if mass_neg != Rational(1, 2) or mass_pos != Rational(1, 2):
+    if strict_fixture_v1 and (mass_neg != Rational(1, 2) or mass_pos != Rational(1, 2)):
         raise ValueError(
             f"$.r07_current.sign_masses: contract {CONTRACT_V1} requires equiprobable ('1/2', '1/2')"
         )
@@ -619,12 +673,13 @@ def exact(
     if not isinstance(setup_bytes, bytes):
         raise TypeError(f"setup_bytes must be raw bytes, got {type(setup_bytes).__name__}")
 
+    strict_v1 = contract == CONTRACT_V1
     emit_full = include_full_states or (contract == CONTRACT_FULL_STATE_V1)
 
     # Hash original bytes before any decoding or normalization.
     setup_sha256 = hashlib.sha256(setup_bytes).hexdigest()
     doc = _parse_strict_json_bytes(setup_bytes)
-    q4_cfg, cur_cfg = _validate_setup_v1(doc)
+    q4_cfg, cur_cfg = _validate_setup_v1(doc, strict_fixture_v1=strict_v1)
 
     origin_vertex: int = q4_cfg["origin_vertex"]
     axes: tuple[int, ...] = q4_cfg["axes"]
@@ -633,7 +688,7 @@ def exact(
 
     pos_exclude = _q4_positive_excludes_reversal()
 
-    # 1. Exact path enumeration over Q4 for both cases.
+    # 1. Exact 64-state DP over Q4 for both cases.
     mem_total, mem_bins, mem_masses, mem_full_states, mem_full_masses = _enumerate_q4_paths(
         origin_vertex, axes, steps, shell_order, exclude_reversal=pos_exclude
     )
@@ -642,9 +697,10 @@ def exact(
     )
 
     # 2. Independent cross-verification via 64-directed-edge (16 vertices x 4 incoming axes)
-    #    row-stochastic matrices over SymPy QQ, extended through step 11 for adjacent-step TV.
+    #    row-stochastic propagation, extended through max(steps, 11) for adjacent-step TV.
+    max_tv_horizon = max(steps, 11)
     edge64_mem_laws, edge64_mem_full = _propagate_q4_edge64_shells(
-        origin_vertex, 11, shell_order, exclude_reversal=pos_exclude
+        origin_vertex, max_tv_horizon, shell_order, exclude_reversal=pos_exclude
     )
     edge64_rev_laws, edge64_rev_full = _propagate_q4_edge64_shells(
         origin_vertex, steps, shell_order, exclude_reversal=False
@@ -659,9 +715,9 @@ def exact(
         )
 
     dp_mem_laws = _integer_dp_q4_shells(
-        origin_vertex, 11, shell_order, exclude_reversal=pos_exclude
+        origin_vertex, max_tv_horizon, shell_order, exclude_reversal=pos_exclude
     )
-    for horizon in range(1, 12):
+    for horizon in range(1, max_tv_horizon + 1):
         if dp_mem_laws[horizon] != edge64_mem_laws[horizon]:
             raise RuntimeError(f"Q4 step-{horizon} mismatch between integer DP and 64-edge QQ matrix")
 

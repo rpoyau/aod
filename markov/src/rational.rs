@@ -229,6 +229,26 @@ impl BigUint {
         Ok((q, rem as u32))
     }
 
+    pub fn div_rem_u64(&self, divisor: u64) -> Result<(Self, u64), String> {
+        if divisor == 0 {
+            return Err("division by zero in BigUint::div_rem_u64".to_string());
+        }
+        if self.is_zero() {
+            return Ok((Self::zero(), 0));
+        }
+        let mut quot = vec![0_u32; self.limbs.len()];
+        let mut rem = 0_u128;
+        let d = divisor as u128;
+        for idx in (0..self.limbs.len()).rev() {
+            let cur = (rem << 32) | (self.limbs[idx] as u128);
+            quot[idx] = (cur / d) as u32;
+            rem = cur % d;
+        }
+        let mut q = Self { limbs: quot };
+        q.normalize();
+        Ok((q, rem as u64))
+    }
+
     pub fn div_rem(&self, divisor: &Self) -> Result<(Self, Self), String> {
         if divisor.is_zero() {
             return Err("division by zero in BigUint::div_rem".to_string());
@@ -236,9 +256,9 @@ impl BigUint {
         if self < divisor {
             return Ok((Self::zero(), self.clone()));
         }
-        if divisor.limbs.len() == 1 {
-            let (q, r) = self.div_rem_u32(divisor.limbs[0])?;
-            return Ok((q, Self::from_u64(r as u64)));
+        if let Some(d64) = divisor.to_u64() {
+            let (q, r) = self.div_rem_u64(d64)?;
+            return Ok((q, Self::from_u64(r)));
         }
         let mut quot = Self::zero();
         let mut rem = Self::zero();
@@ -260,6 +280,14 @@ impl BigUint {
 
     pub fn gcd(mut a: Self, mut b: Self) -> Self {
         while !b.is_zero() {
+            if let (Some(mut ua), Some(mut ub)) = (a.to_u64(), b.to_u64()) {
+                while ub != 0 {
+                    let r = ua % ub;
+                    ua = ub;
+                    ub = r;
+                }
+                return Self::from_u64(ua);
+            }
             let (_, r) = a.div_rem(&b).expect("non-zero b in gcd");
             a = b;
             b = r;
@@ -687,6 +715,10 @@ impl BigRational {
         }
         if other.is_zero() {
             return self.clone();
+        }
+        if self.den == other.den {
+            return Self::new(self.num.add_ref(&other.num), self.den.clone())
+                .expect("non-zero shared denominator");
         }
         let d1 = BigInt::from_parts(1, self.den.clone());
         let d2 = BigInt::from_parts(1, other.den.clone());

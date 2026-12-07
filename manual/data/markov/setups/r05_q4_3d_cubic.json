@@ -1,0 +1,34 @@
+{
+  "r05_q4": {
+    "model": "four-bit cube with single-axis flips",
+    "axes": [0, 1, 2, 3],
+    "origin_vertex": 0,
+    "initial_incoming_axis": null,
+    "path_law": "uniform over admissible axes at every step",
+    "window_steps": [0, 4],
+    "observable": "Hamming weight of the final vertex",
+    "shell_order": [0, 1, 2, 3, 4],
+    "cases": {
+      "incoming_axis_memory": "exclude immediate reversal",
+      "immediate_reversal_control": "allow immediate reversal"
+    }
+  },
+  "r07_current": {
+    "model": "conditional coupled-preparation first round",
+    "support": "ordered cyclic ring",
+    "initial_orientation_response": 0,
+    "initial_reflection_memory": 0,
+    "orientation_law": "independent signs on the carriers",
+    "sign_masses": {"-1": "1/2", "+1": "1/2"},
+    "commit_offset": "r[i] * (r[i] + r[previous])",
+    "boundary": "post-formation oriented contacts at the prepared outer closure",
+    "window": "end of formation through the first outer commit",
+    "observable": "sum -sign[i] * r[i] where offset[i] < offset[next]",
+    "duration_by_carrier": {"proton": 61, "neutron": 137, "electron": 9},
+    "rings": {
+      "1H": ["proton", "electron"],
+      "2H": ["proton", "neutron", "electron"],
+      "3H": ["proton", "neutron", "neutron", "electron"]
+    }
+  }
+}

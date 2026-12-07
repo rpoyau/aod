@@ -13,7 +13,7 @@
           (id: "boot", x: 3.35cm, y: 2.95cm, w: 6.2cm, h: 1.55cm, dy-in: 0.775cm, dy-out: 0.775cm, body: [*Pinned `BOOTSTRAP_SEED.json`* \ External `rpoyau/aod-dec` Stage-0 seed \ Compiles `dec/src/dec.dec` $->$ `stage1`]),
           (id: "self", x: 11.35cm, y: 2.95cm, w: 6.5cm, h: 1.55cm, dy-in: 0.775cm, dy-out: 0.775cm, body: [*3-Stage Fixed Point (`dec/src/dec.dec`)* \ `stage1` $->$ `stage2` $==$ `stage3` (SHA-256) \ Static libc-free Linux x86-64 ELF64]),
           (id: "aud", x: 3.35cm, y: 5.3cm, w: 6.2cm, h: 1.55cm, dy-in: 0.775cm, dy-out: 0.775cm, body: [*Self-Hosted Firewalls (`dec/tools/`)* \ `dec_fmt` | `dec_audit strict_num` \ `dec_docgen` | `dec_audit_pdf`]),
-          (id: "sim", x: 11.35cm, y: 5.3cm, w: 6.5cm, h: 1.55cm, dy-in: 0.775cm, dy-out: 0.775cm, body: [*Canonical Reference Engine #box[(`dec-engine`)]* \ `18` Manual I sectors (`163` data files) \ `60/60` golden vectors + `12` fixtures]),
+          (id: "sim", x: 11.35cm, y: 5.3cm, w: 6.5cm, h: 1.55cm, dy-in: 0.775cm, dy-out: 0.775cm, body: [*Canonical Reference Engine #box[(`dec-engine`)]* \ `18` Manual I sectors (`166` data files) \ `60/60` golden vectors + `12` fixtures]),
           (id: "out", x: 7.35cm, y: 7.55cm, w: 11.6cm, h: 1.35cm, dy-in: 0.675cm, dy-out: 0.675cm, body: [*Deterministic Typst `dec.pdf` + Live `dec` JSON Witnesses* \ `selfhost_num_witnesses.json` | Zero rasters (`pdfimages == 0`) | Zero Python / Rust]),
         ),
         (

@@ -1752,6 +1752,19 @@ def extract_tex_ordered(tex_raw: str, fname: str = "", emit_boundaries: bool = F
                 if cmd == "AOm":
                     buf.append(" AOmega ")
                     continue
+                if cmd in ("aodalpha", "aodtheta", "aodsigma", "aodleq", "aodgeq"):
+                    if i + 1 < n and t[i:i + 2] == "{}":
+                        i += 2
+                    buf.append(
+                        {
+                            "aodalpha": "\u03b1",
+                            "aodtheta": "\u03b8",
+                            "aodsigma": "\u03c3",
+                            "aodleq": "\u2264",
+                            "aodgeq": "\u2265",
+                        }[cmd]
+                    )
+                    continue
                 if cmd == "AODDocumentAuthor":
                     buf.append(" Reginald Poyau ")
                     continue
@@ -2553,6 +2566,17 @@ def _norm_cell_text(cell: str, is_typst: bool) -> str:
         s = re.sub(r"\\([_\-$#&%{}])", r"\1", s)
         s = re.sub(r"\$([^$]*)\$", lambda m: " " + str(parse_typst_math_ast(m.group(1))[0]) + " ", s)
     else:
+        probe = (
+            s.replace(r"\aodalpha{}", "\u03b1")
+            .replace(r"\aodtheta{}", "\u03b8")
+            .replace(r"\aodsigma{}", "\u03c3")
+            .replace(r"\aodleq{}", "\u2264")
+            .replace(r"\aodgeq{}", "\u2265")
+            .replace(r"\_", "_")
+        )
+        if probe in _CSV_UNICODE_MATH_LABEL_TO_TYPST:
+            return _norm_cell_text(_CSV_UNICODE_MATH_LABEL_TO_TYPST[probe], is_typst=True)
+        s = s.replace(r"$-$", "\u2212").replace(r"\allowbreak{}", "")
         s = re.sub(r"\\\((.*?)\\\)", lambda m: " " + str(parse_tex_math_ast(m.group(1))[0]) + " ", s)
         s = re.sub(r"\$([^$]*)\$", lambda m: " " + str(parse_tex_math_ast(m.group(1))[0]) + " ", s)
         s = re.sub(r"\\(?:texttt|path|url)\{([^}]*)\}", r"\1", s)
@@ -2562,6 +2586,8 @@ def _norm_cell_text(cell: str, is_typst: bool) -> str:
         s = re.sub(r"\\([_\-$#&%{}])", r"\1", s)
     s = norm_prose_typography(s)
     s = re.sub(r"\s+", " ", s).strip()
+    if re.fullmatch(r"\([+\-]?\d+(?:,\s*[+\-]?\d+)+\)", s):
+        s = re.sub(r",\s+", ",", s)
     return s
 
 
@@ -6555,6 +6581,15 @@ def _verify_source_and_content_parity_impl(
             yg_toks, yg_unsup = extract_typst_ordered(y_gen_text, typ_rel, root=root)
             require(not g_unsup, f"Unsupported generated TeX math constructs in latex/{tex_rel}: {sorted(set(g_unsup))}")
             require(not yg_unsup, f"Unsupported Typst math constructs in {typ_rel}: {sorted(set(yg_unsup))}")
+            def _canon_gen_pct(obj):
+                if obj == ("op", "%"):
+                    return ("sym", "%")
+                if isinstance(obj, tuple):
+                    return tuple(_canon_gen_pct(x) for x in obj)
+                return obj
+
+            g_toks = [(_canon_gen_pct(tk) if tk[0] == "MATH" else tk) for tk in g_toks]
+            yg_toks = [(_canon_gen_pct(tk) if tk[0] == "MATH" else tk) for tk in yg_toks]
             if g_toks != yg_toks:
                 sm = difflib.SequenceMatcher(None, g_toks, yg_toks)
                 for tag, i1, i2, j1, j2 in sm.get_opcodes():
@@ -6578,8 +6613,8 @@ def _verify_source_and_content_parity_impl(
         total_exported_figures = 0
         exported_by_comp: dict[str, dict] = {}
         for surf_name, fig_rel_dir, expected_count in (
-            ("main", "figures/generated", 13),
-            ("manual", "manual/figures/generated", 53),
+            ("main", "figures/generated", 15),
+            ("manual", "manual/figures/generated", 56),
         ):
             fig_dir = latex_root / fig_rel_dir
             fig_manifest_p = fig_dir / "FIGURE_MANIFEST.json"

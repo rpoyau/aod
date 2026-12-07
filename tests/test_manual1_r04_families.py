@@ -246,10 +246,7 @@ def _resolve_dec_engine_for_manual1(work_dir: Path) -> Path | None:
     env_dec = os.environ.get("AOD_DEC_BIN")
     if env_dec:
         dec_cands.append(Path(env_dec))
-    dec_cands.extend([
-        ROOT / "_build/bin/dec",
-        Path("/home/antigravity/rpoyau/r08_swarm_delivery/aod_compiler/dec_r08"),
-    ])
+    dec_cands.append(ROOT / "_build/bin/dec")
     w_dec = shutil.which("dec")
     if w_dec:
         dec_cands.append(Path(w_dec))

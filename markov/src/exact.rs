@@ -46,11 +46,11 @@ fn admissible_axes(axes: &[usize], prev_axis: Option<usize>, exclude_reversal: b
 
 #[derive(Clone, Debug)]
 struct Q4CaseEval {
-    total_paths: u64,
+    total_paths: BigUint,
     reachable_states: usize,
-    full_counts: [u64; 64],
+    full_counts: Vec<BigUint>,
     full_masses: Vec<BigRational>,
-    shell_counts: Vec<(usize, u64)>,
+    shell_counts: Vec<(usize, BigUint)>,
     shell_masses: Vec<BigRational>,
 }
 
@@ -61,47 +61,93 @@ fn enumerate_q4_paths(
     shell_order: &[usize],
     exclude_reversal: bool,
 ) -> Result<Q4CaseEval, String> {
-    let mut frontier: Vec<(usize, Option<usize>, BigRational)> =
-        vec![(origin_vertex, None, BigRational::one())];
+    if steps < 1 {
+        return Err(format!("Q4 window steps must be >= 1, got {steps}"));
+    }
+    let _ = hamming_weight_q4(origin_vertex)?;
 
-    for _ in 0..steps {
-        let mut next_frontier = Vec::new();
-        for (vertex, prev_axis, path_mass) in frontier {
-            let adm = admissible_axes(axes, prev_axis, exclude_reversal);
-            if adm.is_empty() {
-                return Err("empty admissible axis set during Q4 enumeration".to_string());
-            }
-            let branch_prob = BigRational::from_u64_ratio(1, adm.len() as u64)?;
-            for ax in adm {
-                next_frontier.push((vertex ^ (1 << ax), Some(ax), path_mass.mul_ref(&branch_prob)));
-            }
-        }
-        frontier = next_frontier;
+    // Exact 64-state ((vertex, incoming_axis) in 16 x 4) dynamic programming: O(64 * |axes| * steps).
+    let adm0 = admissible_axes(axes, None, exclude_reversal);
+    if adm0.is_empty() {
+        return Err("empty admissible axis set during Q4 enumeration".to_string());
+    }
+    let init_prob = BigRational::from_u64_ratio(1, adm0.len() as u64)?;
+    let mut full_counts = vec![BigUint::zero(); 64];
+    let mut full_masses = vec![BigRational::zero(); 64];
+    for ax in adm0 {
+        let nxt_v = origin_vertex ^ (1 << ax);
+        let dst = 4 * nxt_v + ax;
+        full_counts[dst] = full_counts[dst].add_u32(1);
+        full_masses[dst] = full_masses[dst].add_ref(&init_prob);
     }
 
-    let total_paths = frontier.len() as u64;
-    let mut full_counts = [0_u64; 64];
-    let mut full_masses = vec![BigRational::zero(); 64];
-    let mut counts_by_shell: BTreeMap<usize, u64> = shell_order.iter().map(|&s| (s, 0)).collect();
+    if steps > 1 {
+        let mut transitions: Vec<Option<(Vec<usize>, BigRational)>> = vec![None; 64];
+        for vertex in 0..16 {
+            for prev_ax in 0..4 {
+                if !axes.contains(&prev_ax) {
+                    continue;
+                }
+                let adm = admissible_axes(axes, Some(prev_ax), exclude_reversal);
+                if !adm.is_empty() {
+                    let bp = BigRational::from_u64_ratio(1, adm.len() as u64)?;
+                    let dsts: Vec<usize> = adm
+                        .into_iter()
+                        .map(|ax| 4 * (vertex ^ (1 << ax)) + ax)
+                        .collect();
+                    transitions[4 * vertex + prev_ax] = Some((dsts, bp));
+                }
+            }
+        }
+
+        for _ in 1..steps {
+            let mut next_counts = vec![BigUint::zero(); 64];
+            let mut next_masses = vec![BigRational::zero(); 64];
+            for src in 0..64 {
+                if full_counts[src].is_zero() {
+                    continue;
+                }
+                let (dsts, bp) = transitions[src]
+                    .as_ref()
+                    .ok_or_else(|| "empty admissible axis set during Q4 enumeration".to_string())?;
+                let step_mass = full_masses[src].mul_ref(bp);
+                for &dst in dsts {
+                    next_counts[dst] = next_counts[dst].add_ref(&full_counts[src]);
+                    next_masses[dst] = next_masses[dst].add_ref(&step_mass);
+                }
+            }
+            full_counts = next_counts;
+            full_masses = next_masses;
+        }
+    }
+
+    let mut total_paths = BigUint::zero();
+    let mut counts_by_shell: BTreeMap<usize, BigUint> =
+        shell_order.iter().map(|&s| (s, BigUint::zero())).collect();
     let mut masses_by_shell: BTreeMap<usize, BigRational> =
         shell_order.iter().map(|&s| (s, BigRational::zero())).collect();
 
-    for (vertex, last_axis, path_mass) in frontier {
-        let ax = last_axis.ok_or_else(|| "unexpected None incoming_axis after positive steps".to_string())?;
-        let state_idx = 4 * vertex + ax;
-        full_counts[state_idx] += 1;
-        full_masses[state_idx] = full_masses[state_idx].add_ref(&path_mass);
-
+    for vertex in 0..16 {
         let sh = hamming_weight_q4(vertex)?;
-        let c_entry = counts_by_shell
-            .get_mut(&sh)
-            .ok_or_else(|| format!("endpoint Hamming weight {sh} missing from shell_order"))?;
-        *c_entry += 1;
-        let m_entry = masses_by_shell.get_mut(&sh).unwrap();
-        *m_entry = m_entry.add_ref(&path_mass);
+        for ax in 0..4 {
+            let state_idx = 4 * vertex + ax;
+            if full_counts[state_idx].is_zero() && full_masses[state_idx].is_zero() {
+                continue;
+            }
+            total_paths = total_paths.add_ref(&full_counts[state_idx]);
+            let c_entry = counts_by_shell
+                .get_mut(&sh)
+                .ok_or_else(|| format!("endpoint Hamming weight {sh} missing from shell_order"))?;
+            *c_entry = c_entry.add_ref(&full_counts[state_idx]);
+            let m_entry = masses_by_shell.get_mut(&sh).unwrap();
+            *m_entry = m_entry.add_ref(&full_masses[state_idx]);
+        }
     }
 
-    let sum_counts: u64 = counts_by_shell.values().sum();
+    let mut sum_counts = BigUint::zero();
+    for c in counts_by_shell.values() {
+        sum_counts = sum_counts.add_ref(c);
+    }
     if sum_counts != total_paths {
         return Err("Q4 path multiplicity conservation check failed".to_string());
     }
@@ -115,11 +161,14 @@ fn enumerate_q4_paths(
 
     let mut reachable_states = 0_usize;
     for idx in 0..64 {
-        let expected = BigRational::from_u64_ratio(full_counts[idx], total_paths)?;
+        let expected = BigRational::new(
+            BigInt::from_parts(1, full_counts[idx].clone()),
+            total_paths.clone(),
+        )?;
         if full_masses[idx] != expected {
             return Err(format!("Q4 equiprobable mass mismatch at state index {idx}"));
         }
-        if full_counts[idx] > 0 {
+        if !full_counts[idx].is_zero() {
             reachable_states += 1;
         }
     }
@@ -127,9 +176,11 @@ fn enumerate_q4_paths(
     let mut shell_counts = Vec::with_capacity(shell_order.len());
     let mut shell_masses = Vec::with_capacity(shell_order.len());
     for &sh in shell_order {
-        let cnt = counts_by_shell[&sh];
+        let cnt = counts_by_shell[&sh].clone();
         let mass = masses_by_shell[&sh].clone();
-        if mass != BigRational::from_u64_ratio(cnt, total_paths)? {
+        let expected_shell_mass =
+            BigRational::new(BigInt::from_parts(1, cnt.clone()), total_paths.clone())?;
+        if mass != expected_shell_mass {
             return Err(format!("Q4 equiprobable mass mismatch in shell {sh}"));
         }
         shell_counts.push((sh, cnt));
@@ -440,7 +491,7 @@ fn validate_setup(doc: &JsonValue, strict_fixture_v1: bool) -> Result<(Q4Config,
     }
     let win_start = win_arr[0].as_i64("$.r05_q4.window_steps[0]")?;
     let win_end = win_arr[1].as_i64("$.r05_q4.window_steps[1]")?;
-    if win_start != 0 || win_end <= 0 || win_end > 10 {
+    if win_start != 0 || win_end <= 0 || win_end > 10_000 {
         return Err(format!(
             "$.r05_q4.window_steps: invalid window [{win_start}, {win_end}]"
         ));
@@ -716,7 +767,7 @@ fn format_q4_case_json(name: &str, eval: &Q4CaseEval, emit_full_states: bool) ->
         ("case".to_string(), JsonValue::Str(name.to_string())),
         (
             "total_paths".to_string(),
-            JsonValue::Int(BigInt::from_u64(eval.total_paths)),
+            JsonValue::Int(BigInt::from_parts(1, eval.total_paths.clone())),
         ),
     ];
 
@@ -735,7 +786,7 @@ fn format_q4_case_json(name: &str, eval: &Q4CaseEval, emit_full_states: bool) ->
                     ("shell".to_string(), JsonValue::Int(BigInt::from_u64(sh as u64))),
                     (
                         "count".to_string(),
-                        JsonValue::Int(BigInt::from_u64(eval.full_counts[idx])),
+                        JsonValue::Int(BigInt::from_parts(1, eval.full_counts[idx].clone())),
                     ),
                     (
                         "mass".to_string(),
@@ -752,10 +803,10 @@ fn format_q4_case_json(name: &str, eval: &Q4CaseEval, emit_full_states: bool) ->
     }
 
     let mut bins = Vec::with_capacity(eval.shell_counts.len());
-    for (idx, &(sh, cnt)) in eval.shell_counts.iter().enumerate() {
+    for (idx, (sh, cnt)) in eval.shell_counts.iter().enumerate() {
         bins.push(JsonValue::Object(vec![
-            ("label".to_string(), JsonValue::Int(BigInt::from_u64(sh as u64))),
-            ("count".to_string(), JsonValue::Int(BigInt::from_u64(cnt))),
+            ("label".to_string(), JsonValue::Int(BigInt::from_u64(*sh as u64))),
+            ("count".to_string(), JsonValue::Int(BigInt::from_parts(1, cnt.clone()))),
             (
                 "mass".to_string(),
                 JsonValue::Str(eval.shell_masses[idx].to_canonical_string()),
@@ -868,7 +919,7 @@ struct ParsedFullState {
     vertex: usize,
     incoming_axis: usize,
     shell: usize,
-    count: u64,
+    count: BigUint,
     mass_str: String,
     mass: BigRational,
 }
@@ -876,14 +927,14 @@ struct ParsedFullState {
 #[derive(Clone, Debug)]
 struct ParsedBin {
     label: BigInt,
-    count: u64,
+    count: BigUint,
     mass_str: String,
     mass: BigRational,
 }
 
 fn parse_and_validate_bins(
     bins_val: &JsonValue,
-    total_paths: u64,
+    total_paths: &BigUint,
     path: &str,
     check_equiprobable: bool,
 ) -> Result<Vec<ParsedBin>, String> {
@@ -892,17 +943,17 @@ fn parse_and_validate_bins(
         return Err(format!("{path}: bins must be non-empty"));
     }
     let mut out = Vec::with_capacity(arr.len());
-    let mut sum_counts = 0_u64;
+    let mut sum_counts = BigUint::zero();
     let mut sum_masses = BigRational::zero();
     for (idx, item) in arr.iter().enumerate() {
         let bpath = format!("{path}[{idx}]");
         item.check_exact_keys(&bpath, &["label", "count", "mass"])?;
         let label = item.obj_req(&bpath, "label")?.as_int(&format!("{bpath}.label"))?.clone();
-        let cnt_i = item.obj_req(&bpath, "count")?.as_i64(&format!("{bpath}.count"))?;
-        if cnt_i < 0 {
-            return Err(format!("{bpath}.count: negative count {cnt_i}"));
+        let cnt_bi = item.obj_req(&bpath, "count")?.as_int(&format!("{bpath}.count"))?;
+        if cnt_bi.is_negative() {
+            return Err(format!("{bpath}.count: negative count {cnt_bi}"));
         }
-        let cnt = cnt_i as u64;
+        let cnt = cnt_bi.magnitude().clone();
         let mass_str = item
             .obj_req(&bpath, "mass")?
             .as_str(&format!("{bpath}.mass"))?
@@ -912,15 +963,15 @@ fn parse_and_validate_bins(
         if mass.is_negative() || mass > BigRational::one() {
             return Err(format!("{bpath}.mass: mass {mass_str:?} outside [0, 1]"));
         }
-        if check_equiprobable && total_paths > 0 {
-            let exp_m = BigRational::from_u64_ratio(cnt, total_paths)?;
+        if check_equiprobable && !total_paths.is_zero() {
+            let exp_m = BigRational::new(BigInt::from_parts(1, cnt.clone()), total_paths.clone())?;
             if mass != exp_m {
                 return Err(format!(
                     "{bpath}.mass: mass {mass_str:?} != count/total_paths ({cnt}/{total_paths})"
                 ));
             }
         }
-        sum_counts += cnt;
+        sum_counts = sum_counts.add_ref(&cnt);
         sum_masses = sum_masses.add_ref(&mass);
         out.push(ParsedBin {
             label,
@@ -929,7 +980,7 @@ fn parse_and_validate_bins(
             mass,
         });
     }
-    if sum_counts != total_paths {
+    if &sum_counts != total_paths {
         return Err(format!(
             "{path}: sum of bin counts {sum_counts} != total_paths {total_paths}"
         ));
@@ -942,7 +993,7 @@ fn parse_and_validate_bins(
 
 fn parse_and_validate_full_states(
     fs_val: &JsonValue,
-    total_paths: u64,
+    total_paths: &BigUint,
     bins: &[ParsedBin],
     path: &str,
 ) -> Result<Vec<ParsedFullState>, String> {
@@ -951,9 +1002,9 @@ fn parse_and_validate_full_states(
         return Err(format!("{path}: expected 64 (vertex, incoming_axis) states, got {}", arr.len()));
     }
     let mut out = Vec::with_capacity(64);
-    let mut sum_counts = 0_u64;
+    let mut sum_counts = BigUint::zero();
     let mut sum_masses = BigRational::zero();
-    let mut shell_counts = [0_u64; 5];
+    let mut shell_counts = vec![BigUint::zero(); 5];
     for (idx, item) in arr.iter().enumerate() {
         let spath = format!("{path}[{idx}]");
         item.check_exact_keys(&spath, &["vertex", "incoming_axis", "shell", "count", "mass"])?;
@@ -970,26 +1021,26 @@ fn parse_and_validate_full_states(
                 "{spath}: expected canonical state (vertex={exp_v}, incoming_axis={exp_ax}, shell={exp_sh}), got ({v}, {ax}, {sh})"
             ));
         }
-        let cnt_i = item.obj_req(&spath, "count")?.as_i64(&format!("{spath}.count"))?;
-        if cnt_i < 0 {
-            return Err(format!("{spath}.count: negative count {cnt_i}"));
+        let cnt_bi = item.obj_req(&spath, "count")?.as_int(&format!("{spath}.count"))?;
+        if cnt_bi.is_negative() {
+            return Err(format!("{spath}.count: negative count {cnt_bi}"));
         }
-        let cnt = cnt_i as u64;
+        let cnt = cnt_bi.magnitude().clone();
         let mass_str = item
             .obj_req(&spath, "mass")?
             .as_str(&format!("{spath}.mass"))?
             .to_string();
         let mass = BigRational::parse_canonical_strict(&mass_str)
             .map_err(|e| format!("{spath}.mass: {e}"))?;
-        let exp_mass = BigRational::from_u64_ratio(cnt, total_paths)?;
+        let exp_mass = BigRational::new(BigInt::from_parts(1, cnt.clone()), total_paths.clone())?;
         if mass != exp_mass {
             return Err(format!(
                 "{spath}.mass: mass {mass_str:?} != count/total_paths ({cnt}/{total_paths})"
             ));
         }
-        sum_counts += cnt;
+        sum_counts = sum_counts.add_ref(&cnt);
         sum_masses = sum_masses.add_ref(&mass);
-        shell_counts[exp_sh] += cnt;
+        shell_counts[exp_sh] = shell_counts[exp_sh].add_ref(&cnt);
         out.push(ParsedFullState {
             vertex: exp_v,
             incoming_axis: exp_ax,
@@ -999,7 +1050,7 @@ fn parse_and_validate_full_states(
             mass,
         });
     }
-    if sum_counts != total_paths {
+    if &sum_counts != total_paths {
         return Err(format!(
             "{path}: sum of full_states counts {sum_counts} != total_paths {total_paths}"
         ));
@@ -1155,28 +1206,28 @@ pub fn compare_exact_records(
             ));
         }
 
-        let l_tot_i = lc
+        let l_tot_bi = lc
             .obj_req(&l_path, "total_paths")?
-            .as_i64(&format!("{l_path}.total_paths"))?;
-        let r_tot_i = rc
+            .as_int(&format!("{l_path}.total_paths"))?;
+        let r_tot_bi = rc
             .obj_req(&r_path, "total_paths")?
-            .as_i64(&format!("{r_path}.total_paths"))?;
-        if l_tot_i <= 0 || r_tot_i <= 0 {
+            .as_int(&format!("{r_path}.total_paths"))?;
+        if !l_tot_bi.is_positive() || !r_tot_bi.is_positive() {
             return Err(format!("case {l_name}: total_paths must be positive"));
         }
-        let l_tot = l_tot_i as u64;
-        let r_tot = r_tot_i as u64;
+        let l_tot = l_tot_bi.magnitude().clone();
+        let r_tot = r_tot_bi.magnitude().clone();
 
         let is_q4 = l_name.starts_with("q4/");
         let l_bins = parse_and_validate_bins(
             lc.obj_req(&l_path, "bins")?,
-            l_tot,
+            &l_tot,
             &format!("{l_path}.bins"),
             is_q4,
         )?;
         let r_bins = parse_and_validate_bins(
             rc.obj_req(&r_path, "bins")?,
-            r_tot,
+            &r_tot,
             &format!("{r_path}.bins"),
             is_q4,
         )?;
@@ -1194,13 +1245,13 @@ pub fn compare_exact_records(
             if let (Some(lfs_val), Some(rfs_val)) = (l_fs_opt, r_fs_opt) {
                 let l_fs = parse_and_validate_full_states(
                     lfs_val,
-                    l_tot,
+                    &l_tot,
                     &l_bins,
                     &format!("{l_path}.full_states"),
                 )?;
                 let r_fs = parse_and_validate_full_states(
                     rfs_val,
-                    r_tot,
+                    &r_tot,
                     &r_bins,
                     &format!("{r_path}.full_states"),
                 )?;
@@ -1242,11 +1293,11 @@ pub fn compare_exact_records(
                                 ),
                                 (
                                     "left_count".to_string(),
-                                    JsonValue::Int(BigInt::from_u64(ls.count)),
+                                    JsonValue::Int(BigInt::from_parts(1, ls.count.clone())),
                                 ),
                                 (
                                     "right_count".to_string(),
-                                    JsonValue::Int(BigInt::from_u64(rs.count)),
+                                    JsonValue::Int(BigInt::from_parts(1, rs.count.clone())),
                                 ),
                                 ("left_mass".to_string(), JsonValue::Str(ls.mass_str.clone())),
                                 ("right_mass".to_string(), JsonValue::Str(rs.mass_str.clone())),
@@ -1270,8 +1321,8 @@ pub fn compare_exact_records(
                     ("case".to_string(), JsonValue::Str(l_name.to_string())),
                     ("scope".to_string(), JsonValue::Str("total_paths".to_string())),
                     ("label".to_string(), JsonValue::Str("total_paths".to_string())),
-                    ("left".to_string(), JsonValue::Int(BigInt::from_u64(l_tot))),
-                    ("right".to_string(), JsonValue::Int(BigInt::from_u64(r_tot))),
+                    ("left".to_string(), JsonValue::Int(BigInt::from_parts(1, l_tot))),
+                    ("right".to_string(), JsonValue::Int(BigInt::from_parts(1, r_tot))),
                 ],
             ));
         }
@@ -1314,11 +1365,11 @@ pub fn compare_exact_records(
                         ("right_label".to_string(), JsonValue::Int(rb.label.clone())),
                         (
                             "left_count".to_string(),
-                            JsonValue::Int(BigInt::from_u64(lb.count)),
+                            JsonValue::Int(BigInt::from_parts(1, lb.count.clone())),
                         ),
                         (
                             "right_count".to_string(),
-                            JsonValue::Int(BigInt::from_u64(rb.count)),
+                            JsonValue::Int(BigInt::from_parts(1, rb.count.clone())),
                         ),
                         ("left_mass".to_string(), JsonValue::Str(lb.mass_str.clone())),
                         ("right_mass".to_string(), JsonValue::Str(rb.mass_str.clone())),
@@ -1438,4 +1489,79 @@ pub fn compare_exact_records(
             ("first_difference".to_string(), JsonValue::Null),
         ]),
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::Instant;
+
+    fn brute_force_q4(origin: usize, axes: &[usize], steps: usize, exclude_rev: bool) -> ([u64; 64], u64) {
+        let mut frontier: Vec<(usize, Option<usize>)> = vec![(origin, None)];
+        for _ in 0..steps {
+            let mut next_f = Vec::new();
+            for (v, prev) in frontier {
+                for ax in admissible_axes(axes, prev, exclude_rev) {
+                    next_f.push((v ^ (1 << ax), Some(ax)));
+                }
+            }
+            frontier = next_f;
+        }
+        let tot = frontier.len() as u64;
+        let mut counts = [0_u64; 64];
+        for (v, ax_opt) in frontier {
+            counts[4 * v + ax_opt.unwrap()] += 1;
+        }
+        (counts, tot)
+    }
+
+    #[test]
+    fn dp64_matches_bruteforce_bit_for_bit() {
+        let axes = [0_usize, 1, 2, 3];
+        let shells = [0_usize, 1, 2, 3, 4];
+        for origin in [0_usize, 5, 15] {
+            for steps in 1..=7 {
+                for exclude_rev in [true, false] {
+                    let (bf_counts, bf_tot) = brute_force_q4(origin, &axes, steps, exclude_rev);
+                    let dp = enumerate_q4_paths(origin, &axes, steps, &shells, exclude_rev).unwrap();
+                    assert_eq!(dp.total_paths, BigUint::from_u64(bf_tot));
+                    for idx in 0..64 {
+                        assert_eq!(dp.full_counts[idx], BigUint::from_u64(bf_counts[idx]));
+                        let exp_mass = BigRational::from_u64_ratio(bf_counts[idx], bf_tot).unwrap();
+                        assert_eq!(dp.full_masses[idx], exp_mass);
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn dp64_window_0_42_under_100ms_and_sums_to_one() {
+        let axes = [0_usize, 1, 2, 3];
+        let shells = [0_usize, 1, 2, 3, 4];
+        let start = Instant::now();
+        let dp = enumerate_q4_paths(0, &axes, 42, &shells, true).unwrap();
+        let elapsed = start.elapsed();
+        assert!(
+            elapsed.as_millis() < 100,
+            "64-state Q4 DP for window [0, 42] took {} ms (>= 100 ms)",
+            elapsed.as_millis()
+        );
+        let mut sum_full = BigRational::zero();
+        for m in &dp.full_masses {
+            sum_full = sum_full.add_ref(m);
+        }
+        assert_eq!(sum_full, BigRational::one());
+        let mut sum_shells = BigRational::zero();
+        for m in &dp.shell_masses {
+            sum_shells = sum_shells.add_ref(m);
+        }
+        assert_eq!(sum_shells, BigRational::one());
+        // 4 * 3^41 = 145891985508683145612
+        let mut exp_paths = BigUint::from_u64(4);
+        for _ in 0..41 {
+            exp_paths = exp_paths.mul_u32(3);
+        }
+        assert_eq!(dp.total_paths, exp_paths);
+    }
 }

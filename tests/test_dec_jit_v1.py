@@ -355,12 +355,9 @@ def _find_seed_bin() -> Path | None:
     env_seed = os.environ.get("AOD_DEC_SEED_BIN")
     if env_seed and Path(env_seed).is_file():
         return Path(env_seed).resolve()
-    for cand in (
-        Path("/home/antigravity/rpoyau/r04_swarm_delivery/toolchain/seed"),
-        ROOT / "_build/bin/dec-seed",
-    ):
-        if cand.is_file():
-            return cand.resolve()
+    cand = ROOT / "_build/bin/dec-seed"
+    if cand.is_file():
+        return cand.resolve()
     w = shutil.which("dec-seed")
     return Path(w).resolve() if w else None
 
@@ -986,12 +983,9 @@ def test_q4_full_end_to_end_parity_and_5bin_witness(jit_toolchain: dict[str, Any
     report_bytes = (json.dumps(resource_report, indent=2) + "\n").encode("utf-8")
     (tmp_path / "jit_q4_resource_report.json").write_bytes(report_bytes)
     env_rep = os.environ.get("AOD_JIT_RESOURCE_REPORT")
-    default_swarm_dir = Path("/home/antigravity/rpoyau/r08_swarm_delivery/aod_compiler")
     if env_rep:
         Path(env_rep).parent.mkdir(parents=True, exist_ok=True)
         Path(env_rep).write_bytes(report_bytes)
-    elif default_swarm_dir.is_dir():
-        (default_swarm_dir / "jit_q4_resource_report.json").write_bytes(report_bytes)
 
     # Case 18: q4-permuted-bins (exchange shell bins 0 and 4 keeping total mass 108 -> rejected)
     permuted = deepcopy(q4w_doc)

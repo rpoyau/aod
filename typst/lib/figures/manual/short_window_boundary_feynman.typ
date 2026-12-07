@@ -48,7 +48,7 @@
   #aod-box-tl(0.36, 1.28 + y-off, 6.46, 5.06, [], stroke: 0.85pt + aod-pal.navy, fill: aod-pal.tint-blue, radius: 4pt)
   #aod-text(3.59, 1.52 + y-off, [*(a) Window gate $B_(omega)$ & shedding split (RC-038)*], size: 7.3pt, box-w: 6.2, box-h: 0.28)
 
-  #aod-chiral-vertex(1.26, 2.86 + y-off, [$R D$ \ $9,61,137$], r: 0.46, fill: white, stroke: 1.05pt + aod-pal.navy, text-size: 6.4pt)
+  #aod-chiral-vertex(1.26, 2.86 + y-off, [$R D$ \ $9,61,137$], r: 0.50, fill: white, stroke: 1.05pt + aod-pal.navy, text-size: 6.4pt)
   #aod-arrow(1.76, 2.86 + y-off, 2.98, 2.86 + y-off, stroke: 1.15pt + aod-pal.blue)
   #aod-text(2.37, 2.56 + y-off, [$3 R D$], size: 6.7pt, weight: "bold", box-w: 1.1, box-h: 0.24)
 

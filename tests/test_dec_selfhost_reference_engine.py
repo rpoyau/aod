@@ -44,9 +44,9 @@ def _find_dec_bin() -> Path | None:
     env_dec = os.environ.get("AOD_DEC_BIN")
     if env_dec and Path(env_dec).is_file():
         return Path(env_dec).resolve()
-    for cand in (ROOT / "_build/bin/dec", Path("/tmp/dec_bin")):
-        if cand.is_file():
-            return cand.resolve()
+    cand = ROOT / "_build/bin/dec"
+    if cand.is_file():
+        return cand.resolve()
     w = shutil.which("dec")
     return Path(w).resolve() if w else None
 
@@ -55,9 +55,9 @@ def _find_dec_engine(tmp_path: Path) -> Path | None:
     env_eng = os.environ.get("AOD_DEC_ENGINE_BIN")
     if env_eng and Path(env_eng).is_file():
         return Path(env_eng).resolve()
-    for cand in (ROOT / "_build/bin/dec-engine", Path("/tmp/dec_engine")):
-        if cand.is_file():
-            return cand.resolve()
+    cand = ROOT / "_build/bin/dec-engine"
+    if cand.is_file():
+        return cand.resolve()
     dec_bin = _find_dec_bin()
     if dec_bin is None:
         return None

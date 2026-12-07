@@ -17,10 +17,6 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 
-PREBUILT_DEC_R08 = Path("/home/antigravity/rpoyau/r08_swarm_delivery/aod_compiler/dec_r08")
-PREBUILT_DEC_INTEGRATED = Path("/home/antigravity/rpoyau/r04_swarm_delivery/toolchain/dec_integrated")
-PREBUILT_CICODE = Path("/home/antigravity/rpoyau/r08_swarm_delivery/cicode/bin/cicode")
-
 
 def _require(condition: bool, message: str = "requirement failed") -> None:
     if not condition:
@@ -40,14 +36,9 @@ def _find_dec_bin() -> Path | None:
     env_dec = os.environ.get("AOD_DEC_BIN")
     if env_dec and Path(env_dec).is_file():
         return Path(env_dec).resolve()
-    for cand in (
-        ROOT / "_build/bin/dec",
-        PREBUILT_DEC_R08,
-        PREBUILT_DEC_INTEGRATED,
-        Path("/tmp/dec_bin"),
-    ):
-        if cand.is_file():
-            return cand.resolve()
+    cand = ROOT / "_build/bin/dec"
+    if cand.is_file():
+        return cand.resolve()
     found = shutil.which("dec")
     return Path(found).resolve() if found else None
 
@@ -56,8 +47,9 @@ def _find_cicode_bin() -> Path | None:
     env_ci = os.environ.get("CICODE_BIN")
     if env_ci and Path(env_ci).is_file():
         return Path(env_ci).resolve()
-    if PREBUILT_CICODE.is_file():
-        return PREBUILT_CICODE.resolve()
+    cand = ROOT / "_build/bin/cicode"
+    if cand.is_file():
+        return cand.resolve()
     found = shutil.which("cicode")
     return Path(found).resolve() if found else None
 

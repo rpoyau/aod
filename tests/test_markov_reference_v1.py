@@ -23,20 +23,9 @@ import markov.exact_v1 as exact_v1
 from markov.empirical import (
     EVIDENCE_KIND_EMPIRICAL,
     estimate_kernel_and_evaluate,
+    sample_variance_denominator,
     validate_estimated_kernel_record,
 )
-
-R08_SPEC_DEFAULT = Path(
-    "/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/"
-    "4d9716c0-ddc7-4283-8d2a-05194b4bbd24/scratch/r08_request"
-)
-R04_SPEC_DEFAULT = Path(
-    "/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/"
-    "4d9716c0-ddc7-4283-8d2a-05194b4bbd24/scratch/r04_exec_spec"
-)
-PREBUILT_DEC_R08 = Path("/home/antigravity/rpoyau/r08_swarm_delivery/aod_compiler/dec_r08")
-PREBUILT_DEC_INTEGRATED = Path("/home/antigravity/rpoyau/r04_swarm_delivery/toolchain/dec_integrated")
-PREBUILT_DEC_BASELINE = Path("/home/antigravity/rpoyau/r04_swarm_delivery/toolchain/dec_baseline")
 
 CANONICAL_SHARED_SETUP_BYTES = (
     b'{\n'
@@ -88,9 +77,6 @@ def _find_spec_root() -> Path | None:
         env_p = os.environ.get(env_var)
         if env_p and Path(env_p).is_dir():
             return Path(env_p).resolve()
-    for cand in (R08_SPEC_DEFAULT, R04_SPEC_DEFAULT):
-        if cand.is_dir():
-            return cand.resolve()
     return None
 
 
@@ -98,15 +84,9 @@ def _find_dec_bin() -> Path | None:
     env_dec = os.environ.get("AOD_DEC_BIN")
     if env_dec and Path(env_dec).is_file():
         return Path(env_dec).resolve()
-    for cand in (
-        ROOT / "_build/bin/dec",
-        PREBUILT_DEC_R08,
-        PREBUILT_DEC_INTEGRATED,
-        PREBUILT_DEC_BASELINE,
-        Path("/tmp/dec_bin"),
-    ):
-        if cand.is_file():
-            return cand.resolve()
+    cand = ROOT / "_build/bin/dec"
+    if cand.is_file():
+        return cand.resolve()
     found = shutil.which("dec")
     return Path(found).resolve() if found else None
 
@@ -137,6 +117,9 @@ def native_parity_bin(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 @pytest.fixture(scope="module")
 def rust_markov_bin(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    env_markov = os.environ.get("AOD_MARKOV_BIN")
+    if env_markov and Path(env_markov).is_file():
+        return Path(env_markov).resolve()
     rustc = shutil.which("rustc")
     cargo = shutil.which("cargo")
     if rustc is None or cargo is None:
@@ -287,6 +270,7 @@ def test_dependency_isolation_ast_rust_and_runtime_audit(tmp_path: Path) -> None
         "__future__",
         "argparse",
         "collections",
+        "fractions",
         "hashlib",
         "itertools",
         "json",
@@ -2103,3 +2087,204 @@ def test_dec_engine_18_sectors_with_rebound_canonical_hashes(tmp_path: Path) -> 
     _require(report["outcomes_summary"] == {"FAIL": 0, "PASS": 18, "total_executed": 18})
     _require(report["vectors_verification"]["passed_vectors"] == 60)
     _require(report["vectors_verification"]["failed_vectors"] == 0)
+
+
+def test_q4_64_state_dp_window_42_and_single_run_reread_hardening(
+    tmp_path: Path, rust_markov_bin: Path
+) -> None:
+    """Verify exact 64-state Q4 DP completes window [0, 42] in < 100 ms with sum == 1 and single-run reread negative controls."""
+    from fractions import Fraction
+    import time
+
+    base_setup = json.loads(CANONICAL_SHARED_SETUP_BYTES.decode("utf-8"))
+    setup_42 = deepcopy(base_setup)
+    setup_42["r05_q4"]["window_steps"] = [0, 42]
+    setup_42_bytes = (json.dumps(setup_42, indent=2) + "\n").encode("utf-8")
+
+    t0 = time.perf_counter()
+    py_doc = markov.exact(setup_42_bytes, contract="aod.markov.full_state.v1")
+    py_ms = (time.perf_counter() - t0) * 1000.0
+    _require(py_ms < 100.0, f"Python 64-state Q4 DP [0, 42] took {py_ms:.2f} ms (>= 100 ms)")
+
+    setup_42_path = tmp_path / "setup_42.json"
+    rs_42_out = tmp_path / "rs_42.json"
+    py_42_out = tmp_path / "py_42.json"
+    setup_42_path.write_bytes(setup_42_bytes)
+
+    t1 = time.perf_counter()
+    subprocess.run(
+        [
+            str(rust_markov_bin),
+            "exact",
+            "--contract",
+            "aod.markov.full_state.v1",
+            "--setup",
+            str(setup_42_path),
+            "--output",
+            str(rs_42_out),
+        ],
+        cwd=tmp_path,
+        env=_isolated_env(),
+        check=True,
+        timeout=10,
+    )
+    rs_ms = (time.perf_counter() - t1) * 1000.0
+    _require(rs_ms < 100.0, f"Rust 64-state Q4 DP [0, 42] took {rs_ms:.2f} ms (>= 100 ms)")
+
+    subprocess.run(
+        [
+            sys.executable,
+            "-B",
+            "-m",
+            "markov",
+            "exact",
+            "--contract",
+            "aod.markov.full_state.v1",
+            "--setup",
+            str(setup_42_path),
+            "--output",
+            str(py_42_out),
+        ],
+        cwd=tmp_path,
+        env=_python_env(include_repo=True),
+        check=True,
+        timeout=30,
+    )
+    _require(
+        rs_42_out.read_bytes() == py_42_out.read_bytes(),
+        "Rust and Python 64-state Q4 DP [0, 42] outputs must match byte-for-byte",
+    )
+
+    q4_mem = py_doc["cases"][0]
+    q4_ctl = py_doc["cases"][1]
+    _require(q4_mem["total_paths"] == 4 * (3**41))
+    _require(q4_ctl["total_paths"] == 4**42)
+    for case_rec in (q4_mem, q4_ctl):
+        full_sum = sum((Fraction(st["mass"]) for st in case_rec["full_states"]), Fraction(0, 1))
+        bin_sum = sum((Fraction(b["mass"]) for b in case_rec["bins"]), Fraction(0, 1))
+        _require(full_sum == Fraction(1, 1), f"full_states rational sum != 1: {full_sum}")
+        _require(bin_sum == Fraction(1, 1), f"bins rational sum != 1: {bin_sum}")
+
+    # Single-run empirical reread validation hardening & BigUint sample-variance denominator.
+    large_n = (1 << 33) + 7
+    expected_denom = large_n * (large_n - 1)
+    _require(expected_denom == 73786976406507356202 and expected_denom > (1 << 64) - 1)
+    _require(sample_variance_denominator(large_n) == expected_denom)
+
+    valid_single = {
+        "contract": "aod.markov.empirical.v1",
+        "evidence_kind": "trace_estimated_kernel",
+        "smoothing": "none",
+        "run_id": "mc_q4_single_01",
+        "steps": 4,
+        "trajectories": 10,
+        "total_transitions": 40,
+        "sample_variance_denominator": 90,
+        "held_out_evaluation": False,
+        "state_space": ["0", "1"],
+        "state_rows": {
+            "0": {
+                "state": "0",
+                "status": "supported",
+                "exposure_count": 25,
+                "transition_counts": {"0": 10, "1": 15},
+                "transition_masses": {"0": "2/5", "1": "3/5"},
+            },
+            "1": {
+                "state": "1",
+                "status": "supported",
+                "exposure_count": 15,
+                "transition_counts": {"0": 15},
+                "transition_masses": {"0": "1"},
+            },
+        },
+    }
+    validate_estimated_kernel_record(valid_single)
+    valid_single_f = tmp_path / "valid_single.json"
+    valid_single_f.write_text(json.dumps(valid_single), encoding="utf-8")
+    subprocess.run(
+        [str(rust_markov_bin), "validate-empirical", str(valid_single_f)],
+        cwd=tmp_path,
+        env=_isolated_env(),
+        check=True,
+        timeout=10,
+    )
+
+    bad_prod = deepcopy(valid_single)
+    bad_prod["total_transitions"] = 39
+
+    wrap_spoof = {
+        "contract": "aod.markov.empirical.v1",
+        "evidence_kind": "trace_estimated_kernel",
+        "smoothing": "none",
+        "run_id": "mc_wrap_spoof",
+        "steps": 1 << 32,
+        "trajectories": (1 << 32) + 1,
+        "total_transitions": 1 << 32,
+        "held_out_evaluation": False,
+        "state_space": ["0"],
+        "state_rows": {
+            "0": {
+                "state": "0",
+                "status": "supported",
+                "exposure_count": 1 << 32,
+                "transition_counts": {"0": 1 << 32},
+                "transition_masses": {"0": "1"},
+            }
+        },
+    }
+
+    bad_ho = deepcopy(valid_single)
+    bad_ho["held_out_evaluation"] = True
+
+    bad_rid = deepcopy(valid_single)
+    bad_rid["run_id"] = "   "
+
+    bad_var_denom = {
+        "contract": "aod.markov.empirical.v1",
+        "evidence_kind": "trace_estimated_kernel",
+        "smoothing": "none",
+        "run_id": "mc_large_var_bad",
+        "steps": 1,
+        "trajectories": large_n,
+        "total_transitions": large_n,
+        "sample_variance_denominator": expected_denom - 1,
+        "held_out_evaluation": False,
+        "state_space": ["0"],
+        "state_rows": {
+            "0": {
+                "state": "0",
+                "status": "supported",
+                "exposure_count": large_n,
+                "transition_counts": {"0": large_n},
+                "transition_masses": {"0": "1"},
+            }
+        },
+    }
+
+    for tag, bad_doc in (
+        ("bad_prod", bad_prod),
+        ("wrap_spoof", wrap_spoof),
+        ("bad_ho", bad_ho),
+        ("bad_rid", bad_rid),
+        ("bad_var_denom", bad_var_denom),
+    ):
+        with pytest.raises(ValueError):
+            validate_estimated_kernel_record(bad_doc)
+        bad_p = tmp_path / f"single_{tag}.json"
+        bad_p.write_text(json.dumps(bad_doc), encoding="utf-8")
+        py_res = subprocess.run(
+            [sys.executable, "-B", "-m", "markov", "validate-empirical", str(bad_p)],
+            cwd=tmp_path,
+            env=_python_env(include_repo=True),
+            capture_output=True,
+            text=True,
+        )
+        rs_res = subprocess.run(
+            [str(rust_markov_bin), "validate-empirical", str(bad_p)],
+            cwd=tmp_path,
+            env=_isolated_env(),
+            capture_output=True,
+            text=True,
+        )
+        _require(py_res.returncode != 0 and rs_res.returncode != 0, f"failed to reject {tag}")

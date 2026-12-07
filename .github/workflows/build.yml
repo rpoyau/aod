@@ -25,7 +25,7 @@ jobs:
       - name: Install pinned Typst, fonts, and Python dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y fonts-lmodern poppler-utils python3 python3-pip
+          sudo apt-get install -y fonts-lmodern fonts-dejavu-core poppler-utils python3 python3-pip
           curl -fsSL "https://github.com/typst/typst/releases/download/v${TYPST_VERSION}/${TYPST_TARBALL}" -o "/tmp/${TYPST_TARBALL}"
           echo "${TYPST_TARBALL_SHA256}  /tmp/${TYPST_TARBALL}" | sha256sum -c -
           tar -xf "/tmp/${TYPST_TARBALL}" -C /tmp
@@ -75,7 +75,7 @@ jobs:
       - name: Install pinned Typst and fonts for zero-raster PDF audit
         run: |
           sudo apt-get update
-          sudo apt-get install -y fonts-lmodern poppler-utils
+          sudo apt-get install -y fonts-lmodern fonts-dejavu-core poppler-utils
           curl -fsSL "https://github.com/typst/typst/releases/download/v${TYPST_VERSION}/${TYPST_TARBALL}" -o "/tmp/${TYPST_TARBALL}"
           echo "${TYPST_TARBALL_SHA256}  /tmp/${TYPST_TARBALL}" | sha256sum -c -
           tar -xf "/tmp/${TYPST_TARBALL}" -C /tmp
@@ -90,6 +90,8 @@ jobs:
           test -z "$(find . -path './.git' -prune -o -path './markov' -prune -o -name '*.rs' -print)"
           test -z "$(find dec -name '*.py' -o -name '*.rs' -print)"
           test -z "$(find manual \( -path 'manual/data/temporal_anchor/source' -o -path 'manual/data/historical_metrology' \) -prune -o \( -name '*.py' -o -name '*.rs' \) -print)"
+          cargo test --manifest-path markov/Cargo.toml --offline --target-dir /tmp/markov_target && rm -rf /tmp/markov_target
+          cargo test --release --manifest-path markov/Cargo.toml --offline --target-dir /tmp/markov_target && rm -rf /tmp/markov_target
           SEED_COMMIT="$(python3 -c 'import json; print(json.load(open("dec/BOOTSTRAP_SEED.json"))["origin_commit"])')"
           rm -rf /tmp/aod-dec-seed /tmp/dec-seed-linux-x86_64
           git init /tmp/aod-dec-seed
@@ -108,9 +110,15 @@ jobs:
           cmp _build/dec/engine_run1.json _build/dec/engine_run2.json
           ALL_DEC="$(find dec -name '*.dec' | sort)"
           test "$(echo "$ALL_DEC" | wc -w)" -eq 54
-          _build/bin/dec run dec/tools/dec_fmt.dec -- check $ALL_DEC
+          _build/bin/dec build dec/tools/dec_fmt.dec -o _build/bin/dec_fmt
+          _build/bin/dec_fmt check $ALL_DEC
+          shopt -s nullglob
+          CICODE_DEC=(cicode/main/*.dec manual/cicode/*/*.dec)
+          shopt -u nullglob
+          test "${#CICODE_DEC[@]}" -ge 1
+          _build/bin/dec_fmt check "${CICODE_DEC[@]}"
           _build/bin/dec build dec/tools/dec_audit.dec -o _build/bin/dec-audit
-          for f in $ALL_DEC; do _build/bin/dec-audit "$f" strict_num > /dev/null; done
+          for f in $ALL_DEC "${CICODE_DEC[@]}"; do _build/bin/dec-audit "$f" strict_num > /dev/null; done
           for m in chamber cluster_sadar cyclotomic markov q4 support wavelet; do _build/bin/dec-audit "dec/stdlib/${m}.dec" pure_math > /dev/null; done
           _build/bin/dec run dec/tools/dec_docgen.dec -- check dec/docs/manual/chapters/08_selfhost_num_api.typ dec/stdlib/*.dec
           _build/bin/dec run dec/tools/dec_manual_data.dec -- check dec/docs/manual/data/selfhost_num_witnesses.json
@@ -154,7 +162,7 @@ jobs:
         run: |
           chmod +x _build/bin/dec _build/bin/dec-engine
           sudo apt-get update
-          sudo apt-get install -y fonts-lmodern poppler-utils python3 python3-pip zip unzip
+          sudo apt-get install -y fonts-lmodern fonts-dejavu-core poppler-utils python3 python3-pip zip unzip
           curl -fsSL "https://github.com/typst/typst/releases/download/v${TYPST_VERSION}/${TYPST_TARBALL}" -o "/tmp/${TYPST_TARBALL}"
           echo "${TYPST_TARBALL_SHA256}  /tmp/${TYPST_TARBALL}" | sha256sum -c -
           tar -xf "/tmp/${TYPST_TARBALL}" -C /tmp
@@ -170,8 +178,10 @@ jobs:
         run: |
           mkdir -p _build
           set -o pipefail
+          cargo test --manifest-path markov/Cargo.toml --offline --target-dir /tmp/markov_target && rm -rf /tmp/markov_target
           if [ -d tests ]; then
             pytest -q --durations=30 --junitxml=_build/pytest_junit.xml | tee tests.txt
+            python3 -B -O -m pytest -q
           else
             echo "pytest: tests directory not present" | tee tests.txt
           fi

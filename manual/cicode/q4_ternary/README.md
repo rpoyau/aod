@@ -1,6 +1,6 @@
 # Finite `Q₄` Ternary Boundary and Retained-Memory Worked Check
 
-`q4_ternary_trace.dec` executes the Manual I `TERNARY_STOCHASTICS` worked check on the named reference `worked/shared_setup.json#r05_q4` across the oriented bit-0 half-cube boundary (`b_0(u) = 0`, outward normal `+1` vs reversed normal `-1`) over the four-cut window `0..4`.
+`q4_ternary_trace.dec` executes the Manual I `TERNARY_STOCHASTICS` worked check on the named reference `manual/data/markov/setups/r05_q4_3d_cubic.json` across the oriented bit-0 half-cube boundary (`b_0(u) = 0`, outward normal `+1` vs reversed normal `-1`) over the four-cut window `0..4`.
 
 ## Verified Scope and Controls
 

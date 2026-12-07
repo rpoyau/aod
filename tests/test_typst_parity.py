@@ -553,14 +553,14 @@ def test_phase2_export_typst_figures_vector_pdf_determinism_and_png(tmp_path):
     rt2: dict = {}
     m1 = exp.export_figures(ROOT, out1, fmt="pdf", typst_bin=typst_bin, runtime_out=rt1)
     m2 = exp.export_figures(ROOT, out2, fmt="pdf", typst_bin=typst_bin, runtime_out=rt2)
-    assert len(m1["figures"]) == 55
+    assert len(m1["figures"]) == 56
     assert m1 == m2
     assert "typst_version" not in m1
     assert "removed_outputs" not in m1
     assert m1["background"] == "white"
     assert isinstance(m1["font_families"], dict)
     assert rt1["typst_version"] and rt1["pypdf_version"]
-    assert len(rt1["figures"]) == 55
+    assert len(rt1["figures"]) == 56
     for d, rtd in zip(m1["figures"], rt1["figures"]):
         assert d["page_count"] == 1
         assert d["raster_image_xobjects"] == 0
@@ -607,7 +607,11 @@ def test_phase2_typ2tex_clean_room_determinism_propagation_and_fail_closed(tmp_p
     shutil.copytree(ROOT / "typst", sb / "typst")
     shutil.copytree(ROOT / "figures_jpg", sb / "figures_jpg")
     shutil.copy2(ROOT / "wavelet_shedding_simulation.csv", sb / "wavelet_shedding_simulation.csv")
+    if (ROOT / "cicode").is_dir():
+        shutil.copytree(ROOT / "cicode", sb / "cicode")
     (sb / "manual").mkdir()
+    if (ROOT / "manual/cicode").is_dir():
+        shutil.copytree(ROOT / "manual/cicode", sb / "manual/cicode")
     shutil.copytree(ROOT / "manual/figures", sb / "manual/figures")
     shutil.copytree(ROOT / "manual/data", sb / "manual/data", ignore=shutil.ignore_patterns("*.tex"))
     shutil.copy2(ROOT / "refs.bib", sb / "refs.bib")
@@ -1076,8 +1080,12 @@ def test_p7_gate_b_rejects_one_token_tex_corruption(tmp_path):
     sb_tex = tmp_path / "corrupt_gen_tex"
     for d in ("typst", "scripts", "latex"):
         shutil.copytree(ROOT / d, sb_tex / d, ignore=shutil.ignore_patterns("__pycache__"))
+    if (ROOT / "cicode").is_dir():
+        shutil.copytree(ROOT / "cicode", sb_tex / "cicode")
     shutil.copy2(ROOT / "refs.bib", sb_tex / "refs.bib")
     (sb_tex / "manual").mkdir()
+    if (ROOT / "manual" / "cicode").is_dir():
+        shutil.copytree(ROOT / "manual" / "cicode", sb_tex / "manual" / "cicode")
     shutil.copy2(ROOT / "manual" / "refs.bib", sb_tex / "manual" / "refs.bib")
     shutil.copytree(ROOT / "figures_jpg", sb_tex / "figures_jpg")
     shutil.copytree(ROOT / "manual" / "figures", sb_tex / "manual" / "figures")
@@ -1440,7 +1448,7 @@ def test_p7_gate_c_generated_latex_anchor_numbers_match_registry():
     vp = _load_module("aod_verify_typst_parity", "scripts/verify_typst_parity.py")
     gen_main_anchors = vp._extract_tex_baseline_anchor_numbers(ROOT / "latex", "main")
     main_reg = json.loads((ROOT / "typst/lib/main_registry.json").read_text(encoding="utf-8"))
-    assert len(gen_main_anchors) == len(main_reg["entries"]) == 460
+    assert len(gen_main_anchors) == len(main_reg["entries"]) == 479
     for lbl, ent in main_reg["entries"].items():
         assert gen_main_anchors[lbl] == (ent["kind"], str(ent["number"])), lbl
 

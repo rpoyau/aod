@@ -347,7 +347,7 @@ witnessed history.
 
 #aod-worked-block[
   #aod-paragraph[D.E.C. worked observation. Finite $Q_4$ ternary boundary and retained memory.]
-  On named reference #raw("worked/shared_setup.json#r05_q4"), #raw("manual/cicode/q4_ternary/q4_ternary_trace.dec") evaluates the four-cut non-reversing $Q_4$ walk across the oriented bit-0 half-cube boundary (#raw("bit0_zero"), outward normal #raw("+1") versus reversed normal #raw("-1"), window #raw("0..4")).
+  On named reference #raw("manual/data/markov/setups/r05_q4_3d_cubic.json"), #raw("manual/cicode/q4_ternary/q4_ternary_trace.dec") evaluates the four-cut non-reversing $Q_4$ walk across the oriented bit-0 half-cube boundary (#raw("bit0_zero"), outward normal #raw("+1") versus reversed normal #raw("-1"), window #raw("0..4")).
 
   *Native output*
   #aod-cicode-listing("/manual/cicode/q4_ternary/expected.stdout")

@@ -2,10 +2,10 @@
 # Compiled directly to static libc-free ELF64 by self-hosted `dec` (ZERO Rust execution).
 # Usage: dec_manual_verify <stage2_bin> <work_dir>
 # Verifies:
-#   1. All 6 `dec/examples/selfhost/01..06.dec` compile via `stage2` and match golden `.stdout` byte-for-byte.
+#   1. All 7 `dec/examples/selfhost/01..07.dec` compile via `stage2` and match golden `.stdout` byte-for-byte.
 #   2. All 12 pure-`num` `dec/examples/manual/01..12.dec` compile via `stage2` and match golden `.stdout` byte-for-byte.
-#   3. All 20 core + 7 repository + 31 `cluster_sadar` / `chamber` / `vec_cluster_heavy` fail-closed negative controls exit nonzero.
-#   4. Zero raster image directives (`#image(`) across Manual `.typ` chapters.
+#   3. All 21 core + 7 repository + 31 `cluster_sadar` / `chamber` / `vec_cluster_heavy` fail-closed negative controls (`59` total) exit nonzero.
+#   4. Zero raster image directives (`#image(`) across all 16 Manual `.typ` files.
 
 use aod::sys:
     cli_args, read_file, write_file, write_stdout, sha256_hex, exec_capture, exec_status
@@ -105,7 +105,7 @@ dec main() -> num:
     let stage2 = args[1]
     let work_dir = args[2]
 
-    # 1. Compile & verify all 6 pure-`num` Phase S1-S4 witnesses via stage2
+    # 1. Compile & verify all 7 pure-`num` self-host witnesses via stage2
     let stems = [
         "01_num_only_markov_q4_wavelets",
         "02_num_bigtrit_stress_and_deep_q4",
@@ -113,6 +113,7 @@ dec main() -> num:
         "04_transparent_chamber_and_observers",
         "05_markov_stochastic_convergence",
         "06_phase_s4_opt_tco_and_arity",
+        "07_markov_reference_parity",
     ]
     let w_checked = verify_witnesses_loop(stage2, work_dir, stems, 0, len(stems))
 
@@ -133,7 +134,7 @@ dec main() -> num:
     ]
     let m_checked = verify_manual_examples_loop(stage2, work_dir, m_stems, 0, len(m_stems))
 
-    # 3. Compile & verify 20 inline + 7 repository + 26 cluster_sadar fail-closed negative controls via stage2
+    # 3. Compile & verify 21 inline + 7 repository + 31 cluster_sadar / chamber / vec_cluster_heavy fail-closed negative controls via stage2
     let n1 = verify_neg_one(stage2, work_dir, "div_hinge", "dec main() -> num:\n    1 / 0_H\n")
     let n2 = verify_neg_one(stage2, work_dir, "div_zero", "dec main() -> num:\n    1 / 0_D\n")
     let n3 = verify_neg_one(stage2, work_dir, "add_hinge", "dec main() -> num:\n    1 + 0_H\n")
@@ -154,8 +155,9 @@ dec main() -> num:
     let n18 = verify_compile_fail_one(stage2, work_dir, "const_trailing_toks", "const C: num = 3 + 4 )\ndec main() -> num:\n    C\n")
     let n19 = verify_compile_fail_one(stage2, work_dir, "const_type_mismatch", "const C: [num] = 5\ndec main() -> num:\n    0\n")
     let n20 = verify_compile_fail_one(stage2, work_dir, "enum_trailing_toks", "enum E:\n    A B\ndec main() -> num:\n    0\n")
-    let neg_total = n1 + n2 + n3 + n4 + n5 + n6 + n7 + n8 + n9 + n10 + n11 + n12 + n13 + n14 + n15 + n16 + n17 + n18 + n19 + n20
-    assert neg_total == 20
+    let n21 = verify_compile_fail_one(stage2, work_dir, "dup_param_name", "dec dup(x: num, x: num) -> num:\n    x\ndec main() -> num:\n    dup(1, 2)\n")
+    let neg_total = n1 + n2 + n3 + n4 + n5 + n6 + n7 + n8 + n9 + n10 + n11 + n12 + n13 + n14 + n15 + n16 + n17 + n18 + n19 + n20 + n21
+    assert neg_total == 21
 
     let mnc_stems = [
         "nc01_qext_delta_nu_leak",
@@ -429,7 +431,15 @@ dec main() -> num:
         "    TickInterval, WalkStep, eval_walk_window, format_coord0_compact_shorthand, verify_coord0_shorthand_roundtrip, eval_contact_fusion_rung, eval_contact_fusion_rung_witnessed\n",
         "use dec::engine::vec_cluster_heavy:\n",
         "    VchCarrierReplaySt, vch_carrier_step_traced\n",
+        "dec marm:\n",
+        "    (0: num, x: num) -> num:\n",
+        "        x\n",
+        "    (k: num, x: num) -> num:\n",
+        "        k + x\n",
+        "dec wild_pair(_: num, _: num) -> num:\n",
+        "    42\n",
         "dec main() -> num:\n",
+        "    assert marm(0, 5) == 5 and marm(3, 5) == 8 and wild_pair(7, 9) == 42\n",
         "    let s1 = verify_coord0_shorthand_roundtrip(\"1\")\n",
         "    assert s1.a == 1 and s1.b == 0 and s1.c == 1 and s1.enclosure_l == 6 and s1.dimon_q_d == 9\n",
         "    let s_ion = verify_coord0_shorthand_roundtrip(\"1;0;0:6\")\n",
