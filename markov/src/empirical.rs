@@ -808,6 +808,7 @@ pub fn validate_empirical_value(record: &JsonValue) -> Result<(), String> {
 
     let mut total_row_exposure = BigUint::zero();
     let mut row_exposure_by_state: BTreeMap<String, BigInt> = BTreeMap::new();
+    let mut train_probs_by_state: BTreeMap<String, BTreeMap<String, BigRational>> = BTreeMap::new();
 
     for (st, row) in rows {
         let rpath = format!("state_rows[{st:?}]");
@@ -903,6 +904,7 @@ pub fn validate_empirical_value(record: &JsonValue) -> Result<(), String> {
             }
             let exp_uint = exp_bi.magnitude().clone();
             let mut mass_sum = BigRational::zero();
+            let mut row_probs: BTreeMap<String, BigRational> = BTreeMap::new();
             for (dst, m_val_json) in tm_entries {
                 let m_str = m_val_json.as_str(&format!("{rpath}.transition_masses[{dst:?}]"))?;
                 let m_rat = BigRational::parse_canonical_strict(m_str)
@@ -919,12 +921,14 @@ pub fn validate_empirical_value(record: &JsonValue) -> Result<(), String> {
                     ));
                 }
                 mass_sum = mass_sum.add_ref(&m_rat);
+                row_probs.insert(dst.clone(), m_rat);
             }
             if mass_sum != BigRational::one() {
                 return Err(format!(
                     "{rpath}: transition_masses sum to {mass_sum} != 1"
                 ));
             }
+            train_probs_by_state.insert(st.clone(), row_probs);
             if let Some(unobs_v) = row.obj_get("unobserved_transitions") {
                 let u_arr = unobs_v.as_array(&format!("{rpath}.unobserved_transitions"))?;
                 let u_keys: Result<Vec<String>, String> = u_arr
@@ -1061,6 +1065,23 @@ pub fn validate_empirical_value(record: &JsonValue) -> Result<(), String> {
                 "$.held_out_evaluation: supported_transitions ({sup_bi}) + undefined_row_transitions ({und_bi}) != held_out_summary.total_transitions ({ho_tot_bi})"
             ));
         }
+        let enc_und_arr = ho_eval
+            .obj_req("$.held_out_evaluation", "encountered_undefined_states")?
+            .as_array("$.held_out_evaluation.encountered_undefined_states")?;
+        let mut enc_und_actual = Vec::with_capacity(enc_und_arr.len());
+        for (idx, v) in enc_und_arr.iter().enumerate() {
+            let s = v.as_str(&format!(
+                "$.held_out_evaluation.encountered_undefined_states[{idx}]"
+            ))?;
+            enc_und_actual.push(s.to_string());
+        }
+        let mb_str = ho_eval
+            .obj_req("$.held_out_evaluation", "mean_brier_loss_supported")?
+            .as_str("$.held_out_evaluation.mean_brier_loss_supported")?;
+        let bv_str = ho_eval
+            .obj_req("$.held_out_evaluation", "brier_mean_variance_estimate")?
+            .as_str("$.held_out_evaluation.brier_mean_variance_estimate")?;
+
         let per_st = ho_eval
             .obj_req("$.held_out_evaluation", "per_state")?
             .as_object("$.held_out_evaluation.per_state")?;
@@ -1070,9 +1091,27 @@ pub fn validate_empirical_value(record: &JsonValue) -> Result<(), String> {
                 "$.held_out_evaluation.per_state keys must match declared state_space".to_string(),
             );
         }
+        let half = BigRational::from_u64_ratio(1, 2)?;
         let mut ho_exp_sum = BigInt::zero();
+        let mut recomputed_sup_tr = BigInt::zero();
+        let mut recomputed_und_tr = BigInt::zero();
+        let mut recomputed_enc_und = BTreeSet::new();
+        let mut brier_weighted_losses: Vec<(BigInt, BigRational)> = Vec::new();
+
         for (st, ps_row) in per_st {
             let pspath = format!("$.held_out_evaluation.per_state[{st:?}]");
+            let _ = ps_row.as_object(&pspath)?;
+            let ps_state = ps_row
+                .obj_req(&pspath, "state")?
+                .as_str(&format!("{pspath}.state"))?;
+            if ps_state != st {
+                return Err(format!(
+                    "{pspath}.state mismatch: got {ps_state:?}, expected {st:?}"
+                ));
+            }
+            let row_status = ps_row
+                .obj_req(&pspath, "row_status")?
+                .as_str(&format!("{pspath}.row_status"))?;
             let tr_e = ps_row
                 .obj_req(&pspath, "train_exposure_count")?
                 .as_int(&format!("{pspath}.train_exposure_count"))?;
@@ -1089,11 +1128,227 @@ pub fn validate_empirical_value(record: &JsonValue) -> Result<(), String> {
                 return Err(format!("{pspath}.held_out_exposure_count must be non-negative"));
             }
             ho_exp_sum = ho_exp_sum.add_ref(ho_e);
+
+            let ho_tc_entries = ps_row
+                .obj_req(&pspath, "held_out_transition_counts")?
+                .as_object(&format!("{pspath}.held_out_transition_counts"))?;
+            let mut ho_tc_sum = BigInt::zero();
+            let mut ho_tc_map: BTreeMap<String, BigInt> = BTreeMap::new();
+            for (dst, cnt_v) in ho_tc_entries {
+                if !state_space_set.contains(dst) {
+                    return Err(format!(
+                        "{pspath}.held_out_transition_counts[{dst:?}]: target outside state_space"
+                    ));
+                }
+                let c_bi = cnt_v.as_int(&format!(
+                    "{pspath}.held_out_transition_counts[{dst:?}]"
+                ))?;
+                if c_bi.is_negative() {
+                    return Err(format!(
+                        "{pspath}.held_out_transition_counts[{dst:?}] must be non-negative"
+                    ));
+                }
+                ho_tc_sum = ho_tc_sum.add_ref(c_bi);
+                ho_tc_map.insert(dst.clone(), c_bi.clone());
+            }
+            if &ho_tc_sum != ho_e {
+                return Err(format!(
+                    "{pspath}: held_out_exposure_count={ho_e} disagrees with sum(held_out_transition_counts)={ho_tc_sum}"
+                ));
+            }
+
+            let tv_str = ps_row
+                .obj_req(&pspath, "tv_residual")?
+                .as_str(&format!("{pspath}.tv_residual"))?;
+            let vb_str = ps_row
+                .obj_req(&pspath, "max_sampling_variance_bound")?
+                .as_str(&format!("{pspath}.max_sampling_variance_bound"))?;
+
+            if tr_e.is_zero() {
+                recomputed_und_tr = recomputed_und_tr.add_ref(ho_e);
+                if !ho_e.is_zero() {
+                    recomputed_enc_und.insert(st.clone());
+                }
+                if row_status != "undefined" {
+                    return Err(format!(
+                        "{pspath}: zero-train-exposure row must have row_status='undefined', got {row_status:?}"
+                    ));
+                }
+                if tv_str != "undefined" {
+                    return Err(format!(
+                        "{pspath}: zero-train-exposure row must have tv_residual='undefined', got {tv_str:?}"
+                    ));
+                }
+                if vb_str != "undefined" {
+                    return Err(format!(
+                        "{pspath}: zero-train-exposure row must have max_sampling_variance_bound='undefined', got {vb_str:?}"
+                    ));
+                }
+            } else {
+                recomputed_sup_tr = recomputed_sup_tr.add_ref(ho_e);
+                if row_status != "supported" {
+                    return Err(format!(
+                        "{pspath}: supported train row must have row_status='supported', got {row_status:?}"
+                    ));
+                }
+                let row_p = &train_probs_by_state[st];
+                let expected_tr_vb =
+                    BigRational::new(BigInt::one(), tr_e.magnitude().mul_u32(4))?;
+                if ho_e.is_zero() {
+                    if tv_str != "undefined" {
+                        return Err(format!(
+                            "{pspath}: zero-held-out-exposure row must have tv_residual='undefined', got {tv_str:?}"
+                        ));
+                    }
+                    let vb_rat = BigRational::parse_canonical_strict(vb_str)
+                        .map_err(|e| format!("{pspath}.max_sampling_variance_bound: {e}"))?;
+                    if vb_rat != expected_tr_vb {
+                        return Err(format!(
+                            "{pspath}.max_sampling_variance_bound: got {vb_str:?}, expected {expected_tr_vb}"
+                        ));
+                    }
+                } else {
+                    let tv_rat = BigRational::parse_canonical_strict(tv_str)
+                        .map_err(|e| format!("{pspath}.tv_residual: {e}"))?;
+                    if tv_rat.is_negative() || tv_rat > BigRational::one() {
+                        return Err(format!(
+                            "{pspath}.tv_residual: {tv_str:?} outside [0, 1]"
+                        ));
+                    }
+                    let ho_uint = ho_e.magnitude().clone();
+                    let mut l1 = BigRational::zero();
+                    for dst in &state_space {
+                        let ho_cnt = ho_tc_map.get(dst).cloned().unwrap_or_else(BigInt::zero);
+                        let ho_p = BigRational::new(ho_cnt, ho_uint.clone())?;
+                        let tr_p = row_p.get(dst).cloned().unwrap_or_else(BigRational::zero);
+                        l1 = l1.add_ref(&ho_p.sub_ref(&tr_p).abs());
+                    }
+                    let expected_tv = l1.mul_ref(&half);
+                    if tv_rat != expected_tv {
+                        return Err(format!(
+                            "{pspath}.tv_residual: got {tv_str:?}, expected {expected_tv}"
+                        ));
+                    }
+
+                    let vb_rat = BigRational::parse_canonical_strict(vb_str)
+                        .map_err(|e| format!("{pspath}.max_sampling_variance_bound: {e}"))?;
+                    let expected_vb = expected_tr_vb.add_ref(&BigRational::new(
+                        BigInt::one(),
+                        ho_uint.mul_u32(4),
+                    )?);
+                    if vb_rat != expected_vb {
+                        return Err(format!(
+                            "{pspath}.max_sampling_variance_bound: got {vb_str:?}, expected {expected_vb}"
+                        ));
+                    }
+
+                    for dst in &state_space {
+                        if let Some(cnt) = ho_tc_map.get(dst) {
+                            if !cnt.is_zero() {
+                                let mut step_loss = BigRational::zero();
+                                for k in &state_space {
+                                    let ind = if k == dst {
+                                        BigRational::one()
+                                    } else {
+                                        BigRational::zero()
+                                    };
+                                    let pk = row_p
+                                        .get(k)
+                                        .cloned()
+                                        .unwrap_or_else(BigRational::zero);
+                                    let diff = ind.sub_ref(&pk);
+                                    step_loss = step_loss.add_ref(&diff.mul_ref(&diff));
+                                }
+                                brier_weighted_losses.push((cnt.clone(), step_loss));
+                            }
+                        }
+                    }
+                }
+            }
         }
         if &ho_exp_sum != ho_tot_bi {
             return Err(format!(
                 "$.held_out_evaluation.per_state: sum(held_out_exposure_count) ({ho_exp_sum}) != held_out_summary.total_transitions ({ho_tot_bi})"
             ));
+        }
+        if sup_bi != &recomputed_sup_tr {
+            return Err(format!(
+                "$.held_out_evaluation.supported_transitions ({sup_bi}) != sum of supported held_out_exposure_count ({recomputed_sup_tr})"
+            ));
+        }
+        if und_bi != &recomputed_und_tr {
+            return Err(format!(
+                "$.held_out_evaluation.undefined_row_transitions ({und_bi}) != sum of undefined held_out_exposure_count ({recomputed_und_tr})"
+            ));
+        }
+        let expected_enc_und: Vec<String> = recomputed_enc_und.into_iter().collect();
+        if enc_und_actual != expected_enc_und {
+            return Err(format!(
+                "$.held_out_evaluation.encountered_undefined_states mismatch: got {enc_und_actual:?}, expected {expected_enc_und:?}"
+            ));
+        }
+
+        if recomputed_sup_tr.is_zero() {
+            if mb_str != "undefined" {
+                return Err(format!(
+                    "$.held_out_evaluation.mean_brier_loss_supported: expected 'undefined' when supported_transitions == 0, got {mb_str:?}"
+                ));
+            }
+            if bv_str != "undefined" {
+                return Err(format!(
+                    "$.held_out_evaluation.brier_mean_variance_estimate: expected 'undefined' when supported_transitions == 0, got {bv_str:?}"
+                ));
+            }
+        } else {
+            let mb_rat = BigRational::parse_canonical_strict(mb_str)
+                .map_err(|e| format!("$.held_out_evaluation.mean_brier_loss_supported: {e}"))?;
+            if mb_rat.is_negative() {
+                return Err(format!(
+                    "$.held_out_evaluation.mean_brier_loss_supported must be non-negative, got {mb_str:?}"
+                ));
+            }
+            let mut sum_b = BigRational::zero();
+            for (cnt, loss) in &brier_weighted_losses {
+                let cnt_rat = BigRational::new(cnt.clone(), BigUint::one())?;
+                sum_b = sum_b.add_ref(&cnt_rat.mul_ref(loss));
+            }
+            let sup_uint = recomputed_sup_tr.magnitude().clone();
+            let expected_mb = sum_b.mul_ref(&BigRational::new(BigInt::one(), sup_uint.clone())?);
+            if mb_rat != expected_mb {
+                return Err(format!(
+                    "$.held_out_evaluation.mean_brier_loss_supported: got {mb_str:?}, expected {expected_mb}"
+                ));
+            }
+
+            if sup_uint.is_one() {
+                if bv_str != "undefined" {
+                    return Err(format!(
+                        "$.held_out_evaluation.brier_mean_variance_estimate: expected 'undefined' when supported_transitions == 1, got {bv_str:?}"
+                    ));
+                }
+            } else {
+                let bv_rat = BigRational::parse_canonical_strict(bv_str).map_err(|e| {
+                    format!("$.held_out_evaluation.brier_mean_variance_estimate: {e}")
+                })?;
+                if bv_rat.is_negative() {
+                    return Err(format!(
+                        "$.held_out_evaluation.brier_mean_variance_estimate must be non-negative, got {bv_str:?}"
+                    ));
+                }
+                let mut sq_sum = BigRational::zero();
+                for (cnt, loss) in &brier_weighted_losses {
+                    let cnt_rat = BigRational::new(cnt.clone(), BigUint::one())?;
+                    let d = loss.sub_ref(&expected_mb);
+                    sq_sum = sq_sum.add_ref(&cnt_rat.mul_ref(&d.mul_ref(&d)));
+                }
+                let denom = sample_variance_denominator_big(&sup_uint)?;
+                let expected_bv = sq_sum.mul_ref(&BigRational::new(BigInt::one(), denom)?);
+                if bv_rat != expected_bv {
+                    return Err(format!(
+                        "$.held_out_evaluation.brier_mean_variance_estimate: got {bv_str:?}, expected {expected_bv}"
+                    ));
+                }
+            }
         }
     } else {
         // Single-run fixed-horizon trajectory-ensemble empirical record:
@@ -1244,5 +1499,253 @@ mod tests {
 }"#;
         let err_d = validate_empirical_bytes(bad_denom.as_bytes()).unwrap_err();
         assert!(err_d.contains("sample_variance_denominator"), "unexpected err: {err_d}");
+    }
+
+    fn set_obj_field(obj: &mut JsonValue, key: &str, new_val: JsonValue) {
+        if let JsonValue::Object(entries) = obj {
+            for (k, v) in entries.iter_mut() {
+                if k == key {
+                    *v = new_val;
+                    return;
+                }
+            }
+            entries.push((key.to_string(), new_val));
+        } else {
+            panic!("expected JsonValue::Object");
+        }
+    }
+
+    fn get_obj_field_mut<'a>(obj: &'a mut JsonValue, key: &str) -> &'a mut JsonValue {
+        if let JsonValue::Object(entries) = obj {
+            for (k, v) in entries.iter_mut() {
+                if k == key {
+                    return v;
+                }
+            }
+        }
+        panic!("missing key {key}");
+    }
+
+    #[test]
+    fn reread_split_held_out_evaluation_valid_and_negative_controls() {
+        let setup = r#"{
+  "train_histories": [
+    {"history_id": "tr_1", "lineage_id": "lin_tr_1", "states": [0, 1, 0, 2, 1, 2, 2, 0]}
+  ],
+  "held_out_histories": [
+    {"history_id": "ho_1", "lineage_id": "lin_ho_1", "states": [0, 1, 2, 3, 2, 0]}
+  ],
+  "state_space": [0, 1, 2, 3],
+  "projection": "identity"
+}"#;
+        let base_rec = estimate_from_bytes(setup.as_bytes()).expect("estimate must succeed");
+        let base_bytes = dumps_compact(&base_rec, false);
+        validate_empirical_bytes(base_bytes.as_bytes())
+            .expect("valid split record from estimate must pass reread validation");
+
+        // 1a. Corrupted tv_residual = "not_a_rational"
+        {
+            let mut bad = base_rec.clone();
+            let ho = get_obj_field_mut(&mut bad, "held_out_evaluation");
+            let ps = get_obj_field_mut(ho, "per_state");
+            let r0 = get_obj_field_mut(ps, "0");
+            set_obj_field(r0, "tv_residual", JsonValue::Str("not_a_rational".to_string()));
+            let err = validate_empirical_value(&bad).unwrap_err();
+            assert!(err.contains("tv_residual"), "unexpected err: {err}");
+        }
+
+        // 1b. Corrupted tv_residual = wrong rational "1/15"
+        {
+            let mut bad = base_rec.clone();
+            let ho = get_obj_field_mut(&mut bad, "held_out_evaluation");
+            let ps = get_obj_field_mut(ho, "per_state");
+            let r0 = get_obj_field_mut(ps, "0");
+            set_obj_field(r0, "tv_residual", JsonValue::Str("1/15".to_string()));
+            let err = validate_empirical_value(&bad).unwrap_err();
+            assert!(err.contains("tv_residual"), "unexpected err: {err}");
+        }
+
+        // 1c. Corrupted tv_residual on unsupported state "3" (set to "0" or null)
+        {
+            let mut bad = base_rec.clone();
+            {
+                let ho = get_obj_field_mut(&mut bad, "held_out_evaluation");
+                let ps = get_obj_field_mut(ho, "per_state");
+                let r3 = get_obj_field_mut(ps, "3");
+                set_obj_field(r3, "tv_residual", JsonValue::Str("0".to_string()));
+            }
+            let err = validate_empirical_value(&bad).unwrap_err();
+            assert!(err.contains("tv_residual"), "unexpected err: {err}");
+
+            {
+                let ho = get_obj_field_mut(&mut bad, "held_out_evaluation");
+                let ps = get_obj_field_mut(ho, "per_state");
+                let r3 = get_obj_field_mut(ps, "3");
+                set_obj_field(r3, "tv_residual", JsonValue::Null);
+            }
+            assert!(validate_empirical_value(&bad).is_err());
+        }
+
+        // 2. Corrupted max_sampling_variance_bound
+        {
+            let mut bad = base_rec.clone();
+            let ho = get_obj_field_mut(&mut bad, "held_out_evaluation");
+            let ps = get_obj_field_mut(ho, "per_state");
+            let r0 = get_obj_field_mut(ps, "0");
+            set_obj_field(
+                r0,
+                "max_sampling_variance_bound",
+                JsonValue::Str("1/99".to_string()),
+            );
+            let err = validate_empirical_value(&bad).unwrap_err();
+            assert!(
+                err.contains("max_sampling_variance_bound"),
+                "unexpected err: {err}"
+            );
+        }
+
+        // 3. Corrupted row_status (supported -> undefined and undefined -> supported)
+        {
+            let mut bad = base_rec.clone();
+            let ho = get_obj_field_mut(&mut bad, "held_out_evaluation");
+            let ps = get_obj_field_mut(ho, "per_state");
+            let r0 = get_obj_field_mut(ps, "0");
+            set_obj_field(r0, "row_status", JsonValue::Str("undefined".to_string()));
+            let err = validate_empirical_value(&bad).unwrap_err();
+            assert!(err.contains("row_status"), "unexpected err: {err}");
+        }
+        {
+            let mut bad = base_rec.clone();
+            let ho = get_obj_field_mut(&mut bad, "held_out_evaluation");
+            let ps = get_obj_field_mut(ho, "per_state");
+            let r3 = get_obj_field_mut(ps, "3");
+            set_obj_field(r3, "row_status", JsonValue::Str("supported".to_string()));
+            let err = validate_empirical_value(&bad).unwrap_err();
+            assert!(err.contains("row_status"), "unexpected err: {err}");
+        }
+
+        // 4a. Corrupted held_out_transition_counts = {"OUTSIDE_STATE_SPACE": -999}
+        {
+            let mut bad = base_rec.clone();
+            let ho = get_obj_field_mut(&mut bad, "held_out_evaluation");
+            let ps = get_obj_field_mut(ho, "per_state");
+            let r0 = get_obj_field_mut(ps, "0");
+            set_obj_field(
+                r0,
+                "held_out_transition_counts",
+                JsonValue::Object(vec![(
+                    "OUTSIDE_STATE_SPACE".to_string(),
+                    JsonValue::Int(BigInt::from_i64(-999)),
+                )]),
+            );
+            let err = validate_empirical_value(&bad).unwrap_err();
+            assert!(
+                err.contains("outside state_space"),
+                "unexpected err: {err}"
+            );
+        }
+
+        // 4b. Negative count inside state_space summing to held_out_exposure_count (1 = 2 + (-1))
+        {
+            let mut bad = base_rec.clone();
+            let ho = get_obj_field_mut(&mut bad, "held_out_evaluation");
+            let ps = get_obj_field_mut(ho, "per_state");
+            let r0 = get_obj_field_mut(ps, "0");
+            set_obj_field(
+                r0,
+                "held_out_transition_counts",
+                JsonValue::Object(vec![
+                    ("1".to_string(), JsonValue::Int(BigInt::from_i64(2))),
+                    ("2".to_string(), JsonValue::Int(BigInt::from_i64(-1))),
+                ]),
+            );
+            let err = validate_empirical_value(&bad).unwrap_err();
+            assert!(err.contains("non-negative"), "unexpected err: {err}");
+        }
+
+        // 4c. Count-sum mismatch in held_out_transition_counts
+        {
+            let mut bad = base_rec.clone();
+            let ho = get_obj_field_mut(&mut bad, "held_out_evaluation");
+            let ps = get_obj_field_mut(ho, "per_state");
+            let r0 = get_obj_field_mut(ps, "0");
+            set_obj_field(
+                r0,
+                "held_out_transition_counts",
+                JsonValue::Object(vec![(
+                    "1".to_string(),
+                    JsonValue::Int(BigInt::from_i64(5)),
+                )]),
+            );
+            let err = validate_empirical_value(&bad).unwrap_err();
+            assert!(
+                err.contains("sum(held_out_transition_counts)"),
+                "unexpected err: {err}"
+            );
+        }
+
+        // 5a. Invalid mean_brier_loss_supported = "-999/0" and wrong value "1/7"
+        {
+            let mut bad = base_rec.clone();
+            {
+                let ho = get_obj_field_mut(&mut bad, "held_out_evaluation");
+                set_obj_field(
+                    ho,
+                    "mean_brier_loss_supported",
+                    JsonValue::Str("-999/0".to_string()),
+                );
+            }
+            let err = validate_empirical_value(&bad).unwrap_err();
+            assert!(
+                err.contains("mean_brier_loss_supported"),
+                "unexpected err: {err}"
+            );
+
+            {
+                let ho = get_obj_field_mut(&mut bad, "held_out_evaluation");
+                set_obj_field(
+                    ho,
+                    "mean_brier_loss_supported",
+                    JsonValue::Str("1/7".to_string()),
+                );
+            }
+            let err2 = validate_empirical_value(&bad).unwrap_err();
+            assert!(
+                err2.contains("mean_brier_loss_supported"),
+                "unexpected err: {err2}"
+            );
+        }
+
+        // 5b. Negative and wrong brier_mean_variance_estimate
+        {
+            let mut bad = base_rec.clone();
+            {
+                let ho = get_obj_field_mut(&mut bad, "held_out_evaluation");
+                set_obj_field(
+                    ho,
+                    "brier_mean_variance_estimate",
+                    JsonValue::Str("-1/4".to_string()),
+                );
+            }
+            let err = validate_empirical_value(&bad).unwrap_err();
+            assert!(
+                err.contains("brier_mean_variance_estimate"),
+                "unexpected err: {err}"
+            );
+
+            {
+                let ho = get_obj_field_mut(&mut bad, "held_out_evaluation");
+                set_obj_field(
+                    ho,
+                    "brier_mean_variance_estimate",
+                    JsonValue::Str("1/7".to_string()),
+                );
+            }
+            let err2 = validate_empirical_value(&bad).unwrap_err();
+            assert!(
+                err2.contains("brier_mean_variance_estimate"),
+                "unexpected err: {err2}"
+            );
+        }
     }
 }

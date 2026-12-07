@@ -99,7 +99,7 @@ _build/bin/dec-engine --sector awareness --check-zero-float
 _build/bin/dec-engine --verify-all --verify-vectors --check-zero-float --report _build/dec/engine_report.json
 ```
 
-The datasets contain 83 native closure/wave fixtures, 47 awareness-model fixtures, 18 Manual I sectors (163 data/trace files), and 60 golden vectors (`RC-001..RC-052` and `SD-001..SD-008`).
+The datasets contain 83 native closure/wave fixtures, 47 awareness-model fixtures, 18 Manual I sectors (166 data/trace files), and 60 golden vectors (`RC-001..RC-052` and `SD-001..SD-008`).
 
 ## Keywords and subject areas
 

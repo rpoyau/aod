@@ -534,6 +534,7 @@ def validate_estimated_kernel_record(record: dict[str, Any]) -> None:
 
     total_row_exposure = 0
     row_exposure_by_state: dict[str, int] = {}
+    train_probs_by_state: dict[str, dict[str, Rational]] = {}
 
     for st, row in rows.items():
         if st not in state_space_set:
@@ -619,6 +620,7 @@ def validate_estimated_kernel_record(record: dict[str, Any]) -> None:
                     f"disagree with transition_counts keys {sorted(t_counts.keys())}"
                 )
             mass_sum = Rational(0, 1)
+            row_probs: dict[str, Rational] = {}
             for dst, m_str in t_masses.items():
                 m_val = _parse_strict_rational_str(
                     m_str, f"state_rows[{st!r}].transition_masses[{dst!r}]"
@@ -634,10 +636,12 @@ def validate_estimated_kernel_record(record: dict[str, Any]) -> None:
                         f"count/exposure {t_counts[dst]}/{exp_n} ({format_rational(expected_mass)})"
                     )
                 mass_sum += m_val
+                row_probs[dst] = m_val
             if mass_sum != Rational(1, 1):
                 raise ValueError(
                     f"state_rows[{st!r}]: transition_masses sum to {format_rational(mass_sum)} != 1"
                 )
+            train_probs_by_state[st] = row_probs
             if unobserved is not None:
                 expected_unobs = [s for s in state_space if t_counts.get(s, 0) == 0]
                 if unobserved != expected_unobs:
@@ -705,26 +709,219 @@ def validate_estimated_kernel_record(record: dict[str, Any]) -> None:
             raise ValueError(
                 f"$.held_out_evaluation: supported_transitions ({sup_tr}) + undefined_row_transitions ({und_tr}) != held_out_summary.total_transitions ({ho_tot})"
             )
+        enc_und = ho_eval.get("encountered_undefined_states")
+        if not isinstance(enc_und, list) or any(type(s) is not str for s in enc_und):
+            raise ValueError(
+                "$.held_out_evaluation.encountered_undefined_states must be a list of strings"
+            )
+        mb_str = ho_eval.get("mean_brier_loss_supported")
+        if type(mb_str) is not str:
+            raise ValueError("$.held_out_evaluation.mean_brier_loss_supported must be a string")
+        bv_str = ho_eval.get("brier_mean_variance_estimate")
+        if type(bv_str) is not str:
+            raise ValueError("$.held_out_evaluation.brier_mean_variance_estimate must be a string")
+
         per_st = ho_eval.get("per_state")
         if not isinstance(per_st, dict) or set(per_st.keys()) != state_space_set:
             raise ValueError("$.held_out_evaluation.per_state keys must match declared state_space")
         ho_exp_sum = 0
+        recomputed_sup_tr = 0
+        recomputed_und_tr = 0
+        recomputed_enc_und: list[str] = []
+        brier_weighted_losses: list[tuple[int, Rational]] = []
+
         for st, ps_row in per_st.items():
+            pspath = f"$.held_out_evaluation.per_state[{st!r}]"
             if not isinstance(ps_row, dict):
-                raise ValueError(f"$.held_out_evaluation.per_state[{st!r}] must be an object")
+                raise ValueError(f"{pspath} must be an object")
+            if ps_row.get("state") != st:
+                raise ValueError(
+                    f"{pspath}.state mismatch: got {ps_row.get('state')!r}, expected {st!r}"
+                )
+            row_status = ps_row.get("row_status")
+            if type(row_status) is not str:
+                raise ValueError(f"{pspath}.row_status must be a string")
             tr_e = ps_row.get("train_exposure_count")
             if type(tr_e) is not int or tr_e != row_exposure_by_state[st]:
                 raise ValueError(
-                    f"$.held_out_evaluation.per_state[{st!r}].train_exposure_count ({tr_e!r}) != state_rows[{st!r}].exposure_count ({row_exposure_by_state[st]})"
+                    f"{pspath}.train_exposure_count ({tr_e!r}) != state_rows[{st!r}].exposure_count ({row_exposure_by_state[st]})"
                 )
             ho_e = ps_row.get("held_out_exposure_count")
             if type(ho_e) is not int or ho_e < 0:
-                raise ValueError(f"$.held_out_evaluation.per_state[{st!r}].held_out_exposure_count must be non-negative int")
+                raise ValueError(f"{pspath}.held_out_exposure_count must be non-negative int")
             ho_exp_sum += ho_e
+
+            ho_tc = ps_row.get("held_out_transition_counts")
+            if not isinstance(ho_tc, dict):
+                raise ValueError(f"{pspath}.held_out_transition_counts must be an object")
+            ho_tc_sum = 0
+            for dst, cnt in ho_tc.items():
+                if dst not in state_space_set:
+                    raise ValueError(
+                        f"{pspath}.held_out_transition_counts[{dst!r}]: target state outside declared state_space"
+                    )
+                if type(cnt) is not int or cnt < 0:
+                    raise ValueError(
+                        f"{pspath}.held_out_transition_counts[{dst!r}] must be a strict non-negative int"
+                    )
+                ho_tc_sum += cnt
+            if ho_tc_sum != ho_e:
+                raise ValueError(
+                    f"{pspath}: held_out_exposure_count={ho_e} disagrees with sum(held_out_transition_counts)={ho_tc_sum}"
+                )
+
+            tv_str = ps_row.get("tv_residual")
+            if type(tv_str) is not str:
+                raise ValueError(f"{pspath}.tv_residual must be a string")
+            vb_str = ps_row.get("max_sampling_variance_bound")
+            if type(vb_str) is not str:
+                raise ValueError(f"{pspath}.max_sampling_variance_bound must be a string")
+
+            if tr_e == 0:
+                recomputed_und_tr += ho_e
+                if ho_e > 0:
+                    recomputed_enc_und.append(st)
+                if row_status != "undefined":
+                    raise ValueError(
+                        f"{pspath}: zero-train-exposure row must have row_status='undefined', got {row_status!r}"
+                    )
+                if tv_str != "undefined":
+                    raise ValueError(
+                        f"{pspath}: zero-train-exposure row must have tv_residual='undefined', got {tv_str!r}"
+                    )
+                if vb_str != "undefined":
+                    raise ValueError(
+                        f"{pspath}: zero-train-exposure row must have max_sampling_variance_bound='undefined', got {vb_str!r}"
+                    )
+            else:
+                recomputed_sup_tr += ho_e
+                if row_status != "supported":
+                    raise ValueError(
+                        f"{pspath}: supported train row must have row_status='supported', got {row_status!r}"
+                    )
+                row_p = train_probs_by_state[st]
+                expected_tr_vb = Rational(1, 4 * tr_e)
+                if ho_e == 0:
+                    if tv_str != "undefined":
+                        raise ValueError(
+                            f"{pspath}: zero-held-out-exposure row must have tv_residual='undefined', got {tv_str!r}"
+                        )
+                    vb_val = _parse_strict_rational_str(
+                        vb_str, f"{pspath}.max_sampling_variance_bound"
+                    )
+                    if vb_val != expected_tr_vb:
+                        raise ValueError(
+                            f"{pspath}.max_sampling_variance_bound: got {vb_str!r}, expected {format_rational(expected_tr_vb)}"
+                        )
+                else:
+                    tv_val = _parse_strict_rational_str(tv_str, f"{pspath}.tv_residual")
+                    if tv_val < Rational(0, 1) or tv_val > Rational(1, 1):
+                        raise ValueError(f"{pspath}.tv_residual: {tv_str!r} outside [0, 1]")
+                    expected_tv = (
+                        sum(
+                            (
+                                abs(
+                                    Rational(ho_tc.get(dst, 0), ho_e)
+                                    - row_p.get(dst, Rational(0, 1))
+                                )
+                                for dst in state_space
+                            ),
+                            Rational(0, 1),
+                        )
+                        * Rational(1, 2)
+                    )
+                    if tv_val != expected_tv:
+                        raise ValueError(
+                            f"{pspath}.tv_residual: got {tv_str!r}, expected {format_rational(expected_tv)}"
+                        )
+                    vb_val = _parse_strict_rational_str(
+                        vb_str, f"{pspath}.max_sampling_variance_bound"
+                    )
+                    expected_vb = expected_tr_vb + Rational(1, 4 * ho_e)
+                    if vb_val != expected_vb:
+                        raise ValueError(
+                            f"{pspath}.max_sampling_variance_bound: got {vb_str!r}, expected {format_rational(expected_vb)}"
+                        )
+                    for dst in state_space:
+                        cnt = ho_tc.get(dst, 0)
+                        if cnt > 0:
+                            step_loss = sum(
+                                (
+                                    (
+                                        (Rational(1, 1) if k == dst else Rational(0, 1))
+                                        - row_p.get(k, Rational(0, 1))
+                                    )
+                                    ** 2
+                                    for k in state_space
+                                ),
+                                Rational(0, 1),
+                            )
+                            brier_weighted_losses.append((cnt, step_loss))
+
         if ho_exp_sum != ho_tot:
             raise ValueError(
                 f"$.held_out_evaluation.per_state: sum(held_out_exposure_count) ({ho_exp_sum}) != held_out_summary.total_transitions ({ho_tot})"
             )
+        if sup_tr != recomputed_sup_tr:
+            raise ValueError(
+                f"$.held_out_evaluation.supported_transitions ({sup_tr}) != sum of supported held_out_exposure_count ({recomputed_sup_tr})"
+            )
+        if und_tr != recomputed_und_tr:
+            raise ValueError(
+                f"$.held_out_evaluation.undefined_row_transitions ({und_tr}) != sum of undefined held_out_exposure_count ({recomputed_und_tr})"
+            )
+        expected_enc_und = sorted(recomputed_enc_und)
+        if enc_und != expected_enc_und:
+            raise ValueError(
+                f"$.held_out_evaluation.encountered_undefined_states mismatch: got {enc_und!r}, expected {expected_enc_und!r}"
+            )
+
+        if recomputed_sup_tr == 0:
+            if mb_str != "undefined":
+                raise ValueError(
+                    f"$.held_out_evaluation.mean_brier_loss_supported: expected 'undefined' when supported_transitions == 0, got {mb_str!r}"
+                )
+            if bv_str != "undefined":
+                raise ValueError(
+                    f"$.held_out_evaluation.brier_mean_variance_estimate: expected 'undefined' when supported_transitions == 0, got {bv_str!r}"
+                )
+        else:
+            mb_val = _parse_strict_rational_str(
+                mb_str, "$.held_out_evaluation.mean_brier_loss_supported"
+            )
+            if mb_val < Rational(0, 1):
+                raise ValueError(
+                    f"$.held_out_evaluation.mean_brier_loss_supported must be non-negative, got {mb_str!r}"
+                )
+            sum_b = sum((cnt * loss for cnt, loss in brier_weighted_losses), Rational(0, 1))
+            expected_mb = sum_b * Rational(1, recomputed_sup_tr)
+            if mb_val != expected_mb:
+                raise ValueError(
+                    f"$.held_out_evaluation.mean_brier_loss_supported: got {mb_str!r}, expected {format_rational(expected_mb)}"
+                )
+            if recomputed_sup_tr == 1:
+                if bv_str != "undefined":
+                    raise ValueError(
+                        f"$.held_out_evaluation.brier_mean_variance_estimate: expected 'undefined' when supported_transitions == 1, got {bv_str!r}"
+                    )
+            else:
+                bv_val = _parse_strict_rational_str(
+                    bv_str, "$.held_out_evaluation.brier_mean_variance_estimate"
+                )
+                if bv_val < Rational(0, 1):
+                    raise ValueError(
+                        f"$.held_out_evaluation.brier_mean_variance_estimate must be non-negative, got {bv_str!r}"
+                    )
+                sq_sum = sum(
+                    (cnt * ((loss - expected_mb) ** 2) for cnt, loss in brier_weighted_losses),
+                    Rational(0, 1),
+                )
+                denom = sample_variance_denominator(recomputed_sup_tr)
+                expected_bv = sq_sum * Rational(1, denom)
+                if bv_val != expected_bv:
+                    raise ValueError(
+                        f"$.held_out_evaluation.brier_mean_variance_estimate: got {bv_str!r}, expected {format_rational(expected_bv)}"
+                    )
     else:
         rid = record.get("run_id")
         if type(rid) is not str or not rid.strip():

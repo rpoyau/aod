@@ -128,7 +128,7 @@ python3 scripts/sync_zenodo_references.py
 
 ## Reproducibility checks (Self-Hosted `dec` Reference Engine)
 
-`dec/` contains the pure self-hosted `dec` compiler (`dec/src/dec.dec`), eleven pure-`num` standard library modules (`dec/stdlib/*.dec`), and the sole canonical executable reference engine (`dec/engine/*.dec`), with zero Rust and zero active Python inside `dec/` or `manual/` (outside preserved read-only historical baseline archives under `manual/data/{historical_metrology,temporal_anchor/source}/`). Bootstrap `dec` from the external Stage-0 seed pinned in `dec/BOOTSTRAP_SEED.json` (`rpoyau/aod-dec`), proving the self-hosted fixed point `SHA256(stage2) == SHA256(stage3)`, then verify all `18` Manual I sectors (`163` data/trace files) and all `60` golden vectors (`RC-001..RC-052` and `SD-001..SD-008`):
+`dec/` contains the pure self-hosted `dec` compiler (`dec/src/dec.dec`), eleven pure-`num` standard library modules (`dec/stdlib/*.dec`), and the sole canonical executable reference engine (`dec/engine/*.dec`), with zero Rust and zero active Python inside `dec/` or `manual/` (outside preserved read-only historical baseline archives under `manual/data/{historical_metrology,temporal_anchor/source}/`). Bootstrap `dec` from the external Stage-0 seed pinned in `dec/BOOTSTRAP_SEED.json` (`rpoyau/aod-dec`), proving the self-hosted fixed point `SHA256(stage2) == SHA256(stage3)`, then verify all `18` Manual I sectors (`166` data/trace files) and all `60` golden vectors (`RC-001..RC-052` and `SD-001..SD-008`):
 
 ```bash
 ./dec/bootstrap.sh /path/to/dec-seed-linux-x86_64 _build/bin/dec

@@ -1,4 +1,4 @@
-# Pure Self-Hosted `num`-Only 18-Sector Verification Engine & 163-File Data Inventory (`dec::engine::sectors`).
+# Pure Self-Hosted `num`-Only 18-Sector Verification Engine & 166-File Data Inventory (`dec::engine::sectors`).
 # Zero Python subprocesses, zero Rust, zero floating-point primitives.
 
 use aod::sys:
@@ -9062,7 +9062,7 @@ dec verify_sector_provenance_quarantine(fb: FrozenBindings) -> SectorResult:
     SectorResult("provenance_quarantine", "tier3_provenance_guard", "UNRESOLVED_PROVENANCE_QUARANTINED", 1, 9, 20, summary)
 
 # ============================================================================
-# Public 18-Sector Dispatch & 163-File Manual Data Inventory Audit
+# Public 18-Sector Dispatch & 166-File Manual Data Inventory Audit
 # ============================================================================
 
 dec dispatch_sector_with_fb(fb: FrozenBindings, sector_id: [num]) -> SectorResult:
