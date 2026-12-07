@@ -304,16 +304,24 @@ def _enumerate_q4_paths(
     return total_paths, bins, ordered_masses, full_states, full_masses
 
 
-def _build_q4_directed_edge_matrix(*, exclude_reversal: bool) -> Matrix:
+def _build_q4_directed_edge_matrix(
+    axes: tuple[int, ...] = (0, 1, 2, 3),
+    *,
+    exclude_reversal: bool,
+) -> Matrix:
     """Construct the 64x64 row-stochastic matrix on (vertex in 0..15, incoming_axis in 0..3) over QQ."""
     rows: list[list[Rational]] = [
         [Rational(0, 1) for _ in range(64)] for _ in range(64)
     ]
-    axes = (0, 1, 2, 3)
     for vertex in range(16):
-        for inc_axis in axes:
+        for inc_axis in range(4):
             src_idx = 4 * vertex + inc_axis
+            if inc_axis not in axes:
+                rows[src_idx][src_idx] = Rational(1, 1)
+                continue
             admissible = _admissible_q4_axes(axes, inc_axis, exclude_reversal=exclude_reversal)
+            if not admissible:
+                raise ValueError("empty admissible axis set in 64-edge matrix")
             step_prob = Rational(1, len(admissible))
             for nxt_axis in admissible:
                 nxt_vertex = vertex ^ (1 << nxt_axis)
@@ -329,6 +337,7 @@ def _build_q4_directed_edge_matrix(*, exclude_reversal: bool) -> Matrix:
 
 def _propagate_q4_edge64_shells(
     origin_vertex: int,
+    axes: tuple[int, ...],
     max_step: int,
     shell_order: tuple[int, ...],
     *,
@@ -336,11 +345,18 @@ def _propagate_q4_edge64_shells(
 ) -> tuple[dict[int, list[Rational]], dict[int, list[Rational]]]:
     if max_step < 1:
         raise ValueError(f"max_step must be >= 1, got {max_step}")
-    axes = (0, 1, 2, 3)
+    if not axes:
+        raise ValueError("empty admissible axis set in 64-edge matrix")
     sparse_rows: list[tuple[tuple[int, ...], Fraction]] = []
     for vertex in range(16):
-        for inc_axis in axes:
+        for inc_axis in range(4):
+            src_idx = 4 * vertex + inc_axis
+            if inc_axis not in axes:
+                sparse_rows.append(((src_idx,), Fraction(1, 1)))
+                continue
             admissible = _admissible_q4_axes(axes, inc_axis, exclude_reversal=exclude_reversal)
+            if not admissible:
+                raise ValueError("empty admissible axis set in 64-edge matrix")
             step_prob = Fraction(1, len(admissible))
             dsts = tuple(4 * (vertex ^ (1 << nxt_ax)) + nxt_ax for nxt_ax in admissible)
             if step_prob * len(dsts) != Fraction(1, 1):
@@ -348,9 +364,10 @@ def _propagate_q4_edge64_shells(
             sparse_rows.append((dsts, step_prob))
 
     vec = [Fraction(0, 1) for _ in range(64)]
-    for axis in range(4):
+    init_prob = Fraction(1, len(axes))
+    for axis in axes:
         first_vertex = origin_vertex ^ (1 << axis)
-        vec[4 * first_vertex + axis] = Fraction(1, 4)
+        vec[4 * first_vertex + axis] = init_prob
     if sum(vec, Fraction(0, 1)) != Fraction(1, 1):
         raise RuntimeError("initial 64-edge Q4 vector does not sum to 1")
 
@@ -372,7 +389,8 @@ def _propagate_q4_edge64_shells(
         for vertex in range(16):
             shell = _hamming_weight_q4(vertex)
             v_mass = sum((vec[4 * vertex + ax] for ax in range(4)), Fraction(0, 1))
-            by_shell[shell] += v_mass
+            if shell in by_shell:
+                by_shell[shell] += v_mass
         if sum(by_shell.values(), Fraction(0, 1)) != Fraction(1, 1):
             raise RuntimeError(f"64-edge Q4 shell law at step {step} does not sum to 1")
         ordered = [Rational(by_shell[shell].numerator, by_shell[shell].denominator) for shell in shell_order]
@@ -382,13 +400,13 @@ def _propagate_q4_edge64_shells(
 
 def _integer_dp_q4_shells(
     origin_vertex: int,
+    axes: tuple[int, ...],
     max_step: int,
     shell_order: tuple[int, ...],
     *,
     exclude_reversal: bool,
 ) -> dict[int, list[Rational]]:
     counts: Counter[tuple[int, int | None]] = Counter({(origin_vertex, None): 1})
-    axes = (0, 1, 2, 3)
     laws: dict[int, list[Rational]] = {}
     for step in range(1, max_step + 1):
         nxt: Counter[tuple[int, int | None]] = Counter()
@@ -436,7 +454,11 @@ def _solve_current_ring(
 ) -> dict[str, Any]:
     n = len(carriers)
     if n < 2:
-        raise ValueError(f"r07_current.rings.{isotope}: ring must contain at least 2 carriers")
+        raise ValueError(f"$.r07_current.rings.{isotope}: ring must contain at least 2 carriers")
+    if n > 20:
+        raise ValueError(
+            f"$.r07_current.rings.{isotope}: carrier count {n} exceeds bounded exact enumeration limit 20"
+        )
     durations = [duration_by_carrier[name] for name in carriers]
     offsets = [
         durations[i] * (durations[i] + durations[(i - 1) % n])
@@ -463,12 +485,15 @@ def _solve_current_ring(
     if sum(masses_by_current.values(), Rational(0, 1)) != Rational(1, 1):
         raise RuntimeError(f"current/{isotope}: probability mass does not sum to 1")
 
+    is_equiprobable = (
+        sign_masses[-1] == Rational(1, 2) and sign_masses[1] == Rational(1, 2)
+    )
     bins: list[dict[str, Any]] = []
     mean = Rational(0, 1)
     for label in sorted_labels:
         cnt = counts_by_current[label]
         mass = masses_by_current[label]
-        if mass != Rational(cnt, total_paths):
+        if is_equiprobable and mass != Rational(cnt, total_paths):
             raise RuntimeError(f"current/{isotope}: equiprobable mass mismatch at {label}")
         mean += Rational(label, 1) * mass
         bins.append(
@@ -505,9 +530,20 @@ def _validate_setup_v1(
     axes_raw = q4_raw["axes"]
     if not isinstance(axes_raw, list):
         raise ValueError(f"$.r05_q4.axes: expected list, got {type(axes_raw).__name__}")
-    axes = [_req_strict_int(item, f"$.r05_q4.axes[{idx}]") for idx, item in enumerate(axes_raw)]
-    if axes != [0, 1, 2, 3]:
+    axes: list[int] = []
+    seen_axes: set[int] = set()
+    for idx, item in enumerate(axes_raw):
+        ax_i = _req_strict_int(item, f"$.r05_q4.axes[{idx}]")
+        if ax_i < 0 or ax_i > 3:
+            raise ValueError(f"$.r05_q4.axes[{idx}]: bit axis out of range 0..3: {ax_i}")
+        if ax_i in seen_axes:
+            raise ValueError(f"$.r05_q4.axes: duplicate axis {ax_i}")
+        seen_axes.add(ax_i)
+        axes.append(ax_i)
+    if strict_fixture_v1 and axes != [0, 1, 2, 3]:
         raise ValueError(f"$.r05_q4.axes: expected [0, 1, 2, 3], got {axes!r}")
+    if len(axes) < 2:
+        raise ValueError("$.r05_q4.axes: at least 2 distinct axes are required")
 
     origin_vertex = _req_strict_int(q4_raw["origin_vertex"], "$.r05_q4.origin_vertex")
     if origin_vertex < 0 or origin_vertex > 15:
@@ -545,8 +581,19 @@ def _validate_setup_v1(
     shells_raw = q4_raw["shell_order"]
     if not isinstance(shells_raw, list):
         raise ValueError(f"$.r05_q4.shell_order: expected list, got {type(shells_raw).__name__}")
-    shells = [_req_strict_int(item, f"$.r05_q4.shell_order[{idx}]") for idx, item in enumerate(shells_raw)]
-    if shells != [0, 1, 2, 3, 4]:
+    if len(shells_raw) != 5:
+        raise ValueError("$.r05_q4.shell_order: expected 5 shell labels")
+    shells: list[int] = []
+    seen_shells: set[int] = set()
+    for idx, item in enumerate(shells_raw):
+        sh_i = _req_strict_int(item, f"$.r05_q4.shell_order[{idx}]")
+        if sh_i < 0 or sh_i > 4:
+            raise ValueError(f"$.r05_q4.shell_order[{idx}]: invalid shell {sh_i}")
+        if sh_i in seen_shells:
+            raise ValueError(f"$.r05_q4.shell_order: duplicate shell {sh_i}")
+        seen_shells.add(sh_i)
+        shells.append(sh_i)
+    if strict_fixture_v1 and shells != [0, 1, 2, 3, 4]:
         raise ValueError(f"$.r05_q4.shell_order: expected [0, 1, 2, 3, 4], got {shells!r}")
 
     expected_case_keys = tuple(name for name, _ in _EXPECTED_Q4_CASES_ORDER)
@@ -606,11 +653,21 @@ def _validate_setup_v1(
         "sum -sign[i] * r[i] where offset[i] < offset[next]",
     )
 
-    dur_raw = _req_dict(cur_raw["duration_by_carrier"], "$.r07_current.duration_by_carrier", _EXPECTED_CARRIERS)
+    dur_val_raw = cur_raw["duration_by_carrier"]
+    if strict_fixture_v1:
+        dur_raw = _req_dict(dur_val_raw, "$.r07_current.duration_by_carrier", _EXPECTED_CARRIERS)
+    else:
+        if not isinstance(dur_val_raw, dict):
+            raise ValueError(
+                f"$.r07_current.duration_by_carrier: expected JSON object, got {type(dur_val_raw).__name__}"
+            )
+        if not dur_val_raw:
+            raise ValueError("$.r07_current.duration_by_carrier: must be non-empty")
+        dur_raw = dur_val_raw
     durations: dict[str, int] = {}
-    for carrier_name in ("proton", "neutron", "electron"):
+    for carrier_name, raw_dval in dur_raw.items():
         dur_val = _req_strict_int(
-            dur_raw[carrier_name],
+            raw_dval,
             f"$.r07_current.duration_by_carrier.{carrier_name}",
         )
         if dur_val <= 0:
@@ -619,29 +676,63 @@ def _validate_setup_v1(
             )
         durations[carrier_name] = dur_val
 
-    expected_ring_keys = tuple(iso for iso, _ in _EXPECTED_RINGS_ORDER)
-    rings_raw = _req_dict(
-        cur_raw["rings"],
-        "$.r07_current.rings",
-        frozenset(expected_ring_keys),
-    )
     validated_rings: list[tuple[str, list[str]]] = []
-    for isotope, expected_carriers in _EXPECTED_RINGS_ORDER:
-        ring_val = rings_raw[isotope]
-        if not isinstance(ring_val, list):
-            raise ValueError(f"$.r07_current.rings.{isotope}: expected list of carrier names")
-        carrier_list = [
-            _req_str(cname, f"$.r07_current.rings.{isotope}[{idx}]")
-            for idx, cname in enumerate(ring_val)
-        ]
-        for cname in carrier_list:
-            if cname not in durations:
-                raise ValueError(f"$.r07_current.rings.{isotope}: unknown carrier {cname!r}")
-        if carrier_list != expected_carriers:
+    if strict_fixture_v1:
+        expected_ring_keys = tuple(iso for iso, _ in _EXPECTED_RINGS_ORDER)
+        rings_raw = _req_dict(
+            cur_raw["rings"],
+            "$.r07_current.rings",
+            frozenset(expected_ring_keys),
+        )
+        for isotope, expected_carriers in _EXPECTED_RINGS_ORDER:
+            ring_val = rings_raw[isotope]
+            if not isinstance(ring_val, list):
+                raise ValueError(f"$.r07_current.rings.{isotope}: expected list of carrier names")
+            carrier_list = [
+                _req_str(cname, f"$.r07_current.rings.{isotope}[{idx}]")
+                for idx, cname in enumerate(ring_val)
+            ]
+            for cname in carrier_list:
+                if cname not in durations:
+                    raise ValueError(f"$.r07_current.rings.{isotope}: unknown carrier {cname!r}")
+            if carrier_list != expected_carriers:
+                raise ValueError(
+                    f"$.r07_current.rings.{isotope}: expected neutral carrier order {expected_carriers}, got {carrier_list}"
+                )
+            validated_rings.append((isotope, carrier_list))
+    else:
+        rings_val_raw = cur_raw["rings"]
+        if not isinstance(rings_val_raw, dict):
             raise ValueError(
-                f"$.r07_current.rings.{isotope}: expected neutral carrier order {expected_carriers}, got {carrier_list}"
+                f"$.r07_current.rings: expected JSON object, got {type(rings_val_raw).__name__}"
             )
-        validated_rings.append((isotope, carrier_list))
+        if not rings_val_raw:
+            raise ValueError("$.r07_current.rings: must be non-empty")
+        key_set = set(rings_val_raw.keys())
+        if key_set == {"1H", "2H", "3H"}:
+            ordered_keys = ["1H", "2H", "3H"]
+        else:
+            ordered_keys = sorted(key_set)
+        for isotope in ordered_keys:
+            ring_val = rings_val_raw[isotope]
+            if not isinstance(ring_val, list):
+                raise ValueError(f"$.r07_current.rings.{isotope}: expected list of carrier names")
+            carrier_list = [
+                _req_str(cname, f"$.r07_current.rings.{isotope}[{idx}]")
+                for idx, cname in enumerate(ring_val)
+            ]
+            for cname in carrier_list:
+                if cname not in durations:
+                    raise ValueError(f"$.r07_current.rings.{isotope}: unknown carrier {cname!r}")
+            if len(carrier_list) < 2:
+                raise ValueError(
+                    f"$.r07_current.rings.{isotope}: ring must contain at least 2 carriers"
+                )
+            if len(carrier_list) > 20:
+                raise ValueError(
+                    f"$.r07_current.rings.{isotope}: carrier count {len(carrier_list)} exceeds bounded exact enumeration limit 20"
+                )
+            validated_rings.append((isotope, carrier_list))
 
     q4_cfg = {
         "origin_vertex": origin_vertex,
@@ -700,10 +791,10 @@ def exact(
     #    row-stochastic propagation, extended through max(steps, 11) for adjacent-step TV.
     max_tv_horizon = max(steps, 11)
     edge64_mem_laws, edge64_mem_full = _propagate_q4_edge64_shells(
-        origin_vertex, max_tv_horizon, shell_order, exclude_reversal=pos_exclude
+        origin_vertex, axes, max_tv_horizon, shell_order, exclude_reversal=pos_exclude
     )
     edge64_rev_laws, edge64_rev_full = _propagate_q4_edge64_shells(
-        origin_vertex, steps, shell_order, exclude_reversal=False
+        origin_vertex, axes, steps, shell_order, exclude_reversal=False
     )
     if edge64_mem_laws[steps] != mem_masses or edge64_mem_full[steps] != mem_full_masses:
         raise RuntimeError(
@@ -715,7 +806,7 @@ def exact(
         )
 
     dp_mem_laws = _integer_dp_q4_shells(
-        origin_vertex, max_tv_horizon, shell_order, exclude_reversal=pos_exclude
+        origin_vertex, axes, max_tv_horizon, shell_order, exclude_reversal=pos_exclude
     )
     for horizon in range(1, max_tv_horizon + 1):
         if dp_mem_laws[horizon] != edge64_mem_laws[horizon]:

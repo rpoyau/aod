@@ -2378,3 +2378,348 @@ def test_q4_64_state_dp_window_42_and_single_run_reread_hardening(
             text=True,
         )
         _require(py_res.returncode != 0 and rs_res.returncode != 0, f"failed to reject {tag}")
+
+
+def test_full_state_v1_noncanonical_rust_python_parity_and_fixture_v1_rejection(
+    tmp_path: Path, rust_markov_bin: Path
+) -> None:
+    """Verify Rust markov_ref and Python markov achieve byte-identical parity on non-canonical
+    aod.markov.full_state.v1 setups while aod.markov.fixture.v1 rejects them fail-closed.
+    """
+    from fractions import Fraction
+
+    base_obj = json.loads(CANONICAL_SHARED_SETUP_BYTES.decode("utf-8"))
+
+    def make_setup(mutator) -> bytes:
+        cloned = deepcopy(base_obj)
+        mutator(cloned)
+        return (json.dumps(cloned, indent=2) + "\n").encode("utf-8")
+
+    non_equiprobable_bytes = make_setup(
+        lambda d: d["r07_current"].__setitem__("sign_masses", {"-1": "1/3", "+1": "2/3"})
+    )
+    subset_axes_bytes = make_setup(
+        lambda d: d["r05_q4"].__setitem__("axes", [0, 1, 2])
+    )
+    permuted_shells_bytes = make_setup(
+        lambda d: d["r05_q4"].__setitem__("shell_order", [4, 3, 2, 1, 0])
+    )
+
+    def _mutate_subset_ring(d: dict) -> None:
+        d["r07_current"]["duration_by_carrier"] = {"proton": 61, "electron": 9}
+        d["r07_current"]["rings"] = {"1H": ["proton", "electron"]}
+
+    subset_rings_bytes = make_setup(_mutate_subset_ring)
+
+    def _mutate_combined(d: dict) -> None:
+        d["r05_q4"]["axes"] = [0, 1, 2]
+        d["r05_q4"]["shell_order"] = [4, 3, 2, 1, 0]
+        d["r07_current"]["sign_masses"] = {"-1": "1/3", "+1": "2/3"}
+        d["r07_current"]["duration_by_carrier"] = {"proton": 61, "electron": 9}
+        d["r07_current"]["rings"] = {
+            "ring_beta": ["proton", "electron", "proton"],
+            "ring_alpha": ["proton", "electron"],
+        }
+
+    combined_bytes = make_setup(_mutate_combined)
+
+    four_required_cases: list[tuple[str, bytes]] = [
+        ("non_equiprobable_sign_masses", non_equiprobable_bytes),
+        ("subset_axes_0_1_2", subset_axes_bytes),
+        ("permuted_shell_order_4_3_2_1_0", permuted_shells_bytes),
+        ("subset_rings_1H", subset_rings_bytes),
+    ]
+
+    parsed_docs: dict[str, dict] = {}
+    for tag, setup_bytes in [*four_required_cases, ("combined_noncanonical", combined_bytes)]:
+        case_dir = tmp_path / f"fs_{tag}"
+        case_dir.mkdir()
+        setup_path = case_dir / "setup.json"
+        rs_out = case_dir / "rust.json"
+        py_out = case_dir / "python.json"
+        cmp_out = case_dir / "compare.json"
+        setup_path.write_bytes(setup_bytes)
+
+        rs_run = subprocess.run(
+            [
+                str(rust_markov_bin),
+                "exact",
+                "--contract",
+                "aod.markov.full_state.v1",
+                "--setup",
+                str(setup_path),
+                "--output",
+                str(rs_out),
+            ],
+            cwd=case_dir,
+            env=_isolated_env(),
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        _require(
+            rs_run.returncode == 0,
+            f"Rust markov_ref failed on full_state.v1 {tag}: {rs_run.stderr!r}",
+        )
+
+        py_run = subprocess.run(
+            [
+                sys.executable,
+                "-B",
+                "-m",
+                "markov",
+                "exact",
+                "--contract",
+                "aod.markov.full_state.v1",
+                "--setup",
+                str(setup_path),
+                "--output",
+                str(py_out),
+            ],
+            cwd=case_dir,
+            env=_python_env(include_repo=True),
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+        _require(
+            py_run.returncode == 0,
+            f"Python markov CLI failed on full_state.v1 {tag}: {py_run.stderr!r}",
+        )
+
+        rs_raw = rs_out.read_bytes()
+        py_raw = py_out.read_bytes()
+        _require(
+            rs_raw == py_raw,
+            f"Rust and Python full_state.v1 outputs differed on {tag}",
+        )
+
+        doc = json.loads(rs_raw.decode("utf-8"))
+        api_doc = markov.exact(setup_bytes, contract="aod.markov.full_state.v1")
+        _require(api_doc == doc, f"Python API and CLI/Rust outputs differed on {tag}")
+        _require(doc["contract"] == "aod.markov.full_state.v1")
+        _require(doc["setup_sha256"] == hashlib.sha256(setup_bytes).hexdigest())
+        parsed_docs[tag] = doc
+
+        for case_rec in doc["cases"]:
+            bin_sum = sum((Fraction(b["mass"]) for b in case_rec["bins"]), Fraction(0, 1))
+            _require(bin_sum == Fraction(1, 1), f"{tag}/{case_rec['case']}: bin masses sum != 1")
+            if case_rec["case"].startswith("q4/"):
+                full_sum = sum(
+                    (Fraction(st["mass"]) for st in case_rec["full_states"]),
+                    Fraction(0, 1),
+                )
+                _require(
+                    full_sum == Fraction(1, 1),
+                    f"{tag}/{case_rec['case']}: full_states masses sum != 1",
+                )
+
+        subprocess.run(
+            [
+                str(rust_markov_bin),
+                "compare",
+                "--left",
+                str(rs_out),
+                "--right",
+                str(py_out),
+                "--require-full-states",
+                "--output",
+                str(cmp_out),
+            ],
+            cwd=case_dir,
+            env=_isolated_env(),
+            check=True,
+            timeout=30,
+        )
+        cmp_doc = json.loads(cmp_out.read_text(encoding="utf-8"))
+        _require(cmp_doc["status"] == "PASS" and cmp_doc["full_states_compared"] is True)
+        _require(cmp_doc["first_difference"] is None)
+
+    # Check specific exact analytical properties of the 4 mutations + combined case.
+    neq_1h = {c["case"]: c for c in parsed_docs["non_equiprobable_sign_masses"]["cases"]}[
+        "current/1H"
+    ]
+    _require(
+        neq_1h
+        == {
+            "case": "current/1H",
+            "total_paths": 4,
+            "bins": [
+                {"label": -9, "count": 2, "mass": "2/3"},
+                {"label": 9, "count": 2, "mass": "1/3"},
+            ],
+            "mean": "-3",
+            "variance": "72",
+        }
+    )
+
+    sub_ax_mem = parsed_docs["subset_axes_0_1_2"]["cases"][0]
+    sub_ax_ctl = parsed_docs["subset_axes_0_1_2"]["cases"][1]
+    _require(sub_ax_mem["total_paths"] == 24 and sub_ax_ctl["total_paths"] == 81)
+    for st in sub_ax_mem["full_states"] + sub_ax_ctl["full_states"]:
+        if st["incoming_axis"] == 3 or ((st["vertex"] >> 3) & 1) == 1:
+            _require(st["count"] == 0 and st["mass"] == "0")
+
+    perm_mem = parsed_docs["permuted_shell_order_4_3_2_1_0"]["cases"][0]
+    perm_ctl = parsed_docs["permuted_shell_order_4_3_2_1_0"]["cases"][1]
+    _require([b["label"] for b in perm_mem["bins"]] == [4, 3, 2, 1, 0])
+    _require([b["count"] for b in perm_mem["bins"]] == [24, 0, 72, 0, 12])
+    _require([b["count"] for b in perm_ctl["bins"]] == [24, 0, 192, 0, 40])
+    _require(
+        parsed_docs["permuted_shell_order_4_3_2_1_0"]["q4_memory_adjacent_step_tv"]
+        == [
+            {"step": 4, "value": "25/432"},
+            {"step": 10, "value": "871/314928"},
+        ]
+    )
+
+    sub_ring_cases = [c["case"] for c in parsed_docs["subset_rings_1H"]["cases"]]
+    _require(
+        sub_ring_cases
+        == ["q4/incoming_axis_memory", "q4/immediate_reversal_control", "current/1H"]
+    )
+    _require(parsed_docs["subset_rings_1H"]["cases"][2]["variance"] == "81")
+
+    comb_cases = [c["case"] for c in parsed_docs["combined_noncanonical"]["cases"]]
+    _require(
+        comb_cases
+        == [
+            "q4/incoming_axis_memory",
+            "q4/immediate_reversal_control",
+            "current/ring_alpha",
+            "current/ring_beta",
+        ]
+    )
+
+    # Verify aod.markov.fixture.v1 STILL rejects all 4 non-canonical mutations fail-closed
+    # in BOTH Rust and Python without clobbering pre-existing output.
+    sentinel = b'{"fixture_v1_guard": "DO_NOT_CLOBBER"}\n'
+    prot_out = tmp_path / "protected_fixture_v1.json"
+    prot_out.write_bytes(sentinel)
+
+    for tag, setup_bytes in four_required_cases:
+        with pytest.raises(ValueError):
+            markov.exact(setup_bytes, contract="aod.markov.fixture.v1")
+
+        setup_p = tmp_path / f"rej_v1_{tag}.json"
+        setup_p.write_bytes(setup_bytes)
+
+        py_rej = subprocess.run(
+            [
+                sys.executable,
+                "-B",
+                "-m",
+                "markov",
+                "exact",
+                "--contract",
+                "aod.markov.fixture.v1",
+                "--setup",
+                str(setup_p),
+                "--output",
+                str(prot_out),
+            ],
+            cwd=tmp_path,
+            env=_python_env(include_repo=True),
+            capture_output=True,
+            text=True,
+        )
+        _require(py_rej.returncode != 0, f"Python fixture.v1 unexpectedly accepted {tag}")
+        _require("markov error:" in py_rej.stderr)
+        _require(prot_out.read_bytes() == sentinel)
+
+        rs_rej = subprocess.run(
+            [
+                str(rust_markov_bin),
+                "exact",
+                "--contract",
+                "aod.markov.fixture.v1",
+                "--setup",
+                str(setup_p),
+                "--output",
+                str(prot_out),
+            ],
+            cwd=tmp_path,
+            env=_isolated_env(),
+            capture_output=True,
+            text=True,
+        )
+        _require(rs_rej.returncode != 0, f"Rust fixture.v1 unexpectedly accepted {tag}")
+        _require("markov_ref error:" in rs_rej.stderr)
+        _require(prot_out.read_bytes() == sentinel)
+
+    # Also verify structural full_state.v1 domain violations fail-closed in BOTH Rust and Python.
+    invalid_full_state_cases: list[tuple[str, bytes]] = [
+        ("axes_fewer_than_2", make_setup(lambda d: d["r05_q4"].__setitem__("axes", [0]))),
+        ("axes_duplicate", make_setup(lambda d: d["r05_q4"].__setitem__("axes", [0, 1, 1]))),
+        ("axes_out_of_range", make_setup(lambda d: d["r05_q4"].__setitem__("axes", [0, 4]))),
+        (
+            "shells_duplicate",
+            make_setup(lambda d: d["r05_q4"].__setitem__("shell_order", [0, 1, 2, 3, 3])),
+        ),
+        (
+            "shells_short",
+            make_setup(lambda d: d["r05_q4"].__setitem__("shell_order", [0, 1, 2, 3])),
+        ),
+        (
+            "durations_empty",
+            make_setup(lambda d: d["r07_current"].__setitem__("duration_by_carrier", {})),
+        ),
+        (
+            "rings_empty",
+            make_setup(lambda d: d["r07_current"].__setitem__("rings", {})),
+        ),
+        (
+            "ring_single_carrier",
+            make_setup(lambda d: d["r07_current"].__setitem__("rings", {"1H": ["proton"]})),
+        ),
+        (
+            "ring_exceeds_20_carriers",
+            make_setup(lambda d: d["r07_current"].__setitem__("rings", {"big": ["proton"] * 21})),
+        ),
+    ]
+    for tag, bad_bytes in invalid_full_state_cases:
+        with pytest.raises(ValueError):
+            markov.exact(bad_bytes, contract="aod.markov.full_state.v1")
+        bad_p = tmp_path / f"bad_fs_{tag}.json"
+        bad_p.write_bytes(bad_bytes)
+        py_bad = subprocess.run(
+            [
+                sys.executable,
+                "-B",
+                "-m",
+                "markov",
+                "exact",
+                "--contract",
+                "aod.markov.full_state.v1",
+                "--setup",
+                str(bad_p),
+                "--output",
+                str(prot_out),
+            ],
+            cwd=tmp_path,
+            env=_python_env(include_repo=True),
+            capture_output=True,
+            text=True,
+        )
+        rs_bad = subprocess.run(
+            [
+                str(rust_markov_bin),
+                "exact",
+                "--contract",
+                "aod.markov.full_state.v1",
+                "--setup",
+                str(bad_p),
+                "--output",
+                str(prot_out),
+            ],
+            cwd=tmp_path,
+            env=_isolated_env(),
+            capture_output=True,
+            text=True,
+        )
+        _require(
+            py_bad.returncode != 0 and rs_bad.returncode != 0,
+            f"full_state.v1 failed to reject {tag} (py={py_bad.returncode}, rs={rs_bad.returncode})",
+        )
+        _require(prot_out.read_bytes() == sentinel)
+
