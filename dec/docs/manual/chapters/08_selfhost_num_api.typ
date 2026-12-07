@@ -9,7 +9,7 @@ by the self-hosted `dec_docgen` static libc-free ELF64 binary.
 
 == Module #text(font: ("Latin Modern Mono", "DejaVu Sans Mono"), size: 0.88em)[dec/stdlib/chamber.dec] <sec:num-api-1>
 
-Source SHA-256: `0699c6c5ef4998c8130f59072696fd9d8de5f060e1a7f6a42435f6664715ac29` (1 consts, 2 enums, 18 structs, 28 decs).
+Source SHA-256: `6c096bd3474d560a5e037234c30b6b9bc3f1e1341fe856655c50939ff63bfbe2` (1 consts, 2 enums, 18 structs, 28 decs).
 
 #block(width: 100%)[
   #set text(size: 7.9pt)

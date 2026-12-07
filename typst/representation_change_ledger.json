@@ -76,7 +76,7 @@
         "formulas (81 entries): UNCHANGED",
         "frozen_sha256: 6 relocated to archive/latex_baseline_98ddfa0/, 6 canonical typst/ counterparts + 20 boundary_sadar CSVs added, 18 representation/tooling/test digests updated"
       ],
-      "new_sha256": "0ffad41628cfd19afb78b7bf6eb88f9e412e131726992f503854af3d8651dffb",
+      "new_sha256": "317890cb2c6d26d080ed3be25d157de1020d1045cb9e6bf504e73669f6a577ed",
       "old_sha256": "10ee953f5005054e639993d97d1b1b20bbc4b8b1e0c079d22d9156fd07efbc24",
       "scientific_substance_changed": false,
       "scope": "representation_path_and_frozen_ledger_only"
@@ -122,7 +122,7 @@
     {
       "path": "dec/engine/vec_cluster_heavy.dec",
       "reason": "Pure self-hosted dec compiler, standard library, and canonical 18-sector / 60-vector AOD reference engine",
-      "sha256": "cc886e849e9fce47d38dd34d2a21d34b7ea72e8df0f11983c17d879c04734d46"
+      "sha256": "15127badd23c7837cb17efc60cffc73f4fef0b8c56612836891ebb59d795a062"
     },
     {
       "path": "dec/engine/vec_core.dec",
@@ -142,7 +142,7 @@
     {
       "path": "dec/stdlib/chamber.dec",
       "reason": "Pure self-hosted dec compiler, standard library, and canonical 18-sector / 60-vector AOD reference engine",
-      "sha256": "0699c6c5ef4998c8130f59072696fd9d8de5f060e1a7f6a42435f6664715ac29"
+      "sha256": "6c096bd3474d560a5e037234c30b6b9bc3f1e1341fe856655c50939ff63bfbe2"
     },
     {
       "path": "dec/stdlib/cluster_sadar.dec",

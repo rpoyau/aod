@@ -4,11 +4,15 @@
 # Verifies:
 #   1. All 6 `dec/examples/selfhost/01..06.dec` compile via `stage2` and match golden `.stdout` byte-for-byte.
 #   2. All 12 pure-`num` `dec/examples/manual/01..12.dec` compile via `stage2` and match golden `.stdout` byte-for-byte.
-#   3. All 20 core + 7 repository + 26 `cluster_sadar` fail-closed negative controls exit nonzero.
+#   3. All 20 core + 7 repository + 28 `cluster_sadar` / `chamber` fail-closed negative controls exit nonzero.
 #   4. Zero raster image directives (`#image(`) across Manual `.typ` chapters.
 
 use aod::sys:
     cli_args, read_file, write_file, write_stdout, sha256_hex, exec_capture, exec_status
+use dec::stdlib::support:
+    proton_336
+use dec::stdlib::chamber:
+    WallMode, ModelProvenance, Vec3, Box3, CarrierSpec, ChamberState, SensorRegion, make_carrier, run_chamber_committed_edges
 use dec::stdlib::text:
     join_text, contains_text, json_kv_str, json_kv_num
 
@@ -317,7 +321,53 @@ dec main() -> num:
         "cs_witnessed_fusion_missing_recipient",
         "use dec::stdlib::cluster_sadar:\n    eval_contact_fusion_rung_witnessed\ndec main() -> num:\n    let _f = eval_contact_fusion_rung_witnessed(\"6;6\", \"2;2\", \"\", 576, 594, \"\", \"Lift_C6_to_C8_closed\", 1)\n    0\n",
     )
+    let cs_n27 = verify_neg_one(
+        stage2,
+        work_dir,
+        "ch_closing_entry_claims_bip",
+        "use dec::stdlib::support:\n    proton_336\nuse dec::stdlib::chamber:\n    WallMode, ModelProvenance, Vec3, Box3, CarrierSpec, ChamberState, SensorRegion, make_carrier, run_chamber_committed_edges\ndec main() -> num:\n    let c = make_carrier(CarrierSpec(1, Vec3(10, 32, 32), Vec3(1, 0, 0), proton_336(), 1, 1, 1, 10))\n    let st = ChamberState(ModelProvenance::DeclaredSandboxNotS3Authenticated, WallMode::Open, Box3(0, 64, 0, 64, 0, 64), 0, 3, 4, [c], 0, 0, 0, 0, 0, 0, 0, 0)\n    let r = run_chamber_committed_edges(st, 3, SensorRegion(7, Box3(13, 20, 31, 33, 31, 33)), 1)\n    assert r.tally.certified_bip_count == 1\n    0\n",
+    )
+    let cs_n28 = verify_neg_one(
+        stage2,
+        work_dir,
+        "ch_closing_exit_claims_bip",
+        "use dec::stdlib::support:\n    proton_336\nuse dec::stdlib::chamber:\n    WallMode, ModelProvenance, Vec3, Box3, CarrierSpec, ChamberState, SensorRegion, make_carrier, run_chamber_committed_edges\ndec main() -> num:\n    let c = make_carrier(CarrierSpec(1, Vec3(10, 32, 32), Vec3(1, 0, 0), proton_336(), 1, 1, 1, 10))\n    let st = ChamberState(ModelProvenance::DeclaredSandboxNotS3Authenticated, WallMode::Open, Box3(0, 64, 0, 64, 0, 64), 0, 3, 4, [c], 0, 0, 0, 0, 0, 0, 0, 0)\n    let r = run_chamber_committed_edges(st, 3, SensorRegion(8, Box3(10, 12, 31, 33, 31, 33)), 1)\n    assert r.tally.certified_bip_count == 1\n    0\n",
+    )
+    let ch_ctrl_c = make_carrier(CarrierSpec(1, Vec3(10, 32, 32), Vec3(1, 0, 0), proton_336(), 1, 1, 1, 10))
+    let ch_ctrl_st = ChamberState(
+        ModelProvenance::DeclaredSandboxNotS3Authenticated,
+        WallMode::Open,
+        Box3(0, 64, 0, 64, 0, 64),
+        0,
+        3,
+        4,
+        [ch_ctrl_c],
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+    )
+    let ch_entry = run_chamber_committed_edges(ch_ctrl_st, 3, SensorRegion(7, Box3(13, 20, 31, 33, 31, 33)), 1)
+    assert ch_entry.tally.inward_count == 1 and ch_entry.tally.outward_count == 0
+    assert ch_entry.final_state.total_returns == 1
+    assert ch_entry.tally.certified_bip_count == 0 and (not ch_entry.tally.has_certified_bip) and len(ch_entry.bip_certificates) == 0
+    let ch_exit = run_chamber_committed_edges(ch_ctrl_st, 3, SensorRegion(8, Box3(10, 12, 31, 33, 31, 33)), 1)
+    assert ch_exit.tally.inward_count == 0 and ch_exit.tally.outward_count == 1
+    assert ch_exit.final_state.total_returns == 1
+    assert ch_exit.tally.certified_bip_count == 0 and (not ch_exit.tally.has_certified_bip) and len(ch_exit.bip_certificates) == 0
+    let ch_both = run_chamber_committed_edges(ch_ctrl_st, 3, SensorRegion(9, Box3(12, 13, 31, 33, 31, 33)), 1)
+    assert ch_both.tally.inward_count == 1 and ch_both.tally.outward_count == 0
+    assert ch_both.final_state.total_returns == 1
+    assert ch_both.tally.certified_bip_count == 1 and ch_both.tally.has_certified_bip and len(ch_both.bip_certificates) == 1
     let cs_pos_src = join_text([
+        "use dec::stdlib::support:\n",
+        "    proton_336\n",
+        "use dec::stdlib::chamber:\n",
+        "    WallMode, ModelProvenance, Vec3, Box3, CarrierSpec, ChamberState, SensorRegion, make_carrier, run_chamber_committed_edges\n",
         "use dec::stdlib::cluster_sadar:\n",
         "    format_coord0_compact_shorthand, verify_coord0_shorthand_roundtrip, eval_contact_fusion_rung, eval_contact_fusion_rung_witnessed\n",
         "dec main() -> num:\n",
@@ -337,6 +387,14 @@ dec main() -> num:
         "    assert f_endo.enclosure_width_increased == 1 and f_endo.exoshedding_lift == 0 and f_endo.s_residual == -99 and f_endo.x_shedding == 0\n",
         "    let f15 = eval_contact_fusion_rung(\"26;30\", \"2;2\", \"28;32\", 2748, 2736)\n",
         "    assert f15.enclosure_width_increased == 0 and f15.exoshedding_lift == 0 and f15.rd_fuse == 697 and f15.s_residual == -12 and f15.x_shedding == 0\n",
+        "    let c = make_carrier(CarrierSpec(1, Vec3(10, 32, 32), Vec3(1, 0, 0), proton_336(), 1, 1, 1, 10))\n",
+        "    let st = ChamberState(ModelProvenance::DeclaredSandboxNotS3Authenticated, WallMode::Open, Box3(0, 64, 0, 64, 0, 64), 0, 3, 4, [c], 0, 0, 0, 0, 0, 0, 0, 0)\n",
+        "    let r_in = run_chamber_committed_edges(st, 3, SensorRegion(7, Box3(13, 20, 31, 33, 31, 33)), 1)\n",
+        "    assert r_in.tally.inward_count == 1 and r_in.final_state.total_returns == 1 and r_in.tally.certified_bip_count == 0 and len(r_in.bip_certificates) == 0\n",
+        "    let r_out = run_chamber_committed_edges(st, 3, SensorRegion(8, Box3(10, 12, 31, 33, 31, 33)), 1)\n",
+        "    assert r_out.tally.outward_count == 1 and r_out.final_state.total_returns == 1 and r_out.tally.certified_bip_count == 0 and len(r_out.bip_certificates) == 0\n",
+        "    let r_both = run_chamber_committed_edges(st, 3, SensorRegion(9, Box3(12, 13, 31, 33, 31, 33)), 1)\n",
+        "    assert r_both.tally.certified_bip_count == 1 and len(r_both.bip_certificates) == 1\n",
         "    0\n",
     ])
     let pos_p = join_text([work_dir, "/pos_shorthand_fusion.dec"])
@@ -345,8 +403,8 @@ dec main() -> num:
     assert exec_status(stage2, [pos_p, pos_e]) == 0
     let empty_pa: [[num]] = []
     assert exec_status(pos_e, empty_pa) == 0
-    let cs_neg_total = cs_n1 + cs_n2 + cs_n3 + cs_n4 + cs_n5 + cs_n6 + cs_n7 + cs_n8 + cs_n9 + cs_n10 + cs_n11 + cs_n12 + cs_n13 + cs_n14 + cs_n15 + cs_n16 + cs_n17 + cs_n18 + cs_n19 + cs_n20 + cs_n21 + cs_n22 + cs_n23 + cs_n24 + cs_n25 + cs_n26
-    assert cs_neg_total == 26
+    let cs_neg_total = cs_n1 + cs_n2 + cs_n3 + cs_n4 + cs_n5 + cs_n6 + cs_n7 + cs_n8 + cs_n9 + cs_n10 + cs_n11 + cs_n12 + cs_n13 + cs_n14 + cs_n15 + cs_n16 + cs_n17 + cs_n18 + cs_n19 + cs_n20 + cs_n21 + cs_n22 + cs_n23 + cs_n24 + cs_n25 + cs_n26 + cs_n27 + cs_n28
+    assert cs_neg_total == 28
 
     # 4. Verify zero rasters across all 16 Manual Typst files (main, 9 chapters, 6 figure modules)
     let typ_files = [
