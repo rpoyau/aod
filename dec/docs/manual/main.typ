@@ -62,7 +62,7 @@
   entries, `main_sources_sha256` `0d1bd7b1f1849c4c8bc511b2284c2fcf0e4dcef585cd316d0df1d147de18dcd9`). External
   Stage-0 bootstrap seed provenance pinned in `dec/BOOTSTRAP_SEED.json` (`rpoyau/aod-dec@f8a01dd9e990ddb3d8339914828467b16ff2b46f`,
   `dec-seed-linux-x86_64` SHA-256 `24521063f6fb419df52ae6f80c5cd07de86b9658361ef5c4ae344a1849e2a9c4`), establishing
-  the self-hosted fixed point `SHA256(stage2) == SHA256(stage3)` (`cefad4cd8ccae8cb06f1cc6f1777e8eaf5397b670e46a50272458f9552e6a401`).
+  the self-hosted fixed point `SHA256(stage2) == SHA256(stage3)` (`268de41faa84dbf41fba674755f5337835da0ca0eb66963b2a0c8942ccc274f0`).
   `typst/main.typ` (with `typst/sections/` and `typst/appendices/`) remains pure mathematics; all executable verification of Manual I (`18` sectors across `166` covered data/trace files and `60` golden
   vectors across `dec/vectors/rational_core.jsonl` and `dec/vectors/symbolic_and_display.jsonl`) executes
   exclusively through self-hosted `dec`.

@@ -1243,9 +1243,15 @@ def test_dec_jit_intrinsic_hijack_and_compiler_import_firewalls(jit_toolchain: d
         _require(bad_math.returncode != 0, f"{canon_rel} pure_math must fail closed")
         _require(_audit_json(bad_math.stdout)["status"] == "FAIL", f"{canon_rel} pure_math status != FAIL")
 
-    # 1. Zero-import external `.dec` files (including spoofed `dec/src/dec.dec` path) declaring `dec __dec_jit_*`
+    # 1. Zero-import external `.dec` files (including spoofed `dec/src/dec.dec` path & header) declaring `dec __dec_jit_*`
+    canon_comp_hdr = "# Declared Edge Computation (`dec`) Pure `num`-Only Self-Hosting Compiler (`dec/src/dec.dec`)\n"
+    canon_har_hdr = "# Internal Self-Hosted Pure-`num` JIT Session & Q_4 Witness Harness (`dec/jit/harness.dec`)\n"
     spoof_comp_dir = tmp_path / "spoof_root/dec/src"
     spoof_comp_dir.mkdir(parents=True)
+    spoof_hdr_comp_dir = tmp_path / "spoof_hdr/dec/src"
+    spoof_hdr_comp_dir.mkdir(parents=True)
+    spoof_hdr_big_dir = tmp_path / "spoof_hdr_big/dec/src"
+    spoof_hdr_big_dir.mkdir(parents=True)
     zero_import_cases: list[tuple[str, Path, str]] = [
         (
             "hijack_getpid",
@@ -1266,6 +1272,20 @@ def test_dec_jit_intrinsic_hijack_and_compiler_import_firewalls(jit_toolchain: d
             "spoof_dec_path",
             spoof_comp_dir / "dec.dec",
             "dec __dec_jit_getpid() -> num:\n    42\n\ndec main() -> num:\n    __dec_jit_getpid()\n",
+        ),
+        (
+            "spoof_dec_hdr",
+            spoof_hdr_comp_dir / "dec.dec",
+            canon_comp_hdr + "dec __dec_jit_getpid() -> num:\n    42\n\ndec main() -> num:\n    __dec_jit_getpid()\n",
+        ),
+        (
+            "spoof_dec_hdr_padded",
+            spoof_hdr_big_dir / "dec.dec",
+            canon_comp_hdr
+            + ("# " + ("x" * 98) + "\n") * 3100
+            + "dec emit_jit_intrinsic_fn(x: num) -> num:\n    x\n\n"
+            + "dec compile_file_to_elf(x: num) -> num:\n    x\n\n"
+            + "dec __dec_jit_getpid() -> num:\n    42\n\ndec main() -> num:\n    __dec_jit_getpid()\n",
         ),
     ]
 
@@ -1312,26 +1332,36 @@ def test_dec_jit_intrinsic_hijack_and_compiler_import_firewalls(jit_toolchain: d
         i_ent, i_ret = verify_jit_witness(load_witness_jsonl(inl_ev), "error")
         _require(i_ent == 0 and i_ret == 0, f"{tag}: inline rejected module must never enter JIT")
 
-    # 2. JIT & audit firewall against `use dec::src::dec` / `use dec::jit::harness` / `qext_quarantine` / single-quote `#` smuggling
-    import_cases: list[tuple[str, str, bool]] = [
+    # 2. JIT & audit firewall against `use dec::src::dec` / `use dec::jit::harness` (including spoofed `dec/jit/harness.dec` header)
+    spoof_hdr_har_dir = tmp_path / "spoof_hdr/dec/jit"
+    spoof_hdr_har_dir.mkdir(parents=True)
+    import_cases: list[tuple[str, Path, str, bool]] = [
         (
             "use_dec_src_getpid",
+            tmp_path / "use_dec_src_getpid.dec",
             "use dec::src::dec:\n    __dec_jit_getpid\n\ndec main() -> num:\n    __dec_jit_getpid()\n",
             True,
         ),
         (
             "use_dec_src_const",
+            tmp_path / "use_dec_src_const.dec",
             "use dec::src::dec:\n    JIT_ABI_V1\n\ndec main() -> num:\n    len(JIT_ABI_V1)\n",
             False,
         ),
         (
             "use_dec_jit_harness",
+            tmp_path / "use_dec_jit_harness.dec",
             "use dec::jit::harness:\n    jh_default_opts\n\ndec main() -> num:\n    jh_default_opts(\"call-session\").ok\n",
             False,
         ),
+        (
+            "spoof_harness_hdr",
+            spoof_hdr_har_dir / "harness.dec",
+            canon_har_hdr + "use dec::src::dec:\n    __dec_jit_getpid\n\ndec main() -> num:\n    __dec_jit_getpid()\n",
+            True,
+        ),
     ]
-    for tag, code, fails_strict in import_cases:
-        imp_src = tmp_path / f"{tag}.dec"
+    for tag, imp_src, code, fails_strict in import_cases:
         imp_src.write_text(code, encoding="utf-8")
 
         aud_pm = subprocess.run(
@@ -1364,12 +1394,48 @@ def test_dec_jit_intrinsic_hijack_and_compiler_import_firewalls(jit_toolchain: d
         e_imp, r_imp = verify_jit_witness(load_witness_jsonl(imp_ev), "error")
         _require(e_imp == 0 and r_imp == 0, f"{tag}: forbidden import must never enter JIT")
 
-    qext_src = tmp_path / "qext_math_leak.dec"
-    qext_src.write_text("use local::qext_quarantine:\n    qext_row\n\ndec f(x: num) -> num:\n    x\n", encoding="utf-8")
-    aud_qext = subprocess.run([str(audit_bin), str(qext_src), "pure_math"], cwd=ROOT, capture_output=True, text=True, timeout=30)
-    _require(aud_qext.returncode != 0 and _audit_json(aud_qext.stdout)["status"] == "FAIL", "pure_math must reject qext_quarantine")
+    # 3. `pure_math` whitespace-separated / multi-line import & `qext_quarantine` smuggling controls
+    for pm_tag, pm_code in (
+        ("qext_math_leak", "use local::qext_quarantine:\n    qext_row\n\ndec f(x: num) -> num:\n    x\n"),
+        ("ws_aod_sys", "use aod :: sys:\n    num_to_text\n\ndec f(x: num) -> num:\n    x\n"),
+        ("ws_stdlib_text", "use dec :: stdlib :: text:\n    join_text\n\ndec f(x: num) -> num:\n    x\n"),
+        ("bare_use_aod", "use aod:\n    read_file\n\ndec f(x: num) -> num:\n    x\n"),
+        ("multiline_aod_sys", "use aod\n    :: sys:\n    read_file\n\ndec f(x: num) -> num:\n    x\n"),
+    ):
+        pm_src = tmp_path / f"{pm_tag}.dec"
+        pm_src.write_text(pm_code, encoding="utf-8")
+        aud_pm_ws = subprocess.run([str(audit_bin), str(pm_src), "pure_math"], cwd=ROOT, capture_output=True, text=True, timeout=30)
+        _require(aud_pm_ws.returncode != 0 and _audit_json(aud_pm_ws.stdout)["status"] == "FAIL", f"pure_math must reject {pm_tag}")
 
     smuggle_src = tmp_path / "single_quote_hash_smuggle.dec"
     smuggle_src.write_text("dec f() -> num:\n    let _s = '#' + __dec_jit_getpid()\n    0\n", encoding="utf-8")
     aud_smug = subprocess.run([str(audit_bin), str(smuggle_src), "strict_num"], cwd=ROOT, capture_output=True, text=True, timeout=30)
     _require(aud_smug.returncode != 0 and _audit_json(aud_smug.stdout)["status"] == "FAIL", "strict_num must reject single-quote # smuggling")
+
+    # 4. Path-normalization JIT firewall (`././dec/jit/...` and trailing-slash `-I "$AOD_ROOT/"`)
+    root_slash = f"{ROOT}/"
+    for bad_jit_tag, bad_inc, bad_entry in (
+        ("dotslash_static_drv", str(ROOT), "././dec/jit/static_call_driver.dec"),
+        ("slashroot_static_drv", root_slash, str(ROOT / "dec/jit/static_call_driver.dec")),
+        ("dotslash_harness", str(ROOT), "././dec/jit/harness.dec"),
+        ("slashroot_harness", root_slash, str(ROOT / "dec/jit/harness.dec")),
+        ("slashroot_compiler", root_slash, str(ROOT / "dec/src/dec.dec")),
+    ):
+        bad_ev = tmp_path / f"{bad_jit_tag}.jsonl"
+        bad_j = subprocess.run(
+            [str(dec_bin), "jit", "-I", bad_inc, "--evidence", str(bad_ev), bad_entry],
+            cwd=ROOT, capture_output=True, text=True, timeout=30,
+        )
+        _require(bad_j.returncode == 65, f"{bad_jit_tag}: expected dec jit exit 65, got {bad_j.returncode}")
+        _require("[compile / invalid_source]" in bad_j.stderr, f"{bad_jit_tag}: missing compile/invalid_source diagnostic: {bad_j.stderr!r}")
+        be, br = verify_jit_witness(load_witness_jsonl(bad_ev), "error")
+        _require(be == 0 and br == 0, f"{bad_jit_tag}: forbidden JIT module must never enter")
+
+    ok_q4_ev = tmp_path / "slashroot_q4_5bin.jsonl"
+    ok_q4_j = subprocess.run(
+        [str(dec_bin), "jit", "-I", root_slash, "--evidence", str(ok_q4_ev), "dec/jit/q4_5bin_witness.dec"],
+        cwd=ROOT, capture_output=True, text=True, timeout=60,
+    )
+    _require(ok_q4_j.returncode == 0, f"q4_5bin_witness with trailing-slash -I failed: {ok_q4_j.stderr}")
+    qe, qr = verify_jit_witness(load_witness_jsonl(ok_q4_ev), "ok", "dec::jit::q4_5bin_witness::main")
+    _require(qe == 1 and qr == 1, "q4_5bin_witness with trailing-slash -I expected 1 JIT entry/return")

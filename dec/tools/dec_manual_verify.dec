@@ -503,6 +503,8 @@ dec main() -> num:
     ]
     let typ_checked = verify_typ_no_rasters(typ_files, 0, len(typ_files))
     assert typ_checked == 16
+    let stage2_sha = sha256_hex(read_file(stage2))
+    assert contains_text(read_file("dec/docs/manual/main.typ"), stage2_sha)
 
     # 5. Verify self-host witness JSON exists and compute its FIPS 180-4 SHA-256
     let data_json = read_file("dec/docs/manual/data/selfhost_num_witnesses.json")
