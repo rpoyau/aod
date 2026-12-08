@@ -7629,7 +7629,9 @@ dec compile_dec_fn_body(src: [num], sym: SymTab, sig: FnSig, is_jit: num) -> [nu
     )
 
 dec compile_dec_fn_mode(src: [num], sym: SymTab, sig: FnSig, is_jit: num) -> [num]:
-    let is_intr = is_jit == 0 and has_prefix_at(sig.name, 0, len(sig.name), "__dec_jit_")
+    let has_jit_pfx = has_prefix_at(sig.name, 0, len(sig.name), "__dec_jit_")
+    assert is_jit == 0 or has_jit_pfx == 0
+    let is_intr = is_jit == 0 and has_jit_pfx
     select(
         is_intr,
         emit_jit_intrinsic_fn(sig.name, sym),
@@ -7658,6 +7660,9 @@ dec compile_multi_arm_fn(sym: SymTab, toks: [Tok], sig: FnSig, arity: num, is_ji
 
 # --- Multi-File `use` Module Graph Loader ---
 
+const CANONICAL_DEC_COMPILER_HDR: [num] = "# Declared Edge Computation (`dec`) Pure `num`-Only Self-Hosting Compiler (`dec/src/dec.dec`)\n"
+const CANONICAL_JIT_HARNESS_HDR: [num] = "# Internal Self-Hosted Pure-`num` JIT Session & Q_4 Witness Harness (`dec/jit/harness.dec`)\n"
+
 dec find_last_slash(path: [num], idx: num) -> num:
     select(
         idx < 0,
@@ -7678,6 +7683,41 @@ dec scan_top_blocks_raw(src: [num]) -> [TopBlock]:
         fin.blocks,
         push(fin.blocks, TopBlock(fin.cur_kind, fin.cur_start, n)),
     )
+
+dec lex_first_two_toks(st: LexState) -> [Tok]:
+    select(
+        len(st.toks) >= 2 or st.pos >= st.limit,
+        st.toks,
+        lex_first_two_toks(lex_one(st)),
+    )
+
+dec block_declares_dec_jit_fn_toks(toks: [Tok]) -> num:
+    len(toks) >= 2 and toks[0].kind == TK_DEC and toks[1].kind == TK_IDENT and has_prefix_at(toks[1].text, 0, len(toks[1].text), "__dec_jit_")
+
+dec block_declares_dec_jit_fn(src: [num], blk: TopBlock) -> num:
+    let empty_t: [Tok] = []
+    select(
+        blk.kind == TK_DEC,
+        block_declares_dec_jit_fn_toks(
+            lex_first_two_toks(LexState(src, blk.start, blk.end_pos, 1, 0, [0], empty_t)),
+        ),
+        0,
+    )
+
+dec blocks_declare_dec_jit_fn_loop(src: [num], blks: [TopBlock], idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        0,
+        select(
+            block_declares_dec_jit_fn(src, blks[idx]) == 1,
+            1,
+            blocks_declare_dec_jit_fn_loop(src, blks, idx + 1, n),
+        ),
+    )
+
+dec source_declares_dec_jit_fn(src: [num]) -> num:
+    let blks = scan_top_blocks_raw(src)
+    blocks_declare_dec_jit_fn_loop(src, blks, 0, len(blks))
 
 dec collect_use_segs_loop(toks: [Tok], pos: num, acc: [[num]]) -> [[num]]:
     select(
@@ -7741,6 +7781,7 @@ struct LoadState:
     inc_root: [num]
 
 struct UseFoldCtx:
+    mod_path: [num]
     src: [num]
     cur_dir: [num]
     st: LoadState
@@ -7762,13 +7803,37 @@ dec logical_source_path(raw_path: [num], inc_root: [num]) -> [num]:
         ),
     )
 
+dec is_canonical_dec_compiler_source(raw_path: [num], inc_root: [num], src: [num]) -> num:
+    let rlen = len(raw_path)
+    let path_ok = logical_source_path(raw_path, inc_root) == "dec/src/dec.dec" or raw_path == "dec/src/dec.dec" or (rlen >= 16 and slice(raw_path, rlen - 16, rlen) == "/dec/src/dec.dec")
+    path_ok and has_prefix_at(src, 0, len(src), CANONICAL_DEC_COMPILER_HDR)
+
+dec is_canonical_jit_harness_source(raw_path: [num], inc_root: [num], src: [num]) -> num:
+    let rlen = len(raw_path)
+    let path_ok = logical_source_path(raw_path, inc_root) == "dec/jit/harness.dec" or raw_path == "dec/jit/harness.dec" or (rlen >= 20 and slice(raw_path, rlen - 20, rlen) == "/dec/jit/harness.dec")
+    path_ok and has_prefix_at(src, 0, len(src), CANONICAL_JIT_HARNESS_HDR)
+
+dec is_compiler_or_harness_dep_path(dep_path: [num], inc_root: [num]) -> num:
+    let dlen = len(dep_path)
+    let log_p = logical_source_path(dep_path, inc_root)
+    let is_comp = log_p == "dec/src/dec.dec" or dep_path == "dec/src/dec.dec" or (dlen >= 16 and slice(dep_path, dlen - 16, dlen) == "/dec/src/dec.dec")
+    let is_har = log_p == "dec/jit/harness.dec" or dep_path == "dec/jit/harness.dec" or (dlen >= 20 and slice(dep_path, dlen - 20, dlen) == "/dec/jit/harness.dec")
+    select(is_har, 2, select(is_comp, 1, 0))
+
+dec load_checked_use_dep(ctx: UseFoldCtx, dep_path: [num]) -> LoadState:
+    let kind = is_compiler_or_harness_dep_path(dep_path, ctx.st.inc_root)
+    assert kind != 2
+    assert kind == 0 or is_canonical_jit_harness_source(ctx.mod_path, ctx.st.inc_root, ctx.src) == 1
+    load_module_dfs(ctx.st, dep_path)
+
 dec load_use_block_step(ctx: UseFoldCtx, blk: TopBlock) -> UseFoldCtx:
     select(
         blk.kind == TK_USE,
         UseFoldCtx(
+            ctx.mod_path,
             ctx.src,
             ctx.cur_dir,
-            load_module_dfs(ctx.st, resolve_use_block_path(ctx.src, blk, ctx.cur_dir, ctx.st.inc_root)),
+            load_checked_use_dep(ctx, resolve_use_block_path(ctx.src, blk, ctx.cur_dir, ctx.st.inc_root)),
         ),
         ctx,
     )
@@ -7783,10 +7848,11 @@ dec load_module_dfs(st: LoadState, mod_path: [num]) -> LoadState:
 
 dec load_module_dfs_body(st: LoadState, mod_path: [num]) -> LoadState:
     let src = read_file(mod_path)
+    assert is_canonical_dec_compiler_source(mod_path, st.inc_root, src) == 1 or source_declares_dec_jit_fn(src) == 0
     let st1 = LoadState(push(st.visited, mod_path), st.chunks, st.sources, st.inc_root)
     let blks = scan_top_blocks_raw(src)
     let cur_dir = path_dirname(mod_path)
-    let st2 = fold(blks, UseFoldCtx(src, cur_dir, st1), load_use_block_step).st
+    let st2 = fold(blks, UseFoldCtx(mod_path, src, cur_dir, st1), load_use_block_step).st
     let rec = JitSourceRec(logical_source_path(mod_path, st.inc_root), sha256_hex(src))
     LoadState(st2.visited, push(push(st2.chunks, src), "\n"), push(st2.sources, rec), st2.inc_root)
 
@@ -7809,13 +7875,14 @@ dec load_program_with_sources(entry_path: [num], inc_root: [num]) -> LoadedProg:
     LoadedProg(join_seq(fin.chunks), fin.sources)
 
 dec load_inline_source_with_uses(logical_path: [num], raw_src: [num], inc_root: [num]) -> LoadedProg:
+    assert source_declares_dec_jit_fn(raw_src) == 0
     let empty_v: [[num]] = [logical_path]
     let empty_c: [[num]] = []
     let empty_s: [JitSourceRec] = []
     let st1 = LoadState(empty_v, empty_c, empty_s, inc_root)
     let blks = scan_top_blocks_raw(raw_src)
     let cur_dir = path_dirname(logical_path)
-    let st2 = fold(blks, UseFoldCtx(raw_src, cur_dir, st1), load_use_block_step).st
+    let st2 = fold(blks, UseFoldCtx(logical_path, raw_src, cur_dir, st1), load_use_block_step).st
     let rec = JitSourceRec(logical_source_path(logical_path, inc_root), sha256_hex(raw_src))
     LoadedProg(join_seq(push(push(st2.chunks, raw_src), "\n")), push(st2.sources, rec))
 
@@ -8884,12 +8951,34 @@ dec empty_jit_unit() -> JitUnit:
 dec is_supported_jit_scalar_sig(ptys: [num], idx: num, n: num) -> num:
     select(idx >= n, 1, select(ptys[idx] == TY_NUM, is_supported_jit_scalar_sig(ptys, idx + 1, n), 0))
 
+dec is_forbidden_jit_source_rec(path: [num], is_entry: num) -> num:
+    let is_comp = path == "dec/src/dec.dec"
+    let is_jit_dir = has_prefix_at(path, 0, len(path), "dec/jit/")
+    select(
+        is_entry == 1,
+        is_comp or (is_jit_dir and path != "dec/jit/q4_5bin_witness.dec"),
+        is_comp or is_jit_dir,
+    )
+
+dec assert_jit_sources_clean_loop(srcs: [JitSourceRec], idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        1,
+        select(
+            is_forbidden_jit_source_rec(srcs[idx].path, idx + 1 == n) == 0,
+            assert_jit_sources_clean_loop(srcs, idx + 1, n),
+            0,
+        ),
+    )
+
 dec jit_prepare_inner(req: JitPrepReq) -> JitUnit:
     let loaded = select(
         req.has_raw_src == 1,
         load_inline_source_with_uses(req.entry_path, req.raw_src, req.inc_root),
         load_program_with_sources(req.entry_path, req.inc_root),
     )
+    assert assert_jit_sources_clean_loop(loaded.sources, 0, len(loaded.sources)) == 1
+    assert source_declares_dec_jit_fn(loaded.src) == 0
     let blocks = split_and_audit_source(loaded.src)
     let sym = build_symtab(loaded.src, blocks)
     assert len(sym.fns) >= 1

@@ -1211,4 +1211,165 @@ def test_dec_engine_all_18_sectors_and_60_vectors_with_rebound_compiler_digest(j
     _require(full["data_coverage_audit"] == {"covered_files": 166, "status": "PASS"}, f"bad data_coverage_audit: {full['data_coverage_audit']}")
 
 
+def test_dec_jit_intrinsic_hijack_and_compiler_import_firewalls(jit_toolchain: dict[str, Any], tmp_path: Path):
+    """P0-1 regression guard: reject external `dec __dec_jit_*` declarations and `dec::src::dec` /
+    `dec::jit` imports fail-closed across `dec_audit` (`pure_math` & `strict_num`), `dec build`, and `dec jit`.
+    """
+    dec_bin = jit_toolchain["dec"]
+    harness = jit_toolchain["harness"]
+    audit_bin = tmp_path / "dec_audit"
+    subprocess.run(
+        [str(dec_bin), "build", "-I", str(ROOT), "dec/tools/dec_audit.dec", "-o", str(audit_bin)],
+        cwd=ROOT, check=True, timeout=120,
+    )
 
+    def _audit_json(raw_out: str) -> dict[str, Any]:
+        lines = [ln for ln in raw_out.splitlines() if ln.strip()]
+        _require(len(lines) >= 1, f"empty dec_audit stdout: {raw_out!r}")
+        return json.loads(lines[0])
+
+    # Canonical compiler & harness pass strict_num, but fail closed under pure_math.
+    for canon_rel in ("dec/src/dec.dec", "dec/jit/harness.dec"):
+        ok_strict = subprocess.run(
+            [str(audit_bin), canon_rel, "strict_num"],
+            cwd=ROOT, capture_output=True, text=True, timeout=30,
+        )
+        _require(ok_strict.returncode == 0, f"{canon_rel} strict_num failed: {ok_strict.stdout} {ok_strict.stderr}")
+        _require(_audit_json(ok_strict.stdout)["status"] == "PASS", f"{canon_rel} strict_num status != PASS")
+        bad_math = subprocess.run(
+            [str(audit_bin), canon_rel, "pure_math"],
+            cwd=ROOT, capture_output=True, text=True, timeout=30,
+        )
+        _require(bad_math.returncode != 0, f"{canon_rel} pure_math must fail closed")
+        _require(_audit_json(bad_math.stdout)["status"] == "FAIL", f"{canon_rel} pure_math status != FAIL")
+
+    # 1. Zero-import external `.dec` files (including spoofed `dec/src/dec.dec` path) declaring `dec __dec_jit_*`
+    spoof_comp_dir = tmp_path / "spoof_root/dec/src"
+    spoof_comp_dir.mkdir(parents=True)
+    zero_import_cases: list[tuple[str, Path, str]] = [
+        (
+            "hijack_getpid",
+            tmp_path / "hijack_getpid.dec",
+            "dec __dec_jit_getpid() -> num:\n    42\n\ndec main() -> num:\n    __dec_jit_getpid()\n",
+        ),
+        (
+            "hijack_poke_u64",
+            tmp_path / "hijack_poke_u64.dec",
+            "dec __dec_jit_poke_u64(a: num, b: num, c: num) -> num:\n    0\n\ndec main() -> num:\n    __dec_jit_poke_u64(0, 0, 1)\n",
+        ),
+        (
+            "hijack_custom",
+            tmp_path / "hijack_custom.dec",
+            "dec __dec_jit_custom(x: num) -> num:\n    x + 1\n\ndec main() -> num:\n    __dec_jit_custom(41)\n",
+        ),
+        (
+            "spoof_dec_path",
+            spoof_comp_dir / "dec.dec",
+            "dec __dec_jit_getpid() -> num:\n    42\n\ndec main() -> num:\n    __dec_jit_getpid()\n",
+        ),
+    ]
+
+    for tag, src_path, code in zero_import_cases:
+        src_path.write_text(code, encoding="utf-8")
+        for mode in ("pure_math", "strict_num"):
+            aud = subprocess.run(
+                [str(audit_bin), str(src_path), mode],
+                cwd=ROOT, capture_output=True, text=True, timeout=30,
+            )
+            _require(aud.returncode != 0, f"{tag}: dec_audit {mode} unexpectedly passed")
+            _require(_audit_json(aud.stdout)["status"] == "FAIL", f"{tag}: dec_audit {mode} status != FAIL")
+
+        out_bin = tmp_path / f"{tag}_bin"
+        b_res = subprocess.run(
+            [str(dec_bin), "build", "-I", str(ROOT), str(src_path), "-o", str(out_bin)],
+            cwd=ROOT, capture_output=True, text=True, timeout=30,
+        )
+        _require(b_res.returncode != 0 and not out_bin.exists(), f"{tag}: dec build unexpectedly succeeded")
+
+        ev_path = tmp_path / f"{tag}_jit.jsonl"
+        j_res = subprocess.run(
+            [str(dec_bin), "jit", "-I", str(ROOT), "--evidence", str(ev_path), str(src_path)],
+            cwd=ROOT, capture_output=True, text=True, timeout=30,
+        )
+        _require(j_res.returncode == 65, f"{tag}: expected dec jit exit 65, got {j_res.returncode}")
+        _require("[compile / invalid_source]" in j_res.stderr, f"{tag}: missing compile/invalid_source diagnostic: {j_res.stderr!r}")
+        ent, ret = verify_jit_witness(load_witness_jsonl(ev_path), "error")
+        _require(ent == 0 and ret == 0, f"{tag}: rejected module must never enter JIT")
+
+        inl_ev = tmp_path / f"{tag}_inline.jsonl"
+        inl_res = subprocess.run(
+            [
+                str(harness), "control",
+                "--control", "compile_module",
+                "--logical-path", f"fixture/{tag}.dec",
+                "--src-file", str(src_path),
+                "--entry", "main",
+                "--evidence", str(inl_ev),
+            ],
+            cwd=ROOT, capture_output=True, text=True, timeout=30,
+        )
+        _require(inl_res.returncode == 65, f"{tag}: inline JIT loader expected exit 65, got {inl_res.returncode}")
+        i_ent, i_ret = verify_jit_witness(load_witness_jsonl(inl_ev), "error")
+        _require(i_ent == 0 and i_ret == 0, f"{tag}: inline rejected module must never enter JIT")
+
+    # 2. JIT & audit firewall against `use dec::src::dec` / `use dec::jit::harness` / `qext_quarantine` / single-quote `#` smuggling
+    import_cases: list[tuple[str, str, bool]] = [
+        (
+            "use_dec_src_getpid",
+            "use dec::src::dec:\n    __dec_jit_getpid\n\ndec main() -> num:\n    __dec_jit_getpid()\n",
+            True,
+        ),
+        (
+            "use_dec_src_const",
+            "use dec::src::dec:\n    JIT_ABI_V1\n\ndec main() -> num:\n    len(JIT_ABI_V1)\n",
+            False,
+        ),
+        (
+            "use_dec_jit_harness",
+            "use dec::jit::harness:\n    jh_default_opts\n\ndec main() -> num:\n    jh_default_opts(\"call-session\").ok\n",
+            False,
+        ),
+    ]
+    for tag, code, fails_strict in import_cases:
+        imp_src = tmp_path / f"{tag}.dec"
+        imp_src.write_text(code, encoding="utf-8")
+
+        aud_pm = subprocess.run(
+            [str(audit_bin), str(imp_src), "pure_math"],
+            cwd=ROOT, capture_output=True, text=True, timeout=30,
+        )
+        _require(aud_pm.returncode != 0 and _audit_json(aud_pm.stdout)["status"] == "FAIL", f"{tag}: pure_math must reject")
+
+        if fails_strict:
+            aud_sn = subprocess.run(
+                [str(audit_bin), str(imp_src), "strict_num"],
+                cwd=ROOT, capture_output=True, text=True, timeout=30,
+            )
+            _require(aud_sn.returncode != 0 and _audit_json(aud_sn.stdout)["status"] == "FAIL", f"{tag}: strict_num must reject")
+
+        imp_bin = tmp_path / f"{tag}_bin"
+        b_imp = subprocess.run(
+            [str(dec_bin), "build", "-I", str(ROOT), str(imp_src), "-o", str(imp_bin)],
+            cwd=ROOT, capture_output=True, text=True, timeout=30,
+        )
+        _require(b_imp.returncode != 0 and not imp_bin.exists(), f"{tag}: dec build must reject external compiler/harness import")
+
+        imp_ev = tmp_path / f"{tag}.jsonl"
+        j_imp = subprocess.run(
+            [str(dec_bin), "jit", "-I", str(ROOT), "--evidence", str(imp_ev), str(imp_src)],
+            cwd=ROOT, capture_output=True, text=True, timeout=30,
+        )
+        _require(j_imp.returncode == 65, f"{tag}: expected dec jit exit 65, got {j_imp.returncode}")
+        _require("[compile / invalid_source]" in j_imp.stderr, f"{tag}: missing compile/invalid_source diagnostic: {j_imp.stderr!r}")
+        e_imp, r_imp = verify_jit_witness(load_witness_jsonl(imp_ev), "error")
+        _require(e_imp == 0 and r_imp == 0, f"{tag}: forbidden import must never enter JIT")
+
+    qext_src = tmp_path / "qext_math_leak.dec"
+    qext_src.write_text("use local::qext_quarantine:\n    qext_row\n\ndec f(x: num) -> num:\n    x\n", encoding="utf-8")
+    aud_qext = subprocess.run([str(audit_bin), str(qext_src), "pure_math"], cwd=ROOT, capture_output=True, text=True, timeout=30)
+    _require(aud_qext.returncode != 0 and _audit_json(aud_qext.stdout)["status"] == "FAIL", "pure_math must reject qext_quarantine")
+
+    smuggle_src = tmp_path / "single_quote_hash_smuggle.dec"
+    smuggle_src.write_text("dec f() -> num:\n    let _s = '#' + __dec_jit_getpid()\n    0\n", encoding="utf-8")
+    aud_smug = subprocess.run([str(audit_bin), str(smuggle_src), "strict_num"], cwd=ROOT, capture_output=True, text=True, timeout=30)
+    _require(aud_smug.returncode != 0 and _audit_json(aud_smug.stdout)["status"] == "FAIL", "strict_num must reject single-quote # smuggling")

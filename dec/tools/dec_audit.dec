@@ -5,12 +5,16 @@
 use aod::sys:
     cli_args, read_file, write_stdout, sha256_hex
 use dec::stdlib::text:
-    join_text, split_lines, starts_with, contains_text, strip_comment, trim_left,
+    join_text, split_lines, starts_with, contains_text, trim_left,
     json_kv_str, json_kv_num, json_kv_raw
+
+const CANONICAL_DEC_COMPILER_HDR: [num] = "# Declared Edge Computation (`dec`) Pure `num`-Only Self-Hosting Compiler (`dec/src/dec.dec`)\n"
+const CANONICAL_JIT_HARNESS_HDR: [num] = "# Internal Self-Hosted Pure-`num` JIT Session & Q_4 Witness Harness (`dec/jit/harness.dec`)\n"
 
 struct AuditAcc:
     strict_num: num
     pure_math: num
+    allow_jit_intr: num
     dec_count: num
     decl_count: num
     dwell_lines: num
@@ -36,6 +40,32 @@ dec is_digit_c(c: num) -> num:
 dec is_ident_c(c: num) -> num:
     (c >= 65 and c <= 90) or (c >= 97 and c <= 122) or (c >= 48 and c <= 57) or c == 95
 
+dec strip_code_comment_loop(line: [num], pos: num, n: num, q: num) -> num:
+    select(
+        pos >= n,
+        n,
+        strip_code_comment_step(line, pos, n, q),
+    )
+
+dec strip_code_comment_step(line: [num], pos: num, n: num, q: num) -> num:
+    let c = line[pos]
+    select(
+        q != 0,
+        select(
+            c == 92 and pos + 1 < n,
+            strip_code_comment_loop(line, pos + 2, n, q),
+            strip_code_comment_loop(line, pos + 1, n, select(c == q, 0, q)),
+        ),
+        select(
+            c == 35,
+            pos,
+            strip_code_comment_loop(line, pos + 1, n, select(c == 34 or c == 39, c, 0)),
+        ),
+    )
+
+dec strip_code_comment(line: [num]) -> [num]:
+    slice(line, 0, strip_code_comment_loop(line, 0, len(line), 0))
+
 dec scan_line_chars_loop(code: [num], n: num, st: LineScanState) -> LineScanState:
     select(
         st.pos >= n,
@@ -46,11 +76,11 @@ dec scan_line_chars_loop(code: [num], n: num, st: LineScanState) -> LineScanStat
 dec scan_line_chars_step(code: [num], n: num, st: LineScanState) -> LineScanState:
     let c = code[st.pos]
     select(
-        st.in_str,
+        st.in_str != 0,
         select(
             c == 92 and st.pos + 1 < n,
-            scan_line_chars_loop(code, n, LineScanState(st.pos + 2, 1, st.pd, st.bd, st.flt, st.bstr, st.cbad)),
-            scan_line_chars_loop(code, n, LineScanState(st.pos + 1, c != 34, st.pd, st.bd, st.flt, st.bstr, st.cbad)),
+            scan_line_chars_loop(code, n, LineScanState(st.pos + 2, st.in_str, st.pd, st.bd, st.flt, st.bstr, st.cbad)),
+            scan_line_chars_loop(code, n, LineScanState(st.pos + 1, select(c == st.in_str, 0, st.in_str), st.pd, st.bd, st.flt, st.bstr, st.cbad)),
         ),
         scan_code_char(code, n, st, c),
     )
@@ -63,12 +93,13 @@ dec scan_code_char(code: [num], n: num, st: LineScanState, c: num) -> LineScanSt
     let npd = st.pd + select(c == 40, 1, select(c == 41, -1, 0))
     let nbd = st.bd + select(c == 91, 1, select(c == 93, -1, 0))
     let neg_bad = select(npd < 0 or nbd < 0, 1, 0)
+    let next_q = select(c == 34 or c == 39, c, 0)
     scan_line_chars_loop(
         code,
         n,
         LineScanState(
             st.pos + 1,
-            c == 34,
+            next_q,
             npd,
             nbd,
             st.flt + select(is_flt, 1, 0),
@@ -77,25 +108,25 @@ dec scan_code_char(code: [num], n: num, st: LineScanState, c: num) -> LineScanSt
         ),
     )
 
-dec mask_strings_loop(code: [num], pos: num, n: num, in_str: num, acc: [[num]]) -> [num]:
+dec mask_strings_loop(code: [num], pos: num, n: num, q: num, acc: [[num]]) -> [num]:
     select(
         pos >= n,
         join_text(acc),
-        mask_strings_step(code, pos, n, in_str, acc),
+        mask_strings_step(code, pos, n, q, acc),
     )
 
-dec mask_strings_step(code: [num], pos: num, n: num, in_str: num, acc: [[num]]) -> [num]:
+dec mask_strings_step(code: [num], pos: num, n: num, q: num, acc: [[num]]) -> [num]:
     let c = code[pos]
     select(
-        in_str,
+        q != 0,
         select(
             c == 92 and pos + 1 < n,
-            mask_strings_loop(code, pos + 2, n, 1, acc),
-            mask_strings_loop(code, pos + 1, n, c != 34, acc),
+            mask_strings_loop(code, pos + 2, n, q, acc),
+            mask_strings_loop(code, pos + 1, n, select(c == q, 0, q), acc),
         ),
         select(
-            c == 34,
-            mask_strings_loop(code, pos + 1, n, 1, push(acc, "\"\"")),
+            c == 34 or c == 39,
+            mask_strings_loop(code, pos + 1, n, c, push(acc, "\"\"")),
             mask_strings_loop(code, pos + 1, n, 0, push(acc, slice(code, pos, pos + 1))),
         ),
     )
@@ -109,6 +140,9 @@ dec scan_ident_end(s: [num], pos: num, n: num) -> num:
 
 dec is_forbidden_primitive_word(w: [num]) -> num:
     w == "bool" or w == "true" or w == "false" or w == "bytes" or w == "str" or w == "trit" or w == "t1" or w == "trit_ratio" or w == "int" or w == "ratio" or w == "b8" or w == "b64" or w == "addr8" or w == "float" or w == "00_8"
+
+dec is_dec_jit_ident(w: [num]) -> num:
+    len(w) >= 10 and slice(w, 0, 10) == "__dec_jit_"
 
 dec count_forbidden_words_loop(masked: [num], pos: num, n: num, acc: num) -> num:
     select(
@@ -127,11 +161,41 @@ dec count_forbidden_words_step(masked: [num], pos: num, n: num, acc: num) -> num
     let hit = select(is_forbidden_primitive_word(w), 1, 0)
     count_forbidden_words_loop(masked, ep, n, acc + hit)
 
+dec count_dec_jit_idents_loop(masked: [num], pos: num, n: num, acc: num) -> num:
+    select(
+        pos >= n,
+        acc,
+        select(
+            is_ident_c(masked[pos]),
+            count_dec_jit_idents_step(masked, pos, n, acc),
+            count_dec_jit_idents_loop(masked, pos + 1, n, acc),
+        ),
+    )
+
+dec count_dec_jit_idents_step(masked: [num], pos: num, n: num, acc: num) -> num:
+    let ep = scan_ident_end(masked, pos + 1, n)
+    let w = slice(masked, pos, ep)
+    let hit = select(is_dec_jit_ident(w), 1, 0)
+    count_dec_jit_idents_loop(masked, ep, n, acc + hit)
+
 dec has_forbidden_math_import(masked: [num]) -> num:
-    contains_text(masked, "aod::sys") or contains_text(masked, "stdlib::num::text") or contains_text(masked, "dec::stdlib::text")
+    contains_text(masked, "aod::sys") or contains_text(masked, "stdlib::num::text") or contains_text(masked, "dec::stdlib::text") or contains_text(masked, "dec::src::dec") or contains_text(masked, "dec::jit") or contains_text(masked, "qext_quarantine")
+
+dec is_canonical_dec_path(path: [num]) -> num:
+    let n = len(path)
+    path == "dec/src/dec.dec" or (n >= 16 and slice(path, n - 16, n) == "/dec/src/dec.dec")
+
+dec is_canonical_harness_path(path: [num]) -> num:
+    let n = len(path)
+    path == "dec/jit/harness.dec" or (n >= 20 and slice(path, n - 20, n) == "/dec/jit/harness.dec")
+
+dec is_allowed_jit_intr_source(path: [num], src: [num], pure_math: num) -> num:
+    let ok_dec = is_canonical_dec_path(path) and starts_with(src, CANONICAL_DEC_COMPILER_HDR)
+    let ok_har = is_canonical_harness_path(path) and starts_with(src, CANONICAL_JIT_HARNESS_HDR)
+    (not pure_math) and (ok_dec or ok_har)
 
 dec audit_line_fold(acc: AuditAcc, raw_line: [num]) -> AuditAcc:
-    let code = strip_comment(raw_line)
+    let code = strip_code_comment(raw_line)
     let empty_m: [[num]] = []
     let masked = mask_strings_loop(code, 0, len(code), 0, empty_m)
     let trimmed = trim_left(masked)
@@ -140,21 +204,24 @@ dec audit_line_fold(acc: AuditAcc, raw_line: [num]) -> AuditAcc:
     let is_indented = len(code) > 0 and code[0] == 32
     let tab_bad = select(len(code) > 0 and code[0] == 9, 1, 0)
     let scanned = scan_line_chars_loop(code, len(code), LineScanState(0, 0, acc.paren_depth, acc.bracket_depth, 0, 0, 0))
+    let unclosed_q = select(scanned.in_str != 0, 1, 0)
     let imp_bad = select(starts_with(trimmed, "while ") or starts_with(trimmed, "fn ") or starts_with(trimmed, "mut "), 1, 0)
     let word_bad = select(acc.strict_num, count_forbidden_words_loop(masked, 0, len(masked), 0) + scanned.bstr, 0)
+    let jit_bad = select(acc.allow_jit_intr, 0, count_dec_jit_idents_loop(masked, 0, len(masked), 0))
     let math_bad = select(acc.pure_math and has_forbidden_math_import(masked), 1, 0)
     AuditAcc(
         acc.strict_num,
         acc.pure_math,
+        acc.allow_jit_intr,
         acc.dec_count + select(is_dec, 1, 0),
         acc.decl_count + select(is_decl, 1, 0),
         acc.dwell_lines + select(is_indented, 1, 0),
         scanned.pd,
         scanned.bd,
-        acc.boundary_bad + scanned.flt + imp_bad + math_bad,
-        acc.sadar_bad + word_bad,
+        acc.boundary_bad + scanned.flt + imp_bad + math_bad + jit_bad,
+        acc.sadar_bad + word_bad + jit_bad,
         acc.frg_bad + tab_bad,
-        acc.cycle_bad + scanned.cbad,
+        acc.cycle_bad + scanned.cbad + unclosed_q,
     )
 
 dec main() -> num:
@@ -165,9 +232,10 @@ dec main() -> num:
     let pure_math = mode == "pure_math"
     let strict_num = pure_math or (mode == "strict_num")
     let src = read_file(path)
+    let allow_jit_intr = is_allowed_jit_intr_source(path, src, pure_math)
     let digest = sha256_hex(src)
     let lines = split_lines(src)
-    let fin = fold(lines, AuditAcc(strict_num, pure_math, 0, 0, 0, 0, 0, 0, 0, 0, 0), audit_line_fold)
+    let fin = fold(lines, AuditAcc(strict_num, pure_math, allow_jit_intr, 0, 0, 0, 0, 0, 0, 0, 0, 0), audit_line_fold)
     let spine_ok = fin.dec_count >= 1
     let boundary_ok = fin.boundary_bad == 0
     let cycle_ok = fin.cycle_bad == 0 and fin.paren_depth == 0 and fin.bracket_depth == 0
