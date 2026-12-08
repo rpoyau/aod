@@ -1,0 +1,347 @@
+{
+  "declaration_sha256": "ecfa278a6b40717014dd172db7a2d135a9780517d1634687eda81a6921bbba88",
+  "lexicon_pins": {
+    "aod": "f7ca47e7b948a2788927171b4fc219ff9f13dc103b1fdc1e6135fe297292ea50",
+    "banned_vague": "7581a85af2229fd411ea7f2a32a64bc825ad3021004cda7e4e4b321ce01ecc95",
+    "core": "b3ad5ed98b578631584716ff1721d292247fca62126ff7d1145ed15d99c04fc3"
+  },
+  "owner": {
+    "commit": "ca1ba4bbe93942d7d0e4718abd57681b6146b2cb",
+    "repository": "rpoyau/aod",
+    "tree": "bf90eff00d97337445cdd827359b3681f1f7a1fc"
+  },
+  "premises": [
+    "eq:coupling-trace",
+    "eq:wavelet-overlap-dedup",
+    "eq:cadence-ratio",
+    "eq:wavelet-reference-timing"
+  ],
+  "roles": [
+    {
+      "adjectives": [
+        "open",
+        "immutable"
+      ],
+      "default_expr": null,
+      "domain_expr": null,
+      "name": "compared_lineage",
+      "noun_type": "lineage",
+      "open": true
+    },
+    {
+      "adjectives": [
+        "open",
+        "immutable"
+      ],
+      "default_expr": null,
+      "domain_expr": null,
+      "name": "reference_lineage",
+      "noun_type": "lineage",
+      "open": true
+    },
+    {
+      "adjectives": [
+        "open",
+        "immutable"
+      ],
+      "default_expr": null,
+      "domain_expr": null,
+      "name": "boundary",
+      "noun_type": "boundary",
+      "open": true
+    },
+    {
+      "adjectives": [
+        "open",
+        "immutable"
+      ],
+      "default_expr": null,
+      "domain_expr": null,
+      "name": "window",
+      "noun_type": "window",
+      "open": true
+    },
+    {
+      "adjectives": [
+        "open",
+        "immutable"
+      ],
+      "default_expr": null,
+      "domain_expr": null,
+      "name": "bound_contacts",
+      "noun_type": "contact_history",
+      "open": true
+    },
+    {
+      "adjectives": [
+        "open",
+        "immutable"
+      ],
+      "default_expr": null,
+      "domain_expr": null,
+      "name": "compared_returns",
+      "noun_type": "return_history",
+      "open": true
+    },
+    {
+      "adjectives": [
+        "open",
+        "immutable"
+      ],
+      "default_expr": null,
+      "domain_expr": null,
+      "name": "reference_returns",
+      "noun_type": "return_history",
+      "open": true
+    },
+    {
+      "adjectives": [
+        "open",
+        "immutable"
+      ],
+      "default_expr": null,
+      "domain_expr": null,
+      "name": "profile",
+      "noun_type": "cadence_profile",
+      "open": true
+    }
+  ],
+  "schema": "cicode.declaration.v1",
+  "scope_ast": {
+    "emits": [
+      "cadence_result"
+    ],
+    "falsifiers": [
+      "compared_lineage == reference_lineage",
+      "window.start >= window.end"
+    ],
+    "frozen": true,
+    "givens": [
+      {
+        "adjectives": [
+          "open",
+          "immutable"
+        ],
+        "default_expr": null,
+        "domain_expr": null,
+        "name": "compared_lineage",
+        "noun_type": "lineage"
+      },
+      {
+        "adjectives": [
+          "open",
+          "immutable"
+        ],
+        "default_expr": null,
+        "domain_expr": null,
+        "name": "reference_lineage",
+        "noun_type": "lineage"
+      },
+      {
+        "adjectives": [
+          "open",
+          "immutable"
+        ],
+        "default_expr": null,
+        "domain_expr": null,
+        "name": "boundary",
+        "noun_type": "boundary"
+      },
+      {
+        "adjectives": [
+          "open",
+          "immutable"
+        ],
+        "default_expr": null,
+        "domain_expr": null,
+        "name": "window",
+        "noun_type": "window"
+      },
+      {
+        "adjectives": [
+          "open",
+          "immutable"
+        ],
+        "default_expr": null,
+        "domain_expr": null,
+        "name": "bound_contacts",
+        "noun_type": "contact_history"
+      },
+      {
+        "adjectives": [
+          "open",
+          "immutable"
+        ],
+        "default_expr": null,
+        "domain_expr": null,
+        "name": "compared_returns",
+        "noun_type": "return_history"
+      },
+      {
+        "adjectives": [
+          "open",
+          "immutable"
+        ],
+        "default_expr": null,
+        "domain_expr": null,
+        "name": "reference_returns",
+        "noun_type": "return_history"
+      },
+      {
+        "adjectives": [
+          "open",
+          "immutable"
+        ],
+        "default_expr": null,
+        "domain_expr": null,
+        "name": "profile",
+        "noun_type": "cadence_profile"
+      }
+    ],
+    "name": "relational_cadence",
+    "steps": [
+      {
+        "after": [],
+        "body": [
+          {
+            "clauses": [
+              {
+                "adverbs": [
+                  "strictly"
+                ],
+                "direct_object": "compared_lineage != reference_lineage",
+                "join": "first",
+                "otherwise_hold": {
+                  "carrying": null,
+                  "code": "HOLD_ALIASED_LINEAGE"
+                },
+                "prepositions": [],
+                "verb": "verify",
+                "yields": []
+              }
+            ],
+            "kind": "action_chain"
+          }
+        ],
+        "mode": "normal",
+        "name": "verify_distinct_lineages"
+      },
+      {
+        "after": [
+          "verify_distinct_lineages"
+        ],
+        "body": [
+          {
+            "clauses": [
+              {
+                "adverbs": [
+                  "strictly"
+                ],
+                "direct_object": "window.start < window.end",
+                "join": "first",
+                "otherwise_hold": {
+                  "carrying": null,
+                  "code": "HOLD_INVALID_WINDOW"
+                },
+                "prepositions": [],
+                "verb": "verify",
+                "yields": []
+              }
+            ],
+            "kind": "action_chain"
+          }
+        ],
+        "mode": "normal",
+        "name": "verify_half_open_window"
+      },
+      {
+        "after": [
+          "verify_half_open_window"
+        ],
+        "body": [
+          {
+            "clauses": [
+              {
+                "adverbs": [
+                  "strictly"
+                ],
+                "direct_object": "(compared_returns != []) or (reference_returns != [])",
+                "join": "first",
+                "otherwise_hold": {
+                  "carrying": null,
+                  "code": "HOLD_MISSING_HISTORY"
+                },
+                "prepositions": [],
+                "verb": "verify",
+                "yields": []
+              }
+            ],
+            "kind": "action_chain"
+          }
+        ],
+        "mode": "normal",
+        "name": "verify_return_histories"
+      },
+      {
+        "after": [
+          "verify_return_histories"
+        ],
+        "body": [
+          {
+            "clauses": [
+              {
+                "adverbs": [],
+                "direct_object": "compared_lineage",
+                "join": "first",
+                "otherwise_hold": null,
+                "prepositions": [
+                  [
+                    "relative_to",
+                    "reference_lineage"
+                  ],
+                  [
+                    "at",
+                    "boundary"
+                  ],
+                  [
+                    "over",
+                    "window"
+                  ],
+                  [
+                    "with",
+                    "bound_contacts"
+                  ],
+                  [
+                    "under",
+                    "profile"
+                  ]
+                ],
+                "verb": "evaluate_cadence",
+                "yields": [
+                  {
+                    "adjectives": [
+                      "immutable"
+                    ],
+                    "name": "cadence_result",
+                    "noun_type": "cadence_outcome"
+                  }
+                ]
+              }
+            ],
+            "kind": "action_chain"
+          }
+        ],
+        "mode": "normal",
+        "name": "compute_cadence"
+      }
+    ]
+  },
+  "semantic_id": "aod.main.cadence_ratio",
+  "source": {
+    "blob": "d0a09a27f8d0bd1c830f5f0ffda174768f59d0e6",
+    "driver": "typst/main.typ",
+    "sha256": "03038a82f779d5ad0cff248e178163b973f17d4fb66108a8db7ce3c745227007",
+    "unit": "typst/sections/06_wave_state_relational_time.typ"
+  },
+  "version": 1
+}

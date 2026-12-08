@@ -8,9 +8,10 @@ The `dec/` subsystem of `rpoyau/aod` implements the self-hosted, pure-`num` bala
 library, and sole canonical executable reference engine for Alpha$arrow.l.r$Omega Dynamics
 (#mainsection("main:sec:introduction"), #aod-cite("aod-main-v41, afc-foundation")). Under the pure-`num`
 foundational surface contract, the architecture enforces four permanent boundaries:
-1. *External Frozen Stage-0 Seed Only:* `rpoyau/aod` contains *zero* Rust and *zero* active Python inside `dec/` and
-   `manual/` (outside preserved read-only historical baseline archives under
-   `manual/data/{historical_metrology,temporal_anchor/source}/`). The frozen, zero-dependency, `#![forbid(unsafe_code)]`
+1. *External Frozen Stage-0 Seed Only:* zero Rust and zero active Python exist inside `dec/` and the active
+   `manual/` engine (outside preserved read-only historical baseline archives under
+   `manual/data/{historical_metrology,temporal_anchor/source}/`, while standalone `markov/` houses the R06/R08
+   reference Markov verifier). The frozen, zero-dependency, `#![forbid(unsafe_code)]`
    bootstrap crate `stage0_bootstrap/` resides solely in `rpoyau/aod-dec` (pinned via `dec/BOOTSTRAP_SEED.json`), whose
    sole function is emitting the seed binary that compiles `dec/src/dec.dec` to `stage1`.
 2. *3-Stage Self-Hosting Fixed Point:* `dec/bootstrap.sh` compiles `dec/src/dec.dec` via `stage1` to `stage2`, and
@@ -21,14 +22,14 @@ foundational surface contract, the architecture enforces four permanent boundari
    `11` arbitrary-precision `BigNum` heap spill) structured exclusively via `[T]`, `struct`, and `enum`, with
    host OS octet/ELF/stream encoding and decoding confined strictly inside `aod::sys`.
 4. *Sole Canonical Reference Engine & Zero Hardcoding:* live self-hosted binaries (`dec-engine`, `dec_manual_data`,
-   `dec_docgen`, `dec_manual_verify`) verify all `18` Manual I sectors (`161` `manual/data/` files + `2` root
-   traces), all `60/60` golden vectors (`RC-001..RC-052` + `SD-001..SD-008`), `/dec/docs/manual/data/selfhost_num_witnesses.json`,
-   every API chapter, and all `12` executable Manual fixtures (`dec/examples/manual/01..12.dec`) directly without
+   `dec_docgen`, `dec_manual_verify`) verify all `18` Manual I sectors (`164` `manual/data/` files including `47` `boundary_sadar` CSVs + `2` root
+   traces = `166` covered files), all `60/60` golden vectors (`RC-001..RC-052` + `SD-001..SD-008`), `/dec/docs/manual/data/selfhost_num_witnesses.json`,
+   every API chapter, all `7` self-hosting witnesses (`dec/examples/selfhost/01..07.dec`), and all `12` executable Manual fixtures (`dec/examples/manual/01..12.dec`) directly without
    Python or Rust runtime execution.
 
 #figure(
   kind: table,
-  caption: [Self-hosted `dec/` tiers and permanent safety boundaries inside `rpoyau/aod`.],
+  caption: [Self-hosted `dec/` tiers (`54` `.dec` files: `47` positive + `7` negative controls) and permanent safety boundaries inside `rpoyau/aod`.],
   block(width: 100%)[
     #set text(size: 8.6pt)
     #show raw: set text(size: 8.6pt)
@@ -38,9 +39,9 @@ foundational surface contract, the architecture enforces four permanent boundari
       align: (left, left, left),
       table.header(toprule, [*Subsystem Tier*], [*Execution & Safety Policy*], [*Declared Role*], midrule),
       [`dec/BOOTSTRAP_SEED.json`], [External frozen seed (`rpoyau/aod-dec`)], [Pins the SHA-256 of `dec-seed-linux-x86_64` emitted by `rpoyau/aod-dec`'s `std`-only `#![forbid(unsafe_code)]` Stage-0 bootstrap.],
-      [`dec/src/dec.dec`], [Static libc-free ELF64 (`stage2 == stage3`, `strict_num` 6/6)], [Self-hosted pure-`num` `dec` compiler & runner (`dec build`, `dec run`, `dec version`, `-I <root>`) with native Linux x86-64 ELF64 codegen, self-tail-call `jmp` TCO, $>6$-arg ABI, constant folding, and bump-arena reclamation.],
+      [`dec/src/dec.dec` + `dec/jit/*.dec`], [Static libc-free ELF64 (`stage2 == stage3`, `strict_num`)], [Self-hosted pure-`num` `dec` compiler, AOT/JIT runner (`dec build`, `dec run`, `dec jit [-I ROOT] [--evidence PATH] FILE [-- ARG ...]`, `dec version`), and 3-module JIT session/witness harness (`harness.dec`, `q4_5bin_witness.dec`, `static_call_driver.dec`).],
       [`dec/stdlib/*.dec` (11 modules)], [Pure `num` (`strict_num` 11/11, `pure_math` 7/7)], [Exact $Q_4$ geometry (`q4`), shell wavelets (`wavelet`), support forms (`support`), cyclotomics $QQ(i)$ & $QQ(zeta_(12))$ (`cyclotomic`), chamber (`chamber`), Markovian convergence (`markov`), `[num]` text (`text`), zero-float JSON/JSONL (`json`), RFC-4180/SPARC CSV (`csv`), `aod-net` (`net`), and cluster SADAR + heavy-metal FRG (`cluster_sadar`).],
-      [`dec/engine/*.dec` (`dec-engine`)], [Static libc-free ELF64 (`strict_num` 6/6)], [Sole canonical A$Omega$D reference engine verifying all `18` Manual I sectors (`163` data/trace files) and all `60/60` golden vectors (`dec/vectors/*.jsonl`).],
+      [`dec/engine/*.dec` (`dec-engine`)], [Static libc-free ELF64 (`strict_num` 5/5)], [Sole canonical A$Omega$D reference engine verifying all `18` Manual I sectors (`166` data/trace files, including `47` `boundary_sadar` CSVs) and all `60/60` golden vectors (`dec/vectors/*.jsonl`).],
       [`dec/tools/*.dec` (8 tools)], [Static libc-free ELF64 (`dec` compiled)], [Zero-Rust self-hosted formatter (`dec_fmt`), 6-hook lexical auditor (`dec_audit`), Typst API docgen (`dec_docgen`), live witness generator (`dec_manual_data`), end-to-end verifier (`dec_manual_verify`), stream daemon (`dec_net_daemon`), syscall tester (`test_sys_primitives`), and PDF zero-raster auditor (`dec_audit_pdf`).],
       bottomrule,
     )
@@ -51,12 +52,12 @@ foundational surface contract, the architecture enforces four permanent boundari
 Execution flows top-down as shown in #figref("fig:arch-firewalls") and #tabref("tab:crate-boundaries").
 Running `./dec/bootstrap.sh <dec-seed-elf64> <output-dec-bin>` proves the `stage1 -> stage2 == stage3` compiler fixed
 point and emits the standalone `_build/bin/dec` binary; `dec build dec/engine/cli.dec -o _build/bin/dec-engine` and
-`dec-engine --verify-all --verify-vectors --check-zero-float` then verify all `18/18` Manual I sectors and `60/60`
+`dec-engine --verify-all --verify-vectors --check-zero-float` then verify all `18/18` Manual I sectors (`166` covered files) and `60/60`
 golden vectors with zero floats, while `dec_fmt` and `dec_audit` check canonical formatting, 6-hook `strict_num`
-compliance across every `.dec` file, and `pure_math` isolation across all `7` math stdlib modules, `dec_manual_data`
+compliance across all `54` `.dec` files (`47` positive + `7` `nc01..nc07`), and `pure_math` isolation across all `7` math stdlib modules, `dec_manual_data`
 checks live JSON witness parity, and `dec run dec/tools/dec_manual_verify.dec -- _build/bin/dec _build/mv_work`
-executes all six Phase S1--S4 witnesses, all twelve Manual fixtures (`dec/examples/manual/01..12.dec`), all
-thirty-seven fail-closed negative controls, and the `16`-file zero-raster `.typ` audit natively on `dec`.
+executes all seven self-hosting witnesses (`dec/examples/selfhost/01..07.dec`), all twelve Manual fixtures (`dec/examples/manual/01..12.dec`), all
+fifty-nine fail-closed negative controls (`21 + 7 + 31`), and the `16`-file zero-raster `.typ` audit natively on `dec`.
 
 #figure(
   kind: image,

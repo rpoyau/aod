@@ -124,11 +124,13 @@ SOURCE_ROOT_FILES = {
 SOURCE_DIRECTORY_TYPES = {
     ".github": {".yml", ".yaml"},
     "archive": {".tex", ".json"},
+    "cicode": {".ci", ".json", ".md"},
     "contracts": {".json", ".md", ".csv"},
     "dec": {".bib", ".dec", ".expect_error", ".json", ".jsonl", ".md", ".sh", ".stdout", ".typ"},
     "figures_jpg": {".png", ".jpg"},
     "latex": {".tex", ".bib", ".png", ".jpg", ".json"},
-    "manual": {".tex", ".bib", ".csv", ".dat", ".jsonl", ".png", ".jpg", ".md"},
+    "manual": {".tex", ".bib", ".ci", ".csv", ".dat", ".dec", ".jsonl", ".png", ".jpg", ".md", ".stdout"},
+    "markov": {".py", ".md", ".rs", ".toml", ".lock"},
     "scripts": {".py"},
     "tests": {".py"},
     "typst": {".typ", ".json"},
@@ -169,7 +171,8 @@ def expected_source_inventory(root):
         'historical_metrology/source_bindings.json', 'temporal_anchor/source_members.json',
         'temporal_anchor/inputs.json', 'temporal_anchor/report.json',
         'temporal_anchor/cases/baseline.json.gz', 'temporal_anchor/cases/second_support_pair.json.gz',
-        'temporal_anchor/cases/compared_population.json.gz', 'temporal_anchor/cases/reference_exposure.json.gz'))
+        'temporal_anchor/cases/compared_population.json.gz', 'temporal_anchor/cases/reference_exposure.json.gz',
+        'markov/setups/r05_q4_3d_cubic.json'))
     historical = root / 'manual/data/historical_metrology'
     paths.update(historical / name for name in json.loads((historical / 'source_bindings.json').read_text())['files'])
     anchor = root / 'manual/data/temporal_anchor'
@@ -180,7 +183,7 @@ def expected_source_inventory(root):
         'hydrogen/source/hellwig1970.pdf', 'hydrogen/source/source_receipt.json',
         'cesium/source/heavner2014.pdf', 'cesium/source/source_receipt.json'))
     for name, suffixes in SOURCE_DIRECTORY_TYPES.items():
-        if name == "latex" and not (root / name).is_dir():
+        if name in {"latex", "cicode"} and not (root / name).is_dir():
             continue
         for path in (root / name).rglob("*"):
             rel = path.relative_to(root / name)

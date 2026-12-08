@@ -595,6 +595,18 @@ $SADARop_B (C_e ) + SADARop_B (C_(overline(e)) ) = 0$ holds separately:
   caption: [Outward-normal eleven-event #raw("seated_duad") ($E_2^(plus.minus)$) and #raw("open_duon") ($E_2^0$) conditional branch D.E.C. ledger including spontaneous $0_H$ flip (#raw("E10")) and signed push--pull balance $SADARop_(upright("in")) + SADARop_(upright("out")) + Delta SADARop = 0$ (#raw("RC-048"), live from #raw("packet_shell_kick_reflection.csv")).],
 ) <tab:manual-packet-shell-kick-reflection>
 
+#aod-paragraph[Falsification and declaration separation across packet fixtures.]
+The three baseline packet tables—scale-invariant single-boundary rank audit #raw("RC-047")
+(#tabref("tab:manual-all-scale-duon-packets")), eleven-proposal outward-normal recipient menu
+plus supplied period-summary checks #raw("RC-048") (#tabref("tab:manual-packet-shell-kick-reflection")),
+and single-channel short-window clipping #raw("RC-038") (#tabref("tab:manual-short-window-dec-ledger"))—represent
+distinct declarations and are never joined without a shared routed packet identity. End-to-end
+emitter-to-recipient routing is instead witnessed by the dedicated D0 two-boundary fixture
+#raw("manual/data/boundary_sadar/packet_two_boundary_route_dec.csv") plotted in
+#figref("fig:manual-short-window-boundary-feynman") (#secref("manual:short-window:dec-clipping-ledger")),
+which binds one #raw("pkt_route_E2_01") across $partial_T R_(upright("emit"))$ and
+$partial_T R_(upright("rec"))$ against matched reflected and $(0, 6]$ window-truncated controls.
+
 #aod-provenance[#mainsection("main:subsec:all-scale-duon-wavelet-packets")\;
 #mainequation("main:eq:hinge-chirality-tag")\;
 #mainequation("main:eq:hinge-chirality-flip")\;

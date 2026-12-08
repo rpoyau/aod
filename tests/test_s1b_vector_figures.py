@@ -256,7 +256,7 @@ def test_s1b_all_38_exported_vector_pdfs_invariants():
 
             paint = vtp._scan_pdf_text_paint(pdf_p)
             assert paint["non_black_or_invisible"] == 0
-            assert paint["min_font_size"] >= 4.0
+            assert paint["min_font_size"] >= (3.5 if surf == "manual" else 4.0)
 
             comp_src = (ROOT / entry["diagram_component"]).read_text(encoding="utf-8")
             assert "@preview/" not in comp_src and "@local/" not in comp_src

@@ -276,6 +276,8 @@ passive window/stage association retaining parent phase/lag provenance
 $(w_a , omega , Gamma_(W_(upright("parent"))) )$, never the repeatedly coupled
 cadence coordinate $op("biz")^(T F)_(a bar.v r) ( omega )$.
 
+#aod-remark[Source-bound CICode declaration #raw("aod.main.cadence_ratio") (v1, #raw("cicode/main/relational_cadence.ci")) binds #eqref("eq:coupling-trace"), #eqref("eq:wavelet-overlap-dedup"), #eqref("eq:cadence-ratio"), and #eqref("eq:wavelet-reference-timing") through the checked signature #raw("evaluate_cadence compared_lineage relative_to reference_lineage at boundary over window with bound_contacts under profile -> cadence_outcome") over open roles (#raw("compared_lineage"), #raw("reference_lineage"), #raw("boundary"), #raw("window"), #raw("bound_contacts"), #raw("compared_returns"), #raw("reference_returns"), #raw("profile")); downstream manual consumers supply concrete witnesses at application time.]
+
 
 #aod-paragraph[Falsification.]
 Aliased wave identities, an uncoupled pair, only one contact for

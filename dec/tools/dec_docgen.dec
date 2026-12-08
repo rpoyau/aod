@@ -99,7 +99,7 @@ dec render_module_doc(path: [num], idx: num) -> [num]:
         "  #show raw: set text(size: 7.9pt)\n",
         "  #set par(justify: false)\n",
         "  #table(\n",
-        "    columns: (13%, 28%, 59%),\n",
+        "    columns: (9%, 35%, 56%),\n",
         "    align: (left, left, left),\n",
         "    table.header(toprule, [*Kind*], [*Symbol*], [*Declaration*], midrule),\n",
         join_text(acc.rows),

@@ -265,8 +265,9 @@ validate registry consistency rather than absent external traces). Execute
 == Five-boundary $Q_4$ D.E.C. closure, beat, and fold walk <manual:m1:dec-closure-walk>
 
 On subcomplex $R_(upright("cl")) = brace.l 0000, 0001, 0011 brace.r subset V(Q_4)$,
-vector #raw("RC-033") (#raw("manual/data/boundary_sadar/native_closure_wave_dec_walk.csv"),
-verified by #raw("dec-engine --sector boundary_sadar --verify-vectors --check-zero-float")) executes the eight-stage
+vector #raw("RC-033") (#raw("manual/data/boundary_sadar/native_closure_wave_dec_walk.csv"))
+and the companion lineage-lane ledger #raw("manual/data/boundary_sadar/contact_fusion_closure_control_dec.csv")
+(both verified cell-for-cell by #raw("dec-engine --sector boundary_sadar --verify-vectors --check-zero-float")) execute the eight-stage
 D.E.C. witness across
 $B_(upright("monon")) arrow.r B_(upright("asym")) arrow.r B_(upright("wave")) arrow.r B_(upright("fold")) arrow.r B_(upright("harm"))$
 (#figref("fig:manual-native-closure-q4-walk"),
@@ -274,12 +275,27 @@ $B_(upright("monon")) arrow.r B_(upright("asym")) arrow.r B_(upright("wave")) ar
 $0_D^2 arrow.r m = 0$ via #raw("xxxxx... is x") while keeping $0_H$ certifies
 the $(2, 1)$ Monon ($M 1$); the reflected $1 + 3$ path yields $(4, 1)$ ($M 2$);
 cuts $(0, 10, 20)$ yield two beats of separation $10$ with $n_F = 1$ ($M 3$);
-$op("Fold")^(arrow.t)$ adds one outer cycle while preserving the inner wave ($M 4$)
-alongside antisymmetric AFC swap fluxes $(+ 1 slash 2, - 1 slash 2)$ ($M 5$); and
-at $N = 4$ the downstream $bb(Z)_4$ DFT maps $(1, 0, - 1, 0)$ to the unnormalized
-DFT sum $N hat(x) = (0, 2, 0, 2)$ (equivalently $1 slash N$-normalized
-$hat(x) = (0, 1 slash 2, 0, 1 slash 2)$) with exact $bb(Z)[i]$ inverse residual
-$0 slash 1$ without certifying closure ($M 6$).
+trace-evaluated $op("Fold")^(arrow.t)$ under preassembled preparation adds one outer cycle
+while preserving the inner wave ($M 4$) alongside antisymmetric AFC swap fluxes
+$(+ 1 slash 2, - 1 slash 2)$ ($M 5$); and at $N = 4$ the downstream $bb(Z)_4$ DFT maps
+$(1, 0, - 1, 0)$ to the unnormalized DFT sum $N hat(x) = (0, 2, 0, 2)$ (equivalently
+$1 slash N$-normalized $hat(x) = (0, 1 slash 2, 0, 1 slash 2)$) with exact $bb(Z)[i]$ inverse
+residual $0 slash 1$ without certifying closure ($M 6$).
+
+To answer when an observed contact acquires a new outer identity and becomes an input to the
+next chain link, Panel (c) of #figref("fig:manual-native-closure-q4-walk") plots separate
+constituent lanes #raw("W_B0_left") (#raw("Cert_B0_L@k4;Cert_B0_L@k8")) and #raw("W_B0_right")
+(#raw("Cert_B0_R@k5;Cert_B0_R@k9")) on $(0, 24]$: contact and lifted-support admission at
+cut $12$ contribute zero outer cycles until independent outer closure at cut $16$
+(#raw("Cert_B1_outer@k16")) admits #raw("F_B1_link1"), which the next link #raw("F_B2_chain2")
+cites explicitly with #raw("W_B1_peer") at cut $22$ (#raw("Cert_B2_chain@k22"), extending to
+seven occupied cells on $B_3$ in #raw("M2-OCT-001") while rejecting same-scale $B_2$ offer
+#raw("M2-OCT-002")). Under matched preparation without an outer
+return by cutoff $k = 24$ (#raw("ctrl_contact_censored")), outer cycles remain $0$ and outer
+certificate #raw("NONE") while both inner certificates survive intact. Aggregate and toy fold
+rows illustrate prepared D0 admission mechanics only; free-running molecular formation in
+Manual III inherits this admission contract and trace-ID schema while requiring its own joint
+witnessed history.
 
 
 #figure(
@@ -314,3 +330,27 @@ $0 slash 1$ without certifying closure ($M 6$).
   ],
   caption: [Engine-bound eight-stage $Q_4$ D.E.C. closure, beat, fold, and $bb(Z)_4$ harmonic ledger (#raw("RC-033"), all rows admissible $op("adm") = 1$, live from #raw("native_closure_wave_dec_walk.csv")).],
 ) <tab:manual-native-closure-dec-walk>
+
+#aod-worked-block(breakable: true)[
+  #aod-paragraph[CICode worked import. Shared Main relational-cadence declaration.]
+  As an authored finite #raw("D0") demonstration fixture on scope #raw("B_12"), #raw("manual/cicode/cadence/cadence_import.ci") imports the canonical Main declaration #raw("aod.main.cadence_ratio") (from #raw("cicode/main/relational_cadence.ci"), #mainequation("main:eq:closure-phase-window"), #mainequation("main:eq:wavelet-overlap-dedup"), #mainequation("main:eq:wavelet-reference-timing"), #mainequation("main:eq:relational-time")) by exact #raw("declaration_sha256") and binds all eight open roles onto #raw("manual_one_cadence_adapter.dec").
+
+  *Consumer CICode*
+  #aod-cicode-listing("/manual/cicode/cadence/cadence_import.ci")
+  *Generated D.E.C.*
+  #aod-cicode-listing("/manual/cicode/cadence/cadence_import.dec")
+  *Native output*
+  #aod-cicode-listing("/manual/cicode/cadence/expected.stdout")
+
+  The fixture exposes admission origins #raw("100") and #raw("200") at cut #raw("0"), ordered certified reclosure IDs #raw("(101@14, 102@30, 103@50)") for lineage #raw("1") and #raw("(201@10, 202@20)") for reference lineage #raw("2"), and paired contact IDs #raw("(7001@8, 7002@16)"). On (0, 100\] it reproduces the #raw("RC-007") algebra pair #raw("3/2") forward (#raw("rcd 5")) and #raw("2/3") swapped (#raw("rcd 7")); clipping to (0, 20\] yields #raw("1/2") forward (#raw("rcd 5")) and #raw("2") reversed (#raw("rcd 7")) (#mainequation("main:eq:rcd-coupling")). Duplicating return #raw("101") leaves #raw("3/2") invariant, half-open (10, 20\] counts right-endpoint return #raw("20") while excluding #raw("10"), and replacing contact #raw("7002") with partner #raw("99") reduces bound contacts to #raw("1") (#raw("stage_only")). The same adapter verifies all four #raw("coupled_wavelet_reference") conformance outcomes: #raw("3/5") (#raw("positive")), witnessed #raw("0") (#raw("witnessed_zero")), #raw("stage_only") (#raw("one_delivered_contact")), and #raw("unavailable") (#raw("zero_reference")). Follow #raw("manual/cicode/cadence/README.md") for native AOT and JIT replay.
+] <manual:worked-cicode-cadence-import>
+
+#aod-worked-block[
+  #aod-paragraph[D.E.C. worked observation. Finite $Q_4$ ternary boundary and retained memory.]
+  On named reference #raw("manual/data/markov/setups/r05_q4_3d_cubic.json"), #raw("manual/cicode/q4_ternary/q4_ternary_trace.dec") evaluates the four-cut non-reversing $Q_4$ walk across the oriented bit-0 half-cube boundary (#raw("bit0_zero"), outward normal #raw("+1") versus reversed normal #raw("-1"), window #raw("0..4")).
+
+  *Native output*
+  #aod-cicode-listing("/manual/cicode/q4_ternary/expected.stdout")
+
+  For generator seed #raw("7"), running the raw walker with the passive boundary observer enabled and disabled produces identical state and RNG commitments (#raw("observer_commit_match 1")), visiting vertices #raw("(0, 1, 9, 13, 12)") along move axes #raw("(0, 3, 2, 0)") with outward trits #raw("(+1, 0, 0, -1)"), normal-reversed trits #raw("(-1, 0, 0, +1)"), and retained zero-crossing move axes #raw("(3, 2)"). Across all #raw("108") four-cut histories, fixed preparation at vertex #raw("0") yields ternary crossing counts #raw("(24, 324, 84)/432") (masses #raw("1/18, 3/4, 7/36")), normal reversal exchanges the outer bins to #raw("(84, 324, 24)/432"), and equal-weight bit-0 preparation symmetrization on #raw("{0, 1}") restores #raw("(108, 648, 108)/864") (#raw("1/8, 3/4, 1/8")). At cut #raw("2"), move-axis counts are #raw("(27, 27, 27, 27)/108") unconditionally versus #raw("(0, 9, 9, 9)/27") given incoming axis #raw("0"), while cut-4 Hamming-shell comparison against the unrestricted four-axis control gives exact total variation #raw("37/288") (#raw("manual/cicode/q4_ternary/README.md")).
+] <manual:worked-q4-ternary-boundary>

@@ -1752,6 +1752,19 @@ def extract_tex_ordered(tex_raw: str, fname: str = "", emit_boundaries: bool = F
                 if cmd == "AOm":
                     buf.append(" AOmega ")
                     continue
+                if cmd in ("aodalpha", "aodtheta", "aodsigma", "aodleq", "aodgeq"):
+                    if i + 1 < n and t[i:i + 2] == "{}":
+                        i += 2
+                    buf.append(
+                        {
+                            "aodalpha": "\u03b1",
+                            "aodtheta": "\u03b8",
+                            "aodsigma": "\u03c3",
+                            "aodleq": "\u2264",
+                            "aodgeq": "\u2265",
+                        }[cmd]
+                    )
+                    continue
                 if cmd == "AODDocumentAuthor":
                     buf.append(" Reginald Poyau ")
                     continue
@@ -2274,6 +2287,32 @@ def extract_typst_ordered(
                         emit_csv_table(paren_arg)
                         emit_br()
                         continue
+                    if name == "aod-cicode-listing" and paren_arg is not None:
+                        flush_buf()
+                        emit_br()
+                        named_l, pos_l = _typ_split_args(paren_arg)
+                        require(
+                            not named_l and len(pos_l) == 1,
+                            f"{fname}: #aod-cicode-listing requires 1 positional path string",
+                        )
+                        listing_uri = _parse_exact_typ_str_lit(pos_l[0])
+                        require(
+                            listing_uri is not None
+                            and ".." not in listing_uri
+                            and bool(CICODE_LISTING_PATH_RE.fullmatch(listing_uri)),
+                            f"{fname}: disallowed path in #aod-cicode-listing: {pos_l[0]!r}",
+                        )
+                        disk_path = (base_root / listing_uri.lstrip("/")).resolve()
+                        require(
+                            disk_path.is_file() and disk_path.is_relative_to(base_root),
+                            f"{fname}: missing file for #aod-cicode-listing: {listing_uri}",
+                        )
+                        for ln in disk_path.read_text(encoding="utf-8").rstrip().splitlines():
+                            s_ln = ln.strip()
+                            if s_ln:
+                                tokens.append(("CODE", s_ln))
+                                emit_br()
+                        continue
                     if name == "aod-boxed" and paren_arg is not None:
                         flush_buf()
                         m_d = paren_arg.find("$")
@@ -2334,7 +2373,7 @@ def extract_typst_ordered(
                         emit_br()
                         continue
                     if name in ("aod-provenance", "aod-literature-note", "aod-remark", "aod-paragraph",
-                                "aod-uncaptioned-longtable", "pad", "align", "footnote", "block", "page"):
+                                "aod-uncaptioned-longtable", "aod-worked-block", "pad", "align", "footnote", "block", "page"):
                         emit_br()
                         if bracket_arg is not None:
                             buf.append(" ")
@@ -2527,6 +2566,17 @@ def _norm_cell_text(cell: str, is_typst: bool) -> str:
         s = re.sub(r"\\([_\-$#&%{}])", r"\1", s)
         s = re.sub(r"\$([^$]*)\$", lambda m: " " + str(parse_typst_math_ast(m.group(1))[0]) + " ", s)
     else:
+        probe = (
+            s.replace(r"\aodalpha{}", "\u03b1")
+            .replace(r"\aodtheta{}", "\u03b8")
+            .replace(r"\aodsigma{}", "\u03c3")
+            .replace(r"\aodleq{}", "\u2264")
+            .replace(r"\aodgeq{}", "\u2265")
+            .replace(r"\_", "_")
+        )
+        if probe in _CSV_UNICODE_MATH_LABEL_TO_TYPST:
+            return _norm_cell_text(_CSV_UNICODE_MATH_LABEL_TO_TYPST[probe], is_typst=True)
+        s = s.replace(r"$-$", "\u2212").replace(r"\allowbreak{}", "")
         s = re.sub(r"\\\((.*?)\\\)", lambda m: " " + str(parse_tex_math_ast(m.group(1))[0]) + " ", s)
         s = re.sub(r"\$([^$]*)\$", lambda m: " " + str(parse_tex_math_ast(m.group(1))[0]) + " ", s)
         s = re.sub(r"\\(?:texttt|path|url)\{([^}]*)\}", r"\1", s)
@@ -2536,6 +2586,8 @@ def _norm_cell_text(cell: str, is_typst: bool) -> str:
         s = re.sub(r"\\([_\-$#&%{}])", r"\1", s)
     s = norm_prose_typography(s)
     s = re.sub(r"\s+", " ", s).strip()
+    if re.fullmatch(r"\([+\-]?\d+(?:,\s*[+\-]?\d+)+\)", s):
+        s = re.sub(r",\s+", ",", s)
     return s
 
 
@@ -3295,6 +3347,7 @@ POST_BASELINE_MAIN_EQUATION_LABELS = frozenset({
 })
 
 POST_BASELINE_MAIN_LABELS = frozenset({
+    "app:cc-compact-shorthand",
     "eq:awareness-cell-density",
     "eq:awareness-iterated-carriage",
     "eq:awareness-reos-response",
@@ -3335,7 +3388,28 @@ POST_BASELINE_COMPACTED_MAIN_UNITS = frozenset({
 })
 
 POST_BASELINE_COMPACTED_MAIN_INLINE_MATH: dict[str, frozenset] = {
-    'typst/appendices/B_curling_curls.typ': frozenset(),
+    'typst/appendices/B_curling_curls.typ': frozenset({
+        ('MATH', ('sub', ('font', 'cal', ('sym', 'B')), ('text', 'curl'))),
+        ('MATH', ('seq', (('sym', 'a'), ('op', ';'), ('sym', 'b'), ('op', ';'), ('sym', 'c'), ('op', ':'), ('sym', 'L'), ('op', '=='), ('sym', 'a'), ('op', ':'), ('sym', 'b'), ('op', ':'), ('sym', 'c'), ('op', ':'), ('op', ':'), ('sym', 'L'), ('op', ','), ('sym', 'a'), ('op', ';'), ('sym', 'b'), ('op', ';'), ('sym', 'c'), ('op', ':'), ('sym', 'L'), ('text', 'yro'), ('op', '=='), ('sym', 'a'), ('op', ':'), ('sym', 'b'), ('op', ':'), ('sym', 'c'), ('op', ':'), ('op', ':'), ('sym', 'L'), ('text', 'yro'), ('op', ',')))),
+        ('MATH', ('text', 'yro')),
+        ('MATH', ('seq', (('sym', 'L'), ('op', '='), ('num', '2'), ('sym', 'm'), ('op', '+'), ('num', '1')))),
+        ('MATH', ('seq', (('sub', ('sym', 'L'), ('text', 'def')), ('group', '(', ('sym', 'a')), ('op', '='), ('num', '2'), ('sym', 'm'), ('group', '(', ('sym', 'a'))))),
+        ('MATH', ('seq', (('sub', ('sym', 'Gamma'), ('seq', (('sym', 'm'), ('op', '-'), ('num', '1')))), ('op', '<'), ('sym', 'a'), ('op', '<='), ('sub', ('sym', 'Gamma'), ('sym', 'm'))))),
+        ('MATH', ('seq', (('sym', 'a'), ('op', '>='), ('num', '1')))),
+        ('MATH', ('seq', (('sub', ('sym', 'Gamma'), ('num', '2')), ('op', '='), ('num', '0')))),
+        ('MATH', ('seq', (('sub', ('sym', 'L'), ('text', 'def')), ('group', '(', ('num', '0')), ('op', '='), ('num', '6')))),
+        ('MATH', ('seq', (('sym', 'a'), ('op', ';'), ('sym', 'b'), ('op', '=='), ('sym', 'a'), ('op', ';'), ('sym', 'b'), ('op', ';'), ('sym', 'a'), ('op', ':'), ('sub', ('sym', 'L'), ('text', 'def')), ('group', '(', ('sym', 'a')), ('group', '(', ('seq', (('sym', 'a'), ('op', '>='), ('num', '1'), ('op', ','), ('sym', 'b'), ('op', '>='), ('num', '1')))), ('op', ','), ('sym', 'a'), ('op', '=='), ('sym', 'a'), ('op', ';'), ('num', '0'), ('op', ';'), ('sym', 'a'), ('op', ':'), ('sub', ('sym', 'L'), ('text', 'def')), ('group', '(', ('sym', 'a')), ('group', '(', ('seq', (('sym', 'a'), ('op', '>='), ('num', '1')))), ('op', ',')))),
+        ('MATH', ('seq', (('sym', 'a'), ('op', '='), ('num', '0')))),
+        ('MATH', ('seq', (('sym', 'c'), ('op', '!='), ('sym', 'a')))),
+        ('MATH', ('seq', (('sym', 'L'), ('op', '!='), ('sub', ('sym', 'L'), ('text', 'def')), ('group', '(', ('sym', 'a'))))),
+        ('MATH', ('seq', (('sym', 'L'), ('text', 'yro')))),
+        ('MATH', ('seq', (('sym', 'a'), ('op', ';'), ('sym', 'b'), ('op', ';'), ('sym', 'c'), ('op', ':'), ('sym', 'L')))),
+        ('MATH', ('seq', (('sym', 'a'), ('op', ';'), ('sym', 'b'), ('op', ';'), ('sym', 'c'), ('op', ':'), ('sym', 'L'), ('text', 'yro')))),
+        ('MATH', ('num', '0')),
+        ('MATH', ('seq', (('group', '(', ('seq', (('sym', 'Z'), ('op', ','), ('sym', 'A'), ('op', ','), ('sym', 'Delta'), ('sym', 'q')))), ('op', '='), ('group', '(', ('seq', (('sym', 'a'), ('op', ','), ('sym', 'a'), ('op', '+'), ('sym', 'b'), ('op', ','), ('sym', 'a'), ('op', '-'), ('sym', 'c'))))))),
+        ('MATH', ('group', 'angle', ('seq', (('sym', 's'), ('op', ':'), ('num', '0'), ('op', ':'), ('sym', 's'), ('op', ':'), ('op', ':'), ('sym', 'L'))))),
+        ('MATH', ('seq', (('sym', 's'), ('op', '='), ('sym', 'a'), ('op', '-'), ('sub', ('sym', 'Gamma'), ('seq', (('sym', 'm'), ('op', '-'), ('num', '1'))))))),
+    }),
     'typst/appendices/D_cycle_shedding_demonstration.typ': frozenset({
         ('MATH', ('group', '(', ('seq', (('sub', ('sym', 'eta'), ('text', 'ret')), ('op', ','), ('sub', ('sym', 'gamma'), ('sym', 'span')), ('op', ','), ('sub', ('sym', 'lambda'), ('text', 'reclose')))))),
         ('MATH', ('seq', (('sub', ('accent', 'tilde', ('sym', 'P')), ('sym', 't')), ('op', '='), ('sub', ('sym', 'P'), ('sym', 't')), ('op', '+'), ('sub', ('sym', 'X'), ('sym', 't'))))),
@@ -3523,7 +3597,7 @@ POST_BASELINE_COMPACTED_MAIN_INLINE_MATH: dict[str, frozenset] = {
 }
 
 POST_BASELINE_COMPACTED_MAIN_MATH_SEQ_SHA256: dict[str, str] = {
-    'typst/appendices/B_curling_curls.typ': '47290715a132fe4360e3e0f1e72875fe914f5f5b84956d6a0bd7a06de7287cd9',
+    'typst/appendices/B_curling_curls.typ': 'eeaab080ecdb125f255aa22cd9fee0cd46b45f0933959906857efa47e38c69cd',
     'typst/appendices/D_cycle_shedding_demonstration.typ': '8ca00a7e12f6e30aff2df1a3fbb46530f2244859f4a817bc449aafa8dff5207b',
     'typst/appendices/F_wave.typ': '5916ba22a6760c608d10e5a05a6f15579e01045b153054bb68eadeeea55c7367',
     'typst/sections/05_curl_closure_duon_current.typ': 'a1d8c38d04752ae41c1e80be5931ba00cfeb88175e9ffa48f8251a74ebbae435',
@@ -3829,6 +3903,7 @@ POST_BASELINE_COMPACTED_MANUAL_INLINE_MATH: dict[str, frozenset[str]] = {
         '2f1b4acf06d4c6b7be0b0e11b064c6dbe913f15ed032ebf3925cbd45b558972f',
         '3028428e3fe64813ae059039cce5982c39f0199a4ca07b4b6744845fd3120ba2',
         '304a13917a89942a8a409f21de903e7334278e42ebb10913add6571e8e08aa72',
+        '30a1e9b9cd131c2423d9fe4b0f585e09052d11a2c78c4210a9636c482dbc6f96',
         '333292bc80a1b0d444e1122bb2233f88aacaaaa53464e3c874d79fdce8d76145',
         '35f6ffe577c718be9d73dce2c5d0b790081d38574db2d831a65144cb5f645902',
         '363a58f2c226f316862cf47062d1e516df22018a38399ebc573fc8b4b439ca47',
@@ -3918,6 +3993,8 @@ POST_BASELINE_COMPACTED_MANUAL_INLINE_MATH: dict[str, frozenset[str]] = {
         'b4525a91997b274809d7f51a1728489a11698cc462a19dddf4293faea1e1cb51',
         'b4e35d007e874414a233385ba59a928cfb306073c8949b8acb0835a72651613d',
         'b70344b1bb59d18db412259eb903e9e52d1a210cbcb953110841dad659c9e1be',
+        'b8b7e3390023d1616c0bb6230af796bf01f1f2b08d2648284d685733f4be4770',
+        'bb6bbc7955f69181f232e0ce7003a0e73a096fbc0a965960eec28f44d2885c11',
         'bfd2d398a87c472e06442fa8940214e14809db1fa305471412a3aece6fea423b',
         'c171e9240d8fb0afea4324b0fcc0f72051d7b369dcd6873bd7fc864eca8edd1c',
         'c41bab5be9f88240ce1f5e6d20e28aed49b567cb3095754de87ded63986712c4',
@@ -3955,6 +4032,7 @@ POST_BASELINE_COMPACTED_MANUAL_INLINE_MATH: dict[str, frozenset[str]] = {
     }),
     'typst/manual/sections/00_native_closure_wave_temporal_fixtures.typ': frozenset({
         '074abb31c59379b07f9873f7bcf06aa89bb04cef20b1984592a0acd5aaca404f',
+        '0bec195676b39ca316508e52436dedff407d3186db69d9010473194090f6c83e',
         '1061adf0ca706820a5271b92185c4e02a5af9fb60fa1b5bb025cbe1af5745f37',
         '1b9f83c566e0b1855a84cd3d177e88c657cb6471430c2200db355bd313ec8399',
         '217c401ad6814365f8234ffca5ba19a85b37e6c48be8d9c49e8155861a43610d',
@@ -3963,17 +4041,21 @@ POST_BASELINE_COMPACTED_MANUAL_INLINE_MATH: dict[str, frozenset[str]] = {
         '42e1159302703f51944f645cfc19aab1fbd87095faa8d4c5f7752c71c7af850f',
         '43abea9ecc84ba14a9b675862d664e2be4f279181f06fa6e022e92756d15e6e1',
         '4de6067cdfb004ebf997de5d2f3ad87b5081d04c43b718dd0bc3f9068235ad97',
+        '51618ba9201185dedbcb397fb3ea6836be36e37a16ef950a7f72fd6c3ab086ad',
         '51cf04dbe67addb0c8e4194fefffb1ea058b2ae2437e6d0b906aa39c19259555',
         '5d2c73b49d42dafe5fdb4563caf6c148cf8754db7fba0aa3f5c6a213cdb7474a',
         '60224bceec46c4987a7d025f9906916e232867ca265dc904e1ee73596249895d',
         '73d33db66a21d6a3785271c07b11501969831b8b9ca846618d028a54b2e48b71',
         '80b376167d4ecca3c168371f45592e4649c318e134464c257c8dd96f69ddb6da',
         '869350833ce63ea1d1d05135c404a50c3bb94831e31e76b61e6711fd7f8f3e64',
+        '8896f7f9573fb8a51eb00af1f663fcb2851f27f471d46fe2d7c689e201bf49d5',
         '88f0c89d9a583b67d40736a4ba9ffb4ee2f97d4f2eecf55b059c5548dd28916c',
         '98df88e59379d71c71de289567d736a45be5a7fa0f421cb11b3c29303c484041',
         '9acdee0a3f6f3cf769b698dd46d1b1a06a0e7c398d4cdb3e7329379c5b3f3300',
         '9b9013ee9c30786a50de9c026d59f77bf4d74da395f463a32b4513f2df80af63',
+        'a20f2605ab25ff4c72ec61ac7631d0cc1e3ae705b96d23aa593ddda0c4e1b826',
         'a2ebfbfd35110015f913eece5d10f6c86c4501d91fb0b7663f104ddcf2aaf9d7',
+        'a97775ca079a697b1879ecff1b6199ff4d6ffedf0441dd90a657e95069375cc1',
         'b5b76650b0d1a79b1910c7a75353d7105cd054381b34244a15b7135507ea89af',
         'b934337bef3522a1dcd27ea65af9cf8211ea1cb6909f906e05b0053f678c3c8d',
         'bde30a664c0003078d3016da7e9bab6f237dd0ce51bf92fb86c85f9cbf593b75',
@@ -3984,10 +4066,12 @@ POST_BASELINE_COMPACTED_MANUAL_INLINE_MATH: dict[str, frozenset[str]] = {
         'cde6478243e5299af3f442edc527b9576df17e43d7b50bcbc5cc1e233d0ab81c',
         'ce961579dfb3e3bc5de06db2ac8723eb8013fb1f26e290ca53f67cb6b997d23b',
         'd198fb69f16ee88ca01d5f49ec28d9f7dc7631c771c60a4811370a9ed4551fda',
+        'e3c43728b60aaea3f2300b169f89cbee45dbfb16ce2583a08a97f5ff1e1b02af',
         'e62eda7016797a3c372a88c4bc506b994200e763db3ed0ca48ec54180e9c68f1',
         'eb068726bd7862fbc80b6d01cb34350d8e44813101c2f08d3c7d10573dbeb3af',
         'ec482a615ee87c9a25887ca70ad38cd8f542b97b430d7fd191818d163e5fd0a8',
         'f12594d9a4765875721e9128e1beedac2853cb709668f50e0ba65f24698de584',
+        'fb1bc1a2f979c55766dffaed8fbc5631ab5975904cf516198f244362c4905e4c',
     }),
     'typst/manual/sections/01_cell_measures.typ': frozenset({
         '033cf16bf2a7be1b82748edfc8dffa50c1b828ccb7907c5487ddd172f802a50d',
@@ -4019,6 +4103,7 @@ POST_BASELINE_COMPACTED_MANUAL_INLINE_MATH: dict[str, frozenset[str]] = {
         '2e6e571cab070d3c8fc4b972ee00701537cfaac7b676ac2b89fd1ce4adf37f34',
         '301768dcd0caa09fbb44154f104f93fc144c39c8abaa3461840cb2e20d7f45fa',
         '302adab9aedad1cceb6840e30797ad335541966780ac936af98a35843b030db9',
+        '30d26c94d4db44f3bbd8554c84c37ed8aa988eeb3cb4f70cf21087628b396aa1',
         '373a0ae5882fa76f689380f27521b3780bc949a9da2ac61819f16e8fed54795c',
         '3784d130a699932602ae609baa466cf2c362c5ab11b024f343b0e86cd34618c2',
         '3d4f619a480605324addf8d9d9179d83d32b57caf8d2a508a2b8f24145672279',
@@ -4031,6 +4116,7 @@ POST_BASELINE_COMPACTED_MANUAL_INLINE_MATH: dict[str, frozenset[str]] = {
         '4bb2ab986b2acb8fd22c4bd07ae0973b139604c0f54518bd184c5eac3644c223',
         '4d75fc1f8a84f1d2e2e7ae92af90e4b503fa37ab212d4fc45de3433e4873e031',
         '55eacfd46063a01675775380950befdc2ca817cbb6fa0306757310d672c66cd3',
+        '560ead087be48e63b45ac328a7ad7e6d32cf62e53d852f531e02a69c9d135b15',
         '5756c40254e016102516383ddc82506afcccd613381f6669de7c2e73dd6e061f',
         '5a02058ecceed9036210e58aa79b73ce915c23e11da4058695a24901c7515e97',
         '5a591516cf0d26eb671286998611b93f6c18786802cebf92da8a20cd289c00b1',
@@ -4046,6 +4132,7 @@ POST_BASELINE_COMPACTED_MANUAL_INLINE_MATH: dict[str, frozenset[str]] = {
         '6eb01f74d70ea66a32150c2ce6a7f89f18c6af98c17357e73712c9ad30e59874',
         '6f86238f34183a54f9b32201d0acbdb97bcabb0b26321d38c5d2475d10fc2436',
         '7051e4e43010f75f166a5761b5a8475c8a9bd722a52a7e71b30df091cd07ff93',
+        '761187a1d70229e07c4b96e5ab06aaffdd7150c2b46eb6c7e6edc9ccdc828f7a',
         '76511c494012c8f11ebe434896ffd688a6ad169e6af85337702f46e5c2947bce',
         '78c87a59ddb277347e5afbe852aeef3352ded7c647b687c470f509c04f9a6e4d',
         '79a0bee0bf3f26866930071a86d9f1d784727850e71a1dda2986a667a557c04a',
@@ -4067,6 +4154,7 @@ POST_BASELINE_COMPACTED_MANUAL_INLINE_MATH: dict[str, frozenset[str]] = {
         '949972ac7d71a4e854d4224081d569ee245b1f5cd209ec2131facc6c122420be',
         '9830f06ba34ff045bc7a8d2ff900b1480b9eed299fa67e5b92920a57095dda71',
         '9a7facd8611fae62cba254647e5949eb7a445c728b701a3dcfeb7d9729c1418e',
+        '9c2a94235b4482521f49dbe5c0b1ed4f393d35727232a5027d3495980530e5b0',
         '9f186e10368421531990b42fe53d14f91dd3125c8e3f1636eebf1604a1b1fb6b',
         '9f9303f23de412de2b603532acda6d056c94f0264ecc8f3cfcbda2044515b394',
         'a2cedc6855870f460b14f0e7accc327de657bd0aec3670c74831880931e35984',
@@ -4094,6 +4182,7 @@ POST_BASELINE_COMPACTED_MANUAL_INLINE_MATH: dict[str, frozenset[str]] = {
         'e08d08162a9bb9975f67bd38b5f531bccd2c087661f7e45ab987d659c6345952',
         'e1a23decd922f59acb635adda6a714b679ec836b7d208930c58f904e0010bb4a',
         'e3aa1711f28a18bd5292a973ccbdeafcd8a984a89ddf46258ee9ae592e5ece0a',
+        'e59700121c974ffe7cd08e770a1ad150adbaaa774f44690a91d068c734a33d0b',
         'e609d48fbbdd19eeffcd122e4fe96130906529010352a3f5b942a9d71a48eb5a',
         'e94c68428f877d9ab6fe280c9a661a4bfc5047ba373702f4e48a30af76702d25',
         'ec1eb329d13280a48e5cbf23fd26cbddc32099260180684757931890d07a8c8d',
@@ -4524,6 +4613,8 @@ POST_BASELINE_COMPACTED_MANUAL_INLINE_MATH: dict[str, frozenset[str]] = {
         '0f41d1f6a3b485e7cb0d8c1ceab5f875cef2dba77153160a147206ebb7a62cbe',
         '14694f97a5c19197d222f42551a187c48b8e1d5e64be47ef7fa9a8816b0e5728',
         '14b6143c4e18bc0dddbc6e08eb377f7616aa407459e65324eef146d21b99f995',
+        '19e74783ced0f82cb15d83cd9f14061303ba77e6c572963edd41af4363b47795',
+        '1ac7d267d0aea5a864a292890eac53fed38f912904a79680540790768ccf94de',
         '218ba31dd17c99271e1a81e6e6bbd9c481e1bc1f1f818a1832589899ee4d3a02',
         '246668d9285ecff6cc300074b8f9e1372d91347239a98cc0a0eaf96c612ef812',
         '28029b152c9f4f27df47be82e9f8cb5b1f6207035f3fb6ec44dba7490155b33c',
@@ -4531,7 +4622,10 @@ POST_BASELINE_COMPACTED_MANUAL_INLINE_MATH: dict[str, frozenset[str]] = {
         '2c14e41105e4e703e3c4d8e8723e4adaf63ba3e8fadc62e8cb2e8828fe3355e0',
         '2c5459dd1beef0c36ffc3b39a9f030f5d0d56591ade121a1470b4afed486c2e6',
         '2d7ac589a92dbb930e0dfc087b99dd5e7a275e2d0b2d1655d42f2123fb41ad92',
+        '2f6fd99500a4b01524bbfba6dac6dcc33663c7d26c8f72f4af25f4fcf1fc15a4',
+        '30a1e9b9cd131c2423d9fe4b0f585e09052d11a2c78c4210a9636c482dbc6f96',
         '316875780b6e660a2803496bdfa6b5167986bb9ea9e3c374a7486afc284d0ba3',
+        '3440ed907d2a5065efac14fdc13851c318e1af7334ad4f4bc6d797cb31604224',
         '3787047d3e517984a03fe3c26f0644e3a3c042979f18fd1afd596c50fd8fb310',
         '3c543c26fd3ff756e39352de0839878b1e229b248451e902d24ca8af3283776c',
         '40955a9b98c072d8e7a67934d5f9bd2c236c984c6569343b77c3127b7871ad4f',
@@ -4539,7 +4633,9 @@ POST_BASELINE_COMPACTED_MANUAL_INLINE_MATH: dict[str, frozenset[str]] = {
         '476e8c4cbfc49f13d529f0b22570cc72fbf26dc18869f34befb02002bfff2f58',
         '4b44d8535ade1ecd20b9b9a9f439634924c3eee8ac5fa2ebf665ae5dedbafdb5',
         '4b77e58652399cdf314349fce2f1a409894bf1a28b6a050f64545fbc05efec71',
+        '4c92969f1afe5701b23713f2ac48c3923d023db962e39ba5e2af28f8fad38615',
         '4d4e0969ab17c5077f30bc5c8fd1a9c784562537d80f786d47492aa7264a6943',
+        '4fa442d88457f2250c6f1d396d93e6bd03a7530c5a3498c32514229e9f3a0e29',
         '575bb15abb52eaa4ab7640d7a9cfdb9464c055a48fe8d942e06f392b322b396d',
         '5a590b1dee53874c9745e0b78005970c08908b34ebd824d8fe427c7b185d3677',
         '5bd929f89ca2fde3db531d3f6414fd447a0cbe99e334d64e5d7de5a180dbae06',
@@ -4551,27 +4647,37 @@ POST_BASELINE_COMPACTED_MANUAL_INLINE_MATH: dict[str, frozenset[str]] = {
         '66a06a68a4867170b63dcdef5b0aa1e4faec0fd49827b18664db335a750bca5c',
         '7fd04a3f0023c373023ddb99dcae67f6065a8a32f8c27479035c4fdc7cdcb282',
         '80a216e5a5bcc7cc13d963dbd235338742334389ca9fc4fbb8f1bfc9f4292bc8',
+        '80b376167d4ecca3c168371f45592e4649c318e134464c257c8dd96f69ddb6da',
+        '85e03c13c5e697964e10a15b64264557c4ddf0dacf0fa5067cae8be960679d79',
         '8a2815385173a57d94aae52c7f3bfe5a85e09dd27681848f0c07fa58a868b2c4',
         '8ba30dc0d2d31234db5dfb4d4ad1ad479f5482c7a9e27cb5ab703556892039b2',
         '907ac973b9c5f04cd962105e04b27ac8a668e1adb05dcf0044723b0846e3ee32',
         '91b0d673f75ba94e5e594abd4a0a55cad7d39bc0d5d8ceceb574219f92a6cfe8',
         '968d3e2717f3c0f41ac0086c6cec5caf14e0cc7731f69a3c2e98d621049b49f1',
+        '9ad1c9a52f6e54b638578d7161b58a9c1c61ab00e1bf5e97718096f853ab72ee',
         'a1d0fd223de3023752521b0bf237ca0f317c52f6681a8ebcb25cbfeeba37e33d',
         'a7d8a6a9df8631e1dfa34ab7779b80d77e3dfa5a12afaa5a4b95a10b2f571860',
         'af6ae3f0f8e994fc3bf716e2cda7a2c22d957052bdca9fbcd89bb361f04dd655',
         'b61531f9ff3c6cdee23c8ec649229ca9532b52564e67271900d936bbda088f69',
+        'b8b7e3390023d1616c0bb6230af796bf01f1f2b08d2648284d685733f4be4770',
+        'bb6bbc7955f69181f232e0ce7003a0e73a096fbc0a965960eec28f44d2885c11',
         'bc023e67814a76f63afe596310ab36587d292e60833d777f1c225cb5faa5f6f3',
         'bc0c1f7d10f4b6717c2e3b0ae8521933c3a15d569049466c3b6e17841cf1b956',
         'bf9d450e769a65f4955627c5d8544e614834b3ec768bdc210f3e75960f87b0f7',
+        'c41bab5be9f88240ce1f5e6d20e28aed49b567cb3095754de87ded63986712c4',
         'ca6b294a5003e661ee14c4c24e866f6d37c5a4df59f6dd39acb30a9da6704411',
         'd29d4127302afe9403f44878b997f22004b028de1724ad0944464b2c90c3fb9c',
+        'd59a930e5f973064e7dcf788bf9b7f0f4d1893f2347720d9f557291fad9ce09d',
         'd5f35eab1f5c1181fd87d69df84a76e9db3d7505b1b026299f5144c96ccc2b26',
+        'd5f9ba86ca161a1890218673ade9b5136c023d7f2f9405a2b5b845130cd7c0b6',
         'daa86b6c5f3c1f4ecc07c37faa4f7699d2031c958154b4b4169878b7a205cefd',
         'dbff0da43511d9b1982b67506d13ee89f7965d778ef4291f15fc7cf35d968e2e',
         'de167f40c1bc4184938a46fda5d38173b17f69a2dcbf4557dddd04e520e70043',
         'e115d67913ebe4e6734d3905e5593af67e2c6848ad74b7f383106479afe0d9ea',
         'e2510fe1f3b544bac96439438dec9f2d021760576f7ac061a47702cc289183fd',
         'e26b3ef1ff1c0b84bfe8c438b3665fd387172ac99aa4f35da37721a4874a8bad',
+        'e3c43728b60aaea3f2300b169f89cbee45dbfb16ce2583a08a97f5ff1e1b02af',
+        'e5934f8806d0bb8e2dba8eb028aa302de2016f755a7758b12256d29adbbc0ccd',
         'ecfd0f6b3d4c77d0f75fb9ceeade496d6d638aeb5a579d1c19aa2fa9d973ecc2',
         'f1cf91ffa85f6951bd37f5becdb28c3b6b1952d231fc8d712a39cd34052b09e0',
         'f3bdf7d3741f2eba50cedf9b8e08ae0d1b63809ca80d3ac5e8eb7000aa3886d9',
@@ -4580,17 +4686,23 @@ POST_BASELINE_COMPACTED_MANUAL_INLINE_MATH: dict[str, frozenset[str]] = {
     }),
     'typst/manual/sections/03_temporal_observation.typ': frozenset({
         '00f969d962fccefd30e6ee48ae30ecd5fb22f7eee4da6513cdae2062c62266fc',
+        '02c15eb75da31d728474a51bf21046f730a182ca9ecd0fa7377c581c5c2bf8f9',
+        '07730f0a4d732ff0b473895913f4d2a395365b0e214ce576c39ad54cd5594287',
         '1807ac3b82953013cc294c56f2572db1d7c755e76a71b4ab6cb274a999061210',
         '22c6e9e35d03969de2cb4679f615f8335904612325759fe95dc6ae550e709726',
         '28da2a291b7225a88f894bc4790c0dda2f9f395ddfd36af391c29a1d6ea662e0',
         '2cd5178c5fc2caf62c17b6ea1279a5e6b8b073ed0c8bf17bea79df5df40b3f80',
         '2eb62cc74a4b8b571469ceec59e59b2ee5c1ebb4003feb84507ef092fb9ddce3',
+        '376bdb79e753042ffdeee5b43065ed9b1c5ce1145b5106864f25bde1f1a8300a',
+        '3c428bc084f16c535cf37c73b6fbfea00f95393d7f92a258f95a5fb106d34663',
         '3d1ecb948b5c7ae81b9725e000fd5c30d510f36dd497b81f0afd7ec6498c0a89',
         '45a02ef920b35fe31033076af8397c921c3e4d91a5947a17e38ad725501ea6ff',
+        '48603d0cdada0fd2d5041648febe98826191d26fd9aead61cd44cb74313044e6',
         '4c7d3decc818e8da3e4a8473a3dfd8a2ba79c5014cf5ec1e79b6ffc0bea95ed2',
         '4d07224806656389130710b8f556334628f0f5a7d47fa248b3a42eee6c535105',
         '5014322e7c88f9b19da61fed340d29b8f78255ef5141e847e4a97eb485a3a544',
         '556fe53690b01f0aa519e303aa240e623d0128384f20135959eaacf0404c4182',
+        '5781cecaa451b8be7a6cfdb5c8255c8822f3bce5abbe58e2eb584518ebd17525',
         '5f1ed2948a3375b590c8179f2aa890243b7217c9bf9fa2f982fcdfe78469c465',
         '6145b9f2764c4dd69ead3cc21ec3886ac36d7799a8ccb1ef2e3d8f5bcff55010',
         '61f17719b2ef6de3ced4a843bc04f62260181145f85ac9d83e65ec5cae511b87',
@@ -4600,31 +4712,39 @@ POST_BASELINE_COMPACTED_MANUAL_INLINE_MATH: dict[str, frozenset[str]] = {
         '6ae91edf511295252ded459ce53bd6f696f2529924cdb61d05da36e98e73337d',
         '6c304782d17d56cec163146d2d3f6d4ddaa85b7e575666f03af569d326804811',
         '750cbbe86a906eecf6558ad27aedbbcbc053656ef7c8fb732ac99a63a62bb580',
+        '761187a1d70229e07c4b96e5ab06aaffdd7150c2b46eb6c7e6edc9ccdc828f7a',
         '7a8554deaa3032aeab234583b9044f75ce0cf4151e03432f9f82cf24903123a4',
         '7d83a3e643980831d8dc718f7620da8c9bfc529c428bf1c65cd50109947cb902',
         '82c149eddf8284eb61e6df222507cd1a3e9c7dd28ab19b927e23c5010acdcf8a',
         '84991b9aa24c9d5ec09601c10fcd456cf0e02bee035a86105b107ecbdb36bc5e',
         '86c53028db2f26625134ec9b99a0b74fda9f6d1bc76ea30256306e2ec613d310',
+        '8a5f18aa7e67e6a00072bb0fd3e41bc203fe8842d0ba55061a091fbf7683680c',
         '8d41ef861cfea3f55abba7fe5af2f4d27e75d06aa8176761b7e1ad636e183057',
         '953c3f2ea6c07d77bd91cba30ede80a52ae8335ef378745724b060d000ac49c7',
         '95b25adbb2a8a4471031238a434d45c21ce5e42c67b3950242a69aecc40dad40',
         '97b2ca36d4637b2728bf6a0497c2822a45db46d245bb546a6a4f128bcee96655',
+        '99a1767ca5a7c41dc0ae5512b86eb390939d9a2b412936cfcc0269e0ab3cb0b8',
         '9a4534be273d59f4c90359de530652bdeaa437b58d6785241389116701cf5ecd',
         '9d0d7662916c92c03e185417bc1e19a7b956c60d0d90d6cabc27ba14cf07488c',
         '9def5914cfc29e727607a2910e43fb2ad4ef3e7d042f1f53f5c751d7ea3f2abd',
         '9f0c34e14f79f2aded6b5af2429998938e999faa4559031eea5a09a20419cb7f',
         'a1a89f53a910e77f28d7d2931cff46cd3de139b1cd50834811b0dc3f51bc2254',
         'a8ddea3a3601e268acfbebbe34da0fd5a6c89732a09bfbd3c04f7b7024fc2c3a',
+        'a97775ca079a697b1879ecff1b6199ff4d6ffedf0441dd90a657e95069375cc1',
         'b0eb9717b94f0ecac7e3d1aef3fdcbf8b6087fcadfdfaa4b7c35368cc3c5cb17',
         'b58409539908be4e27e028c3a2bc59768516ee66316ae0d69baaca7da97f98ab',
+        'ba3fea5357d07e3e874fb06f1054a9d4cda59203508bde0c9bf74519d7930978',
         'be095b6bff247d23f0d5b3048e56d879444f30325f1d4f434877e3b9f629e458',
+        'c21431b5fc6fa300808509b6bd75df14088753e37ecf1f72fd118a889896d064',
+        'c57622852330c278ac69c32102cdfc0c9b6926d56663e9cf121f529b7b2f559d',
         'c70fa42dc99994ff5cdd9636e949d0e674e8b43055542c9af892668d48af0ca5',
+        'd75ca7a607b021015d1930bc7447f8deb4b0d49b9391b6b9ed6e0e66108b7bbd',
         'd79d569e6d7cf9cb73706949d4f0b273c81cfea6a4f28599f9c1c756bfc5cbb7',
         'de26790e5b5b5d4aaabd145188e5456dc1dab324e34c3c710641baf98ffe7e55',
         'df4e8e01cbbe1861f30e02de436a8cf61000e5fdd6df54f9e5a33741ffae6fbe',
         'e2510fe1f3b544bac96439438dec9f2d021760576f7ac061a47702cc289183fd',
+        'e72dcef24b1e4b1a80f1cda7369bd81a9a187c9c631ed3233fc25728b3bdf993',
         'e9314695956d142c4356480be52e8270ee8c3b302dbe74a1bbcb01e78bbb9560',
-        'ed4e69a2265314b72a5461ef4a01f96c1d4e71b73322224cf6675d1cdfb97426',
         'f0ffea7c49843cff9e9fcf7af31a3bc6a9c237bac88dd10991f1293b12ebfa74',
         'f84bb138d67eee95888ed8f8b2999779d237517b9e92576375190bbc16050a5b',
         'f8c6bc66225787d6509488bb8ee6c5c336924f102defdb5397756f2de690ed9d',
@@ -4770,14 +4890,14 @@ POST_BASELINE_COMPACTED_MANUAL_MATH_SEQ_SHA256: dict[str, str] = {
     'typst/manual/appendices/B_quarantined_external_comparison.typ': '4c7a8505c911f6cf309130a49bfef44de155bee62f99c4f0ae2580ee779ca79b',
     'typst/manual/appendices/C_3d_coordinate_phase_cycle_delta3_fixture.typ': 'f4646cee6944809863cdcdf9e3ebdd799891a885c79cde2814bc3b0e7caff2e9',
     'typst/manual/sections/00_awareness_fixtures.typ': '6472bd85a7261c60174bac1b131b152f618df0a90fa0d8e6ec8b7dd339922b54',
-    'typst/manual/sections/00_dec_ledger.typ': '1ec1dd0d87acdbb77ec956cf9f32ec150d6adb2680de44a7df505b09f908269f',
-    'typst/manual/sections/00_native_closure_wave_temporal_fixtures.typ': '56b2575fcf6f342a8ba9821625a5ae63deda6cad8fc778f6537862ac8781a951',
-    'typst/manual/sections/01_cell_measures.typ': '9027c16a379b96ccabd571362ec9b878d2f70894c96f572beec14619e59758d4',
+    'typst/manual/sections/00_dec_ledger.typ': 'ac1b6c83a1a6dff5f0e7656372f919d85754cd1937b1ed29a855fff7c1a7b4f8',
+    'typst/manual/sections/00_native_closure_wave_temporal_fixtures.typ': 'd74c68e4f30c461458637da197b3dd6a5a49f3e754ddc8f1ec784be2e594a3e8',
+    'typst/manual/sections/01_cell_measures.typ': '65fd415fa896ab9ab15791b6c9aa516cfac07d89c3207dfbe047788d459753f4',
     'typst/manual/sections/01_rest_energy_prediction.typ': '0a60f35fceeb90489da3cb37a15a47fbf866fbbac4f6fa7ed71b1574b5a979b4',
     'typst/manual/sections/02_hydrogen_facing_shell_tests.typ': '25bb38020e243f507efe32580cf33a95c777bb889d72009ccfb21a5c60d4e577',
     'typst/manual/sections/02_mapping_error.typ': '641322fda4c51410c95e5e6346195c4c5cdc62f81e87420a38dad6d2b266b244',
-    'typst/manual/sections/03_short_window_rcd_shedding_fixtures.typ': 'e190327b0dd21400ee9f97b0e3ab3d41304bdf6d7b0e23dd2446d9d9d00e75d8',
-    'typst/manual/sections/03_temporal_observation.typ': '28ca6b9f8a508bd610cd58bd207a2a6b1297e5220734ff91c5dd13120cd71533',
+    'typst/manual/sections/03_short_window_rcd_shedding_fixtures.typ': '323a4e396b63b27e1df8ebd3d5b4f47999c694bc4c24812465b358a63d2a202d',
+    'typst/manual/sections/03_temporal_observation.typ': 'e6c5b701439e774c04c4ebb3b74fa7764ac6f28fcbac0200a82ec56f62b6f417',
     'typst/manual/sections/04_boundary_current_applications.typ': '868f2fedc44091ec6a024e61d3b21953df28c613271e4ad992ecfc75d7ae0519',
     'typst/manual/sections/05_solar_system_field_tests.typ': 'eef3d5ddfb8562e7466ddf526d29db7713b80146e6a0a8be687ad8b455a61a4c',
     'typst/manual/sections/06_field_dynamics_applications.typ': '9d9077b84398e234d6112e48ef9f730cbc8fb2abd44cf2ddef24944a8c797957',
@@ -4793,7 +4913,7 @@ POST_BASELINE_COMPACTED_MANUAL_CLI_TOKENS: dict[str, tuple[str, ...]] = {
     'typst/manual/appendices/C_3d_coordinate_phase_cycle_delta3_fixture.typ': ('--sector', '--verify-vectors', '--check-zero-float'),
     'typst/manual/sections/00_awareness_fixtures.typ': ('dec-engine --sector awareness --check-zero-float', 'dec-engine --sector awareness_octaves_reos --check-zero-float', 'dec-engine --sector awareness_octaves_reos --check-zero-float', 'dec-engine --sector awareness_octaves_reos --check-zero-float', 'dec-engine --sector boundary_sadar --verify-vectors --check-zero-float'),
     'typst/manual/sections/00_dec_ledger.typ': ('dec-engine --sector boundary_sadar --verify-vectors --check-zero-float', 'dec-engine --sector cluster_sadar_live_tables --verify-vectors --check-zero-float'),
-    'typst/manual/sections/00_native_closure_wave_temporal_fixtures.typ': ('dec-engine --sector native_closure_wave --check-zero-float', 'dec-engine --sector native_closure_wave --check-zero-float', 'dec-engine --sector wavelet_si_alignment --check-zero-float', 'dec-engine --sector boundary_sadar --verify-vectors --check-zero-float'),
+    'typst/manual/sections/00_native_closure_wave_temporal_fixtures.typ': ('dec-engine --sector native_closure_wave --check-zero-float', 'dec-engine --sector native_closure_wave --check-zero-float', 'dec-engine --sector wavelet_si_alignment --check-zero-float', 'dec-engine --sector boundary_sadar --verify-vectors --check-zero-float', '# AUTO-GENERATED BY `cicode compile --target dec-cadence`'),
     'typst/manual/sections/01_cell_measures.typ': ('--sector', '--check-zero-float', '--sector', '--verify-vectors', '--check-zero-float'),
     'typst/manual/sections/01_rest_energy_prediction.typ': ('dec-engine --sector boundary_sadar --verify-vectors --check-zero-float',),
     'typst/manual/sections/02_hydrogen_facing_shell_tests.typ': ('dec-engine --sector boundary_sadar --verify-vectors --check-zero-float',),
@@ -4814,14 +4934,14 @@ POST_BASELINE_COMPACTED_MANUAL_QUALIFIER_COUNTS: dict[str, dict[str, int]] = {
     'typst/manual/appendices/B_quarantined_external_comparison.typ': {'no': 0, 'not': 4, 'never': 0, 'only': 5, 'without': 0, 'unless': 0, 'none': 0, 'cannot': 0, 'neither': 0, 'nor': 0, 'conditional': 0, 'scoped': 0, 'quarantined': 9, 'declared': 7, 'unresolved': 0, 'absent': 0, 'distinct': 0, 'independent': 1, 'external': 36, 'immutable': 0, 'falsification': 0, 'necessary': 0, 'sufficient': 0},
     'typst/manual/appendices/C_3d_coordinate_phase_cycle_delta3_fixture.typ': {'no': 0, 'not': 3, 'never': 0, 'only': 0, 'without': 0, 'unless': 0, 'none': 0, 'cannot': 0, 'neither': 0, 'nor': 0, 'conditional': 0, 'scoped': 0, 'quarantined': 0, 'declared': 4, 'unresolved': 0, 'absent': 0, 'distinct': 0, 'independent': 0, 'external': 2, 'immutable': 0, 'falsification': 0, 'necessary': 0, 'sufficient': 0},
     'typst/manual/sections/00_awareness_fixtures.typ': {'no': 11, 'not': 16, 'never': 4, 'only': 6, 'without': 11, 'unless': 1, 'none': 0, 'cannot': 8, 'neither': 5, 'nor': 2, 'conditional': 1, 'scoped': 0, 'quarantined': 1, 'declared': 11, 'unresolved': 0, 'absent': 1, 'distinct': 11, 'independent': 3, 'external': 1, 'immutable': 3, 'falsification': 7, 'necessary': 0, 'sufficient': 0},
-    'typst/manual/sections/00_dec_ledger.typ': {'no': 2, 'not': 3, 'never': 0, 'only': 6, 'without': 5, 'unless': 2, 'none': 0, 'cannot': 0, 'neither': 0, 'nor': 0, 'conditional': 9, 'scoped': 1, 'quarantined': 0, 'declared': 19, 'unresolved': 0, 'absent': 0, 'distinct': 2, 'independent': 1, 'external': 1, 'immutable': 0, 'falsification': 3, 'necessary': 0, 'sufficient': 0},
-    'typst/manual/sections/00_native_closure_wave_temporal_fixtures.typ': {'no': 2, 'not': 0, 'never': 2, 'only': 6, 'without': 6, 'unless': 0, 'none': 1, 'cannot': 1, 'neither': 2, 'nor': 1, 'conditional': 0, 'scoped': 0, 'quarantined': 0, 'declared': 8, 'unresolved': 0, 'absent': 1, 'distinct': 4, 'independent': 1, 'external': 1, 'immutable': 3, 'falsification': 2, 'necessary': 0, 'sufficient': 1},
-    'typst/manual/sections/01_cell_measures.typ': {'no': 3, 'not': 2, 'never': 0, 'only': 2, 'without': 5, 'unless': 0, 'none': 0, 'cannot': 2, 'neither': 1, 'nor': 1, 'conditional': 1, 'scoped': 0, 'quarantined': 1, 'declared': 5, 'unresolved': 0, 'absent': 1, 'distinct': 3, 'independent': 4, 'external': 0, 'immutable': 0, 'falsification': 1, 'necessary': 0, 'sufficient': 0},
+    'typst/manual/sections/00_dec_ledger.typ': {'no': 2, 'not': 3, 'never': 1, 'only': 6, 'without': 6, 'unless': 2, 'none': 0, 'cannot': 0, 'neither': 0, 'nor': 0, 'conditional': 9, 'scoped': 1, 'quarantined': 0, 'declared': 19, 'unresolved': 0, 'absent': 0, 'distinct': 3, 'independent': 1, 'external': 1, 'immutable': 0, 'falsification': 4, 'necessary': 0, 'sufficient': 0},
+    'typst/manual/sections/00_native_closure_wave_temporal_fixtures.typ': {'no': 2, 'not': 0, 'never': 2, 'only': 7, 'without': 7, 'unless': 0, 'none': 1, 'cannot': 1, 'neither': 2, 'nor': 1, 'conditional': 0, 'scoped': 0, 'quarantined': 0, 'declared': 8, 'unresolved': 0, 'absent': 1, 'distinct': 4, 'independent': 2, 'external': 1, 'immutable': 3, 'falsification': 2, 'necessary': 0, 'sufficient': 1},
+    'typst/manual/sections/01_cell_measures.typ': {'no': 3, 'not': 2, 'never': 0, 'only': 3, 'without': 5, 'unless': 0, 'none': 0, 'cannot': 2, 'neither': 1, 'nor': 1, 'conditional': 1, 'scoped': 0, 'quarantined': 1, 'declared': 5, 'unresolved': 0, 'absent': 1, 'distinct': 4, 'independent': 4, 'external': 0, 'immutable': 0, 'falsification': 1, 'necessary': 0, 'sufficient': 0},
     'typst/manual/sections/01_rest_energy_prediction.typ': {'no': 1, 'not': 2, 'never': 0, 'only': 9, 'without': 3, 'unless': 1, 'none': 0, 'cannot': 1, 'neither': 0, 'nor': 0, 'conditional': 2, 'scoped': 2, 'quarantined': 7, 'declared': 11, 'unresolved': 1, 'absent': 0, 'distinct': 2, 'independent': 2, 'external': 18, 'immutable': 0, 'falsification': 3, 'necessary': 0, 'sufficient': 0},
     'typst/manual/sections/02_hydrogen_facing_shell_tests.typ': {'no': 1, 'not': 2, 'never': 0, 'only': 4, 'without': 5, 'unless': 0, 'none': 0, 'cannot': 0, 'neither': 0, 'nor': 0, 'conditional': 2, 'scoped': 1, 'quarantined': 16, 'declared': 13, 'unresolved': 1, 'absent': 1, 'distinct': 2, 'independent': 0, 'external': 15, 'immutable': 0, 'falsification': 1, 'necessary': 0, 'sufficient': 0},
     'typst/manual/sections/02_mapping_error.typ': {'no': 6, 'not': 3, 'never': 1, 'only': 2, 'without': 5, 'unless': 0, 'none': 0, 'cannot': 2, 'neither': 1, 'nor': 1, 'conditional': 1, 'scoped': 0, 'quarantined': 0, 'declared': 8, 'unresolved': 3, 'absent': 1, 'distinct': 3, 'independent': 3, 'external': 1, 'immutable': 0, 'falsification': 1, 'necessary': 0, 'sufficient': 0},
-    'typst/manual/sections/03_short_window_rcd_shedding_fixtures.typ': {'no': 2, 'not': 1, 'never': 3, 'only': 3, 'without': 2, 'unless': 1, 'none': 1, 'cannot': 0, 'neither': 1, 'nor': 1, 'conditional': 2, 'scoped': 0, 'quarantined': 0, 'declared': 10, 'unresolved': 0, 'absent': 0, 'distinct': 4, 'independent': 5, 'external': 3, 'immutable': 0, 'falsification': 1, 'necessary': 0, 'sufficient': 0},
-    'typst/manual/sections/03_temporal_observation.typ': {'no': 5, 'not': 7, 'never': 5, 'only': 3, 'without': 9, 'unless': 0, 'none': 0, 'cannot': 2, 'neither': 4, 'nor': 3, 'conditional': 9, 'scoped': 1, 'quarantined': 0, 'declared': 3, 'unresolved': 3, 'absent': 0, 'distinct': 5, 'independent': 4, 'external': 0, 'immutable': 0, 'falsification': 3, 'necessary': 0, 'sufficient': 0},
+    'typst/manual/sections/03_short_window_rcd_shedding_fixtures.typ': {'no': 2, 'not': 1, 'never': 3, 'only': 3, 'without': 3, 'unless': 1, 'none': 1, 'cannot': 0, 'neither': 1, 'nor': 1, 'conditional': 2, 'scoped': 1, 'quarantined': 0, 'declared': 10, 'unresolved': 0, 'absent': 0, 'distinct': 4, 'independent': 5, 'external': 3, 'immutable': 0, 'falsification': 1, 'necessary': 0, 'sufficient': 0},
+    'typst/manual/sections/03_temporal_observation.typ': {'no': 5, 'not': 7, 'never': 5, 'only': 3, 'without': 9, 'unless': 0, 'none': 0, 'cannot': 3, 'neither': 4, 'nor': 3, 'conditional': 9, 'scoped': 1, 'quarantined': 0, 'declared': 4, 'unresolved': 3, 'absent': 0, 'distinct': 5, 'independent': 5, 'external': 0, 'immutable': 0, 'falsification': 3, 'necessary': 0, 'sufficient': 0},
     'typst/manual/sections/04_boundary_current_applications.typ': {'no': 0, 'not': 2, 'never': 0, 'only': 1, 'without': 0, 'unless': 0, 'none': 1, 'cannot': 0, 'neither': 0, 'nor': 0, 'conditional': 1, 'scoped': 8, 'quarantined': 2, 'declared': 10, 'unresolved': 0, 'absent': 0, 'distinct': 1, 'independent': 0, 'external': 3, 'immutable': 0, 'falsification': 0, 'necessary': 0, 'sufficient': 0},
     'typst/manual/sections/05_solar_system_field_tests.typ': {'no': 0, 'not': 3, 'never': 2, 'only': 2, 'without': 2, 'unless': 0, 'none': 0, 'cannot': 0, 'neither': 0, 'nor': 0, 'conditional': 4, 'scoped': 0, 'quarantined': 2, 'declared': 9, 'unresolved': 0, 'absent': 0, 'distinct': 2, 'independent': 1, 'external': 6, 'immutable': 0, 'falsification': 1, 'necessary': 0, 'sufficient': 0},
     'typst/manual/sections/06_field_dynamics_applications.typ': {'no': 2, 'not': 12, 'never': 0, 'only': 8, 'without': 1, 'unless': 0, 'none': 0, 'cannot': 0, 'neither': 0, 'nor': 0, 'conditional': 2, 'scoped': 2, 'quarantined': 2, 'declared': 47, 'unresolved': 0, 'absent': 0, 'distinct': 1, 'independent': 1, 'external': 15, 'immutable': 0, 'falsification': 0, 'necessary': 0, 'sufficient': 0},
@@ -4878,6 +4998,9 @@ POST_BASELINE_MANUAL_LABELS = frozenset({
     "manual:solar:dec-o0-boundary-audit",
     "manual:solar:rings-and-star-orbits",
     "manual:wire:dec-moving-boundary",
+    "manual:worked-cicode-cadence-import",
+    "manual:worked-cicode-cell-fold",
+    "manual:worked-q4-ternary-boundary",
     "sec:m2-octaves-reos",
     "sec:m2-single-lineage-chain",
     "tab:manual-all-scale-duon-packets",
@@ -4910,7 +5033,7 @@ POST_BASELINE_MANUAL_LABELS = frozenset({
 })
 
 TRUSTED_TEMPLATE_SHA256 = {
-    "typst/lib/aod_schema.typ": "8c104f8b0b031a1a032c7db2b117e3181caf2e2dffd11176671c4c9dc1812e1b",
+    "typst/lib/aod_schema.typ": "f09b8c8c33593660a6142cd249aec58eb1b2fd261016b7aa1f8a158cafa18853",
     "typst/lib/aod_plots.typ": "bf0aff2c8a71f5c7d707e4c007b41d2ab308c3193ebcad87533e142fc8504d33",
     "typst/preamble.typ": "7a9c255c2411bc4bd3487be0196f10ac453eefa240f6c16095d426f210b4f112",
     "typst/manual/preamble.typ": "2b7deae2f0fa3d7011edabd8d7299b835290fb60e47990c7fe861e55bd914196",
@@ -4921,6 +5044,7 @@ TRUSTED_TEMPLATE_SHA256 = {
 # Callable -> permitted named arguments, for code / `#`-introduced calls in content files.
 CONTENT_CALL_ALLOWLIST: dict[str, frozenset] = {
     "align": frozenset(), "aod-anchor": frozenset(), "aod-boxed": frozenset(),
+    "aod-cicode-listing": frozenset(),
     "aod-cite": frozenset({"supplement"}),
     "aod-csv-table": frozenset({"align", "cells", "columns", "filter-col", "filter-values", "headers", "inset", "size"}),
     "aod-definition": frozenset({"title"}), "aod-flowchart": frozenset({"height", "width"}),
@@ -4928,7 +5052,8 @@ CONTENT_CALL_ALLOWLIST: dict[str, frozenset] = {
     "aod-panel": frozenset({"width"}),
     "aod-paragraph": frozenset(), "aod-provenance": frozenset(), "aod-raw-wrap": frozenset(),
     "aod-remark": frozenset(),
-    "aod-uncaptioned-longtable": frozenset(), "appref": frozenset(), "bare-ref": frozenset(),
+    "aod-uncaptioned-longtable": frozenset(), "aod-worked-block": frozenset({"breakable"}),
+    "appref": frozenset(), "bare-ref": frozenset(),
     "block": frozenset({"above", "below", "width"}),
     "counter": frozenset(), "counter().update": frozenset(), "emph": frozenset(), "eqnref": frozenset(),
     "eqref": frozenset(), "figref": frozenset(), "figure": frozenset({"caption", "kind"}), "image": frozenset({"width"}),
@@ -4965,6 +5090,9 @@ POSITIVE_LENGTH_ARGS: dict[str, frozenset] = {
 FLOWCHART_NODE_KEYS = frozenset({"id", "x", "y", "w", "h", "body", "dy-in", "dy-out"})
 FLOWCHART_EDGE_KEYS = frozenset({"from", "to"})
 CSV_TABLE_PATH_RE = re.compile(r"^/manual/data/boundary_sadar/[a-z0-9_]+\.csv$")
+CICODE_LISTING_PATH_RE = re.compile(
+    r"^/(?:cicode/main|manual/cicode/[a-z0-9_]+)/[A-Za-z0-9_.-]+\.(?:ci|dec|stdout)$"
+)
 CSV_TABLE_COL_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 CSV_TABLE_ALIGN_VALUES = frozenset({"left", "center", "right"})
 CSV_TABLE_STACK_STYLES = frozenset({"plain", "raw-wrap", "wrap-sub-paren"})
@@ -5361,6 +5489,32 @@ def _validate_csv_table_policy(where: str, named: dict[str, str], pos: list[str]
     return errs
 
 
+def _validate_cicode_listing_policy(
+    where: str,
+    named: dict[str, str],
+    pos: list[str],
+    root: Path | None = None,
+) -> list[str]:
+    """Strictly validate #aod-cicode-listing path literal, allowlist regex, and file existence."""
+    if named or len(pos) != 1:
+        return [f"{where}: aod-cicode-listing requires exactly 1 positional literal path and no named arguments"]
+    listing_path = _parse_exact_typ_str_lit(pos[0])
+    if (
+        listing_path is None
+        or ".." in listing_path
+        or not CICODE_LISTING_PATH_RE.fullmatch(listing_path)
+    ):
+        return [
+            f"{where}: aod-cicode-listing path {pos[0]!r} must be a literal matching "
+            r"^/(?:cicode/main|manual/cicode/[a-z0-9_]+)/[A-Za-z0-9_.-]+\.(?:ci|dec|stdout)$"
+        ]
+    base_root = (root if root is not None else Path(__file__).resolve().parents[1]).resolve()
+    disk_path = (base_root / listing_path.lstrip("/")).resolve()
+    if not (disk_path.is_file() and disk_path.is_relative_to(base_root)):
+        return [f"{where}: aod-cicode-listing file does not exist on disk: {listing_path}"]
+    return []
+
+
 def scan_typst_events(text: str) -> list[tuple]:
     """Mode-aware scan of Typst source: (mode, kind, name, named_args, positional_args, line).
 
@@ -5555,7 +5709,13 @@ def _has_forbidden_segment(name: str) -> bool:
     return any(seg.rstrip("_") in EVALUATION_FORBIDDEN_CALLS for seg in name.split("."))
 
 
-def _content_policy_violations(rel: str, text: str, typst_targets: set[str]) -> tuple[list[str], int]:
+def _content_policy_violations(
+    rel: str,
+    text: str,
+    typst_targets: set[str],
+    *,
+    root: Path | None = None,
+) -> tuple[list[str], int]:
     violations: list[str] = []
     events = scan_typst_events(text)
     base_dir = posixpath.dirname(rel)
@@ -5616,6 +5776,13 @@ def _content_policy_violations(rel: str, text: str, typst_targets: set[str]) -> 
             violations.extend(_validate_table_inset(where, named["inset"]))
         if name == "aod-csv-table":
             violations.extend(_validate_csv_table_policy(where, named, pos))
+        if name == "aod-cicode-listing":
+            violations.extend(_validate_cicode_listing_policy(where, named, pos, root=root))
+        if name == "aod-worked-block":
+            if pos:
+                violations.append(f"{where}: `aod-worked-block` accepts only a content block [...] and optional `breakable`")
+            if "breakable" in named and named["breakable"].strip() not in ("true", "false"):
+                violations.append(f"{where}: `aod-worked-block` argument `breakable` must be `true` or `false`")
         if name == "aod-raw-wrap":
             if len(pos) != 1 or _parse_exact_typ_str_lit(pos[0]) is None:
                 violations.append(f"{where}: `aod-raw-wrap` requires exactly 1 literal string argument")
@@ -5866,7 +6033,9 @@ def verify_typst_evaluation_policy(root: Path, manifest: dict) -> dict:
     files_checked = 0
     events_checked = 0
     for rel in sorted((targets - set(TRUSTED_TEMPLATE_SHA256)) | diagram_files):
-        v_list, n_ev = _content_policy_violations(rel, (root / rel).read_text(encoding="utf-8"), allowed_includes)
+        v_list, n_ev = _content_policy_violations(
+            rel, (root / rel).read_text(encoding="utf-8"), allowed_includes, root=root
+        )
         violations += v_list
         files_checked += 1
         events_checked += n_ev
@@ -6412,6 +6581,15 @@ def _verify_source_and_content_parity_impl(
             yg_toks, yg_unsup = extract_typst_ordered(y_gen_text, typ_rel, root=root)
             require(not g_unsup, f"Unsupported generated TeX math constructs in latex/{tex_rel}: {sorted(set(g_unsup))}")
             require(not yg_unsup, f"Unsupported Typst math constructs in {typ_rel}: {sorted(set(yg_unsup))}")
+            def _canon_gen_pct(obj):
+                if obj == ("op", "%"):
+                    return ("sym", "%")
+                if isinstance(obj, tuple):
+                    return tuple(_canon_gen_pct(x) for x in obj)
+                return obj
+
+            g_toks = [(_canon_gen_pct(tk) if tk[0] == "MATH" else tk) for tk in g_toks]
+            yg_toks = [(_canon_gen_pct(tk) if tk[0] == "MATH" else tk) for tk in yg_toks]
             if g_toks != yg_toks:
                 sm = difflib.SequenceMatcher(None, g_toks, yg_toks)
                 for tag, i1, i2, j1, j2 in sm.get_opcodes():
@@ -6435,8 +6613,8 @@ def _verify_source_and_content_parity_impl(
         total_exported_figures = 0
         exported_by_comp: dict[str, dict] = {}
         for surf_name, fig_rel_dir, expected_count in (
-            ("main", "figures/generated", 13),
-            ("manual", "manual/figures/generated", 53),
+            ("main", "figures/generated", 15),
+            ("manual", "manual/figures/generated", 56),
         ):
             fig_dir = latex_root / fig_rel_dir
             fig_manifest_p = fig_dir / "FIGURE_MANIFEST.json"
@@ -7811,14 +7989,8 @@ POST_BASELINE_MAIN_EQ_SHIFT_DELTA = 3
 
 # Exact pinned candidate rendered body glyph counts (computed deterministically on clean Typst PDFs).
 POST_BASELINE_CANDIDATE_GLYPH_COUNTS: dict[str, dict[str, int]] = {
-    "main": {
-        "+": 241, "<": 22, ">": 58, "\u2264": 73, "\u2265": 59,
-        "\u2194": 61, "\u00d7": 75, "\u221e": 5, "\u2261": 6, "\u2205": 12, "\u2300": 0,
-    },
-    "manual": {
-        "+": 650, "<": 31, ">": 134, "\u2264": 46, "\u2265": 40,
-        "\u2194": 98, "\u00d7": 137, "\u221e": 5, "\u2261": 4, "\u2205": 5, "\u2300": 0,
-    },
+    'main': {'+': 241, '<': 22, '>': 58, '≤': 73, '≥': 59, '↔': 61, '×': 75, '∞': 5, '≡': 6, '∅': 12, '⌀': 0},
+    'manual': {'+': 661, '<': 33, '>': 136, '≤': 46, '≥': 39, '↔': 99, '×': 140, '∞': 5, '≡': 4, '∅': 5, '⌀': 0},
 }
 POST_BASELINE_GLYPH_COMPACTION_SLACK: dict[str, dict[str, int]] = {
     "main": {"\u2194": 5},
@@ -7884,6 +8056,9 @@ POST_BASELINE_MANUAL_BRACKET_ADDED: dict[str, int] = {
     "[0, 1]": 5,
     "[1, 2]": 1,
     "[0, 30]": 1,
+    "[7001, 7002]": 1,
+    "[14, 30, 50]": 1,
+    "[10, 20]": 1,
 }
 
 # Exact declared Main PDF outline heading delta vs 98ddfa0 (Main compaction + Phase 1 scale-invariant SADAR + 08_awareness additions).
@@ -9671,9 +9846,13 @@ def _run_negative_controls_impl(
         sb.mkdir()
         for d in ("typst", "scripts", "contracts"):
             shutil.copytree(root / d, sb / d, ignore=shutil.ignore_patterns("__pycache__"))
+        if (root / "cicode").is_dir():
+            shutil.copytree(root / "cicode", sb / "cicode")
         shutil.copy2(root / "refs.bib", sb / "refs.bib")
         (sb / "manual").mkdir()
         shutil.copy2(root / "manual" / "refs.bib", sb / "manual" / "refs.bib")
+        if (root / "manual" / "cicode").is_dir():
+            shutil.copytree(root / "manual" / "cicode", sb / "manual" / "cicode")
         if include_figures:
             shutil.copytree(root / "figures_jpg", sb / "figures_jpg")
             shutil.copytree(root / "manual" / "figures", sb / "manual" / "figures")

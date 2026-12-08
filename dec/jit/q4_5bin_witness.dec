@@ -1,0 +1,66 @@
+# Standalone Pure-`num` Q_4 5-Bin Non-Backtracking vs Immediate-Reversal Witness (`dec/jit/q4_5bin_witness.dec`)
+# Imports only aod::sys and dec::stdlib modules so `dec jit` compiles and executes within < 256 MiB peak RSS.
+
+use aod::sys:
+    write_stdout, num_to_text
+use dec::stdlib::q4:
+    q4_flip_axis, q4_hamming
+use dec::stdlib::markov:
+    Q4EnsembleCounts, q4_step4_traj_fold, q4_step_tv_to_stationary
+use dec::stdlib::text:
+    join_text, json_quote
+
+dec format_5bins(c: Q4EnsembleCounts) -> [num]:
+    join_text([
+        "[",
+        num_to_text(c.c0), ",",
+        num_to_text(c.c1), ",",
+        num_to_text(c.c2), ",",
+        num_to_text(c.c3), ",",
+        num_to_text(c.c4),
+        "]",
+    ])
+
+dec q4_rev4_traj_fold(acc: Q4EnsembleCounts, idx: num) -> Q4EnsembleCounts:
+    let a1 = idx % 4
+    let v1 = q4_flip_axis(0, a1)
+    let a2 = (idx // 4) % 4
+    let v2 = q4_flip_axis(v1, a2)
+    let a3 = (idx // 16) % 4
+    let v3 = q4_flip_axis(v2, a3)
+    let a4 = (idx // 64) % 4
+    let v4 = q4_flip_axis(v3, a4)
+    let h = q4_hamming(v4)
+    Q4EnsembleCounts(
+        acc.c0 + select(h == 0, 1, 0),
+        acc.c1 + select(h == 1, 1, 0),
+        acc.c2 + select(h == 2, 1, 0),
+        acc.c3 + select(h == 3, 1, 0),
+        acc.c4 + select(h == 4, 1, 0),
+    )
+
+dec main() -> ():
+    let nb = fold(range_seq(0, 108), Q4EnsembleCounts(0, 0, 0, 0, 0), q4_step4_traj_fold)
+    let nb_paths = nb.c0 + nb.c1 + nb.c2 + nb.c3 + nb.c4
+    assert nb_paths == 108
+    let rev = fold(range_seq(0, 256), Q4EnsembleCounts(0, 0, 0, 0, 0), q4_rev4_traj_fold)
+    let rev_paths = rev.c0 + rev.c1 + rev.c2 + rev.c3 + rev.c4
+    assert rev_paths == 256
+    let tv4 = q4_step_tv_to_stationary(4)
+    let tv10 = q4_step_tv_to_stationary(10)
+    let line = join_text([
+        "{\"schema\":\"aod.dec.jit.q4_witness.v1\",\"step4_counts\":",
+        format_5bins(nb),
+        ",\"step4_paths\":",
+        num_to_text(nb_paths),
+        ",\"tv_first_two\":[",
+        json_quote(num_to_text(tv4)),
+        ",",
+        json_quote(num_to_text(tv10)),
+        "],\"reversal_control_counts\":",
+        format_5bins(rev),
+        ",\"reversal_control_paths\":",
+        num_to_text(rev_paths),
+        "}\n",
+    ])
+    let _w = write_stdout(line)

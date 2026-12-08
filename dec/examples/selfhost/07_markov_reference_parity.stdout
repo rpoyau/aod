@@ -1,0 +1,7 @@
+q4/incoming_axis_memory total_paths=108 counts=12,0,72,0,24 masses=1/9,0,2/3,0,2/9
+q4/immediate_reversal_control total_paths=256 counts=40,0,192,0,24 masses=5/32,0,3/4,0,3/32
+q4_memory_adjacent_step_tv step4=25/432 step10=871/314928
+current/1H total_paths=4 mean=0 variance=81 bins=-9:2:1/2,9:2:1/2
+current/2H total_paths=8 mean=0 variance=3802 bins=-70:2:1/4,-52:2:1/4,52:2:1/4,70:2:1/4
+current/3H total_paths=16 mean=0 variance=22571 bins=-207:2:1/8,-189:2:1/8,-85:2:1/8,-67:2:1/8,67:2:1/8,85:2:1/8,189:2:1/8,207:2:1/8
+0

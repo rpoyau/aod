@@ -325,6 +325,6 @@ Zero-float evaluations execute in the self-hosted #raw("dec") reference engine (
   caption: [Uniform five-boundary D.E.C. calculation index across Manual sections and appendices.],
 ) <tab:manual-chapter-dec-boundary-index>
 
-Companion pre-existing core and display vectors indexed alongside these primary boundary-SADAR rows in #tabref("tab:manual-engine-dec-master-registry") are #raw("RC-001")--#raw("RC-003") (§4), #raw("RC-004")--#raw("RC-008") (Main algebraic oracles), #raw("RC-011") and #raw("SD-004")--#raw("SD-005") (§9), and #raw("RC-012")--#raw("RC-013") plus #raw("RC-015")--#raw("RC-016") (§13 and App. C octant cross-checks), completing all $60$ locked vectors across $18$ reference-engine sectors and $44$ CSV artifacts under #raw("manual/data/boundary_sadar/").
+Companion pre-existing core and display vectors indexed alongside these primary boundary-SADAR rows in #tabref("tab:manual-engine-dec-master-registry") are #raw("RC-001")--#raw("RC-003") (§4), #raw("RC-004")--#raw("RC-008") (Main algebraic oracles), #raw("RC-011") and #raw("SD-004")--#raw("SD-005") (§9), and #raw("RC-012")--#raw("RC-013") plus #raw("RC-015")--#raw("RC-016") (§13 and App. C octant cross-checks), completing all $60$ locked vectors across $18$ reference-engine sectors and $47$ CSV artifacts under #raw("manual/data/boundary_sadar/").
 
 

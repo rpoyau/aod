@@ -45,6 +45,9 @@ TABLE_TARGET_OVERRIDES: dict[str, str] = {
 DIAGRAM_INCLUDE_RE = re.compile(r'^(?:\.\./)+lib/diagrams/([a-z0-9_]+\.typ)$')
 FIGURE_INCLUDE_RE = re.compile(r'^(?:\.\./)+lib/figures/(main|manual)/([a-z0-9_]+\.typ)$')
 CSV_TABLE_PATH_RE = re.compile(r"^/manual/data/boundary_sadar/[a-z0-9_]+\.csv$")
+CICODE_LISTING_PATH_RE = re.compile(
+    r"^/(?:cicode/main|manual/cicode/[a-z0-9_]+)/[A-Za-z0-9_.-]+\.(?:ci|dec|stdout)$"
+)
 
 
 class Typ2TexError(ValueError):
@@ -359,6 +362,16 @@ def escape_latex_text(s: str, *, in_texttt: bool = False) -> str:
             out.append(r"$\leftrightarrow$")
         elif ch == "\u03a9":
             out.append(r"$\Omega$")
+        elif ch == "\u03b1":
+            out.append(ch if in_texttt else r"\aodalpha{}")
+        elif ch == "\u03b8":
+            out.append(ch if in_texttt else r"\aodtheta{}")
+        elif ch == "\u03c3":
+            out.append(ch if in_texttt else r"\aodsigma{}")
+        elif ch == "\u2264":
+            out.append(ch if in_texttt else r"\aodleq{}")
+        elif ch == "\u2265":
+            out.append(ch if in_texttt else r"\aodgeq{}")
         elif ord(ch) > 127:
             raise Typ2TexError(f"Unsupported non-ASCII prose character U+{ord(ch):04X} ({ch!r}) in {s[:60]!r}")
         else:
@@ -2166,6 +2179,55 @@ class TypstToLatexConverter:
                 convert_body_cell=lambda s: s,
             ), pos
 
+        if name == "aod-worked-block":
+            _require(len(brack_args) == 1, f"{loc}: #aod-worked-block expects [...]")
+            if paren_arg:
+                pargs, nargs = parse_call_args(paren_arg, loc)
+                _require(
+                    not pargs and set(nargs).issubset({"breakable"}),
+                    f"{loc}: #aod-worked-block accepts only optional `breakable`",
+                )
+                if "breakable" in nargs:
+                    _require(
+                        nargs["breakable"].strip() in ("true", "false"),
+                        f"{loc}: #aod-worked-block `breakable` must be true or false",
+                    )
+            lbl, pos = self._extract_trailing_label(text, pos)
+            inner = self.convert_document_body(brack_args[0], base_line=brack_lines[0]).strip()
+            lbl_tex = f"\\label{{{lbl}}}\n" if lbl else ""
+            return f"{lbl_tex}{inner}", pos
+
+        if name == "aod-cicode-listing":
+            _require(paren_arg is not None and not brack_args, f"{loc}: #aod-cicode-listing requires (path)")
+            pargs, nargs = parse_call_args(paren_arg, loc)
+            _require(
+                not nargs and len(pargs) == 1,
+                f"{loc}: #aod-cicode-listing requires 1 positional path argument",
+            )
+            listing_uri = unquote_typst_string(pargs[0], loc)
+            _require(
+                ".." not in listing_uri and bool(CICODE_LISTING_PATH_RE.fullmatch(listing_uri)),
+                f"{loc}: Disallowed path in #aod-cicode-listing: {listing_uri!r}",
+            )
+            rel = listing_uri.lstrip("/")
+            disk_path = (self.root / rel).resolve()
+            _require(
+                disk_path.is_file() and disk_path.is_relative_to(self.root),
+                f"{loc}: Missing listing asset for #aod-cicode-listing: {listing_uri}",
+            )
+            self.used_csvs.add(rel)
+            tex_lines = [r"\begin{quote}\small"]
+            raw_lines = disk_path.read_text(encoding="utf-8").rstrip().splitlines()
+            non_empty = [ln for ln in raw_lines if ln.strip()]
+            for idx_ln, ln in enumerate(non_empty):
+                lead_spaces = len(ln) - len(ln.lstrip(" "))
+                indent_tex = rf"\hspace{{{lead_spaces * 0.5:.1f}em}}" if lead_spaces > 0 else ""
+                escaped_ln = escape_latex_text(ln.strip(), in_texttt=True)
+                sep = r"\\" if idx_ln + 1 < len(non_empty) else ""
+                tex_lines.append(rf"\noindent{indent_tex}\texttt{{{escaped_ln}}}{sep}")
+            tex_lines.append(r"\end{quote}")
+            return "\n".join(tex_lines), pos
+
         if name == "aod-uncaptioned-longtable":
             _require(len(brack_args) == 1, f"{loc}: #aod-uncaptioned-longtable expects [...]")
             tinfo = self._extract_code_block_table(brack_args[0], base_line=brack_lines[0])
@@ -2394,6 +2456,7 @@ class TypstToLatexConverter:
             _block_hash = (
                 r"#(?:aod-definition|aod-provenance|aod-literature-note|aod-remark|"
                 r"aod-noteblock|aod-paragraph|aod-anchor|aod-panel|aod-boxed|aod-csv-table|"
+                r"aod-worked-block|aod-cicode-listing|"
                 r"aod-uncaptioned-longtable|aod-start-appendix|aod-render-bibliography|"
                 r"figure|math\.equation|tagged-eq|align|block|pad|page|pagebreak|"
                 r"outline|include|import|show|set|counter|v|\{)"
@@ -2563,6 +2626,11 @@ def render_main_preamble(meta: dict) -> str:
 \\newcommand{{\\aodprovenance}}[1]{{\\aodnoteblock{{Provenance}}{{#1}}}}
 \\newcommand{{\\aodliteraturenote}}[1]{{\\aodnoteblock{{Literature note}}{{#1}}}}
 \\newcommand{{\\aodremark}}[1]{{\\aodnoteblock{{Remark}}{{#1}}}}
+\\newcommand{{\\aodalpha}}{{\\ensuremath{{\\alpha}}}}
+\\newcommand{{\\aodtheta}}{{\\ensuremath{{\\theta}}}}
+\\newcommand{{\\aodsigma}}{{\\ensuremath{{\\sigma}}}}
+\\newcommand{{\\aodleq}}{{\\ensuremath{{\\le}}}}
+\\newcommand{{\\aodgeq}}{{\\ensuremath{{\\ge}}}}
 
 \\newtheorem{{definition}}{{Definition}}
 \\newtheorem{{consequence}}{{Consequence}}
@@ -2695,6 +2763,11 @@ def render_manual_preamble(meta: dict) -> str:
 \\newcommand{{\\aodprovenance}}[1]{{\\aodnoteblock{{Provenance}}{{#1}}}}
 \\newcommand{{\\aodliteraturenote}}[1]{{\\aodnoteblock{{Literature note}}{{#1}}}}
 \\newcommand{{\\aodremark}}[1]{{\\aodnoteblock{{Remark}}{{#1}}}}
+\\newcommand{{\\aodalpha}}{{\\ensuremath{{\\alpha}}}}
+\\newcommand{{\\aodtheta}}{{\\ensuremath{{\\theta}}}}
+\\newcommand{{\\aodsigma}}{{\\ensuremath{{\\sigma}}}}
+\\newcommand{{\\aodleq}}{{\\ensuremath{{\\le}}}}
+\\newcommand{{\\aodgeq}}{{\\ensuremath{{\\ge}}}}
 \\newcommand{{\\ADAR}}{{\\mathrm{{ADAR}}}}
 \\newcommand{{\\RCD}}{{\\operatorname{{RCD}}}}
 \\newcommand{{\\Qfour}}{{Q_4}}

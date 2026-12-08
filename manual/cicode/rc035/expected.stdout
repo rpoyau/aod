@@ -1,0 +1,6 @@
+stage exposed_perimeter_u
+before 6
+after 4
+stage occupied_area_u2
+before 2
+after 1

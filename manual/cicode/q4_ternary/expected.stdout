@@ -1,0 +1,10 @@
+reference shared_setup/r05_q4 boundary bit0_zero normal +1 window 0..4
+seed7_vertices 0 1 9 13 12 axes 0 3 2 0
+seed7_trits_outward +1 0 0 -1 reversed -1 0 0 +1
+seed7_zero_axes 3 2 observer_commit_match 1
+spectrum_v0_outward 24/432 324/432 84/432 masses 1/18 3/4 7/36
+spectrum_v0_reversed 84/432 324/432 24/432 masses 7/36 3/4 1/18
+spectrum_symmetrized 108/864 648/864 108/864 masses 1/8 3/4 1/8
+cut2_axis_unconditional 27 27 27 27 total 108
+cut2_axis_given_axis0 0 9 9 9 total 27
+cut4_shell_tv 37/288 remembered_s0 1/9 unrestricted_s0 5/32

@@ -184,7 +184,8 @@ struct VchCarrierReplaySt:
     visited_sensor: num
     start_v: num
     phase_legs: num
-    hinge_seen: num
+    leg_stage: num
+    outbound_trit: num
     edge_cnt: num
     sensor_in: num
     sensor_out: num
@@ -241,7 +242,8 @@ dec vch_carrier_step_body(st: VchCarrierReplaySt) -> VchCarrierReplaySt:
                 st.visited_sensor,
                 st.start_v,
                 st.phase_legs,
-                st.hinge_seen,
+                st.leg_stage,
+                st.outbound_trit,
                 st.edge_cnt + 1,
                 st.sensor_in,
                 st.sensor_out,
@@ -257,11 +259,18 @@ dec vch_carrier_step_traced(st: VchCarrierReplaySt, edge_bit: num, v_next: num, 
     let add_in = select(was_in == 0 and now_in == 1, 1, 0)
     let add_out = select(was_in == 1 and now_in == 0, 1, 0)
     let vis1 = select(now_in == 1, 1, st.visited_sensor)
+    let step_trit = select(role_s == "+1", 1, select(role_s == "-1", -1, 0))
+    let is_pol = step_trit != 0
     let is_h = role_s == "0_H"
-    let h_seen1 = select(is_h, 1, st.hinge_seen)
-    let p_legs1 = st.phase_legs + select(is_h, 0, 1)
-    let closed_bip = (v_next == st.start_v) and (p_legs1 >= 2) and (h_seen1 == 1)
-    let add_bip = select(closed_bip and vis1 == 1, 1, 0)
+    let p_legs1 = st.phase_legs + select(is_pol, 1, 0)
+    let out_t1 = select(is_pol and (st.leg_stage == 0), step_trit, st.outbound_trit)
+    let l_stg1 = select(
+        is_pol,
+        select(st.leg_stage == 0, 1, select((st.leg_stage == 2) and (step_trit == -st.outbound_trit), 3, st.leg_stage)),
+        select(is_h and (st.leg_stage == 1), 2, st.leg_stage),
+    )
+    let closed_bip = (v_next == st.start_v) and is_pol and (l_stg1 == 3) and (p_legs1 >= 2)
+    let add_bip = select(closed_bip and (vis1 == 1), 1, 0)
     vch_carrier_step_loop(
         VchCarrierReplaySt(
             st.tag,
@@ -277,7 +286,8 @@ dec vch_carrier_step_traced(st: VchCarrierReplaySt, edge_bit: num, v_next: num, 
             select(closed_bip, now_in, vis1),
             st.start_v,
             select(closed_bip, 0, p_legs1),
-            select(closed_bip, 0, h_seen1),
+            select(closed_bip, 0, l_stg1),
+            select(closed_bip, 0, out_t1),
             st.edge_cnt + 1,
             st.sensor_in + add_in,
             st.sensor_out + add_out,
@@ -321,7 +331,7 @@ dec vch_finish_passivity_audit(on_st: VchCarrierReplaySt, off_st: VchCarrierRepl
 dec vch_replay_uniform_carriers_loop(tag: [num], cid: num, carrier_n: num, steps: num, threshold: num, trace_on: num, edge_cnt: num, s_in: num, s_out: num, s_bips: num, lines: [[num]]) -> VchCarrierReplaySt:
     select(
         cid >= carrier_n,
-        VchCarrierReplaySt(tag, cid, steps, threshold, trace_on, 0, 0, 0, 1, 0, 0, 0, 0, 0, edge_cnt, s_in, s_out, s_bips, lines),
+        VchCarrierReplaySt(tag, cid, steps, threshold, trace_on, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, edge_cnt, s_in, s_out, s_bips, lines),
         vch_replay_uniform_carrier_one(tag, cid, carrier_n, steps, threshold, trace_on, edge_cnt, s_in, s_out, s_bips, lines),
     )
 
@@ -331,7 +341,7 @@ dec vch_replay_uniform_carrier_one(tag: [num], cid: num, carrier_n: num, steps: 
     let chi0 = select(cid % 2 == 0, 1, -1)
     let in0 = select(q4_hamming(v0) >= threshold, 1, 0)
     let st_out = vch_carrier_step_loop(
-        VchCarrierReplaySt(tag, cid, steps, threshold, trace_on, 1, v0, anc0, chi0, in0, in0, v0, 0, 0, edge_cnt, s_in, s_out, s_bips, lines),
+        VchCarrierReplaySt(tag, cid, steps, threshold, trace_on, 1, v0, anc0, chi0, in0, in0, v0, 0, 0, 0, edge_cnt, s_in, s_out, s_bips, lines),
     )
     vch_replay_uniform_carriers_loop(
         tag,
@@ -717,15 +727,24 @@ dec vch_cert_scan_in_win(st: VchCertScanSt, next_has_lin: num, next_lin: [num], 
     let p_legs1 = p_legs0 + select(is_polar, 1, 0)
     let out_l1 = select(is_polar and l_stg0 == 0, step_lane_i, out_l0)
     let l_stg1 = select(
-        is_polar,
+        l_stg0 < 0,
+        -1,
         select(
-            l_stg0 == 0,
-            1,
-            select(l_stg0 == 2 and step_lane_i == (-out_l0), 3, l_stg0),
+            is_polar,
+            select(
+                l_stg0 == 0,
+                1,
+                select(
+                    l_stg0 == 1,
+                    select(structural_eq(step_lane_i, out_l0), 1, -1),
+                    select(structural_eq(step_lane_i, -out_l0), 3, -1),
+                ),
+            ),
+            select(is_hinge, select(l_stg0 == 1, 2, -1), l_stg0),
         ),
-        select(is_hinge and l_stg0 == 1, 2, l_stg0),
     )
-    let closed_now = (vt == c_start) and is_polar and (l_stg1 == 3) and (p_legs1 >= 2)
+    let at_origin = vt == c_start
+    let closed_now = at_origin and is_polar and structural_eq(step_lane_i, -out_l0) and (l_stg1 == 3) and (p_legs1 >= 2)
     let emit_cert = closed_now and (vis1 == 1)
     let pres = select(s_chi == 1, "AO", "OA")
     let cert_tok = select(
@@ -747,14 +766,14 @@ dec vch_cert_scan_in_win(st: VchCertScanSt, next_has_lin: num, next_lin: [num], 
         s_chi,
         s_cut,
         1,
-        select(closed_now, 0, p_legs1),
-        select(closed_now, 0, l_stg1),
-        select(closed_now, 0, out_l1),
-        select(closed_now, select(in_after == 1, 1, 0), vis1),
+        select(at_origin, 0, p_legs1),
+        select(at_origin, 0, l_stg1),
+        select(at_origin, 0, out_l1),
+        select(at_origin, select(in_after == 1, 1, 0), vis1),
         next_hf,
         st.walk_in + d_in,
         st.walk_out + d_out,
-        select(closed_now, empty_cs, cyc1),
+        select(at_origin, empty_cs, cyc1),
         sc1,
         select(emit_cert, push(st.certs, cert_tok), st.certs),
         select(emit_cert, push(st.paths, path_tok), st.paths),
@@ -2773,7 +2792,7 @@ dec vch_build_qext_heavy_obs_json(entries: [VchHeavyIsoEntry], i_yb171: num, i_y
 dec vch_replay_heavy_isos_loop(entries: [VchHeavyIsoEntry], iso_idx: num, n_isos: num, trace_on: num, edge_cnt: num, s_in: num, s_out: num, s_bips: num, lines: [[num]]) -> VchCarrierReplaySt:
     select(
         iso_idx >= n_isos,
-        VchCarrierReplaySt("", 0, 12, 2, trace_on, 0, 0, 0, 1, 0, 0, 0, 0, 0, edge_cnt, s_in, s_out, s_bips, lines),
+        VchCarrierReplaySt("", 0, 12, 2, trace_on, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, edge_cnt, s_in, s_out, s_bips, lines),
         vch_replay_heavy_iso_step(entries, iso_idx, n_isos, trace_on, edge_cnt, s_in, s_out, s_bips, lines),
     )
 
@@ -2796,7 +2815,7 @@ dec vch_replay_heavy_iso_step(entries: [VchHeavyIsoEntry], iso_idx: num, n_isos:
 dec vch_replay_heavy_carriers_loop(iid: [num], z_v: num, a_v: num, cid: num, carrier_n: num, trace_on: num, edge_cnt: num, s_in: num, s_out: num, s_bips: num, lines: [[num]]) -> VchCarrierReplaySt:
     select(
         cid >= carrier_n,
-        VchCarrierReplaySt(iid, cid, 12, 2, trace_on, 0, 0, 0, 1, 0, 0, 0, 0, 0, edge_cnt, s_in, s_out, s_bips, lines),
+        VchCarrierReplaySt(iid, cid, 12, 2, trace_on, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, edge_cnt, s_in, s_out, s_bips, lines),
         vch_replay_heavy_carrier_one(iid, z_v, a_v, cid, carrier_n, trace_on, edge_cnt, s_in, s_out, s_bips, lines),
     )
 
@@ -2806,7 +2825,7 @@ dec vch_replay_heavy_carrier_one(iid: [num], z_v: num, a_v: num, cid: num, carri
     let chi0 = select(cid % 2 == 0, 1, -1)
     let in0 = select(q4_hamming(v0) >= 2, 1, 0)
     let st_out = vch_carrier_step_loop(
-        VchCarrierReplaySt(iid, cid, 12, 2, trace_on, 1, v0, anc0, chi0, in0, in0, v0, 0, 0, edge_cnt, s_in, s_out, s_bips, lines),
+        VchCarrierReplaySt(iid, cid, 12, 2, trace_on, 1, v0, anc0, chi0, in0, in0, v0, 0, 0, 0, edge_cnt, s_in, s_out, s_bips, lines),
     )
     vch_replay_heavy_carriers_loop(
         iid,

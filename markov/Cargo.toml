@@ -1,0 +1,16 @@
+[package]
+name = "markov_ref"
+version = "0.1.0"
+edition = "2021"
+description = "Standalone zero-dependency exact rational and empirical stochastic reference for AOD"
+license = "MIT"
+
+[lib]
+name = "markov_ref"
+path = "src/lib.rs"
+
+[[bin]]
+name = "markov_ref"
+path = "src/main.rs"
+
+[dependencies]

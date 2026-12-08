@@ -437,7 +437,7 @@ dec edge_carrier_fold(acc: EdgeStepCarrierAcc, nc: Carrier) -> EdgeStepCarrierAc
     let now_in = point_in_box(nc.pos, acc.box3)
     let d_in = select(acc.trace_on and (not was_in) and now_in, 1, 0)
     let d_out = select(acc.trace_on and was_in and (not now_in), 1, 0)
-    let d_bip = select(acc.trace_on and (nc.returns > pc.returns) and (was_in or now_in), nc.returns - pc.returns, 0)
+    let d_bip = select(acc.trace_on and (nc.returns > pc.returns) and (was_in and now_in), nc.returns - pc.returns, 0)
     let chi_mu = trit_lane(nc.chiral, 0)
     let x1 = select(
         d_in > 0,

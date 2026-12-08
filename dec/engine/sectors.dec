@@ -1,4 +1,4 @@
-# Pure Self-Hosted `num`-Only 18-Sector Verification Engine & 163-File Data Inventory (`dec::engine::sectors`).
+# Pure Self-Hosted `num`-Only 18-Sector Verification Engine & 166-File Data Inventory (`dec::engine::sectors`).
 # Zero Python subprocesses, zero Rust, zero floating-point primitives.
 
 use aod::sys:
@@ -32,7 +32,11 @@ use dec::stdlib::cluster_sadar:
 use dec::engine::vec_core:
     eval_vec_core
 use dec::engine::vec_sadar_manual:
-    eval_vec_sadar_manual
+    eval_vec_sadar_manual, vsm_FoldTraceOut33, vsm_eval_fold_expose_trace33,
+    vsm_DiskBounds35, vsm_disk2d_sums35_loop, vsm_OrthCounts35, vsm_orth4_a_loop,
+    vsm_FoldMetrics35, vsm_eval_cellular_fold_chain35,
+    vsm_verify_literal_exposed_faces35, vsm_verify_all_12_cell_neg_controls35,
+    vsm_eval_cadence_status37, vsm_support_rd_pq
 use dec::engine::vec_cluster_heavy:
     eval_vec_cluster_heavy
 
@@ -5019,6 +5023,8 @@ dec verify_sector_cell_measures(fb: FrozenBindings) -> SectorResult:
     let nc_p0 = jskip_ws(cg_raw, nc_sp.lo, nc_sp.hi)
     let nc_cnt = select(cg_raw[nc_p0] == 91, len(jarr_spans(cg_raw, nc_sp.lo, nc_sp.hi)), len(jobj_span_keys(cg_raw, nc_sp.lo, nc_sp.hi)))
     assert nc_cnt == 12
+    assert vsm_verify_literal_exposed_faces35() == 1
+    assert vsm_verify_all_12_cell_neg_controls35() == 12
 
     let g6_sp = jobj_span_req(cg_raw, 0, cg_n, "G6")
     assert jreq_str(jobj_span_doc(cg_raw, g6_sp.lo, g6_sp.hi, "status"), 0) == "opened_declared_verification_model"
@@ -6843,10 +6849,367 @@ dec collect_sparc_mape_term_step(rot_all: [SparcRotEntry], idx: num, n: num, acc
     let du = (u_bar + (8 * c_cap)) - u_obs
     collect_sparc_mape_terms_loop(rot_all, idx + 1, n, push(acc, (100 * abs(du)) / u_obs))
 
+dec bs_fmt_q(q: num) -> [num]:
+    assert not has_hinge(q)
+    select(
+        den_part(q) == 1,
+        num_to_text(num_part(q)),
+        join_text([num_to_text(num_part(q)), "/", num_to_text(den_part(q))]),
+    )
+
+dec verify_bs_cm_rows_loop(tbl: CsvTable, lvls: [num], idx: num) -> num:
+    select(idx >= 6, 6, verify_bs_cm_row_step(tbl, lvls, idx))
+
+dec verify_bs_cm_row_step(tbl: CsvTable, lvls: [num], idx: num) -> num:
+    let nv = lvls[idx]
+    let n2 = nv * nv
+    let n3 = n2 * nv
+    let n4 = n2 * n2
+    let db = vsm_disk2d_sums35_loop(0, nv, n2, 0, 0)
+    let oc = vsm_orth4_a_loop(0, nv, n2, vsm_OrthCounts35(0, 0, 0))
+    let w2 = db.a_plus - db.a_minus
+    let cr_diff = 8 - (2 * db.a_plus)
+    let v4_m = (16 * oc.n_in) / n4
+    let v4_p = (16 * oc.n_out) / n4
+    let v4_w = v4_p - v4_m
+    let b3_st = (64 * oc.n3_out) / n3
+    let b3_st_diff = b3_st - (4 * v4_p)
+    let b3_bx_diff = 64 - (4 * v4_p)
+    let pi4_lo = isqrt_floor(32 * oc.n_in) / n2
+    let pi4_hi = isqrt_ceil(32 * oc.n_out) / n2
+    let safe_am = select(db.a_minus > 0, db.a_minus, 1)
+    let pcl_s = select(db.a_minus > 0, bs_fmt_q((2 * v4_m) / db.a_plus), "null")
+    let pcu_s = select(db.a_minus > 0, bs_fmt_q((2 * v4_p) / safe_am), "null")
+    let exp_row = [
+        num_to_text(nv),
+        bs_fmt_q(db.a_minus),
+        bs_fmt_q(db.a_plus),
+        bs_fmt_q(w2),
+        "8",
+        bs_fmt_q(cr_diff),
+        format_fixed_dp(db.a_plus, 6),
+        bs_fmt_q(v4_m),
+        bs_fmt_q(v4_p),
+        bs_fmt_q(v4_w),
+        bs_fmt_q(b3_st),
+        bs_fmt_q(b3_st_diff),
+        "64",
+        bs_fmt_q(b3_bx_diff),
+        bs_fmt_q(pi4_lo),
+        bs_fmt_q(pi4_hi),
+        format_fixed_dp(pi4_lo, 6),
+        format_fixed_dp(pi4_hi, 6),
+        pcl_s,
+        pcu_s,
+    ]
+    assert aw_strs_eq(tbl.rows[idx], exp_row) == 1
+    verify_bs_cm_rows_loop(tbl, lvls, idx + 1)
+
+dec verify_bs_cell_staircase_live() -> num:
+    let t_cm = parse_csv(read_file("manual/data/boundary_sadar/cell_measures_staircase_fold_dec.csv"))
+    let exp_hdr = [
+        "n", "A_minus_exact", "A_plus_exact", "enclosure_width", "C_axial", "Cr_minus_2Aplus",
+        "A_plus_dec6", "V4_minus_exact", "V4_plus_exact", "V4_width_exact", "B3_staircase_exact",
+        "B3_stair_minus_4V4plus", "B3_tesseract_box", "B3_box_minus_4V4plus", "pi_4d_lower_exact",
+        "pi_4d_upper_exact", "pi_4d_lower_dec6", "pi_4d_upper_dec6", "pi_cross_lower_exact", "pi_cross_upper_exact",
+    ]
+    assert aw_strs_eq(t_cm.headers, exp_hdr) == 1 and len(t_cm.rows) == 6
+    let _vc = verify_bs_cm_rows_loop(t_cm, [1, 2, 4, 8, 16, 32], 0)
+    let fm = vsm_eval_cellular_fold_chain35()
+    assert fm.occ_area == 2 and fm.img_area == 1 and fm.ret_mult == 2 and fm.ori_top_sum == 0 and fm.seam_canc == 1 and fm.surv_bdry == 3 and (fm.seam_canc + fm.surv_bdry) == 4 and fm.commutes == 1
+    assert vsm_verify_literal_exposed_faces35() == 1
+    assert vsm_verify_all_12_cell_neg_controls35() == 12
+    6
+
+dec collect_bs_temp_cuts_loop(tbl: CsvTable, target_lin: [num], idx: num, n: num, acc: [num]) -> [num]:
+    select(
+        idx >= n,
+        acc,
+        collect_bs_temp_cuts_loop(
+            tbl,
+            target_lin,
+            idx + 1,
+            n,
+            select(tbl.rows[idx][3] == target_lin, push(acc, parse_csv_int(tbl.rows[idx][6])), acc),
+        ),
+    )
+
+dec verify_bs_temp_order_loop(tbl: CsvTable, idx: num, n: num) -> num:
+    select(
+        idx + 1 >= n,
+        1,
+        verify_bs_temp_order_step(tbl, idx, n),
+    )
+
+dec verify_bs_temp_order_step(tbl: CsvTable, idx: num, n: num) -> num:
+    let r0 = tbl.rows[idx]
+    let r1 = tbl.rows[idx + 1]
+    assert r0[0] == "run_rc037_pair_01" and r1[0] == "run_rc037_pair_01"
+    let k0 = parse_csv_int(r0[6])
+    let t0 = parse_csv_int(r0[7])
+    let k1 = parse_csv_int(r1[6])
+    let t1_ord = parse_csv_int(r1[7])
+    assert k0 > 0 and k0 <= 30 and k1 > 0 and k1 <= 30
+    assert (k0 < k1) or (k0 == k1 and t0 < t1_ord)
+    verify_bs_temp_order_loop(tbl, idx + 1, n)
+
+dec verify_bs_temporal_live(rc_lines: [[num]]) -> num:
+    let odoc = eval_vec_by_cid(rc_lines, "RC-037")
+    let ev = jobj_req(odoc, odoc.root, "exact_value")
+    let nc = jreq_int(odoc, jobj_req(odoc, ev, "delta_bip_compared"))
+    let nr = jreq_int(odoc, jobj_req(odoc, ev, "delta_bip_ref"))
+    let biz_f = jparse_pq_pair(odoc, jobj_req(odoc, ev, "biz_c_over_r"))
+    let biz_r = jparse_pq_pair(odoc, jobj_req(odoc, ev, "biz_r_over_c"))
+    let lag_f = jparse_pq_pair(odoc, jobj_req(odoc, ev, "lag_forward"))
+    let lag_r = jparse_pq_pair(odoc, jobj_req(odoc, ev, "lag_reverse"))
+    let t_s = jparse_pq_pair(odoc, jobj_req(odoc, ev, "T_seconds"))
+    let nu_h = jparse_pq_pair(odoc, jobj_req(odoc, ev, "nu_bar_hz"))
+    let pa = jparse_pq_pair(odoc, jobj_req(odoc, ev, "transfer_A_pred"))
+    let ra = jparse_pq_pair(odoc, jobj_req(odoc, ev, "transfer_A_rel_resid"))
+    let pb = jparse_pq_pair(odoc, jobj_req(odoc, ev, "transfer_B_pred"))
+    let rb = jparse_pq_pair(odoc, jobj_req(odoc, ev, "transfer_B_rel_resid"))
+    let iv_b = jparse_pq_pair(odoc, jobj_req(odoc, ev, "intervention_ratio_before"))
+    let iv_a = jparse_pq_pair(odoc, jobj_req(odoc, ev, "intervention_ratio_after"))
+    let rcd_cr = jreq_int(odoc, jobj_req(odoc, ev, "rcd_c_given_r"))
+    let rcd_rc = jreq_int(odoc, jobj_req(odoc, ev, "rcd_r_given_c"))
+    let oa_c = jparse_pq_pair(odoc, jobj_req(odoc, ev, "observed_advance_compared"))
+    let oa_r = jparse_pq_pair(odoc, jobj_req(odoc, ev, "observed_advance_ref"))
+    let oa_q = jparse_pq_pair(odoc, jobj_req(odoc, ev, "observed_advance_ratio"))
+    let oa_sp = jparse_pq_pair(odoc, jobj_req(odoc, ev, "observed_advance_split_sum"))
+    let oa_cl = jparse_pq_pair(odoc, jobj_req(odoc, ev, "observed_advance_clipped"))
+    let oa_sg = jparse_pq_pair(odoc, jobj_req(odoc, ev, "observed_advance_signed"))
+    assert jreq_bool(odoc, jobj_req(odoc, ev, "intervention_disconnect_rejected")) == 1
+    assert jreq_int(odoc, jobj_req(odoc, ev, "intervention_common_prefix_through")) == 39
+    assert jreq_int(odoc, jobj_req(odoc, ev, "intervention_first_divergent_cut")) == 41
+
+    let t_tsb = parse_csv(read_file("manual/data/boundary_sadar/temporal_si_bridge_dec_ledger.csv"))
+    assert aw_strs_eq(t_tsb.headers, ["stage_id", "boundary_B", "lineage_pair", "delta_bip", "exact_quantity", "reverse_or_resid", "status_gate"]) == 1
+    let exp_rows: [[[num]]] = [
+        ["T1_pair_closures", "B_pair(0,30]", "compared(2,10,18,26) vs ref(2,12,22)", join_text([num_to_text(nc), " vs ", num_to_text(nr)]), bs_fmt_q(biz_f), bs_fmt_q(biz_r), "AUTHENTICATED_EXACT_RCD"],
+        ["T2_unwrapped_lag", "B_pair(0,30]", "bias(+1/4,-1/4)", "1+1/2", bs_fmt_q(lag_f), bs_fmt_q(lag_r), "AUTHENTICATED_EXACT_LAG"],
+        ["T3_cs133_bridge", "B_bridge(a_c=a_r=1)", "Cs_9192631770Hz", join_text(["N_r=", num_to_text(nr), ",N_c=", num_to_text(nc)]), bs_fmt_q(t_s), bs_fmt_q(nu_h), "CONDITIONAL_SI_STIPULATED_GAIN"],
+        ["T4_transfer_field_A", "B_val_A(32_ref)", "3:3:6_vs_1:2:6", "cal=58,val=48", bs_fmt_q(pa), bs_fmt_q(ra), "REJECTS_CONSTANT_TRANSFER"],
+        ["T5_transfer_field_B", "B_val_B(32_ref)", "3:2:6_vs_3:3:6", "cal=151,val=102", bs_fmt_q(pb), bs_fmt_q(rb), "REJECTS_CONSTANT_TRANSFER"],
+        ["T6_cut40_intervention", "B_causal(cut40->41)", "capacity_drop_control", "(6,5)->(2,5)", bs_fmt_q(iv_b), bs_fmt_q(iv_a), "STRICTLY_LATER_CUT41_RESPONSE"],
+        ["T7_directional_rcd", "B_rcd(RD=3)", "c_refs(1,1) vs r_refs(2,2)", join_text(["RCD_c|r=", num_to_text(rcd_cr), ",RCD_r|c=", num_to_text(rcd_rc)]), num_to_text(rcd_cr), num_to_text(rcd_rc), "AUTHENTICATED_DIRECTIONAL_RCD"],
+        ["T8_observed_advance_si", "B_phase(A=C+phi1-phi0)", join_text(["A_c=", bs_fmt_q(oa_c), " vs A_r=", bs_fmt_q(oa_r)]), join_text(["split=", bs_fmt_q(oa_sp), ";clip=", bs_fmt_q(oa_cl)]), bs_fmt_q(oa_q), bs_fmt_q(oa_sg), "EXACT_OBSERVED_ADVANCE_ADDITIVE"],
+        ["T9_causal_disconnect_control", "B_causal_hostile(prefix<=39)", "disconnect_feedback_mutation", "(6,5)->(6,5)", bs_fmt_q(iv_b), "REJECTED_REPLAY_VALIDATION", "HOSTILE_DISCONNECT_REJECTED"],
+    ]
+    let _vt = verify_exact_matrix(t_tsb, exp_rows)
+
+    let t_ev = parse_csv(read_file("manual/data/boundary_sadar/temporal_coupled_lineages_events_dec.csv"))
+    let exp_ev_hdr = [
+        "run_id", "event_key", "record_kind", "lineage_id", "boundary_id", "window_tag",
+        "cut", "tie_order", "event_role", "cum_closures", "post_anchor_bips", "cadence_status", "source_witness",
+    ]
+    assert aw_strs_eq(t_ev.headers, exp_ev_hdr) == 1 and len(t_ev.rows) == 10
+    assert verify_bs_temp_order_loop(t_ev, 0, 9) == 1
+    let empty_n: [num] = []
+    let c_i = collect_bs_temp_cuts_loop(t_ev, "W_i_compared", 0, 9, empty_n)
+    let c_j = collect_bs_temp_cuts_loop(t_ev, "W_j_reference", 0, 9, empty_n)
+    let c_x = collect_bs_temp_cuts_loop(t_ev, "W_i_W_j_pair", 0, 9, empty_n)
+    let c_s = collect_bs_temp_cuts_loop(t_ev, "W_k_single", 9, 10, empty_n)
+    assert c_i == [2, 10, 18, 26] and c_j == [2, 12, 22] and c_x == [2, 22] and c_s == [14]
+    assert c_j[2] < c_i[3]
+    assert starts_with(t_ev.rows[2][12], "S_I_B_pair:") and starts_with(t_ev.rows[7][12], "S_I_B_pair:")
+    assert vsm_eval_cadence_status37(c_i, 0, 30) == "3" and parse_csv_int(t_ev.rows[8][10]) == nc
+    assert vsm_eval_cadence_status37(c_j, 0, 30) == "2" and parse_csv_int(t_ev.rows[6][10]) == nr
+    assert vsm_eval_cadence_status37(c_s, 0, 30) == "UNDEFINED_SINGLE_RETURN" and t_ev.rows[9][11] == "UNDEFINED_SINGLE_RETURN" and parse_csv_int(t_ev.rows[9][10]) == 0
+    19
+
+dec build_bs_sw_row(sup: [num], pv: num, qv: num, w: num) -> [[num]]:
+    let rd_v = vsm_support_rd_pq(pv, qv)
+    let rho_w = min(rd_v, w)
+    let pd = 3 * rho_w
+    let qd = 3 * max(0, rd_v - w)
+    let c_cl = select(sup == "1:2" and w == 9, 24, 18)
+    let x_sh = max(0, pd - c_cl)
+    assert (pd + qd) == (3 * rd_v)
+    [
+        sup, num_to_text(rd_v), num_to_text(w), num_to_text(rho_w),
+        num_to_text(pd), num_to_text(qd), num_to_text(c_cl), num_to_text(x_sh), num_to_text(3 * rd_v),
+    ]
+
+dec verify_bs_route_rows_loop(tbl: CsvTable, idx: num, n: num) -> num:
+    select(idx >= n, n, verify_bs_route_row_step(tbl, idx, n))
+
+dec verify_bs_route_row_step(tbl: CsvTable, idx: num, n: num) -> num:
+    let r = tbl.rows[idx]
+    assert r[3] == "W_emit_parent_S3" and r[4] == "dT_R_emit" and r[5] == "outward" and r[6] == "dT_R_rec" and r[7] == "outward"
+    let h_ok = parse_csv_int(r[13])
+    let p_d = parse_csv_int(r[14])
+    let q_d = parse_csv_int(r[15])
+    let s_in = parse_csv_int(r[17])
+    let s_out = parse_csv_int(r[18])
+    let s_del = parse_csv_int(r[19])
+    assert h_ok == 1 and (p_d + q_d) == 27 and ((s_in + s_out) + s_del) == 0
+    verify_bs_route_rows_loop(tbl, idx + 1, n)
+
+dec verify_bs_short_win_and_route_live() -> num:
+    let t_sw = parse_csv(read_file("manual/data/boundary_sadar/short_window_rcd_dec_ledger.csv"))
+    assert aw_strs_eq(t_sw.headers, ["support", "RD", "window_len", "rho_omega", "p_D", "Q_D", "C_close", "X_shedding", "total_3RD"]) == 1
+    let exp_sw: [[[num]]] = [
+        build_bs_sw_row("1:2", 1, 2, 2),
+        build_bs_sw_row("1:2", 1, 2, 4),
+        build_bs_sw_row("1:2", 1, 2, 6),
+        build_bs_sw_row("1:2", 1, 2, 9),
+        build_bs_sw_row("3:3", 3, 3, 4),
+        build_bs_sw_row("3:3", 3, 3, 6),
+        build_bs_sw_row("3:4", 3, 4, 4),
+        build_bs_sw_row("3:4", 3, 4, 6),
+    ]
+    let _vsw = verify_exact_matrix(t_sw, exp_sw)
+
+    let t_rt = parse_csv(read_file("manual/data/boundary_sadar/packet_two_boundary_route_dec.csv"))
+    let exp_rt_hdr = [
+        "arm_id", "step_key", "packet_id", "prior_origin", "sender_boundary", "sender_normal",
+        "receiver_boundary", "receiver_normal", "route_segment", "window_tag", "cut", "active_boundary",
+        "signed_crossing", "hinge_0H", "active_pD", "pending_QD", "retained_rec_burden",
+        "sadar_in", "sadar_out", "sadar_delta", "certified_return_ids", "cutoff_persistence",
+    ]
+    assert aw_strs_eq(t_rt.headers, exp_rt_hdr) == 1 and len(t_rt.rows) == 7
+    let _vr = verify_bs_route_rows_loop(t_rt, 0, 7)
+    let r0 = t_rt.rows[0]
+    let r1 = t_rt.rows[1]
+    let r2 = t_rt.rows[2]
+    let r3 = t_rt.rows[3]
+    let r4 = t_rt.rows[4]
+    let r5 = t_rt.rows[5]
+    let r6 = t_rt.rows[6]
+    assert r0[0] == "route_seated_01" and r1[0] == "route_seated_01" and r2[0] == "route_seated_01" and r3[0] == "route_seated_01"
+    assert r0[2] == "pkt_route_E2_01" and r1[2] == r0[2] and r2[2] == r0[2] and r3[2] == r0[2]
+    assert parse_csv_int(r0[10]) < parse_csv_int(r1[10]) and parse_csv_int(r1[10]) < parse_csv_int(r2[10]) and parse_csv_int(r2[10]) < parse_csv_int(r3[10])
+    assert r1[11] == "dT_R_emit" and parse_csv_int(r1[12]) == 1 and parse_csv_int(r1[18]) == 5 and parse_csv_int(r1[19]) == -5
+    assert r2[11] == "dT_R_rec" and parse_csv_int(r2[12]) == -1 and parse_csv_int(r2[17]) == -5
+    assert r3[11] == "dT_R_rec" and parse_csv_int(r3[16]) == 27 and parse_csv_int(r3[19]) == 5 and r3[20] == "cert_rec@k11;cert_rec@k12" and r3[21] == "SEATED_RETAINED_AT_CUTOFF"
+    assert r4[0] == "ctrl_reflected_02" and r5[0] == "ctrl_reflected_02" and r4[2] == "pkt_ctrl_refl_02" and r5[2] == r4[2]
+    assert (parse_csv_int(r4[12]) + parse_csv_int(r5[12])) == 0 and parse_csv_int(r5[16]) == 0 and parse_csv_int(r5[19]) == 0 and r5[20] == "NONE" and r5[21] == "REFLECTED_ZERO_RETENTION"
+    assert r6[0] == "ctrl_truncated_03" and r6[9] == "win_0_6" and parse_csv_int(r6[10]) == 6 and parse_csv_int(r6[12]) == 0 and parse_csv_int(r6[14]) == 18 and parse_csv_int(r6[15]) == 9 and parse_csv_int(r6[16]) == 0
+    15
+
+struct BsPairTokens:
+    lhs: [num]
+    rhs: [num]
+
+dec bs_split_binary_sep(s: [num], sep: num) -> BsPairTokens:
+    let n = len(s)
+    let p1 = find_char(s, sep, 0)
+    assert p1 > 0 and p1 + 1 < n
+    assert find_char(s, sep, p1 + 1) < 0
+    let lhs = slice(s, 0, p1)
+    let rhs = slice(s, p1 + 1, n)
+    assert lhs != "NONE" and rhs != "NONE" and lhs != rhs
+    BsPairTokens(lhs, rhs)
+
+dec bs_cert_cut_in_scope(cert: [num], scope_tag: [num]) -> num:
+    assert cert != "NONE"
+    assert starts_with(cert, join_text(["Cert_", scope_tag, "_"])) == 1
+    let at_pos = find_char(cert, 64, 0)
+    assert at_pos > 5 and at_pos + 2 < len(cert) and cert[at_pos + 1] == 107
+    assert find_char(cert, 64, at_pos + 1) < 0
+    let cut_val = parse_csv_int(slice(cert, at_pos + 2, len(cert)))
+    assert cut_val > 0
+    cut_val
+
+dec bs_verify_inner_wave_row(row: [[num]], exp_scope: [num]) -> [num]:
+    let row_cut = parse_csv_int(row[5])
+    assert row[3] == exp_scope and row[2] != "NONE" and row[7] == row[2]
+    assert starts_with(row[2], join_text(["W_", exp_scope, "_"])) == 1
+    assert parse_csv_int(row[9]) == 0 and row[10] == "NONE" and row[11] == "NONE"
+    assert parse_csv_int(row[12]) == 0 and parse_csv_int(row[13]) == 1
+    let certs = bs_split_binary_sep(row[8], 59)
+    let c1_cut = bs_cert_cut_in_scope(certs.lhs, exp_scope)
+    let c2_cut = bs_cert_cut_in_scope(certs.rhs, exp_scope)
+    assert c1_cut < c2_cut and c2_cut == row_cut
+    certs.rhs
+
+dec verify_bs_closure_and_fusion_live(rc_lines: [[num]]) -> num:
+    let odoc = eval_vec_by_cid(rc_lines, "RC-033")
+    let ev = jobj_req(odoc, odoc.root, "exact_value")
+    let sym_e = jreq_int(odoc, jobj_req(odoc, ev, "sym_edges"))
+    let asym_e = jreq_int(odoc, jobj_req(odoc, ev, "asym_edges"))
+    let cl_cnt = jreq_int(odoc, jobj_req(odoc, ev, "closures"))
+    let bt_cnt = jreq_int(odoc, jobj_req(odoc, ev, "beats"))
+    let fold_pres = jreq_int(odoc, jobj_req(odoc, ev, "fold_inner_cycles_preserved"))
+    let fl_f = jparse_pq_pair(odoc, jobj_req(odoc, ev, "afc_flux_fwd"))
+    let fl_r = jparse_pq_pair(odoc, jobj_req(odoc, ev, "afc_flux_rev"))
+    let z4_res = jparse_pq_pair(odoc, jobj_req(odoc, ev, "z4_recon_residual"))
+    assert sym_e == 2 and asym_e == 4 and cl_cnt == 3 and bt_cnt == 2 and fold_pres == 1
+    assert fl_f == (1 / 2) and fl_r == (-1 / 2) and z4_res == 0
+
+    let t_nc = parse_csv(read_file("manual/data/boundary_sadar/native_closure_wave_dec_walk.csv"))
+    assert aw_strs_eq(t_nc.headers, ["step_id", "scope_B", "vertex_v", "edge_e", "target_ve", "sigma", "adm", "weight_w", "prob_exact", "route_note"]) == 1
+    let exp_nc: [[[num]]] = [
+        ["M1_leg_out", "B_monon", "0000", "e0", "0001", "+1", "1", "1", "1/1", "branch_out_H1"],
+        ["M1_hinge_dwell", "B_monon", "0001", "0_H+0_D^2", "0001", "0", "1", "1", "1/1", "hinge_mandatory_dwell_burned_m0"],
+        ["M1_return_cert", "B_monon", "0001", "e0", "0000", "-1", "1", "1", "1/1", join_text(["certified_return_edges", num_to_text(sym_e), "_phases1"])],
+        ["M2_asym_4step", "B_asym", "0000", "e0->e1->e1->e0", "0000", "+1/-1", "1", "1", "1/1", join_text(["reflected_1plus3_edges", num_to_text(asym_e), "_phases1"])],
+        ["M3_beat_cadence", "B_wave", "0000", "bip_1..3", "0000", "+1/-1", "1", num_to_text(cl_cnt), "1/1", join_text(["separations_10_10_beats", num_to_text(bt_cnt), "_nF1"])],
+        ["M4_fold_expose", "B_fold", "0000", "Fold_up", "0100", "+1", "1", num_to_text(fold_pres), "1/1", "outer_cycle1_inner_wave_preserved"],
+        ["M5_afc_swap", "B_swap", "0000", "e0", "0001", "+1", "1", "3", "3/4", "afc_flux_plus_1_2_rev_minus_1_2"],
+        ["M6_z4_harmonic", "B_harm", "0000", "Z4_DFT", "0000", "0", "1", "4", "1/1", "signal_1_0_m1_0_hat_0_2_0_2_recon_exact"],
+    ]
+    let _vnc = verify_exact_matrix(t_nc, exp_nc)
+
+    let ft_pos = vsm_eval_fold_expose_trace33([0, 1, 0], 2, 0, [0, 4, 0], 1)
+    let ft_cens = vsm_eval_fold_expose_trace33([0, 1, 0], 2, 0, [0, 4], 1)
+    let ft_same = vsm_eval_fold_expose_trace33([0, 1, 0], 2, 2, [0, 4, 0], 2)
+    assert ft_pos.outer_admitted == 1 and ft_cens.censored_no_return == 1 and ft_same.outer_admitted == 0
+
+    let t_cf = parse_csv(read_file("manual/data/boundary_sadar/contact_fusion_closure_control_dec.csv"))
+    let exp_cf_hdr = [
+        "arm_id", "step_key", "lane_id", "scope_id", "window_tag", "cut", "event_role",
+        "constituent_ids", "inner_certs", "lift_admitted", "outer_cert", "prev_link_id",
+        "outer_cycles", "inner_preserved", "status_verdict",
+    ]
+    assert aw_strs_eq(t_cf.headers, exp_cf_hdr) == 1 and len(t_cf.rows) == 8
+    let f0 = t_cf.rows[0]
+    let f1 = t_cf.rows[1]
+    let f2 = t_cf.rows[2]
+    let f3 = t_cf.rows[3]
+    let f4 = t_cf.rows[4]
+    let c0 = t_cf.rows[5]
+    let c1 = t_cf.rows[6]
+    let h0 = t_cf.rows[7]
+    assert f0[0] == "pos_fusion_chain" and f1[0] == "pos_fusion_chain" and f2[0] == "pos_fusion_chain" and f3[0] == "pos_fusion_chain" and f4[0] == "pos_fusion_chain"
+    assert parse_csv_int(f0[5]) == 8 and parse_csv_int(f1[5]) == 9 and parse_csv_int(f2[5]) == 12 and parse_csv_int(f3[5]) == 16 and parse_csv_int(f4[5]) == 22
+    assert f0[2] != f1[2]
+    let cert_f0 = bs_verify_inner_wave_row(f0, "B0")
+    let cert_f1 = bs_verify_inner_wave_row(f1, "B0")
+    let f2_parents = bs_split_binary_sep(f2[7], 43)
+    let f2_certs = bs_split_binary_sep(f2[8], 43)
+    assert f2[3] == "B1_prop" and f2_parents.lhs == f0[2] and f2_parents.rhs == f1[2] and f2_certs.lhs == cert_f0 and f2_certs.rhs == cert_f1
+    assert parse_csv_int(f2[9]) == 1 and f2[10] == "NONE" and f2[11] == "NONE" and parse_csv_int(f2[12]) == 0 and parse_csv_int(f2[13]) == 2
+    let f3_parents = bs_split_binary_sep(f3[7], 43)
+    let f3_certs = bs_split_binary_sep(f3[8], 43)
+    assert f3[3] == "B1" and f3[2] == "F_B1_link1" and f3_parents.lhs == f0[2] and f3_parents.rhs == f1[2] and f3_certs.lhs == cert_f0 and f3_certs.rhs == cert_f1
+    let f3_out_cut = bs_cert_cut_in_scope(f3[10], "B1")
+    assert parse_csv_int(f3[9]) == 1 and f3[10] == "Cert_B1_outer@k16" and f3_out_cut == parse_csv_int(f3[5]) and f3[11] == "NONE"
+    assert parse_csv_int(f3[12]) == ft_pos.outer_cycles and parse_csv_int(f3[13]) == 2
+    let f4_parents = bs_split_binary_sep(f4[7], 43)
+    let f4_certs = bs_split_binary_sep(f4[8], 43)
+    assert f4[3] == "B2" and f4[2] == "F_B2_chain2" and f4[2] != f3[2] and f4[11] == f3[2]
+    assert f4_parents.lhs == f3[2] and f4_parents.rhs != f4_parents.lhs and (starts_with(f4_parents.rhs, "W_B1_") == 1 or starts_with(f4_parents.rhs, "F_B1_") == 1)
+    let f4_peer_cut = bs_cert_cut_in_scope(f4_certs.rhs, "B1")
+    assert f4_certs.lhs == f3[10] and f4_certs.rhs != f4_certs.lhs and f4_peer_cut < parse_csv_int(f4[5])
+    let f4_out_cut = bs_cert_cut_in_scope(f4[10], "B2")
+    assert parse_csv_int(f4[9]) == 1 and f4[10] == "Cert_B2_chain@k22" and f4_out_cut == parse_csv_int(f4[5]) and f4[10] != f3[10]
+    assert parse_csv_int(f4[12]) == 2 and parse_csv_int(f4[13]) == 2
+    assert c0[0] == "ctrl_contact_censored" and c1[0] == "ctrl_contact_censored" and c0[3] == "B1_prop" and c1[3] == "B1_prop"
+    assert parse_csv_int(c0[5]) == 12 and parse_csv_int(c1[5]) == 24 and c0[7] == f2[7] and c1[7] == f2[7] and c0[8] == f2[8] and c1[8] == f2[8]
+    assert c0[10] == "NONE" and c0[11] == "NONE" and c1[10] == "NONE" and c1[11] == "NONE"
+    assert parse_csv_int(c1[12]) == ft_cens.outer_cycles and parse_csv_int(c1[13]) == 2 and c1[14] == "CENSORED_NO_OUTER_CLOSURE_INNER_PRESERVED"
+    let h0_parents = bs_split_binary_sep(h0[7], 43)
+    let h0_certs = bs_split_binary_sep(h0[8], 43)
+    assert h0[0] == "hostile_same_scale" and h0[3] == "B2_over_B2" and h0[11] == f4[2] and h0_parents.lhs == f4[2] and h0_certs.lhs == f4[10]
+    assert parse_csv_int(h0[9]) == ft_same.outer_admitted and h0[10] == "NONE" and parse_csv_int(h0[12]) == 0 and h0[14] == "REJECTED_SAME_SCALE_ASCENT"
+    16
+
 dec verify_sector_boundary_sadar(fb: FrozenBindings) -> SectorResult:
     let bs_csvs = [
         "manual/data/boundary_sadar/awareness_operativity_dec_walk.csv",
         "manual/data/boundary_sadar/cell_measures_staircase_fold_dec.csv",
+        "manual/data/boundary_sadar/contact_fusion_closure_control_dec.csv",
         "manual/data/boundary_sadar/coordinate_phase_3d_dec_walk.csv",
         "manual/data/boundary_sadar/cycle_shedding_exact_rational_summary.csv",
         "manual/data/boundary_sadar/dec_chiral_flip_continuous_walk.csv",
@@ -6856,6 +7219,7 @@ dec verify_sector_boundary_sadar(fb: FrozenBindings) -> SectorResult:
         "manual/data/boundary_sadar/hydrogen_shell_exact_series.csv",
         "manual/data/boundary_sadar/lensing_ray_chiral_dec_walk.csv",
         "manual/data/boundary_sadar/native_closure_wave_dec_walk.csv",
+        "manual/data/boundary_sadar/packet_two_boundary_route_dec.csv",
         "manual/data/boundary_sadar/rest_energy_sadar_debris_atlas.csv",
         "manual/data/boundary_sadar/run_tumble_q4_dec_walk.csv",
         "manual/data/boundary_sadar/scoped_wire_and_moving_boundary_walk.csv",
@@ -6863,10 +7227,11 @@ dec verify_sector_boundary_sadar(fb: FrozenBindings) -> SectorResult:
         "manual/data/boundary_sadar/solar_o0_boundary_dec_audit.csv",
         "manual/data/boundary_sadar/sparc_pooled_primary_exact.csv",
         "manual/data/boundary_sadar/tau_five_boundary_sadar_trace.csv",
+        "manual/data/boundary_sadar/temporal_coupled_lineages_events_dec.csv",
         "manual/data/boundary_sadar/temporal_si_bridge_dec_ledger.csv",
         "manual/data/boundary_sadar/typed_map_joint_law_ledger.csv",
     ]
-    let bs_exp_rows = [7, 6, 8, 4, 10, 11, 20, 9, 14, 4, 8, 10, 21, 5, 8, 3, 1, 7, 9, 5]
+    let bs_exp_rows = [7, 6, 8, 8, 4, 10, 11, 20, 9, 14, 4, 8, 7, 10, 21, 5, 8, 3, 1, 7, 10, 9, 5]
     let sparc_paths = [
         "manual/data/sparc/DDO154_rotmod.dat",
         "manual/data/sparc/NGC2403_rotmod.dat",
@@ -6876,7 +7241,15 @@ dec verify_sector_boundary_sadar(fb: FrozenBindings) -> SectorResult:
     ]
     let _vf1 = verify_frozen_list(fb, bs_csvs)
     let _vf2 = verify_frozen_list(fb, sparc_paths)
-    let _vrc = verify_csv_row_counts_loop(bs_csvs, bs_exp_rows, 0, 20)
+    let _vrc = verify_csv_row_counts_loop(bs_csvs, bs_exp_rows, 0, 23)
+
+    let empty_l: [[num]] = []
+    let rc_raw = read_file("dec/vectors/rational_core.jsonl")
+    let rc_lines = collect_nonempty_lines_loop(split_lines(rc_raw), 0, len(split_lines(rc_raw)), empty_l)
+    let _vfam1 = verify_bs_cell_staircase_live()
+    let _vfam2 = verify_bs_temporal_live(rc_lines)
+    let _vfam3 = verify_bs_short_win_and_route_live()
+    let _vfam4 = verify_bs_closure_and_fusion_live(rc_lines)
 
     let t_rest = parse_csv(read_file("manual/data/boundary_sadar/rest_energy_sadar_debris_atlas.csv"))
     let _vr = verify_bs_rest_carriers_loop(t_rest, 0, 10)
@@ -6910,17 +7283,18 @@ dec verify_sector_boundary_sadar(fb: FrozenBindings) -> SectorResult:
         "boundary_sadar",
         "tier2_exact_data_verifier",
         "AUTHENTICATED_EXACT",
-        25,
-        273,
+        28,
+        332,
         [
-            json_kv_num("boundary_sadar_csvs_verified", 20), ", ",
+            json_kv_num("boundary_sadar_csvs_verified", 23), ", ",
+            json_kv_num("manual1_r04_family_rows_verified", 56), ", ",
             json_kv_num("rest_energy_carriers_verified", 10), ", ",
             json_kv_num("higgs_saddle_candidates_scanned", 20), ", ",
             json_kv_num("hydrogen_transitions_verified", 14), ", ",
             json_kv_num("sparc_pooled_bins_verified", 209),
         ],
     )
-    SectorResult("boundary_sadar", "tier2_exact_data_verifier", "AUTHENTICATED_EXACT", 1, 25, 273, summary)
+    SectorResult("boundary_sadar", "tier2_exact_data_verifier", "AUTHENTICATED_EXACT", 1, 28, 332, summary)
 
 # ============================================================================
 # Sector 17: cluster_sadar_live_tables (Tier 2, 24 Live CSVs + RC-047..052 + 60 Vectors)
@@ -7038,6 +7412,17 @@ dec verify_all_scale_pkt_step(tbl: CsvTable, odoc: JsonDoc, pkts: [num], idx: nu
 dec verify_live_all_scale_packets(tbl: CsvTable, rc_lines: [[num]]) -> num:
     let odoc = eval_vec_by_cid(rc_lines, "RC-047")
     let ev_id = jobj_req(odoc, odoc.root, "exact_value")
+    assert jreq_int(odoc, jobj_req(odoc, ev_id, "all_hinges_preserved")) == 1
+    assert jreq_int(odoc, jobj_req(odoc, ev_id, "all_rank_ratios_invariant")) == 1
+    assert jreq_int(odoc, jobj_req(odoc, ev_id, "same_trits_distinguished_by_crossing_history")) == 1
+    assert jreq_int(odoc, jobj_req(odoc, ev_id, "convention_vs_hinge_flip_distinguished")) == 1
+    let bwa = jreq_arr(odoc, jobj_req(odoc, ev_id, "boundary_window_audit"))
+    assert len(bwa) == 5
+    assert jreq_int(odoc, jobj_req(odoc, bwa[0], "signed_net_crossings")) == 0 and jreq_int(odoc, jobj_req(odoc, bwa[0], "total_crossings")) == 0 and jreq_str(odoc, jobj_req(odoc, bwa[0], "final_hinge_presentation")) == "AO"
+    assert jreq_int(odoc, jobj_req(odoc, bwa[1], "signed_net_crossings")) == 0 and jreq_int(odoc, jobj_req(odoc, bwa[1], "total_crossings")) == 2 and jreq_str(odoc, jobj_req(odoc, bwa[1], "final_hinge_presentation")) == "AO"
+    assert jreq_str(odoc, jobj_req(odoc, bwa[2], "normal_orientation")) == "outward" and jreq_int(odoc, jobj_req(odoc, bwa[2], "signed_net_crossings")) == -1 and jreq_int(odoc, jobj_req(odoc, bwa[2], "hinge_flip_count")) == 0 and jreq_str(odoc, jobj_req(odoc, bwa[2], "final_hinge_presentation")) == "AO"
+    assert jreq_str(odoc, jobj_req(odoc, bwa[3], "normal_orientation")) == "inward" and jreq_int(odoc, jobj_req(odoc, bwa[3], "signed_net_crossings")) == 1 and jreq_int(odoc, jobj_req(odoc, bwa[3], "hinge_flip_count")) == 0 and jreq_str(odoc, jobj_req(odoc, bwa[3], "final_hinge_presentation")) == "AO"
+    assert jreq_str(odoc, jobj_req(odoc, bwa[4], "normal_orientation")) == "outward" and jreq_int(odoc, jobj_req(odoc, bwa[4], "signed_net_crossings")) == -1 and jreq_int(odoc, jobj_req(odoc, bwa[4], "hinge_flip_count")) == 1 and jreq_str(odoc, jobj_req(odoc, bwa[4], "final_hinge_presentation")) == "OA"
     let pkts = jreq_arr(odoc, jobj_req(odoc, ev_id, "packets"))
     assert len(pkts) == 4 and len(tbl.rows) == 4
     verify_all_scale_pkts_loop(tbl, odoc, pkts, 0)
@@ -8017,6 +8402,16 @@ dec verify_kick_refl_step(tbl: CsvTable, odoc: JsonDoc, evs: [num], idx: num) ->
 dec verify_live_packet_kick_reflection(tbl: CsvTable, rc_lines: [[num]]) -> num:
     let odoc = eval_vec_by_cid(rc_lines, "RC-048")
     let ev_id = jobj_req(odoc, odoc.root, "exact_value")
+    assert jreq_int(odoc, jobj_req(odoc, ev_id, "all_conserved")) == 1
+    assert jreq_int(odoc, jobj_req(odoc, ev_id, "all_sadar_balanced")) == 1
+    assert jreq_int(odoc, jobj_req(odoc, ev_id, "matched_walk_operativity_Op")) == 1
+    let w_arr = jreq_arr(odoc, jobj_req(odoc, ev_id, "witnessed_walk_transitions"))
+    assert len(w_arr) == 5
+    assert jreq_str(odoc, jobj_req(odoc, w_arr[0], "record_role")) == "observed_walk_transition" and jreq_int(odoc, jobj_req(odoc, w_arr[0], "shell_observed_after")) == 2
+    assert jreq_str(odoc, jobj_req(odoc, w_arr[1], "record_role")) == "observed_walk_transition" and jreq_int(odoc, jobj_req(odoc, w_arr[1], "shell_observed_after")) == 3
+    assert jreq_str(odoc, jobj_req(odoc, w_arr[2], "record_role")) == "observed_walk_transition" and jreq_int(odoc, jobj_req(odoc, w_arr[2], "shell_observed_after")) == 2
+    assert jreq_str(odoc, jobj_req(odoc, w_arr[3], "record_role")) == "unclosed_walk_continuation" and jreq_int(odoc, jobj_req(odoc, w_arr[3], "post_contact_bip_count")) == 1 and odoc.nodes[jobj_req(odoc, w_arr[3], "shell_observed_after")].kind == JK_NULL
+    assert jreq_str(odoc, jobj_req(odoc, w_arr[4], "record_role")) == "unclosed_walk_continuation" and jreq_int(odoc, jobj_req(odoc, w_arr[4], "post_contact_bip_count")) == 0 and odoc.nodes[jobj_req(odoc, w_arr[4], "shell_observed_after")].kind == JK_NULL
     let evs = jreq_arr(odoc, jobj_req(odoc, ev_id, "events"))
     assert len(evs) == 11 and len(tbl.rows) == 11
     verify_kick_refl_loop(tbl, odoc, evs, 0)
@@ -8667,7 +9062,7 @@ dec verify_sector_provenance_quarantine(fb: FrozenBindings) -> SectorResult:
     SectorResult("provenance_quarantine", "tier3_provenance_guard", "UNRESOLVED_PROVENANCE_QUARANTINED", 1, 9, 20, summary)
 
 # ============================================================================
-# Public 18-Sector Dispatch & 163-File Manual Data Inventory Audit
+# Public 18-Sector Dispatch & 166-File Manual Data Inventory Audit
 # ============================================================================
 
 dec dispatch_sector_with_fb(fb: FrozenBindings, sector_id: [num]) -> SectorResult:
@@ -8817,6 +9212,7 @@ dec manual_data_161_files() -> [[num]]:
         "manual/data/boundary_sadar/all_scale_duon_wavelet_packets.csv",
         "manual/data/boundary_sadar/awareness_operativity_dec_walk.csv",
         "manual/data/boundary_sadar/cell_measures_staircase_fold_dec.csv",
+        "manual/data/boundary_sadar/contact_fusion_closure_control_dec.csv",
         "manual/data/boundary_sadar/coord0_hdt_maser_cluster_sadar.csv",
         "manual/data/boundary_sadar/coord0_hdt_qext_maser_comparison.csv",
         "manual/data/boundary_sadar/coordinate_phase_3d_dec_walk.csv",
@@ -8843,6 +9239,7 @@ dec manual_data_161_files() -> [[num]]:
         "manual/data/boundary_sadar/m3_anchor_transfer_live.csv",
         "manual/data/boundary_sadar/native_closure_wave_dec_walk.csv",
         "manual/data/boundary_sadar/packet_shell_kick_reflection.csv",
+        "manual/data/boundary_sadar/packet_two_boundary_route_dec.csv",
         "manual/data/boundary_sadar/qext_tau_and_precision_live.csv",
         "manual/data/boundary_sadar/rest_energy_fractal_accessors_live.csv",
         "manual/data/boundary_sadar/rest_energy_sadar_debris_atlas.csv",
@@ -8855,6 +9252,7 @@ dec manual_data_161_files() -> [[num]]:
         "manual/data/boundary_sadar/sparc_five_galaxy_summary_live.csv",
         "manual/data/boundary_sadar/sparc_pooled_primary_exact.csv",
         "manual/data/boundary_sadar/tau_five_boundary_sadar_trace.csv",
+        "manual/data/boundary_sadar/temporal_coupled_lineages_events_dec.csv",
         "manual/data/boundary_sadar/temporal_si_bridge_dec_ledger.csv",
         "manual/data/boundary_sadar/tetratrion_decay_and_hdt_shells.csv",
         "manual/data/boundary_sadar/typed_map_joint_law_ledger.csv",
@@ -8977,13 +9375,13 @@ dec manual_data_161_files() -> [[num]]:
 
 dec verify_manual_data_inventory() -> num:
     let m_files = manual_data_161_files()
-    assert len(m_files) == 161
-    let m_cnt = verify_sorted_inventory_loop(m_files, 0, 161)
+    assert len(m_files) == 164
+    let m_cnt = verify_sorted_inventory_loop(m_files, 0, 164)
     let r_files = [
         "cycle_shedding_summary.tex",
         "wavelet_shedding_simulation.csv",
     ]
     assert len(r_files) == 2
     let r_cnt = verify_sorted_inventory_loop(r_files, 0, 2)
-    assert m_cnt == 161 and r_cnt == 2
+    assert m_cnt == 164 and r_cnt == 2
     m_cnt + r_cnt

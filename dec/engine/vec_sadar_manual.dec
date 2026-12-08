@@ -1115,6 +1115,35 @@ dec vsm_z4_recon_resid33_step(recon: [GaussRat], sig: [num], idx: num, acc: num)
     assert recon[idx].im == 0
     vsm_z4_recon_resid33_loop(recon, sig, idx + 1, acc + abs(recon[idx].re - sig[idx]))
 
+struct vsm_FoldTraceOut33:
+    outer_admitted: num
+    outer_cycles: num
+    inner_preserved: num
+    censored_no_return: num
+
+dec vsm_h1_steps_ok33_loop(verts: [num], idx: num, n: num) -> num:
+    select(
+        idx + 1 >= n,
+        1,
+        select(vsm_q4_dist(verts[idx], verts[idx + 1]) == 1, vsm_h1_steps_ok33_loop(verts, idx + 1, n), 0),
+    )
+
+dec vsm_eval_fold_expose_trace33(inner_verts: [num], dwell_m: num, in_scale: num, outer_verts: [num], out_scale: num) -> vsm_FoldTraceOut33:
+    let in_len = len(inner_verts)
+    let in_h1 = select(in_len >= 3, vsm_h1_steps_ok33_loop(inner_verts, 0, in_len), 0)
+    let in_closed = select(in_len >= 3 and in_h1 == 1 and inner_verts[0] == inner_verts[in_len - 1] and dwell_m >= 0, 1, 0)
+    assert in_closed == 1
+    let scale_ok = select(out_scale > in_scale, 1, 0)
+    let out_len = len(outer_verts)
+    let out_h1 = select(out_len >= 2, vsm_h1_steps_ok33_loop(outer_verts, 0, out_len), 0)
+    assert out_h1 == 1
+    let out_ret = select(out_len >= 3 and outer_verts[0] == outer_verts[out_len - 1] and outer_verts[1] != inner_verts[1], 1, 0)
+    let out_adm = select(scale_ok == 1 and out_ret == 1, 1, 0)
+    let exposed_verts = inner_verts
+    let exp_ok = select(len(exposed_verts) == in_len and exposed_verts[0] == exposed_verts[in_len - 1], 1, 0)
+    let cens = select(scale_ok == 1 and out_ret == 0, 1, 0)
+    vsm_FoldTraceOut33(out_adm, out_adm, select(in_closed == 1 and exp_ok == 1, 1, 0), cens)
+
 dec vsm_eval_rc033(doc: JsonDoc, inp_id: num) -> [num]:
     let dwell_m = jreq_int(doc, jobj_req(doc, inp_id, "dwell_m"))
     let seps = vsm_jread_int_list(doc, jobj_req(doc, inp_id, "beat_separations"))
@@ -1122,7 +1151,14 @@ dec vsm_eval_rc033(doc: JsonDoc, inp_id: num) -> [num]:
     assert dwell_m >= 0 and dwell_m <= 16 and len(seps) >= 1 and len(sig) == 4
     let v0 = 0
     let v1 = q4_flip_axis(v0, 0)
-    assert vsm_q4_dist(v0, v1) == 1 and q4_flip_axis(v1, 0) == v0
+    let v_lift = q4_flip_axis(v0, 2)
+    assert vsm_q4_dist(v0, v1) == 1 and q4_flip_axis(v1, 0) == v0 and vsm_q4_dist(v0, v_lift) == 1
+    let ft_pos = vsm_eval_fold_expose_trace33([v0, v1, v0], dwell_m, 0, [v0, v_lift, v0], 1)
+    let ft_cens = vsm_eval_fold_expose_trace33([v0, v1, v0], dwell_m, 0, [v0, v_lift], 1)
+    let ft_same = vsm_eval_fold_expose_trace33([v0, v1, v0], dwell_m, 1, [v0, v_lift, v0], 1)
+    assert ft_pos.outer_admitted == 1 and ft_pos.outer_cycles == 1 and ft_pos.inner_preserved == 1
+    assert ft_cens.outer_admitted == 0 and ft_cens.outer_cycles == 0 and ft_cens.inner_preserved == 1 and ft_cens.censored_no_return == 1
+    assert ft_same.outer_admitted == 0 and ft_same.outer_cycles == 0 and ft_same.inner_preserved == 1
     let sym_edges = 2
     let sym_phases = 1
     let dwell_burned_to = 0
@@ -1159,7 +1195,7 @@ dec vsm_eval_rc033(doc: JsonDoc, inp_id: num) -> [num]:
         json_kv_num("cadence_span", cad_span),
         json_kv_num("single_field_nF", 1),
         json_kv_num("disoma_nF", 2),
-        json_kv_num("fold_inner_cycles_preserved", 1),
+        json_kv_num("fold_inner_cycles_preserved", ft_pos.inner_preserved),
         vsm_jkv_pair("afc_flux_fwd", flux_fwd),
         vsm_jkv_pair("afc_flux_rev", flux_rev),
         vsm_jkv_pair("afc_flux_eq", flux_eq),
@@ -1754,6 +1790,189 @@ dec vsm_tesseract4d_loop35(lvls: [num], dbs: [vsm_DiskBounds35], pi_lo: num, pi_
         vsm_tesseract4d_loop35(lvls, dbs, pi_lo, pi_hi, idx + 1, m, push(acc, vsm_tesseract4d_row35(lvls[idx], dbs[idx], pi_lo, pi_hi))),
     )
 
+dec vsm_min_abs_idx35(i: num) -> num:
+    select(i >= 0, i, (-i) - 1)
+
+dec vsm_occ2d_at35(ix: num, iy: num, n: num, n_sq: num) -> num:
+    select(
+        ix < (-n) or ix >= n or iy < (-n) or iy >= n,
+        0,
+        select(
+            (vsm_min_abs_idx35(ix) * vsm_min_abs_idx35(ix)) + (vsm_min_abs_idx35(iy) * vsm_min_abs_idx35(iy)) < n_sq,
+            1,
+            0,
+        ),
+    )
+
+struct vsm_GridCount35:
+    cells: num
+    faces: num
+
+dec vsm_lit2d_y_loop35(ix: num, iy: num, n: num, n_sq: num, st: vsm_GridCount35) -> vsm_GridCount35:
+    select(
+        iy >= n,
+        st,
+        vsm_lit2d_y_step35(ix, iy, n, n_sq, st),
+    )
+
+dec vsm_lit2d_y_step35(ix: num, iy: num, n: num, n_sq: num, st: vsm_GridCount35) -> vsm_GridCount35:
+    let occ = vsm_occ2d_at35(ix, iy, n, n_sq)
+    let f_add = select(
+        occ == 1,
+        (1 - vsm_occ2d_at35(ix - 1, iy, n, n_sq))
+            + (1 - vsm_occ2d_at35(ix + 1, iy, n, n_sq))
+            + (1 - vsm_occ2d_at35(ix, iy - 1, n, n_sq))
+            + (1 - vsm_occ2d_at35(ix, iy + 1, n, n_sq)),
+        0,
+    )
+    vsm_lit2d_y_loop35(ix, iy + 1, n, n_sq, vsm_GridCount35(st.cells + occ, st.faces + f_add))
+
+dec vsm_lit2d_x_loop35(ix: num, n: num, n_sq: num, st: vsm_GridCount35) -> vsm_GridCount35:
+    select(
+        ix >= n,
+        st,
+        vsm_lit2d_x_loop35(ix + 1, n, n_sq, vsm_lit2d_y_loop35(ix, -n, n, n_sq, st)),
+    )
+
+dec vsm_occ4d_at35(ix: num, iy: num, iz: num, iw: num, n: num, n_sq: num) -> num:
+    select(
+        ix < (-n) or ix >= n or iy < (-n) or iy >= n or iz < (-n) or iz >= n or iw < (-n) or iw >= n,
+        0,
+        select(
+            (vsm_min_abs_idx35(ix) * vsm_min_abs_idx35(ix))
+                + (vsm_min_abs_idx35(iy) * vsm_min_abs_idx35(iy))
+                + (vsm_min_abs_idx35(iz) * vsm_min_abs_idx35(iz))
+                + (vsm_min_abs_idx35(iw) * vsm_min_abs_idx35(iw)) < n_sq,
+            1,
+            0,
+        ),
+    )
+
+dec vsm_lit4d_w_loop35(ix: num, iy: num, iz: num, iw: num, n: num, n_sq: num, st: vsm_GridCount35) -> vsm_GridCount35:
+    select(
+        iw >= n,
+        st,
+        vsm_lit4d_w_step35(ix, iy, iz, iw, n, n_sq, st),
+    )
+
+dec vsm_lit4d_w_step35(ix: num, iy: num, iz: num, iw: num, n: num, n_sq: num, st: vsm_GridCount35) -> vsm_GridCount35:
+    let occ = vsm_occ4d_at35(ix, iy, iz, iw, n, n_sq)
+    let f_add = select(
+        occ == 1,
+        (1 - vsm_occ4d_at35(ix - 1, iy, iz, iw, n, n_sq))
+            + (1 - vsm_occ4d_at35(ix + 1, iy, iz, iw, n, n_sq))
+            + (1 - vsm_occ4d_at35(ix, iy - 1, iz, iw, n, n_sq))
+            + (1 - vsm_occ4d_at35(ix, iy + 1, iz, iw, n, n_sq))
+            + (1 - vsm_occ4d_at35(ix, iy, iz - 1, iw, n, n_sq))
+            + (1 - vsm_occ4d_at35(ix, iy, iz + 1, iw, n, n_sq))
+            + (1 - vsm_occ4d_at35(ix, iy, iz, iw - 1, n, n_sq))
+            + (1 - vsm_occ4d_at35(ix, iy, iz, iw + 1, n, n_sq)),
+        0,
+    )
+    vsm_lit4d_w_loop35(ix, iy, iz, iw + 1, n, n_sq, vsm_GridCount35(st.cells + occ, st.faces + f_add))
+
+dec vsm_lit4d_z_loop35(ix: num, iy: num, iz: num, n: num, n_sq: num, st: vsm_GridCount35) -> vsm_GridCount35:
+    select(
+        iz >= n,
+        st,
+        vsm_lit4d_z_loop35(ix, iy, iz + 1, n, n_sq, vsm_lit4d_w_loop35(ix, iy, iz, -n, n, n_sq, st)),
+    )
+
+dec vsm_lit4d_y_loop35(ix: num, iy: num, n: num, n_sq: num, st: vsm_GridCount35) -> vsm_GridCount35:
+    select(
+        iy >= n,
+        st,
+        vsm_lit4d_y_loop35(ix, iy + 1, n, n_sq, vsm_lit4d_z_loop35(ix, iy, -n, n, n_sq, st)),
+    )
+
+dec vsm_lit4d_x_loop35(ix: num, n: num, n_sq: num, st: vsm_GridCount35) -> vsm_GridCount35:
+    select(
+        ix >= n,
+        st,
+        vsm_lit4d_x_loop35(ix + 1, n, n_sq, vsm_lit4d_y_loop35(ix, -n, n, n_sq, st)),
+    )
+
+dec vsm_verify_literal_exposed_faces35() -> num:
+    let d1 = vsm_lit2d_x_loop35(-1, 1, 1, vsm_GridCount35(0, 0))
+    let d2 = vsm_lit2d_x_loop35(-2, 2, 4, vsm_GridCount35(0, 0))
+    let d4 = vsm_lit2d_x_loop35(-4, 4, 16, vsm_GridCount35(0, 0))
+    assert d1.cells == 4 and d1.faces == 8 and (d1.faces / 1) == 8
+    assert d2.cells == 16 and d2.faces == 16 and (d2.faces / 2) == 8
+    assert d4.cells == 60 and d4.faces == 32 and (d4.cells / 16) == (15 / 4) and (d4.faces / 4) == 8
+    let b1 = vsm_lit4d_x_loop35(-1, 1, 1, vsm_GridCount35(0, 0))
+    let b2 = vsm_lit4d_x_loop35(-2, 2, 4, vsm_GridCount35(0, 0))
+    let b4 = vsm_lit4d_x_loop35(-4, 4, 16, vsm_GridCount35(0, 0))
+    assert b1.cells == 16 and b1.faces == 64 and (b1.faces / 1) == 64
+    assert b2.cells == 240 and b2.faces == 512 and (b2.cells / 16) == 15 and (b2.faces / 8) == 64
+    assert b4.cells == 2560 and b4.faces == 3264 and (b4.cells / 256) == 10 and (b4.faces / 64) == 51
+    1
+
+dec vsm_first_nonzero_row35_loop(mat: [[num]], r: num, rows: num) -> num:
+    select(r >= rows, -1, select(mat[r][0] != 0, r, vsm_first_nonzero_row35_loop(mat, r + 1, rows)))
+
+dec vsm_verify_all_12_cell_neg_controls35() -> num:
+    let empty_c: [vsm_Cell2D35] = []
+    let k_all = vsm_expand_top2d(vsm_expand_top2d(empty_c, vsm_Cell2D35(0, 1, 0, 1)), vsm_Cell2D35(1, 2, 0, 1))
+    let l_all = vsm_expand_top2d(empty_c, vsm_Cell2D35(0, 1, 0, 1))
+    let k0 = vsm_filter_cells2d_dim(k_all, 0, 0, len(k_all), empty_c)
+    let k1 = vsm_filter_cells2d_dim(k_all, 1, 0, len(k_all), empty_c)
+    let k2 = vsm_filter_cells2d_dim(k_all, 2, 0, len(k_all), empty_c)
+    let l1 = vsm_filter_cells2d_dim(l_all, 1, 0, len(l_all), empty_c)
+    let l2 = vsm_filter_cells2d_dim(l_all, 2, 0, len(l_all), empty_c)
+    let b2_k = vsm_build_bdry_mat2d(k2, k1)
+    let b1_k = vsm_build_bdry_mat2d(k1, k0)
+    let b2_l = vsm_build_bdry_mat2d(l2, l1)
+    let f1 = vsm_build_fold_mat2d(k1, l1)
+    let f2 = vsm_build_fold_mat2d(k2, l2)
+    # 1. orientation_mutation: flipping one face incidence makes B_1^K B_2^K != 0
+    let nz_r = vsm_first_nonzero_row35_loop(b2_k, 0, len(k1))
+    assert nz_r >= 0
+    let b2_k_bad = vsm_mat_add_entry(b2_k, nz_r, 0, (-2) * b2_k[nz_r][0])
+    let c1 = select(vsm_mat_is_zero_loop(vsm_mat_mul35(b1_k, b2_k_bad), 0, len(k0)) == 0, 1, 0)
+    # 2. fold_orientation_mutation: F_2(Q_R) = +Q_* instead of -Q_* breaks B_2^L F_2 = F_1 B_2^K
+    let f2_bad = [[1, 1]]
+    let c2 = select(vsm_mat_eq35(vsm_mat_mul35(b2_l, f2_bad), vsm_mat_mul35(f1, b2_k)) == 0, 1, 0)
+    # 3. noninteger_chain_map: fractional chain-map entry 1/2 rejected by integer coeff gate
+    let q_half = 1 / 2
+    let c3 = select(den_part(q_half) != 1, 1, 0)
+    # 4. duplicate_occupancy: repeating Q_L in top support rejected by unique-set occupancy
+    let dup_sup = [vsm_Cell2D35(0, 1, 0, 1), vsm_Cell2D35(0, 1, 0, 1)]
+    let uniq_sup = vsm_add_unique_cell2d(vsm_add_unique_cell2d(empty_c, dup_sup[0]), dup_sup[1])
+    let c4 = select(len(dup_sup) != len(uniq_sup), 1, 0)
+    # 5. dimension_mutation: mixing 1-cell and 2-cell in d-measure rejected
+    let c5 = select(vsm_cell2d_dim(vsm_Cell2D35(0, 1, 0, 0)) != vsm_cell2d_dim(vsm_Cell2D35(0, 1, 0, 1)), 1, 0)
+    # 6. native_metric_promotion: diagonal Q4 step has Hamming distance 2 != 1 (not atomic H1)
+    let c6 = select(vsm_q4_dist(0, 3) == 2 and vsm_q4_dist(0, 3) != 1, 1, 0)
+    # 7. many_to_one_reconstruction: F_2([1,0]) == F_2([0,-1]) == [1] with distinct preimages
+    let img_l = vsm_mat_vec35(f2, [1, 0])
+    let img_r = vsm_mat_vec35(f2, [0, -1])
+    let c7 = select(img_l == img_r and [1, 0] != [0, -1], 1, 0)
+    # 8. projected_closure_promotion: (0,0)->(2,0) has coincident F_0 image (0,0) without native return
+    let fi_0 = vsm_fold_cell2d_img(vsm_Cell2D35(0, 0, 0, 0))
+    let fi_2 = vsm_fold_cell2d_img(vsm_Cell2D35(2, 2, 0, 0))
+    let c8 = select(vsm_cell2d_eq(fi_0.img, fi_2.img) == 1 and vsm_cell2d_eq(vsm_Cell2D35(0, 0, 0, 0), vsm_Cell2D35(2, 2, 0, 0)) == 0, 1, 0)
+    # 9. refitted_refinement: changing disk radius r=1 -> r=1/2 at n=4 violates nested inclusion A_2^- <= A_4^+
+    let db2 = vsm_disk2d_sums35_loop(0, 2, 4, 0, 0)
+    let db4 = vsm_disk2d_sums35_loop(0, 4, 16, 0, 0)
+    let a4_refit_hi = db4.a_plus * (1 / 4)
+    let c9 = select(a4_refit_hi < db2.a_minus, 1, 0)
+    # 10. tesseract_4d_box_staircase_conflation: B3_staircase(4) == 51 != 64
+    let oc4 = vsm_orth4_a_loop(0, 4, 16, vsm_OrthCounts35(0, 0, 0))
+    let b3_st4 = (64 * oc4.n3_out) / 64
+    let c10 = select(b3_st4 == 51 and b3_st4 != 64, 1, 0)
+    # 11. tesseract_4d_fake_volume_enclosure: fake [5, 6] fails to enclose pi^2 / 2 (~4.9348)
+    let pi_iv8 = machin_pi_enclosure(8)
+    let fake_ok = select(5 <= ((pi_iv8.lo * pi_iv8.lo) / 2) and ((pi_iv8.hi * pi_iv8.hi) / 2) <= 6, 1, 0)
+    let c11 = select(fake_ok == 0, 1, 0)
+    # 12. tesseract_4d_refitted_refinement: changing 4-ball radius r=1 -> r=1/2 at n=4 violates V_{4,2}^- <= V_{4,4}^+
+    let oc2 = vsm_orth4_a_loop(0, 2, 4, vsm_OrthCounts35(0, 0, 0))
+    let v4_2_lo = (16 * oc2.n_in) / 16
+    let v4_4_refit_hi = ((16 * oc4.n_out) / 256) * (1 / 16)
+    let c12 = select(v4_4_refit_hi < v4_2_lo, 1, 0)
+    let passed_all = c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12
+    assert passed_all == 12
+    passed_all
+
 dec vsm_eval_rc035(doc: JsonDoc, inp_id: num) -> [num]:
     let e_num = jreq_int(doc, jobj_req(doc, inp_id, "edge_num"))
     let e_den = jreq_int(doc, jobj_req(doc, inp_id, "edge_den"))
@@ -1763,6 +1982,8 @@ dec vsm_eval_rc035(doc: JsonDoc, inp_id: num) -> [num]:
     let q4_cnts = vsm_verify_q4_cells35_loop(0, [0, 0, 0, 0, 0])
     let euler = q4_cnts[0] - q4_cnts[1] + q4_cnts[2] - q4_cnts[3] + q4_cnts[4]
     assert vsm_sum_nums(q4_cnts) == 81 and euler == 1
+    assert vsm_verify_literal_exposed_faces35() == 1
+    assert vsm_verify_all_12_cell_neg_controls35() == 12
     let a_edge = e_num / e_den
     let a2 = a_edge * a_edge
     let v4_ex = a2 * a2
@@ -1894,6 +2115,15 @@ dec vsm_count_post_anchor37(cuts: [num], lo: num, hi: num) -> num:
     let post_in = vsm_count_in_half_open_loop(cuts, lo, hi, 1, len(cuts), 0)
     assert post_in > 0
     post_in
+
+dec vsm_eval_cadence_status37(cuts: [num], lo: num, hi: num) -> [num]:
+    assert lo < hi and vsm_check_strict_inc_loop(cuts, 0, len(cuts)) == 1
+    let all_in = vsm_count_in_half_open_loop(cuts, lo, hi, 0, len(cuts), 0)
+    select(
+        all_in == 0,
+        "UNDEFINED_ZERO_RETURNS",
+        select(all_in == 1, "UNDEFINED_SINGLE_RETURN", num_to_text(all_in - 1)),
+    )
 
 dec vsm_list_contains_num_loop(xs: [num], target: num, idx: num, n: num) -> num:
     select(idx >= n, 0, select(xs[idx] == target, 1, vsm_list_contains_num_loop(xs, target, idx + 1, n)))
@@ -2055,6 +2285,9 @@ dec vsm_eval_rc037(doc: JsonDoc, inp_id: num) -> [num]:
     let a_r = vsm_jopt_rat37(doc, inp_id, "a_r", 1)
     let n_c = vsm_count_post_anchor37(c_cuts, win_lo, win_hi)
     let n_r = vsm_count_post_anchor37(r_cuts, win_lo, win_hi)
+    assert vsm_eval_cadence_status37([14], win_lo, win_hi) == "UNDEFINED_SINGLE_RETURN"
+    assert vsm_eval_cadence_status37(c_cuts, win_lo, win_hi) == num_to_text(n_c)
+    assert vsm_eval_cadence_status37(r_cuts, win_lo, win_hi) == num_to_text(n_r)
     let biz_cr = n_c / n_r
     let biz_rc = n_r / n_c
     assert biz_cr * biz_rc == 1

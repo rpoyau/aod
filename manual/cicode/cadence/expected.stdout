@@ -1,0 +1,12 @@
+declaration aod.main.cadence_ratio sha256 ecfa278a6b40717014dd172db7a2d135a9780517d1634687eda81a6921bbba88 scope manual_one_cadence_consumer profile coupled_wavelet_reference
+case wide_forward kind ratio value 3/2 q_comp 3 q_ref 2 contacts 2 rcd 5
+case wide_swapped kind ratio value 2/3 q_comp 2 q_ref 3 contacts 2 rcd 7
+case clipped_forward kind ratio value 1/2 q_comp 1 q_ref 2 contacts 2 rcd 5
+case clipped_reversed kind ratio value 2 q_comp 2 q_ref 1 contacts 2 rcd 7
+case duplicate_return_idempotent kind ratio value 3/2 q_comp 3 q_ref 2 contacts 2 rcd 5
+case half_open_endpoints kind ratio value 1 q_comp 1 q_ref 1 contacts 2 rcd 5
+case wrong_partner_rejected kind stage_only value null q_comp 3 q_ref 2 contacts 1 rcd 2
+case conformance_positive kind ratio value 3/5 q_comp 3 q_ref 5 contacts 2 rcd 5
+case conformance_witnessed_zero kind ratio value 0 q_comp 0 q_ref 10 contacts 2 rcd 5
+case conformance_one_delivered_contact kind stage_only value null q_comp 0 q_ref 10 contacts 1 rcd 2
+case conformance_zero_reference kind unavailable value null q_comp 3 q_ref 0 contacts 2 rcd 5

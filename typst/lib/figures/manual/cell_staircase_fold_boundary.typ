@@ -277,16 +277,16 @@
   #aod-arc-arrow(13.13, 2.34, 0.31, 25.0, 325.0, stroke: 0.85pt + aod-pal.teal, head-len: 3.0, head-half: 1.4)
   #aod-text(13.13, 2.34, [$+Q_R$], size: 6.6pt, weight: "bold", box-w: 0.70, box-h: 0.26)
   // Axis vertices & K_2 summary
-  #aod-text(10.88, 2.95, [$x=0$], size: 6.6pt, box-w: 0.85, box-h: 0.24)
-  #aod-text(12.38, 2.95, [$x=1$], size: 6.6pt, box-w: 0.85, box-h: 0.24)
-  #aod-text(13.88, 2.95, [$x=2$], size: 6.6pt, box-w: 0.85, box-h: 0.24)
-  #aod-text(12.38, 3.18, [Pre-fold $K_2$: area $2 u^2$, exposed $partial = 6 u$], size: 6.6pt, box-w: 4.40, box-h: 0.24)
+  #aod-text(10.88, 2.91, [$x=0$], size: 6.5pt, box-w: 0.85, box-h: 0.22)
+  #aod-text(12.38, 2.91, [$x=1$], size: 6.5pt, box-w: 0.85, box-h: 0.22)
+  #aod-text(13.88, 2.91, [$x=2$], size: 6.5pt, box-w: 0.85, box-h: 0.22)
+  #aod-text(12.38, 3.19, [Pre-fold $K_2$: area $2 u^2$, exposed $partial = 6 u$], size: 6.5pt, box-w: 4.45, box-h: 0.24)
 
   // Fold arrow F from K_2 to L_2 = Q_*
-  #aod-arrow(11.24, 3.33, 11.24, 3.85, stroke: 1.15pt + aod-pal.purple)
-  #aod-text(11.06, 3.59, [$F$], size: 7.0pt, weight: "bold", anchor: "right", box-w: 0.55, box-h: 0.26)
-  #aod-text(11.46, 3.45, [$F_2(Q_L) = +Q_*$], size: 6.6pt, anchor: "left", box-w: 2.95, box-h: 0.24)
-  #aod-text(11.46, 3.73, [$F_2(Q_R) = -Q_*$ (orient. rev.)], size: 6.6pt, anchor: "left", box-w: 3.15, box-h: 0.24)
+  #aod-arrow(11.24, 3.36, 11.24, 3.86, stroke: 1.15pt + aod-pal.purple)
+  #aod-text(11.06, 3.61, [$F$], size: 7.0pt, weight: "bold", anchor: "right", box-w: 0.55, box-h: 0.26)
+  #aod-text(11.46, 3.47, [$F_2(Q_L) = +Q_*$], size: 6.5pt, anchor: "left", box-w: 2.95, box-h: 0.24)
+  #aod-text(11.46, 3.74, [$F_2(Q_R) = -Q_*$ (orient. rev.)], size: 6.5pt, anchor: "left", box-w: 3.15, box-h: 0.24)
 
   // Post-fold target L_2 = Q_* + retained-lineage summary
   #aod-box-tl(10.48, 3.92, 1.50, 0.92, [], stroke: 1.2pt + aod-pal.purple, fill: white, radius: 0pt)
@@ -296,10 +296,10 @@
 
   #aod-box-tl(
     12.12, 3.92, 2.42, 0.92,
-    [#text(size: 6.6pt)[
+    [#text(size: 6.5pt)[
       Top: $F_2(K_2) = 0$ \
       Support: $1 u^2$, $partial = 4 u$ \
-      Mult. $2$; lineage kept
+      Mult. $2$: IDs $Q_L, Q_R$
     ]],
     stroke: 0.70pt + aod-pal.purple,
     fill: white,
@@ -313,19 +313,19 @@
   #aod-boundary-wall(10.22, 5.26, 14.54, 5.26, stroke: 1.0pt + aod-pal.navy, hatch-side: 1, hatch-count: 8)
   #aod-box-tl(
     10.22, 5.48, 4.32, 2.60,
-    [#text(size: 6.6pt)[
+    [#text(size: 6.5pt)[
       *Falsifier audit ($B_(upright("audit"))$):* \
       *(1)* 4D: $B_(3,upright("stair"),32)^+ - 4 V_(4,32)^+ = #r32.B3_stair_minus_4V4plus > 0$ ($!= 2 pi^2$). \
       *(2)* 2D: $C_(32) r - 2 A_(32)^+ = #r32.Cr_minus_2Aplus > 0$ ($C_n = 8$). \
-      *(3)* Fold: mutating $F_2(Q_R)$ breaks $B_d^L F_d = F_(d-1) B_d^K$. \
-      *(4)* Scope: Machin $pi$ stays in $B_(upright("ext"))$, never $B_(upright("core"))$.
+      *(3)* Fold ($2->1 u^2$, $6->4 u$, separate from enclosure): wrong sign breaks $B_d^L F_d = F_(d-1) B_d^K$. \
+      *(4)* Typing: geometric $pi$ ($tau = 2 pi$) in $B_(upright("ext")) !=$ support $Pi$.
     ]],
     stroke: 0.8pt + aod-pal.navy,
     fill: white,
     radius: 3pt,
     inset: 4pt,
     align-mode: left + horizon,
-    leading: 0.38em,
+    leading: 0.36em,
   )
 
   // =========================================================================

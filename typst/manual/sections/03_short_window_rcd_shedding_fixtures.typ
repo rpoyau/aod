@@ -359,12 +359,12 @@ is supplied.
 
 == Five-boundary short-window clipping and shedding D.E.C. ledger <manual:short-window:dec-clipping-ledger>
 
-#aod-paragraph[Setup and engine verification (#raw("RC-038")).]
+#aod-paragraph[Setup, single-channel clipping (#raw("RC-038")), and two-boundary routed packet witness.]
 Declare the short-window clipping and enclosure boundary stack
 
 #math.equation(block: true, numbering: none, $ B_(upright("core")) arrow.r B_(omega) arrow.r B_(upright("close")) arrow.r B_(upright("shed")) arrow.r B_(upright("ext")). $)
 
-Vector #raw("RC-038") (#raw("dec_short_window_rcd_clipping")), verified alongside
+Vector #raw("RC-038") (#raw("dec_short_window_rcd_clipping")), verified cell-for-cell alongside
 #raw("RC-030") by #raw("dec-engine --sector boundary_sadar --verify-vectors --check-zero-float") in
 #raw("manual/data/boundary_sadar/short_window_rcd_dec_ledger.csv"), evaluates exact
 single-channel window clipping $rho^D_(omega) = min (R D, bar.v omega bar.v )$,
@@ -372,9 +372,25 @@ active pressure $p^D = 3 rho^D_(omega)$, pending overhang
 $Q^D = 3 max (0, R D - bar.v omega bar.v )$, and odd-window shedding
 $X_(upright("shedding")) = max (0, p^D - C_(upright("close")) )$ across $1":"2$
 ($R D = 9$), $3":"3$ ($R D = 61$), and $3":"4$ ($R D = 137$). Every row satisfies
-exact integer conservation $p^D + Q^D = 3 R D$ ($27$, $183$, and $411$), while
-positive shedding $X_(upright("shedding")) = 3$ activates uniquely on the full odd
-Dimonon window $(1":"2, bar.v omega bar.v = 9)$ exceeding $sans("C")_8 = 24$.
+exact integer conservation $p^D + Q^D = 3 R D$ ($27$, $183$, and $411$): $(1":"2, bar.v omega bar.v = 9)$
+gives $(p^D, Q^D, C_(upright("close")), X_(upright("shedding"))) = (27, 0, 24, 3)$ exceeding
+$sans("C")_8 = 24$, whereas $(1":"2, bar.v omega bar.v = 6)$ clips to $(18, 9, 18, 0)$.
+
+Because #raw("RC-038"), #raw("RC-047"), and #raw("RC-048") (#secref("manual:dec-ledger:packet-kick-reflection"))
+are separate scoped declarations without a shared historical route, Panels (c)–(d) of
+#figref("fig:manual-short-window-boundary-feynman") bind the dedicated D0 two-boundary routed
+packet ledger #raw("manual/data/boundary_sadar/packet_two_boundary_route_dec.csv"): on matched
+window $(0, 12]$ under outward normals $hat(n)_(upright("out"))$ on both
+$partial_T R_(upright("emit"))$ and $partial_T R_(upright("rec"))$ from prior origin
+#raw("W_emit_parent_S3") (#raw("cert_emit@k2;cert_emit@k4")), one packet identity
+#raw("pkt_route_E2_01") links committed sender exit $+ 1$ at cut $9$ ($SADARop_(upright("out")) = + 5$,
+$Delta SADARop_(upright("emit")) = - 5$) through route $gamma_(upright("shed"))$ to recipient
+entry $- 1$ at cut $10$ ($SADARop_(upright("in")) = - 5$, $0_H$ preserved) and seated duad
+retention at cut $12$ (#raw("cert_rec@k11;cert_rec@k12"), retained burden $27$,
+$Delta SADARop_(upright("rec")) = + 5$). Matched seat-blocked reflection #raw("pkt_ctrl_refl_02")
+records $- 1$ at cut $10$ and $+ 1$ at cut $12$ (net $0$, retained burden $0$, #raw("NONE")
+recipient certificates), while the $(0, 6]$ truncated control #raw("pkt_ctrl_trunc_03")
+retains pending overhang $Q^D = 9$ with zero boundary crossings.
 
 #figure(
   kind: image, [
@@ -409,5 +425,7 @@ Dimonon window $(1":"2, bar.v omega bar.v = 9)$ exceeding $sans("C")_8 = 24$.
   ],
   caption: [Engine-bound short-window RCD clipping, overhang conservation, and odd-window shedding D.E.C. ledger (#raw("RC-038"), live from #raw("short_window_rcd_dec_ledger.csv")).],
 ) <tab:manual-short-window-dec-ledger>
+
+#aod-provenance[#secref("manual:short-window:scope")\; #secref("manual:dec-ledger:packet-kick-reflection")\; #figref("fig:manual-short-window-boundary-feynman")\; #tabref("tab:manual-short-window-dec-ledger").]
 
 

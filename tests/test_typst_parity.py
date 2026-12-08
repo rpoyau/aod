@@ -121,6 +121,10 @@ def test_typst_evaluation_policy_pins_templates_and_constrains_content():
             '#aod-flowchart(width: 10.0cm, height: 5.0cm, '
             '((id: "a", x: 5.0cm, y: 12.0cm, w: 2.0cm, h: 1.0cm, body: [A]),), ())\n'
         ),
+        "listing_outside_allowlist": '#aod-cicode-listing("/etc/passwd")\n',
+        "listing_traversal": '#aod-cicode-listing("/manual/cicode/rc035/../example.ci")\n',
+        "listing_missing_file": '#aod-cicode-listing("/manual/cicode/rc035/nonexistent.ci")\n',
+        "worked_block_bad_arg": '#aod-worked-block(breakable: 1)[x]\n',
     }
     for name, body in rejected.items():
         violations, _ = vp._content_policy_violations("typst/sections/x.typ", head + body, set())
@@ -134,6 +138,11 @@ def test_typst_evaluation_policy_pins_templates_and_constrains_content():
             '((id: "a", x: 5.0cm, y: 1.0cm, w: 3.0cm, h: 1.0cm, body: [A]), '
             '(id: "b", x: 5.0cm, y: 3.5cm, w: 3.0cm, h: 1.0cm, body: [B])), '
             '((from: "a", to: "b"),))\n'
+        ),
+        "worked_cicode_listing": (
+            '#aod-worked-block[\n'
+            '  #aod-cicode-listing("/manual/cicode/rc035/example.ci")\n'
+            ']\n'
         ),
     }
     for name, body in accepted.items():
@@ -169,12 +178,16 @@ def test_typst_source_negative_controls_reject_mutations(tmp_path):
     def make_tree(dest: Path) -> Path:
         for d in ("typst", "scripts"):
             shutil.copytree(ROOT / d, dest / d, ignore=shutil.ignore_patterns("__pycache__"))
+        if (ROOT / "cicode").is_dir():
+            shutil.copytree(ROOT / "cicode", dest / "cicode")
         shutil.copy2(ROOT / "refs.bib", dest / "refs.bib")
         (dest / "manual").mkdir()
         shutil.copy2(ROOT / "manual" / "refs.bib", dest / "manual" / "refs.bib")
         shutil.copytree(ROOT / "figures_jpg", dest / "figures_jpg")
         shutil.copytree(ROOT / "manual" / "figures", dest / "manual" / "figures")
         shutil.copytree(ROOT / "manual" / "data", dest / "manual" / "data")
+        if (ROOT / "manual" / "cicode").is_dir():
+            shutil.copytree(ROOT / "manual" / "cicode", dest / "manual" / "cicode")
         return dest
 
     def check_src(tree: Path):
@@ -367,13 +380,13 @@ def test_typst_evaluated_build_pdfs_and_compiler_negative_controls(tmp_path):
     vp = _load_module("aod_verify_typst_parity", "scripts/verify_typst_parity.py")
     outdir = tmp_path / "typst_eval"
     res = vp.verify_evaluated_and_rendered(ROOT, typst_bin, outdir, check_generated_latex=False)
-    assert res["main_labels_verified"] == 478
-    assert res["manual_labels_verified"] == 302
+    assert res["main_labels_verified"] == 479
+    assert res["manual_labels_verified"] == 305
     assert res["equation_numbering"]["main"]["numbered_block_equations"] == 199
     assert res["equation_numbering"]["main"]["unlabeled_numbered_equations"] == 0
     assert res["equation_numbering"]["manual"]["numbered_block_equations"] == 19
     assert res["equation_numbering"]["manual"]["unlabeled_numbered_equations"] == 0
-    assert res["manual_mainrefs_verified"] == 257
+    assert res["manual_mainrefs_verified"] == 262
     assert res["main_bib_entries"] == 10
     assert res["manual_bib_entries"] == 43
     assert res["cli_commands_verified_verbatim"] >= 9
@@ -384,7 +397,7 @@ def test_typst_evaluated_build_pdfs_and_compiler_negative_controls(tmp_path):
     assert delivery["delivered_peer_pdf"] == "main.pdf"
     assert delivery["peer_pdf_sha256_verified"] is True
     assert delivery["stale_peer_pdf_links"] == 0
-    assert delivery["all_target_page_anchors_verified"] == 257
+    assert delivery["all_target_page_anchors_verified"] == 262
     assert delivery["witness_main_eq33"]["pdf_destination"].startswith("main.pdf#page=")
 
     paint = res["rendered_text_paint"]
@@ -540,14 +553,14 @@ def test_phase2_export_typst_figures_vector_pdf_determinism_and_png(tmp_path):
     rt2: dict = {}
     m1 = exp.export_figures(ROOT, out1, fmt="pdf", typst_bin=typst_bin, runtime_out=rt1)
     m2 = exp.export_figures(ROOT, out2, fmt="pdf", typst_bin=typst_bin, runtime_out=rt2)
-    assert len(m1["figures"]) == 55
+    assert len(m1["figures"]) == 56
     assert m1 == m2
     assert "typst_version" not in m1
     assert "removed_outputs" not in m1
     assert m1["background"] == "white"
     assert isinstance(m1["font_families"], dict)
     assert rt1["typst_version"] and rt1["pypdf_version"]
-    assert len(rt1["figures"]) == 55
+    assert len(rt1["figures"]) == 56
     for d, rtd in zip(m1["figures"], rt1["figures"]):
         assert d["page_count"] == 1
         assert d["raster_image_xobjects"] == 0
@@ -594,7 +607,11 @@ def test_phase2_typ2tex_clean_room_determinism_propagation_and_fail_closed(tmp_p
     shutil.copytree(ROOT / "typst", sb / "typst")
     shutil.copytree(ROOT / "figures_jpg", sb / "figures_jpg")
     shutil.copy2(ROOT / "wavelet_shedding_simulation.csv", sb / "wavelet_shedding_simulation.csv")
+    if (ROOT / "cicode").is_dir():
+        shutil.copytree(ROOT / "cicode", sb / "cicode")
     (sb / "manual").mkdir()
+    if (ROOT / "manual/cicode").is_dir():
+        shutil.copytree(ROOT / "manual/cicode", sb / "manual/cicode")
     shutil.copytree(ROOT / "manual/figures", sb / "manual/figures")
     shutil.copytree(ROOT / "manual/data", sb / "manual/data", ignore=shutil.ignore_patterns("*.tex"))
     shutil.copy2(ROOT / "refs.bib", sb / "refs.bib")
@@ -1017,12 +1034,16 @@ def test_p7_gate_b_pins_compacted_main_math_seq_and_qualifiers(tmp_path):
     def make_tree(dest: Path) -> Path:
         for d in ("typst", "scripts"):
             shutil.copytree(ROOT / d, dest / d, ignore=shutil.ignore_patterns("__pycache__"))
+        if (ROOT / "cicode").is_dir():
+            shutil.copytree(ROOT / "cicode", dest / "cicode")
         shutil.copy2(ROOT / "refs.bib", dest / "refs.bib")
         (dest / "manual").mkdir()
         shutil.copy2(ROOT / "manual" / "refs.bib", dest / "manual" / "refs.bib")
         shutil.copytree(ROOT / "figures_jpg", dest / "figures_jpg")
         shutil.copytree(ROOT / "manual" / "figures", dest / "manual" / "figures")
         shutil.copytree(ROOT / "manual" / "data", dest / "manual" / "data")
+        if (ROOT / "manual" / "cicode").is_dir():
+            shutil.copytree(ROOT / "manual" / "cicode", dest / "manual" / "cicode")
         return dest
 
     # 1. Swap two baseline math ASTs in a compacted Main unit: same math set, different sequence SHA-256!
@@ -1059,8 +1080,12 @@ def test_p7_gate_b_rejects_one_token_tex_corruption(tmp_path):
     sb_tex = tmp_path / "corrupt_gen_tex"
     for d in ("typst", "scripts", "latex"):
         shutil.copytree(ROOT / d, sb_tex / d, ignore=shutil.ignore_patterns("__pycache__"))
+    if (ROOT / "cicode").is_dir():
+        shutil.copytree(ROOT / "cicode", sb_tex / "cicode")
     shutil.copy2(ROOT / "refs.bib", sb_tex / "refs.bib")
     (sb_tex / "manual").mkdir()
+    if (ROOT / "manual" / "cicode").is_dir():
+        shutil.copytree(ROOT / "manual" / "cicode", sb_tex / "manual" / "cicode")
     shutil.copy2(ROOT / "manual" / "refs.bib", sb_tex / "manual" / "refs.bib")
     shutil.copytree(ROOT / "figures_jpg", sb_tex / "figures_jpg")
     shutil.copytree(ROOT / "manual" / "figures", sb_tex / "manual" / "figures")
@@ -1173,7 +1198,7 @@ def test_p7_gate_c_baseline_pdf_post_baseline_helpers(tmp_path):
         f"cites [2] {man_extras} and [10]",
         peer_body_s=f"cites [2] {man_extras.replace(', ', ',')} and [10]",
     )
-    assert len(c_man) == 11
+    assert len(c_man) == 14
     with pytest.raises(ValueError, match="post-baseline delta mismatch"):
         vp._verify_rendered_citation_sequence("manual", "cites [2]", f"cites [2] {man_extras} [99]")
 
@@ -1423,7 +1448,7 @@ def test_p7_gate_c_generated_latex_anchor_numbers_match_registry():
     vp = _load_module("aod_verify_typst_parity", "scripts/verify_typst_parity.py")
     gen_main_anchors = vp._extract_tex_baseline_anchor_numbers(ROOT / "latex", "main")
     main_reg = json.loads((ROOT / "typst/lib/main_registry.json").read_text(encoding="utf-8"))
-    assert len(gen_main_anchors) == len(main_reg["entries"]) == 460
+    assert len(gen_main_anchors) == len(main_reg["entries"]) == 479
     for lbl, ent in main_reg["entries"].items():
         assert gen_main_anchors[lbl] == (ent["kind"], str(ent["number"])), lbl
 

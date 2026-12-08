@@ -29,7 +29,7 @@
   #aod-figure-header(
     fig-width-cm,
     [Master prediction-test & fixture registry: self-hosted dec engine & live CSV firewall],
-    subtitle: [All $18$ Manual units bound to $#n-total$ locked golden vectors (RC-001..#rc-last, SD-001..#sd-last), $163$ covered files, & $44$ boundary-SADAR CSVs.],
+    subtitle: [All $18$ Manual units bound to $#n-total$ locked golden vectors (RC-001..#rc-last, SD-001..#sd-last), $166$ covered files, & $47$ boundary-SADAR CSVs.],
     top-y: 0.26,
     pad-x: 0.35,
     title-size: 9.4pt,
@@ -60,7 +60,7 @@
     [#text(size: 6.55pt)[
       *Canonical dec-engine:* \
       $#n-sectors$ Manual 1 sectors \
-      $163$ covered data files \
+      $166$ covered data files \
       $#n-total slash #n-total$ golden vectors \
       Zero floats, deterministic
     ]],
@@ -76,7 +76,7 @@
     [#text(size: 6.8pt)[
       *Golden-vector & live-table invariants:* \
       *(1)* $#n-rc$ rational-core vectors (RC-001..#rc-last) + $#n-sd$ symbolic/display vectors (SD-001..#sd-last) $= #n-total$ locked vectors. \
-      *(2)* $44$ deterministic CSVs under boundary\_sadar ($20$ frozen Sector-16 + $24$ live Sector-17 tables; $#n-re$ rest-energy carriers, $#n-so$ solar O0 scopes, $53$ live CSV table bindings). \
+      *(2)* $47$ deterministic CSVs under boundary\_sadar ($23$ frozen Sector-16 + $24$ live Sector-17 tables; $#n-re$ rest-energy carriers, $#n-so$ solar O0 scopes, $53$ live CSV table bindings). \
       *(3)* Pre-freeze native candidate selection precedes every $sans("Q")_(upright("ext"))$ target join.
     ]],
     stroke: 0.8pt + aod-pal.navy,

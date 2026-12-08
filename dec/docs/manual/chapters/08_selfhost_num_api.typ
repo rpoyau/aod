@@ -9,14 +9,14 @@ by the self-hosted `dec_docgen` static libc-free ELF64 binary.
 
 == Module #text(font: ("Latin Modern Mono", "DejaVu Sans Mono"), size: 0.88em)[dec/stdlib/chamber.dec] <sec:num-api-1>
 
-Source SHA-256: `0699c6c5ef4998c8130f59072696fd9d8de5f060e1a7f6a42435f6664715ac29` (1 consts, 2 enums, 18 structs, 28 decs).
+Source SHA-256: `6c096bd3474d560a5e037234c30b6b9bc3f1e1341fe856655c50939ff63bfbe2` (1 consts, 2 enums, 18 structs, 28 decs).
 
 #block(width: 100%)[
   #set text(size: 7.9pt)
   #show raw: set text(size: 7.9pt)
   #set par(justify: false)
   #table(
-    columns: (13%, 28%, 59%),
+    columns: (9%, 35%, 56%),
     align: (left, left, left),
     table.header(toprule, [*Kind*], [*Symbol*], [*Declaration*], midrule),
     [`const`], [`DIGEST_MOD`], [`const DIGEST_MOD: num = 1000000000000000003`],
@@ -74,14 +74,14 @@ Source SHA-256: `0699c6c5ef4998c8130f59072696fd9d8de5f060e1a7f6a42435f6664715ac2
 
 == Module #text(font: ("Latin Modern Mono", "DejaVu Sans Mono"), size: 0.88em)[dec/stdlib/cluster_sadar.dec] <sec:num-api-2>
 
-Source SHA-256: `93a5c34fcbd492c55348f03a38b87037dd3c5fb1e2c29bd077cffeb0b12e2018` (10 consts, 5 enums, 21 structs, 51 decs).
+Source SHA-256: `1707cba4169dc3ed3820865d1ed3e7c8ff6bc8b313a9ca9be60eec8aee1bb7ef` (10 consts, 5 enums, 23 structs, 70 decs).
 
 #block(width: 100%)[
   #set text(size: 7.9pt)
   #show raw: set text(size: 7.9pt)
   #set par(justify: false)
   #table(
-    columns: (13%, 28%, 59%),
+    columns: (9%, 35%, 56%),
     align: (left, left, left),
     table.header(toprule, [*Kind*], [*Symbol*], [*Declaration*], midrule),
     [`const`], [`PI_12`], [`const PI_12: num = 4`],
@@ -171,6 +171,27 @@ Source SHA-256: `93a5c34fcbd492c55348f03a38b87037dd3c5fb1e2c29bd077cffeb0b12e201
     [`dec`], [`eval_single_control_reos`], [`dec eval_single_control_reos(n_33: num, n_34: num, n_12: num, l_2: num)` #box[`-> SingleControlReosAudit`]],
     [`dec`], [`eval_matched_reos_response`], [`dec eval_matched_reos_response(rho_1: num, ctrl_1: num, rho_2: num, ctrl_2: num)` #box[`-> num`]],
     [`dec`], [`eval_po210_boundary_decay_balance`], [`dec eval_po210_boundary_decay_balance()` #box[`-> Po210BoundaryDecayAudit`]],
+    [`struct`], [`Coord0ShorthandSpec`], [`struct Coord0ShorthandSpec`],
+    [`struct`], [`ContactFusionRungAudit`], [`struct ContactFusionRungAudit`],
+    [`dec`], [`coord0_default_group_m`], [`dec coord0_default_group_m(a: num)` #box[`-> num`]],
+    [`dec`], [`coord0_default_l`], [`dec coord0_default_l(a: num)` #box[`-> num`]],
+    [`dec`], [`shorthand_is_elidable`], [`dec shorthand_is_elidable(a: num, b: num, c: num, enclosure_l: num, yro: num)` #box[`-> num`]],
+    [`dec`], [`eval_coord0_shorthand_spec`], [`dec eval_coord0_shorthand_spec(a: num, b: num, c: num, enclosure_l: num, yro: num)` #box[`-> Coord0ShorthandSpec`]],
+    [`dec`], [`cs_uint_digits_rev`], [`dec cs_uint_digits_rev(n: num, acc: [num])` #box[`-> [num]`]],
+    [`dec`], [`cs_rev_nums_loop`], [`dec cs_rev_nums_loop(src: [num], idx: num, acc: [num])` #box[`-> [num]`]],
+    [`dec`], [`cs_format_uint`], [`dec cs_format_uint(n: num)` #box[`-> [num]`]],
+    [`dec`], [`format_coord0_full_shorthand`], [`dec format_coord0_full_shorthand(a: num, b: num, c: num, enclosure_l: num, yro: num)` #box[`-> [num]`]],
+    [`dec`], [`format_coord0_compact_shorthand`], [`dec format_coord0_compact_shorthand(a: num, b: num, c: num, enclosure_l: num, yro: num)` #box[`-> [num]`]],
+    [`dec`], [`cs_find_code_loop`], [`dec cs_find_code_loop(buf: [num], target: num, pos: num, n: num)` #box[`-> num`]],
+    [`dec`], [`cs_parse_uint_loop`], [`dec cs_parse_uint_loop(buf: [num], pos: num, n: num, acc: num)` #box[`-> num`]],
+    [`dec`], [`cs_parse_uint_step`], [`dec cs_parse_uint_step(buf: [num], pos: num, n: num, acc: num)` #box[`-> num`]],
+    [`dec`], [`cs_parse_uint_slice`], [`dec cs_parse_uint_slice(buf: [num], lo: num, hi: num)` #box[`-> num`]],
+    [`dec`], [`cs_ends_with_yro`], [`dec cs_ends_with_yro(buf: [num])` #box[`-> num`]],
+    [`dec`], [`parse_coord0_shorthand`], [`dec parse_coord0_shorthand(expr: [num])` #box[`-> Coord0ShorthandSpec`]],
+    [`dec`], [`verify_coord0_shorthand_roundtrip`], [`dec verify_coord0_shorthand_roundtrip(expr: [num])` #box[`-> Coord0ShorthandSpec`]],
+    [`dec`], [`compressed_branch_support`], [`dec compressed_branch_support(sp: Coord0ShorthandSpec)` #box[`-> num`]],
+    [`dec`], [`eval_contact_fusion_rung`], [`dec eval_contact_fusion_rung(expr_f: [num], expr_g: [num], rebalance_expr: [num], c_close_decl: num, p_d_decl: num)` #box[`-> ContactFusionRungAudit`]],
+    [`dec`], [`eval_contact_fusion_rung_witnessed`], [`dec eval_contact_fusion_rung_witnessed(expr_f: [num], expr_g: [num], rebalance_expr: [num], c_close_decl: num, p_d_decl: num, recipient_id: [num], route_witness: [num], admission_witness: num)` #box[`-> ContactFusionRungAudit`]],
     bottomrule,
   )
 ]
@@ -184,7 +205,7 @@ Source SHA-256: `a49c3a1ad8f9da4fab5aaeb33668def4df16c18cb7d246158f9dec99e096edd
   #show raw: set text(size: 7.9pt)
   #set par(justify: false)
   #table(
-    columns: (13%, 28%, 59%),
+    columns: (9%, 35%, 56%),
     align: (left, left, left),
     table.header(toprule, [*Kind*], [*Symbol*], [*Declaration*], midrule),
     [`struct`], [`CsvTable`], [`struct CsvTable`],
@@ -226,7 +247,7 @@ Source SHA-256: `a275b4c40acf7eead02bd71dc0f1d923d6bada87ce6666148b25b31da114106
   #show raw: set text(size: 7.9pt)
   #set par(justify: false)
   #table(
-    columns: (13%, 28%, 59%),
+    columns: (9%, 35%, 56%),
     align: (left, left, left),
     table.header(toprule, [*Kind*], [*Symbol*], [*Declaration*], midrule),
     [`struct`], [`GaussRat`], [`struct GaussRat`],
@@ -278,7 +299,7 @@ Source SHA-256: `535412016d42f7f1a35387283d7c508b059d66b9c8d44a67ec82f4034e5f587
   #show raw: set text(size: 7.9pt)
   #set par(justify: false)
   #table(
-    columns: (13%, 28%, 59%),
+    columns: (9%, 35%, 56%),
     align: (left, left, left),
     table.header(toprule, [*Kind*], [*Symbol*], [*Declaration*], midrule),
     [`const`], [`JK_NULL`], [`const JK_NULL: num = 0`],
@@ -384,7 +405,7 @@ Source SHA-256: `b8df59b992cf4a50b6d9fe353f97c1d9dd55e7d248902643801106f10cab578
   #show raw: set text(size: 7.9pt)
   #set par(justify: false)
   #table(
-    columns: (13%, 28%, 59%),
+    columns: (9%, 35%, 56%),
     align: (left, left, left),
     table.header(toprule, [*Kind*], [*Symbol*], [*Declaration*], midrule),
     [`struct`], [`Q4EnsembleCounts`], [`struct Q4EnsembleCounts`],
@@ -411,7 +432,7 @@ Source SHA-256: `e573d13f3fb8ac7e81ce0f4fd3d190e99a8ba126ded4314fb5f71ee35f4a6e3
   #show raw: set text(size: 7.9pt)
   #set par(justify: false)
   #table(
-    columns: (13%, 28%, 59%),
+    columns: (9%, 35%, 56%),
     align: (left, left, left),
     table.header(toprule, [*Kind*], [*Symbol*], [*Declaration*], midrule),
     [`struct`], [`ParseNumOut`], [`struct ParseNumOut`],
@@ -460,7 +481,7 @@ Source SHA-256: `35fd1fdc4a7b87da0747b2addec79511e4f90e286bd2bbdeebe42d2d8b8ac9e
   #show raw: set text(size: 7.9pt)
   #set par(justify: false)
   #table(
-    columns: (13%, 28%, 59%),
+    columns: (9%, 35%, 56%),
     align: (left, left, left),
     table.header(toprule, [*Kind*], [*Symbol*], [*Declaration*], midrule),
     [`enum`], [`Q4Parity`], [`enum Q4Parity`],
@@ -487,7 +508,7 @@ Source SHA-256: `974083c324bf0038a7c664b6cfbb8c3fc630ef9f9a2f81bf175e1fbcfb1240f
   #show raw: set text(size: 7.9pt)
   #set par(justify: false)
   #table(
-    columns: (13%, 28%, 59%),
+    columns: (9%, 35%, 56%),
     align: (left, left, left),
     table.header(toprule, [*Kind*], [*Symbol*], [*Declaration*], midrule),
     [`struct`], [`SupportForm`], [`struct SupportForm`],
@@ -514,7 +535,7 @@ Source SHA-256: `bfe0d349b180bf7a0f98f0a970ffc4c9f14e595b7331f8a989ba07829b328c2
   #show raw: set text(size: 7.9pt)
   #set par(justify: false)
   #table(
-    columns: (13%, 28%, 59%),
+    columns: (9%, 35%, 56%),
     align: (left, left, left),
     table.header(toprule, [*Kind*], [*Symbol*], [*Declaration*], midrule),
     [`const`], [`MODEL_STATUS_TAG`], [`const MODEL_STATUS_TAG: [num] = "DECLARED_SANDBOX_DEC_MODEL_NOT_S3_AUTHENTICATED"`],
@@ -583,7 +604,7 @@ Source SHA-256: `7c91c6916ca1464128dfda1a9b0f57c9d47efd221ccfde478ca9d0128e8690b
   #show raw: set text(size: 7.9pt)
   #set par(justify: false)
   #table(
-    columns: (13%, 28%, 59%),
+    columns: (9%, 35%, 56%),
     align: (left, left, left),
     table.header(toprule, [*Kind*], [*Symbol*], [*Declaration*], midrule),
     [`const`], [`COORD0_ALPHA_BEAT`], [`const COORD0_ALPHA_BEAT: num = 61 / 52`],

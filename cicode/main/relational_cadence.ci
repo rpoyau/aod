@@ -1,0 +1,43 @@
+# Canonical Main Relational-Cadence Declaration (`aod.main.cadence_ratio` v1)
+# Canonical install path in `rpoyau/aod`: `cicode/main/relational_cadence.ci`
+use lexicon core
+use lexicon aod
+
+foundation Null ≡ ∞
+
+declaration aod.main.cadence_ratio version 1:
+    owner repository "rpoyau/aod" commit "ca1ba4bbe93942d7d0e4718abd57681b6146b2cb" tree "bf90eff00d97337445cdd827359b3681f1f7a1fc"
+    source driver "typst/main.typ" unit "typst/sections/06_wave_state_relational_time.typ" blob "d0a09a27f8d0bd1c830f5f0ffda174768f59d0e6" sha256 "03038a82f779d5ad0cff248e178163b973f17d4fb66108a8db7ce3c745227007"
+    premises ["eq:coupling-trace", "eq:wavelet-overlap-dedup", "eq:cadence-ratio", "eq:wavelet-reference-timing"]
+
+    scope relational_cadence frozen:
+        given open immutable lineage compared_lineage
+        given open immutable lineage reference_lineage
+        given open immutable boundary boundary
+        given open immutable window window
+        given open immutable contact_history bound_contacts
+        given open immutable return_history compared_returns
+        given open immutable return_history reference_returns
+        given open immutable cadence_profile profile
+
+        step verify_distinct_lineages:
+            verify compared_lineage != reference_lineage strictly
+            otherwise hold with HOLD_ALIASED_LINEAGE
+
+        step verify_half_open_window after verify_distinct_lineages:
+            verify window.start < window.end strictly
+            otherwise hold with HOLD_INVALID_WINDOW
+
+        step verify_return_histories after verify_half_open_window:
+            verify compared_returns != [] or reference_returns != [] strictly
+            otherwise hold with HOLD_MISSING_HISTORY
+
+        step compute_cadence after verify_return_histories:
+            evaluate_cadence compared_lineage relative_to reference_lineage at boundary over window with bound_contacts under profile
+            yielding immutable cadence_outcome cadence_result
+
+        emit cadence_result
+
+        falsify when:
+            compared_lineage == reference_lineage
+            window.start >= window.end

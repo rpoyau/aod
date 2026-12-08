@@ -64,7 +64,7 @@
   #aod-box-tl(
     0.35, 7.47, 14.30, 1.02,
     [#text(size: 6.95pt)[
-      *Self-hosted pure-num Reference Engine execution (zero hardcoded tables):* Every Manual 1 example executes natively in the static libc-free ELF64 dec compiler ($upright("stage2") == upright("stage3")$) and canonical dec-engine ($18$ sectors, $163$ covered files, $60 slash 60$ golden vectors RC-001..RC-052 + SD-001..SD-008; zero Rust, zero Python; all $52$ numeric tables render live from engine CSVs).
+      *Self-hosted pure-num Reference Engine execution (zero hardcoded tables):* Every Manual 1 example executes natively in the static libc-free ELF64 dec compiler ($upright("stage2") == upright("stage3")$) and canonical dec-engine ($18$ sectors, $166$ covered files, $60 slash 60$ golden vectors RC-001..RC-052 + SD-001..SD-008; zero Rust, zero Python; all $53$ numeric tables render live from engine CSVs).
     ]],
     stroke: 0.85pt + aod-pal.navy,
     fill: aod-pal.tint-gray,

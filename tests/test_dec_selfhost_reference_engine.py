@@ -44,9 +44,9 @@ def _find_dec_bin() -> Path | None:
     env_dec = os.environ.get("AOD_DEC_BIN")
     if env_dec and Path(env_dec).is_file():
         return Path(env_dec).resolve()
-    for cand in (ROOT / "_build/bin/dec", Path("/tmp/dec_bin")):
-        if cand.is_file():
-            return cand.resolve()
+    cand = ROOT / "_build/bin/dec"
+    if cand.is_file():
+        return cand.resolve()
     w = shutil.which("dec")
     return Path(w).resolve() if w else None
 
@@ -55,9 +55,9 @@ def _find_dec_engine(tmp_path: Path) -> Path | None:
     env_eng = os.environ.get("AOD_DEC_ENGINE_BIN")
     if env_eng and Path(env_eng).is_file():
         return Path(env_eng).resolve()
-    for cand in (ROOT / "_build/bin/dec-engine", Path("/tmp/dec_engine")):
-        if cand.is_file():
-            return cand.resolve()
+    cand = ROOT / "_build/bin/dec-engine"
+    if cand.is_file():
+        return cand.resolve()
     dec_bin = _find_dec_bin()
     if dec_bin is None:
         return None
@@ -73,9 +73,9 @@ def test_zero_rust_in_repo_and_zero_python_in_dec_and_manual():
     rust_files = [
         p.relative_to(ROOT).as_posix()
         for p in ROOT.rglob("*.rs")
-        if ".git" not in p.parts and "_build" not in p.parts
+        if ".git" not in p.parts and "_build" not in p.parts and p.relative_to(ROOT).parts[0] != "markov"
     ]
-    assert rust_files == [], f"Unexpected Rust files in rpoyau/aod: {rust_files}"
+    assert rust_files == [], f"Unexpected Rust files outside markov/ in rpoyau/aod: {rust_files}"
     assert not (ROOT / "crates").exists()
     assert not (ROOT / "manual" / "engine").exists()
     assert not (ROOT / "manual" / "scripts").exists()
@@ -144,7 +144,7 @@ def test_self_hosted_dec_engine_verifies_all_18_sectors_and_60_vectors(tmp_path)
     assert data["sector_count"] == 18
     assert data["outcomes_summary"] == {"FAIL": 0, "PASS": 18, "total_executed": 18}
     assert data["zero_float_policy_audit"]["status"] == "PASS"
-    assert data["data_coverage_audit"] == {"covered_files": 163, "status": "PASS"}
+    assert data["data_coverage_audit"] == {"covered_files": 166, "status": "PASS"}
     vv = data["vectors_verification"]
     assert vv["status"] == "PASS"
     assert vv["rational_core_count"] == 52

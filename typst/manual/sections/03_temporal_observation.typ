@@ -308,22 +308,34 @@ reclosures.]
 
 == Five-boundary relational-time and conditional SI bridge D.E.C. ledger <manual:m3-temporal:dec-si-bridge>
 
-Vector #raw("RC-037") (#raw("manual/data/boundary_sadar/temporal_si_bridge_dec_ledger.csv"),
-verified via #raw("dec-engine --sector boundary_sadar --verify-vectors --check-zero-float")) compiles all nine exact rational
+Vector #raw("RC-037") (#raw("manual/data/boundary_sadar/temporal_si_bridge_dec_ledger.csv") and
+ordered event rows #raw("manual/data/boundary_sadar/temporal_coupled_lineages_events_dec.csv"),
+verified cell-for-cell via #raw("dec-engine --sector boundary_sadar --verify-vectors --check-zero-float")) compiles all nine exact rational
 stages #raw("T1")–#raw("T9") along
 $B_(upright("pair"))(0, 30] arrow.r B_(upright("lag")) arrow.r B_(upright("bridge")) arrow.r B_(upright("val")) arrow.r B_(upright("ext"))$
 without a background continuum clock $t$ (#figref("fig:manual-temporal-si-bridge-feynman"),
-#tabref("tab:manual-temporal-dec-bridge")): coupled closures on half-open $(0, 30]$ give
-$op("biz")_(i bar.v j) = 3 slash 2$ ($2 slash 3$ reversed), unwrapped lag $3 slash 2$
-($- 3 slash 2$ reversed), and directional RCD $(5, 7)$ at $R D = 3$; stipulated unit gain
-$a_c = a_r = 1$ at $B_(upright("bridge"))$ maps the Cs-133 anchor to
+#tabref("tab:manual-temporal-dec-bridge")): on one shared linear numeric cut scale over
+half-open $(0, 30]$, compared lineage $i$ closes at $(2, 10, 18, 26)$ ($3$ post-anchor bips)
+and reference lineage $j$ closes at $(2, 12, 22)$ ($2$ post-anchor bips, with cut $22$ plotted
+strictly left of cut $26$), while bound pair contacts at cuts $2$ and $22$ are sourced from
+$S_(I,B)^times$ (#raw("S_I_B_pair:e1_x@cut2"), #raw("S_I_B_pair:e2_x@cut22")) and cannot be
+reconstructed from the $3 slash 2$ ratio alone. Under the M1 unwrapped post-anchor phase
+convention with declared endpoint biases $(+ 1 slash 4, - 1 slash 4)$, reversing observer
+orientation ($i arrow.l.r j$) with the committed histories frozen inverts
+$op("biz")_(i bar.v j) = 3 slash 2 arrow.r 2 slash 3$, negates unwrapped lag
+$+ 3 slash 2 arrow.r - 3 slash 2$, and swaps directional RCD $(5, 7) arrow.r (7, 5)$ at
+$R D = 3$, whereas a single return (#raw("W_k_single") at cut $14$, zero post-anchor bips)
+leaves inter-return cadence typed #raw("UNDEFINED_SINGLE_RETURN"). Stipulated unit gain
+$a_c = a_r = 1$ at $B_(upright("bridge"))$ maps the Cs-133 anchor (standing S3) to
 $1 slash 4596315885 thin upright("s")$ and $13788947655 thin upright("Hz")$; held-out
 transfer at $N_(0,upright("val")) = 32$ rejects constant gain via exact residuals
 $- 5 slash 29$ and $- 49 slash 151$; observed-advance verification gives $A_c = 7 slash 2$,
 $A_r = 17 slash 2$, ratio $7 slash 17$, and signed control $- 1 slash 2$; and the
 self-contained cut-$40$ capacity-drop simulator preserves prefix $k lt.eq 39$, shifts
-$(6, 5) arrow.r (2, 5)$ ($6 slash 5 arrow.r 2 slash 5$) strictly at cut $41$, and rejects
-hostile feedback disconnection at #raw("T9").
+$(6, 5) arrow.r (2, 5)$ ($6 slash 5 arrow.r 2 slash 5$) strictly at cut $41$ (#raw("T6")), and rejects
+hostile feedback disconnection at #raw("T9"). Replay of this nine-stage fixture supports its
+deterministic event/count panel; an ensemble lag panel requires independent run IDs, common
+preparation, and explicit censored and undefined counts.
 
 
 #figure(
