@@ -3,6 +3,8 @@
 // Historical raster retained byte-for-byte: figures_jpg/null_four_edge_x_witness.png
 #import "/typst/lib/aod_plots.typ": *
 
+#let plus = symbol("+", ("circle", "⊕"), ("minus", "±"))
+
 #let fig-width-cm = 14.6
 #let fig-height-cm = 7.25
 
@@ -46,10 +48,10 @@
   #aod-circle(cx2 - d2, cy2, r-nb, fill: aod-pal.tint-amber, stroke: 1.0pt + aod-pal.gold)
   #aod-circle(cx2, cy2, r-cen, fill: aod-pal.tint-green, stroke: 1.2pt + aod-pal.green)
   #aod-text(cx2, cy2, [$x_epsilon$], size: 10.5pt, box-w: 0.9, box-h: 0.6)
-  #aod-text(cx2, cy2 - d2 - 0.44, [$epsilon plus.o e_1$], size: 7.4pt, box-w: 1.8, box-h: 0.4)
-  #aod-text(cx2 + d2 + 0.34, cy2, [$epsilon plus.o e_2$], size: 7.4pt, anchor: "left", box-w: 1.3, box-h: 0.4)
-  #aod-text(cx2, cy2 + d2 + 0.42, [$epsilon plus.o e_3$], size: 7.4pt, box-w: 1.8, box-h: 0.4)
-  #aod-text(cx2 - d2 - 0.34, cy2, [$epsilon plus.o e_4$], size: 7.4pt, anchor: "right", box-w: 1.3, box-h: 0.4)
+  #aod-text(cx2, cy2 - d2 - 0.44, [$epsilon plus.circle e_1$], size: 7.4pt, box-w: 1.8, box-h: 0.4)
+  #aod-text(cx2 + d2 + 0.34, cy2, [$epsilon plus.circle e_2$], size: 7.4pt, anchor: "left", box-w: 1.3, box-h: 0.4)
+  #aod-text(cx2, cy2 + d2 + 0.42, [$epsilon plus.circle e_3$], size: 7.4pt, box-w: 1.8, box-h: 0.4)
+  #aod-text(cx2 - d2 - 0.34, cy2, [$epsilon plus.circle e_4$], size: 7.4pt, anchor: "right", box-w: 1.3, box-h: 0.4)
   // Edge labels
   #aod-text(cx2 - 0.28, cy2 - 0.68, [$a_1$], size: 7.6pt, box-w: 0.5, box-h: 0.4)
   #aod-text(cx2 + 0.66, cy2 - 0.24, [$a_2$], size: 7.6pt, box-w: 0.5, box-h: 0.4)

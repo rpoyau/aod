@@ -116,19 +116,19 @@ $ 3":"4::3":"3::6 equiv (3":"4, 3":"3; C_6 ). $ <eq:double-colon-parse-example>
 
 The shared shell-path declaration may be written
 
-#math.equation(block: true, numbering: none, $ 0 mid(|) - ::Z:A:0:6 chevron.l 1:1:0::6 chevron.r . $)
+#math.equation(block: true, numbering: none, $ 0 mid(|) - ::Z:A:0:6 angle.l 1:1:0::6 angle.r . $)
 
 Named:
 
-#math.equation(block: true, numbering: none, $ 0 mid(|) - ::Z:A:0:upright("hexon") chevron.l upright("Tritrio")::upright("Tetratrio")::upright("hexon") chevron.r . $)
+#math.equation(block: true, numbering: none, $ 0 mid(|) - ::Z:A:0:upright("hexon") angle.l upright("Tritrio")::upright("Tetratrio")::upright("hexon") angle.r . $)
 
 For the filled hexon field, write
 
-#math.equation(block: true, numbering: none, $ 0 mid(|) - ::Z:A:0:6 chevron.l 3:3:0::6 chevron.r . $)
+#math.equation(block: true, numbering: none, $ 0 mid(|) - ::Z:A:0:6 angle.l 3:3:0::6 angle.r . $)
 
 Named:
 
-#math.equation(block: true, numbering: none, $ 0 mid(|) - ::Z:A:0:upright("hexon") chevron.l upright("Tritrio")^3 ::upright("Tetratrio")^3 ::upright("hexon") chevron.r . $)
+#math.equation(block: true, numbering: none, $ 0 mid(|) - ::Z:A:0:upright("hexon") angle.l upright("Tritrio")^3 ::upright("Tetratrio")^3 ::upright("hexon") angle.r . $)
 
 
 

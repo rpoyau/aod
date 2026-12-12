@@ -2,6 +2,8 @@
 // Provenance: CONCEPTUAL_SCHEMATIC (pure built-in vector geometry)
 #import "/typst/lib/aod_plots.typ": *
 
+#let angle = symbol("∠", ("l", "⟨"), ("r", "⟩"))
+
 #let fig-width-cm = 15.0
 #let fig-height-cm = 9.95
 
@@ -76,7 +78,7 @@
     (1.24, "1", [*Declared distinction*], [$x succ x = x$ with retained hinge $0_H$ & trace], aod-pal.navy, aod-pal.tint-gray),
     (2.54, "2", [*Declared scope*], [$B = (partial_T F, omega)$ on finite $Q_4$ support], aod-pal.blue, aod-pal.tint-blue),
     (3.84, "3", [*Certified closure / recurrence*], [$C_f [Sigma]_(A arrow.l.r Omega)$ (outer trace + certificate)], aod-pal.teal, aod-pal.tint-green),
-    (5.14, "4", [*Alpha–Omega kernel* $sans("AO")_mu (C)$], [$sans("AO")_mu (C) = chevron.l Pi_alpha, H_mu, Pi_Omega chevron.r$], aod-pal.gold, aod-pal.tint-amber),
+    (5.14, "4", [*Alpha–Omega kernel* $sans("AO")_mu (C)$], [$sans("AO")_mu (C) = angle.l Pi_alpha, H_mu, Pi_Omega angle.r$], aod-pal.gold, aod-pal.tint-amber),
     (6.44, "5", [*SADAR value operator*], [$frak(S)_B (C) = p^D A$ (magnitude $times$ direction)], aod-pal.purple, aod-pal.tint-purple),
     (7.74, "6", [*Boundary accumulation*], [$Phi^D_(partial_#text(size: 12.2pt)[$T$] R) = sum_(e in partial_#text(size: 12.2pt)[$T$] R) frak(S)_B (C_e)$], aod-pal.navy, aod-pal.tint-blue),
   )

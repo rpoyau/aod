@@ -2,6 +2,8 @@
 // Provenance: DATA_BACKED_VERIFIED (manual/data/boundary_sadar/awareness_operativity_dec_walk.csv)
 #import "/typst/lib/aod_plots.typ": *
 
+#let plus = symbol("+", ("circle", "⊕"), ("minus", "±"))
+
 #let fig-width-cm = 15.0
 #let fig-height-cm = 8.9
 #let y-off = 0.42
@@ -52,7 +54,7 @@
       *Cut $#r-ret.cut_k$: Retained branch* \
       $J_(34)(R) = #r-ret.current_J$ ($p=1$) \
       $J_(34)(R) = #r-p2.current_J$ ($p=2$) \
-      Selector $J > 0 =>$ *$v plus.o e_0 = #r-ret.target_ve$*
+      Selector $J > 0 =>$ *$v plus.circle e_0 = #r-ret.target_ve$*
     ]],
     stroke: 1.0pt + aod-pal.teal,
     fill: white,
@@ -65,7 +67,7 @@
       *Cut $#r-rem.cut_k$: Removed branch* \
       $J_(34)(R') = #r-rem.current_J$ ($p=1, 2$) \
       $Delta J = 1 slash p > 0$ \
-      Selector $J <= 0 =>$ *$v plus.o e_1 = #r-rem.target_ve$*
+      Selector $J <= 0 =>$ *$v plus.circle e_1 = #r-rem.target_ve$*
     ]],
     stroke: 1.0pt + aod-pal.crimson,
     fill: white,

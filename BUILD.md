@@ -4,6 +4,15 @@ This source tree is version-neutral. Release artifact filenames are stable (`mai
 
 ## Dependencies and source preparation
 
+Main and Manual I support Typst **>= 0.13.1**. We check reproducibility on **0.13.1** and forward compatibility on **0.15.1**. Use the same compiler binary, fonts (Latin Modern and DejaVu Serif) and creation timestamp for byte-identical repeats within each version. With the committed Main registry, run both commands from the repository root.
+
+```bash
+typst compile --root . --creation-timestamp 0 typst/main.typ main.pdf
+typst compile --root . --creation-timestamp 0 typst/manual/main.typ manual.pdf
+```
+
+After editing Main, run `python3 scripts/build_typst.py` with 0.15.1 to regenerate the cross-reference registry before verifying it with `--check-registry`.
+
 The default local and CI publication build is pure **Typst → PDF** and requires no TeXLive installation. Install pinned **Typst 0.15.1** (with Latin Modern fonts), `poppler-utils`, Python 3, and the test dependencies. On Ubuntu, the default build workflow uses:
 
 ```bash

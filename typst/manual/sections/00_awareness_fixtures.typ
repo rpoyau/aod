@@ -83,7 +83,7 @@ effective retention produces no such witness.
 #aod-paragraph[Specialization.]
 Let present state include a $Q_4$ vertex $v$ and fibre role
 $epsilon in brace.l - 1,0,1 brace.r$, with two candidate continuations to
-$v plus.o 1$ and $v plus.o 2$. A branch enters the hinge, from which the two
+$v plus.circle 1$ and $v plus.circle 2$. A branch enters the hinge, from which the two
 candidates carry opposite branch choices obeying inherited H1 and fibre rules. A
 declared sign selector routes to the first candidate when $J_(k + 1) > 0$ and to the
 second otherwise. The selector consumes already admitted finite support—it neither

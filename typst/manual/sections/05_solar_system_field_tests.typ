@@ -30,7 +30,7 @@ certificates, and uncertainty before physical prediction; see
 
 Declare a solar field scope
 
-#math.equation(block: true, numbering: none, $ bold(upright(a))_(dot.o) tack.r (F_(dot.o) ,R_(dot.o) , partial R_(dot.o) , omega_(dot.o) ), wide B_(dot.o) = ( partial F_(dot.o) , omega_(dot.o) ). $)
+#math.equation(block: true, numbering: none, $ bold(upright(a))_(dot.circle) tack.r (F_(dot.circle) ,R_(dot.circle) , partial R_(dot.circle) , omega_(dot.circle) ), wide B_(dot.circle) = ( partial F_(dot.circle) , omega_(dot.circle) ). $)
 
 For a body, signal, or transfer record $x$, declare a comparison boundary/window
 
@@ -60,13 +60,13 @@ Native solar-system evaluation requires a Sun-field cycle family evaluated by $S
 
 The three observable-map comparison fixtures record the following map signatures:
 
-#math.equation(block: true, numbering: none, $ Delta pi.alt_(upright("Hg"), AO) = cal(G)_(upright("peri")) [ bold(upright(A))_(F_(dot.o)) (B_(upright("Hg")) ), J^D_(partial R) ( omega_(upright("cy")) ;B_(upright("Hg")) ) ] , $)
+#math.equation(block: true, numbering: none, $ Delta pi.alt_(upright("Hg"), AO) = cal(G)_(upright("peri")) [ bold(upright(A))_(F_(dot.circle)) (B_(upright("Hg")) ), J^D_(partial R) ( omega_(upright("cy")) ;B_(upright("Hg")) ) ] , $)
 
 
-#math.equation(block: true, numbering: none, $ delta_(dot.o , AO) = cal(G)_(upright("bend")) [ bold(upright(A))_(F_(dot.o)) (B_(upright("bend")) ), J^D_(partial R) ( omega_(upright("bend")) ;B_(upright("bend")) ) ] , $)
+#math.equation(block: true, numbering: none, $ delta_(dot.circle , AO) = cal(G)_(upright("bend")) [ bold(upright(A))_(F_(dot.circle)) (B_(upright("bend")) ), J^D_(partial R) ( omega_(upright("bend")) ;B_(upright("bend")) ) ] , $)
 
 
-#math.equation(block: true, numbering: none, $ z_(dot.o , AO) = cal(G)_(upright("red")) [ bold(upright(A))_(F_(dot.o)) (B_(upright("red")) ), J^D_(partial R) ( omega_(upright("red")) ;B_(upright("red")) ) ] . $)
+#math.equation(block: true, numbering: none, $ z_(dot.circle , AO) = cal(G)_(upright("red")) [ bold(upright(A))_(F_(dot.circle)) (B_(upright("red")) ), J^D_(partial R) ( omega_(upright("red")) ;B_(upright("red")) ) ] . $)
 
 The rows below carry O0 comparison values and residual arithmetic. Map definitions and evaluated native $SADARop_B$ input certificates are not supplied for these records.
 The Mercury physical-prediction gate therefore remains unevaluated. Its
@@ -151,15 +151,15 @@ The theoretical reference target is
 
 Declare
 
-#math.equation(block: true, numbering: none, $ bold(upright(a))_(upright("bend")) tack.r (F_(upright("signal")) ,R_(upright("path")) , partial R_(dot.o upright("limb")) , omega_(upright("bend")) ), wide B_(upright("bend")) = ( partial F_(upright("signal")) , omega_(upright("bend")) ). $)
+#math.equation(block: true, numbering: none, $ bold(upright(a))_(upright("bend")) tack.r (F_(upright("signal")) ,R_(upright("path")) , partial R_(dot.circle upright("limb")) , omega_(upright("bend")) ), wide B_(upright("bend")) = ( partial F_(upright("signal")) , omega_(upright("bend")) ). $)
 
 The observable-map value is
 
-#math.equation(block: true, numbering: none, $ delta_(dot.o , AO) = 1.75001 upright("arcsec"). $)
+#math.equation(block: true, numbering: none, $ delta_(dot.circle , AO) = 1.75001 upright("arcsec"). $)
 
 The theoretical reference target is
 
-#math.equation(block: true, numbering: none, $ delta_(dot.o)^(upright("tar")) = 1.75 upright("arcsec"). $)
+#math.equation(block: true, numbering: none, $ delta_(dot.circle)^(upright("tar")) = 1.75 upright("arcsec"). $)
 
 
 #math.equation(block: true, numbering: none, $ Delta_(delta) = 0.00001 upright("arcsec"), wide bar.v epsilon_(delta) bar.v = 0.0005714 "%" . $)
@@ -178,11 +178,11 @@ Declare
 
 The observable-map value is
 
-#math.equation(block: true, numbering: none, $ z_(dot.o , AO) = 2.11996 times 10^(- 6) . $)
+#math.equation(block: true, numbering: none, $ z_(dot.circle , AO) = 2.11996 times 10^(- 6) . $)
 
 The target is
 
-#math.equation(block: true, numbering: none, $ z_(dot.o)^(upright("tar")) = 2.12 times 10^(- 6) . $)
+#math.equation(block: true, numbering: none, $ z_(dot.circle)^(upright("tar")) = 2.12 times 10^(- 6) . $)
 
 
 #math.equation(block: true, numbering: none, $ Delta_z = - 4.0 times 10^(- 11) , wide bar.v epsilon_z bar.v = 0.001887 "%" . $)

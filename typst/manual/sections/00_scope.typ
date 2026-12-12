@@ -40,7 +40,7 @@ The manual uses one active calculation language. A calculation declares
 
 It forms retained cycle provenance, evaluates branch/hinge/branch, and computes a SADAR value:
 
-#math.equation(block: true, numbering: none, $ C_f [ Sigma ]_(AO) , wide sans("AO")_(mu) (C) = chevron.l Pi_(alpha) ,H_(mu) , Pi_(Omega) chevron.r , wide SADARop_B (C) = p^D_(C, AO) A_(C, AO) . $)
+#math.equation(block: true, numbering: none, $ C_f [ Sigma ]_(AO) , wide sans("AO")_(mu) (C) = angle.l Pi_(alpha) ,H_(mu) , Pi_(Omega) angle.r , wide SADARop_B (C) = p^D_(C, AO) A_(C, AO) . $)
 
 The boundary value is stored by
 

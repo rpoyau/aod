@@ -88,7 +88,7 @@ For oppositely oriented wavelets $w_(+) ,w_(-)$ whose signed window currents
 cancel to zero, aggregate cancellation removes the summed scalar while
 retaining both contributing histories distinctly:
 
-$ J(w_(+) ) + J(w_(-) ) = 0 quad arrow.r.double.long quad op("Hist")(w_(+) plus.o w_(-) ) = brace.l (op("anc")_(w_(+)) , Gamma_(w_(+)) ), thin (op("anc")_(w_(-)) , Gamma_(w_(-)) ) brace.r . $ <eq:wavelet-cancellation-retention>
+$ J(w_(+) ) + J(w_(-) ) = 0 quad arrow.r.double.long quad op("Hist")(w_(+) plus.circle w_(-) ) = brace.l (op("anc")_(w_(+)) , Gamma_(w_(+)) ), thin (op("anc")_(w_(-)) , Gamma_(w_(-)) ) brace.r . $ <eq:wavelet-cancellation-retention>
 
 
 

@@ -344,10 +344,10 @@ The explicit hinge presentations are
 
 For a retained cycle $C$, define the compact branch/hinge/branch operators
 
-$ sans("AO")_(mu) (C) := op(A scripts(arrow.l.r)_(mu) Omega)(C) = chevron.l Pi_(alpha) (C), H_(mu) (C), Pi_(Omega) (C) chevron.r . $ <eq:ao-kernel>
+$ sans("AO")_(mu) (C) := op(A scripts(arrow.l.r)_(mu) Omega)(C) = angle.l Pi_(alpha) (C), H_(mu) (C), Pi_(Omega) (C) angle.r . $ <eq:ao-kernel>
 
 
-$ sans("OA")_(mu) (C) := op(Omega scripts(arrow.l.r)_(mu) A)(C) = chevron.l Pi_(Omega) (C), H_(mu) (C), Pi_(alpha) (C) chevron.r . $ <eq:omega-alpha-hinge-kernel>
+$ sans("OA")_(mu) (C) := op(Omega scripts(arrow.l.r)_(mu) A)(C) = angle.l Pi_(Omega) (C), H_(mu) (C), Pi_(alpha) (C) angle.r . $ <eq:omega-alpha-hinge-kernel>
 
 The hinge $mu$ supports handed return. The chirality tag records the branch-order orientation:
 

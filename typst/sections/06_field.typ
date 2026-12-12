@@ -489,7 +489,7 @@ self closure. Under this premise the balance reduces to #eqref("eq:sadar-attenti
 An independent shared-shell return remains additive.
 For any fused species-multiplicity cluster $cal(K)$ carrying $(n_(33) , n_(34) , n_(12) )$ copies of
 $(3":"3, 3":"4, 1":"2)$ on enclosure $L = 2 m$ (distinct from local seat-index tuples
-$chevron.l a(s)":"b(s)":"c(s)"::"L chevron.r$ in #secref("subsec:coord-zero-support-enclosure-grouping")),
+$angle.l a(s)":"b(s)":"c(s)"::"L angle.r$ in #secref("subsec:coord-zero-support-enclosure-grouping")),
 opposing-chiral same-species pairs cancel net propagating chiral current under finite Stokes
 #eqref("eq:b-scoped-stokes") and #eqref("eq:packet-standing-propagating-split") while retaining their
 positive standing pressure and duration overhang; the active unpaired chiral mediator is governed by
@@ -766,11 +766,11 @@ Retention on the declared window is $upright("TTL")_(cal(C)) ( partial F, omega 
 
 At coordinate $0$, write coord-0 shell-stack declarations as
 
-#math.equation(block: true, numbering: none, $ 0 mid(|) - ::Z:A:0:L chevron.l a:b:c::L chevron.r . $)
+#math.equation(block: true, numbering: none, $ 0 mid(|) - ::Z:A:0:L angle.l a:b:c::L angle.r . $)
 
 For filled support-enclosure grouping,
 
-#math.equation(block: true, numbering: none, $ 0 mid(|) - ::Z:A:0:2 m chevron.l m:m:0::2 m chevron.r . $)
+#math.equation(block: true, numbering: none, $ 0 mid(|) - ::Z:A:0:2 m angle.l m:m:0::2 m angle.r . $)
 
 Define the cumulative group boundary
 
@@ -1157,7 +1157,7 @@ Here
 
 Let
 
-#math.equation(block: true, numbering: none, $ cal(C)_(a,r, Sigma) = op("cycle") chevron.l a,r chevron.r ( Sigma_(upright("support")) ), $)
+#math.equation(block: true, numbering: none, $ cal(C)_(a,r, Sigma) = op("cycle") angle.l a,r angle.r ( Sigma_(upright("support")) ), $)
 
 where $Sigma_(upright("support"))$ is the declared support-expression family,
 with structural support multiplicity $N_(upright("support")) (a,r, Sigma ;B)$
@@ -1287,7 +1287,7 @@ This presentation is part of the admitted recurring lineage: $A scripts(arrow.l.
 For finite $frak(a) subset cal(A)^(upright("ret"))_8$, section grade
 $r$, and support expression $Sigma$ of #eqref("eq:support-expression"), define
 
-$ cal(C)_(frak(a),r, Sigma) = op("cycle") chevron.l frak(a),r chevron.r ( Sigma ) = cal(P)^(lr((r)))_(frak(a)) ( Sigma ). $ <eq:fractal-tesseract-cycle-range>
+$ cal(C)_(frak(a),r, Sigma) = op("cycle") angle.l frak(a),r angle.r ( Sigma ) = cal(P)^(lr((r)))_(frak(a)) ( Sigma ). $ <eq:fractal-tesseract-cycle-range>
 
 The fractal coordinate range selects retained addresses. The tesseract section grade selects retained sections. The support expression assigns cycle types.
 
@@ -1373,7 +1373,7 @@ dynamics or native wave admission.
 
 #aod-paragraph[Setup and orthogonality.]
 
-$ hat(v)( chi ) = frac(1, N) sum_(g in G) v(g)overline(chi (g)), wide chevron.l v,w chevron.r_G = frac(1, N) sum_(g in G) v(g)overline(w(g)). $ <eq:fourier-transform>
+$ hat(v)( chi ) = frac(1, N) sum_(g in G) v(g)overline(chi (g)), wide angle.l v,w angle.r_G = frac(1, N) sum_(g in G) v(g)overline(w(g)). $ <eq:fourier-transform>
 
 All corollaries in #secref("sec:finite-harmonics") share this finite abelian group $G$ ($bar.v G bar.v = N$), committed trace, and normalization; these value identities neither admit motifs/waves nor supply a response law. For a nontrivial character $eta$ with $eta (a) eq.not 1$, translation gives $S = sum_g eta (g) = eta (a)S = 0$ (and $N$ for the trivial character), while products of primitive cyclic-factor roots yield $bar.v hat(G) bar.v = N$ orthogonal characters and dual completeness:
 

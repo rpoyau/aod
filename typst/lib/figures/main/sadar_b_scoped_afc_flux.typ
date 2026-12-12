@@ -2,6 +2,8 @@
 // Provenance: CONCEPTUAL_SCHEMATIC (pure built-in vector geometry)
 #import "/typst/lib/aod_plots.typ": *
 
+#let bowtie = math.class("relation", "\u{22C8}")
+
 #let fig-width-cm = 15.0
 #let fig-height-cm = 11.55
 

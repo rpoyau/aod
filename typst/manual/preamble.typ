@@ -1,5 +1,9 @@
 // Manual AOD native Typst preamble (mirrors manual/preamble.tex).
 #import "../lib/aod_schema.typ": *
+#import "../preamble.typ": plus, angle, bowtie
+
+// The solar subscript uses a circled dot. Keep the multiplication dot distinct.
+#let dot = symbol(".", ("circle", "⊙"), ("op", "⋅"))
 
 #let aod-manual-doc(body) = aod-document(
   title: "Alpha↔Omega Dynamics (AΩD) - Manual",

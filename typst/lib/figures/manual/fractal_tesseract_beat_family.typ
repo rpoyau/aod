@@ -2,6 +2,8 @@
 // Provenance: CONCEPTUAL_SCHEMATIC (pure built-in vector geometry)
 #import "/typst/lib/aod_plots.typ": *
 
+#let angle = symbol("∠", ("l", "⟨"), ("r", "⟩"))
+
 #let fig-width-cm = 15.0
 #let fig-height-cm = 9.95
 
@@ -50,7 +52,7 @@
   #aod-box-tl(c1x + 0.18, y0 + 4.86, c1w - 0.36, 2.22, [
     #text(size: 7.5pt, weight: "bold")[Cycle range operator] \
     #v(4pt)
-    #text(size: 8.8pt)[$op("cycle") chevron.l frak(a), r chevron.r (Sigma)$] \
+    #text(size: 8.8pt)[$op("cycle") angle.l frak(a), r angle.r (Sigma)$] \
     #v(4pt)
     #text(size: 8.6pt)[$bar.v Sigma_(upright("support")) bar.v = 2$]
   ], stroke: 0.95pt + aod-pal.navy, fill: aod-pal.tint-blue, radius: 3.5pt, inset: 4pt)
