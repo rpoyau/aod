@@ -113,6 +113,17 @@ A count form $a:b:c::L$ means
 
 
 
+#aod-anchor(<app:cc-compact-shorthand>)
+#aod-paragraph[Compact count shorthand.]
+Write `a;b;c:L` for the ordered multiplicities in the count basis with outer enclosure $L$.
+Semicolons separate counts. The colon introduces the enclosure.
+For $a > 0$, let $L_(upright("def"))(a) = 2 m$ where $Gamma_(m-1) < a lt.eq Gamma_m$
+as in #secref("subsec:coord-zero-support-enclosure-grouping").
+In a neutral ground enclosure with $c = a$ and $L = L_(upright("def"))(a)$, write `a;b`.
+It expands uniquely to `a;b;a:L` with that default $L$. If also $b = 0$, write `a`.
+Keep all three counts and the enclosure explicit for $a = 0$, $c eq.not a$, a non-default
+enclosure or an odd window. Retain the `yro` suffix on the odd window.
+
 === Basic shared hexon <app:cc-basic-shared-hexon>
 
 
