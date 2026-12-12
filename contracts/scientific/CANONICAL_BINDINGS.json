@@ -280,8 +280,8 @@
     "tests/test_zenodo_metadata.py": "3b93aaa99d9573048c65e8f69387393d79964f0f7d389e8b2f863855f1a2f6af",
     "typst/main.typ": "fc8d4cb59c86b59f0a6ee6fe1b0ea968edcf00f2e84d05e2cfcfb25abf57db70",
     "typst/manual/main.typ": "c3d6a18bb6a8020481259a6771611e41c50f188190e35e1c9b5ec58848d8760a",
-    "typst/manual/preamble.typ": "2b7deae2f0fa3d7011edabd8d7299b835290fb60e47990c7fe861e55bd914196",
-    "typst/preamble.typ": "7a9c255c2411bc4bd3487be0196f10ac453eefa240f6c16095d426f210b4f112",
+    "typst/manual/preamble.typ": "f411a1636de4f257b53608fa046cfc21922a059a34e263d9583c4e7bda729a6e",
+    "typst/preamble.typ": "7d66231710a7762a63d73409be26f56c90eb8dba574d2627af6df8f77e6fb385",
     "typst/sections/00_title.typ": "bc84ca2a2ec90cf6419661cccee913e9ffdf1cb04499348486f14cf811693b5a",
     "typst/sections/01_abstract.typ": "567d74bd51d4198f264d43dcb5781767a66fd6c9b0627e5031299f29ea3875cd",
     "wavelet_shedding_simulation.csv": "d7b0592997d47b2b550508d663afe8943a98ba9d58d087ce77e9d4d0a0c3ff40"

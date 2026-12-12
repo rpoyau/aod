@@ -320,6 +320,7 @@ TYP_MATH_SYMS = {
     "times": "times", "dot.op": "cdot", "dots.c": "dots", "dots.h": "dots", "dots": "dots", "dots.v": "vdots", "dots.down": "ddots",
     "plus.minus": "pm", "minus.plus": "mp", "circle.small": "circ", "circle.tiny": "circ", "compose": "circ",
     "bullet": "bullet", "star.op": "star", "star": "star", "ast.op": "*",
+    "plus.circle": "oplus", "dot.circle": "odot", "angle.l": "angle.l", "angle.r": "angle.r",
     "plus.o": "oplus", "times.o": "otimes", "dot.o": "odot", "plus.o.big": "bigoplus", "times.o.big": "bigotimes",
     "bowtie": "bowtie", "join": "bowtie", "checkmark": "check",
     "square.stroked": "square", "square": "square",
@@ -3295,6 +3296,7 @@ POST_BASELINE_MAIN_EQUATION_LABELS = frozenset({
 })
 
 POST_BASELINE_MAIN_LABELS = frozenset({
+    "app:cc-compact-shorthand",
     "eq:awareness-cell-density",
     "eq:awareness-iterated-carriage",
     "eq:awareness-reos-response",
@@ -3335,7 +3337,17 @@ POST_BASELINE_COMPACTED_MAIN_UNITS = frozenset({
 })
 
 POST_BASELINE_COMPACTED_MAIN_INLINE_MATH: dict[str, frozenset] = {
-    'typst/appendices/B_curling_curls.typ': frozenset(),
+    'typst/appendices/B_curling_curls.typ': frozenset({
+        ('MATH', ('seq', (('sub', ('sym', 'Gamma'), ('seq', (('sym', 'm'), ('op', '-'), ('num', '1')))), ('op', '<'), ('sym', 'a'), ('op', '<='), ('sub', ('sym', 'Gamma'), ('sym', 'm'))))),
+        ('MATH', ('seq', (('sub', ('sym', 'L'), ('text', 'def')), ('group', '(', ('sym', 'a')), ('op', '='), ('num', '2'), ('sym', 'm')))),
+        ('MATH', ('seq', (('sym', 'L'), ('op', '='), ('sub', ('sym', 'L'), ('text', 'def')), ('group', '(', ('sym', 'a'))))),
+        ('MATH', ('seq', (('sym', 'a'), ('op', '='), ('num', '0')))),
+        ('MATH', ('seq', (('sym', 'a'), ('op', '>'), ('num', '0')))),
+        ('MATH', ('seq', (('sym', 'b'), ('op', '='), ('num', '0')))),
+        ('MATH', ('seq', (('sym', 'c'), ('op', '!='), ('sym', 'a')))),
+        ('MATH', ('seq', (('sym', 'c'), ('op', '='), ('sym', 'a')))),
+        ('MATH', ('sym', 'L')),
+    }),
     'typst/appendices/D_cycle_shedding_demonstration.typ': frozenset({
         ('MATH', ('group', '(', ('seq', (('sub', ('sym', 'eta'), ('text', 'ret')), ('op', ','), ('sub', ('sym', 'gamma'), ('sym', 'span')), ('op', ','), ('sub', ('sym', 'lambda'), ('text', 'reclose')))))),
         ('MATH', ('seq', (('sub', ('accent', 'tilde', ('sym', 'P')), ('sym', 't')), ('op', '='), ('sub', ('sym', 'P'), ('sym', 't')), ('op', '+'), ('sub', ('sym', 'X'), ('sym', 't'))))),
@@ -3352,7 +3364,6 @@ POST_BASELINE_COMPACTED_MAIN_INLINE_MATH: dict[str, frozenset] = {
         ('MATH', ('op', '+')),
         ('MATH', ('seq', (('font', 'cal', ('sym', 'E')), ('group', '(', ('seq', (('sym', 'R'), ('op', ','), ('sym', 'B')))), ('op', '='), ('num', '0')))),
         ('MATH', ('seq', (('font', 'cal', ('sym', 'K')), ('op', '='), ('group', '{', ('seq', (('sub', ('sym', 'F'), ('num', '1')), ('op', ','), ('sym', 'dots'), ('op', ','), ('sub', ('sym', 'F'), ('sym', 'M')))))))),
-        ('MATH', ('seq', (('group', '(', ('seq', (('sub', ('sym', 'S'), ('sym', 'm')), ('op', ','), ('sub', ('font', 'cal', ('sym', 'P')), ('text', 'in'))))), ('op', '->'), ('cases', ((('seq', (('group', '(', ('seq', (('sub', ('sym', 'S'), ('sym', 'm')), ('op', ','), ('subsup', ('font', 'cal', ('sym', 'P')), ('text', 'ref'), ('sym', 'pm'))))), ('op', ','), ('sub', ('sym', 'AOD:SADARop'), ('sym', 'B')), ('group', '(', ('sub', ('sym', 'C'), ('accent', 'bar', ('sym', 'e')))), ('op', '='), ('op', '-'), ('sub', ('sym', 'AOD:SADARop'), ('sym', 'B')), ('group', '(', ('sub', ('sym', 'C'), ('sym', 'e'))), ('op', ','))), ('seq', (('sub', ('sym', 'sigma'), ('text', 'seat')), ('op', '='), ('subsup', ('sym', 'E'), ('num', '2'), ('sym', 'pm')), ('text', 'and'), ('group', '(', ('seq', (('subsup', ('sym', 'P'), ('text', 'in'), ('sym', 'D')), ('op', '!='), ('sym', 'Delta'), ('sup', ('sym', 'P'), ('sym', 'D')), ('text', 'or adm'), ('group', '(', ('sub', ('sym', 'S'), ('sym', 'n'))), ('op', '='), ('num', '0')))), ('op', ',')))), (('seq', (('group', '(', ('seq', (('sub', ('sym', 'S'), ('sym', 'n')), ('op', ','), ('sym', 'emptyset')))), ('op', ','), ('sup', ('sym', 'P'), ('sym', 'D')), ('group', '(', ('sub', ('sym', 'S'), ('sym', 'm'))), ('op', '+'), ('subsup', ('sym', 'P'), ('text', 'in'), ('sym', 'D')), ('op', '='), ('sup', ('sym', 'P'), ('sym', 'D')), ('group', '(', ('sub', ('sym', 'S'), ('sym', 'n'))), ('op', ','))), ('seq', (('sub', ('sym', 'sigma'), ('text', 'seat')), ('op', '='), ('subsup', ('sym', 'E'), ('num', '2'), ('sym', 'pm')), ('op', ','), ('subsup', ('sym', 'P'), ('text', 'in'), ('sym', 'D')), ('op', '='), ('sym', 'Delta'), ('sup', ('sym', 'P'), ('sym', 'D')), ('op', ','), ('text', 'adm'), ('group', '(', ('sub', ('sym', 'S'), ('sym', 'n'))), ('op', '='), ('num', '1'), ('op', ',')))), (('seq', (('group', '(', ('seq', (('sub', ('sym', 'S'), ('sup', ('sym', 'm'), ('sym', "'"))), ('op', ','), ('sub', ('sym', 'N'), ('text', 'em')), ('subsup', ('font', 'cal', ('sym', 'P')), ('text', 'out'), ('sym', 'pm'))))), ('op', ','), ('subsup', ('sym', 'P'), ('text', 'in'), ('sym', 'D')), ('op', '+'), ('sym', 'Delta'), ('sup', ('sym', 'P'), ('sym', 'D')), ('group', '(', ('seq', (('sym', 'm'), ('op', '->'), ('sup', ('sym', 'm'), ('sym', "'"))))), ('op', '='), ('sub', ('sym', 'N'), ('text', 'em')), ('subsup', ('sym', 'P'), ('text', 'out'), ('sym', 'D')), ('op', ','))), ('seq', (('sup', ('sym', 'm'), ('sym', "'")), ('op', '<'), ('sym', 'm'), ('op', ','), ('sub', ('sym', 'N'), ('text', 'em')), ('sym', 'in'), ('op', '{'), ('num', '1')))), (('seq', (('num', '2'), ('op', '}'), ('op', ','))),), (('seq', (('group', '(', ('seq', (('sub', ('sym', 'S'), ('sym', 'm')), ('op', ','), ('subsup', ('font', 'cal', ('sym', 'P')), ('text', 'pass'), ('num', '0'))))), ('op', ','), ('sup', ('sym', 'P'), ('sym', 'D')), ('group', '(', ('subsup', ('font', 'cal', ('sym', 'P')), ('text', 'pass'), ('num', '0'))), ('op', '='), ('subsup', ('sym', 'P'), ('text', 'in'), ('sym', 'D')), ('op', ','))), ('seq', (('sub', ('sym', 'sigma'), ('text', 'seat')), ('op', '='), ('subsup', ('sym', 'E'), ('num', '2'), ('num', '0')), ('text', '(unseated pass)'), ('op', '.'))))))))),
         ('MATH', ('seq', (('group', '(', ('seq', (('sub', ('sym', 'n'), ('num', '33')), ('op', ','), ('sub', ('sym', 'n'), ('num', '34')), ('op', ','), ('sub', ('sym', 'n'), ('num', '12'))))), ('sym', 'mod'), ('num', '2')))),
         ('MATH', ('seq', (('num', '1'), ('op', ':'), ('num', '2')))),
         ('MATH', ('seq', (('num', '3'), ('op', ':'), ('num', '3')))),
@@ -3390,8 +3401,6 @@ POST_BASELINE_COMPACTED_MAIN_INLINE_MATH: dict[str, frozenset] = {
         ('MATH', ('seq', (('sub', ('text', 'C'), ('num', '8')), ('op', '='), ('text', 'octon')))),
         ('MATH', ('seq', (('sub', ('text', 'C'), ('seq', (('num', '2'), ('sym', 'm')))), ('op', '='), ('text', 'support enclosure of order'), ('num', '2'), ('sym', 'm'), ('op', ','), ('sym', 'm'), ('op', '>='), ('num', '3'), ('op', ',')))),
         ('MATH', ('seq', (('subsup', ('accent', 'hat', ('sym', 'P')), ('sub', ('sym', 'S'), ('sym', 'n')), ('sym', 'D')), ('op', '='), ('op', '-'), ('num', '1'), ('op', '/'), ('sup', ('sym', 'n'), ('num', '2'))))),
-        ('MATH', ('seq', (('subsup', ('font', 'cal', ('sym', 'B')), ('text', 'chiral'), ('op', '+')), ('group', '(', ('font', 'cal', ('sym', 'K')))))),
-        ('MATH', ('seq', (('subsup', ('font', 'cal', ('sym', 'B')), ('text', 'chiral'), ('sym', 'mp')), ('group', '(', ('font', 'cal', ('sym', 'K'))), ('op', '='), ('frac', ('seq', (('sym', 'R'), ('sub', ('sym', 'D'), ('text', 'core')), ('group', '(', ('sub', ('font', 'cal', ('sym', 'K')), ('num', '0'))))), ('seq', (('sym', 'R'), ('sub', ('sym', 'D'), ('text', 'core')), ('group', '(', ('sub', ('font', 'cal', ('sym', 'K')), ('num', '0'))), ('sym', 'mp'), ('sym', 'R'), ('sub', ('sym', 'D'), ('text', 'shell')), ('group', '(', ('sub', ('sym', 'S'), ('sym', 's')))))), ('op', ','), ('sub', ('sym', 'Delta'), ('text', 'beat')), ('group', '(', ('font', 'cal', ('sym', 'K'))), ('op', '='), ('subsup', ('font', 'cal', ('sym', 'B')), ('text', 'chiral'), ('op', '-')), ('group', '(', ('font', 'cal', ('sym', 'K'))), ('op', '-'), ('subsup', ('font', 'cal', ('sym', 'B')), ('text', 'chiral'), ('op', '+')), ('group', '(', ('font', 'cal', ('sym', 'K'))), ('op', ',')))),
         ('MATH', ('seq', (('subsup', ('sym', 'P'), ('sub', ('sym', 'S'), ('sym', 'n')), ('sym', 'D')), ('group', '(', ('font', 'cal', ('sym', 'K')))))),
         ('MATH', ('seq', (('subsup', ('sym', 'P'), ('sub', ('sym', 'S'), ('sym', 'n')), ('sym', 'D')), ('group', '(', ('font', 'cal', ('sym', 'K'))), ('op', ':='), ('op', '-'), ('frac', ('seq', (('subsup', ('font', 'cal', ('sym', 'B')), ('text', 'chiral'), ('op', '+')), ('group', '(', ('font', 'cal', ('sym', 'K'))))), ('sup', ('sym', 'n'), ('num', '2'))), ('op', ','), ('frac', ('sub', ('sym', 'r'), ('sym', 'n')), ('sub', ('sym', 'r'), ('num', '1'))), ('op', '='), ('sup', ('sym', 'n'), ('num', '2')), ('op', ','), ('sup', ('group', '(', ('frac', ('sub', ('sym', 'r'), ('text', 'out')), ('sub', ('sym', 'r'), ('text', 'in')))), ('num', '3')), ('op', '='), ('sup', ('group', '(', ('subsup', ('text', 'biz'), ('seq', (('text', 'in'), ('op', '|'), ('text', 'out'))), ('seq', (('sym', 'T'), ('sym', 'F'))))), ('num', '2')), ('op', '='), ('sup', ('group', '(', ('frac', ('sym', 'p'), ('sym', 'q'))), ('num', '2')), ('op', '.')))),
         ('MATH', ('seq', (('subsup', ('sym', 'P'), ('sub', ('sym', 'S'), ('sym', 'n')), ('sym', 'D')), ('op', '='), ('op', '-'), ('sup', ('font', 'cal', ('sym', 'B')), ('op', '+')), ('op', '/'), ('sup', ('sym', 'n'), ('num', '2'))))),
@@ -3406,7 +3415,6 @@ POST_BASELINE_COMPACTED_MAIN_INLINE_MATH: dict[str, frozenset] = {
         ('MATH', ('seq', (('sup', ('sym', 'P'), ('seq', (('sym', 'D'), ('op', ','), ('text', 'stand')))), ('op', '>'), ('num', '0')))),
         ('MATH', ('seq', (('sup', ('sym', 'P'), ('seq', (('sym', 'D'), ('op', ','), ('text', 'stand')))), ('op', '>='), ('num', '0')))),
         ('MATH', ('seq', (('sup', ('sym', 'P'), ('sym', 'D')), ('group', '(', ('sub', ('font', 'cal', ('sym', 'P')), ('text', 'shed'))), ('op', '='), ('sup', ('sym', 'P'), ('sym', 'D')), ('group', '(', ('subsup', ('font', 'cal', ('sym', 'P')), ('text', 'duad'), ('sym', 'pm'))), ('op', '+'), ('sup', ('sym', 'P'), ('sym', 'D')), ('group', '(', ('subsup', ('font', 'cal', ('sym', 'P')), ('text', 'duon'), ('num', '0'))), ('op', '='), ('sub', ('sym', 'X'), ('text', 'shedding')), ('group', '(', ('seq', (('font', 'cal', ('sym', 'K')), ('op', ','), ('sub', ('sym', 'S'), ('sym', 's')), ('op', ';'), ('sub', ('sym', 'B'), ('sym', 'r'))))), ('op', ','), ('subsup', ('sym', 'P'), ('text', 'pre'), ('sym', 'D')), ('op', '='), ('subsup', ('sym', 'P'), ('text', 'post'), ('sym', 'D')), ('op', '+'), ('sup', ('sym', 'P'), ('sym', 'D')), ('group', '(', ('sub', ('font', 'cal', ('sym', 'P')), ('text', 'shed'))), ('op', '.')))),
-        ('MATH', ('seq', (('sym', 'Delta'), ('sup', ('sym', 'P'), ('sym', 'D')), ('group', '(', ('seq', (('sym', 'n'), ('op', '->'), ('sym', 'm'), ('op', ';'), ('font', 'cal', ('sym', 'K'))))), ('op', '='), ('subsup', ('font', 'cal', ('sym', 'B')), ('text', 'chiral'), ('op', '+')), ('group', '(', ('font', 'cal', ('sym', 'K'))), ('group', '(', ('seq', (('num', '1'), ('op', '/'), ('sup', ('sym', 'm'), ('num', '2')), ('op', '-'), ('num', '1'), ('op', '/'), ('sup', ('sym', 'n'), ('num', '2')))))))),
         ('MATH', ('seq', (('sym', 'Delta'), ('sup', ('sym', 'P'), ('sym', 'D')), ('op', ':='), ('sym', 'Delta'), ('sup', ('sym', 'P'), ('sym', 'D')), ('group', '(', ('seq', (('sym', 'm'), ('op', '->'), ('sym', 'n'))))))),
         ('MATH', ('seq', (('sym', 'L'), ('op', '='), ('num', '2'), ('sym', 'm')))),
         ('MATH', ('seq', (('sym', 'L'), ('op', '='), ('num', '2'), ('sym', 'm'), ('op', '+'), ('num', '1')))),
@@ -3414,7 +3422,6 @@ POST_BASELINE_COMPACTED_MAIN_INLINE_MATH: dict[str, frozenset] = {
         ('MATH', ('seq', (('sym', 'M'), ('op', '>='), ('num', '1')))),
         ('MATH', ('seq', (('sym', 'M'), ('op', '>='), ('num', '2')))),
         ('MATH', ('seq', (('sym', 'R'), ('sub', ('sym', 'D'), ('text', 'car')), ('op', '>='), ('sym', 'L')))),
-        ('MATH', ('seq', (('sym', 'R'), ('sub', ('sym', 'D'), ('text', 'core')), ('group', '(', ('sub', ('font', 'cal', ('sym', 'K')), ('num', '0')))))),
         ('MATH', ('seq', (('sym', 'R'), ('sym', 'D'), ('group', '(', ('seq', (('num', '3'), ('op', ':'), ('num', '4'))))))),
         ('MATH', ('seq', (('sym', 'R'), ('sym', 'D'), ('group', '(', ('seq', (('sub', ('font', 'cal', ('sym', 'C')), ('sym', 'f')), ('group', '[', ('seq', (('sym', 'p'), ('op', ':'), ('sym', 'q')))))))))),
         ('MATH', ('seq', (('sym', 'S'), ('op', '='), ('sub', ('sym', 'sum'), ('sym', 'g')), ('sym', 'eta'), ('group', '(', ('sym', 'g')), ('op', '='), ('sym', 'eta'), ('group', '(', ('sym', 'a')), ('sym', 'S'), ('op', '='), ('num', '0')))),
@@ -3459,6 +3466,18 @@ POST_BASELINE_COMPACTED_MAIN_INLINE_MATH: dict[str, frozenset] = {
         ('MATH', ('sup', ('text', 'Fold'), ('sym', 'up'))),
         ('MATH', ('sup', ('text', 'biz'), ('seq', (('sym', 'T'), ('sym', 'F'))))),
         ('MATH', ('sym', 'O')),
+        ('MATH', ('seq', (('group', '(', ('seq', (('sub', ('sym', 'S'), ('sym', 'm')), ('op', ','), ('sub', ('font', 'cal', ('sym', 'P')), ('text', 'in'))))), ('op', '->'), ('cases', ((('seq', (('group', '(', ('seq', (('sub', ('sym', 'S'), ('sym', 'm')), ('op', ','), ('subsup', ('font', 'cal', ('sym', 'P')), ('text', 'ref'), ('sym', 'pm'))))), ('op', ','), ('sub', ('sym', 'AOD:SADARop'), ('sym', 'B')), ('group', '(', ('sub', ('sym', 'C'), ('accent', 'bar', ('sym', 'e')))), ('op', '='), ('op', '-'), ('sub', ('sym', 'AOD:SADARop'), ('sym', 'B')), ('group', '(', ('sub', ('sym', 'C'), ('sym', 'e'))), ('op', ','))), ('seq', (('sub', ('sym', 'sigma'), ('text', 'seat')), ('op', '='), ('subsup', ('sym', 'E'), ('num', '2'), ('sym', 'pm')), ('text', 'and'), ('group', '(', ('seq', (('subsup', ('sym', 'P'), ('text', 'in'), ('sym', 'D')), ('op', '!='), ('sym', 'Delta'), ('sup', ('sym', 'P'), ('sym', 'D')), ('text', 'or adm'), ('group', '(', ('sub', ('sym', 'S'), ('sym', 'n'))), ('op', '='), ('num', '0')))), ('op', ',')))), (('seq', (('group', '(', ('seq', (('sub', ('sym', 'S'), ('sym', 'n')), ('op', ','), ('sym', 'emptyset')))), ('op', ','), ('sup', ('sym', 'P'), ('sym', 'D')), ('group', '(', ('sub', ('sym', 'S'), ('sym', 'm'))), ('op', '+'), ('subsup', ('sym', 'P'), ('text', 'in'), ('sym', 'D')), ('op', '='), ('sup', ('sym', 'P'), ('sym', 'D')), ('group', '(', ('sub', ('sym', 'S'), ('sym', 'n'))), ('op', ','))), ('seq', (('sub', ('sym', 'sigma'), ('text', 'seat')), ('op', '='), ('subsup', ('sym', 'E'), ('num', '2'), ('sym', 'pm')), ('op', ','), ('subsup', ('sym', 'P'), ('text', 'in'), ('sym', 'D')), ('op', '='), ('sym', 'Delta'), ('sup', ('sym', 'P'), ('sym', 'D')), ('op', ','), ('text', 'adm'), ('group', '(', ('sub', ('sym', 'S'), ('sym', 'n'))), ('op', '='), ('num', '1'), ('op', ',')))), (('seq', (('group', '(', ('seq', (('sub', ('sym', 'S'), ('sup', ('sym', 'm'), ('sym', "'"))), ('op', ','), ('sub', ('sym', 'N'), ('text', 'em')), ('subsup', ('font', 'cal', ('sym', 'P')), ('text', 'out'), ('sym', 'pm'))))), ('op', ','), ('subsup', ('sym', 'P'), ('text', 'in'), ('sym', 'D')), ('op', '-'), ('sym', 'Delta'), ('sup', ('sym', 'P'), ('sym', 'D')), ('group', '(', ('seq', (('sym', 'm'), ('op', '->'), ('sup', ('sym', 'm'), ('sym', "'"))))), ('op', '='), ('sub', ('sym', 'N'), ('text', 'em')), ('subsup', ('sym', 'P'), ('text', 'out'), ('sym', 'D')), ('op', ','))), ('seq', (('sup', ('sym', 'm'), ('sym', "'")), ('op', '<'), ('sym', 'm'), ('op', ','), ('sub', ('sym', 'N'), ('text', 'em')), ('sym', 'in'), ('op', '{'), ('num', '1')))), (('seq', (('num', '2'), ('op', '}'), ('op', ','))),), (('seq', (('group', '(', ('seq', (('sub', ('sym', 'S'), ('sym', 'm')), ('op', ','), ('subsup', ('font', 'cal', ('sym', 'P')), ('text', 'pass'), ('num', '0'))))), ('op', ','), ('sup', ('sym', 'P'), ('sym', 'D')), ('group', '(', ('subsup', ('font', 'cal', ('sym', 'P')), ('text', 'pass'), ('num', '0'))), ('op', '='), ('subsup', ('sym', 'P'), ('text', 'in'), ('sym', 'D')), ('op', ','))), ('seq', (('sub', ('sym', 'sigma'), ('text', 'seat')), ('op', '='), ('subsup', ('sym', 'E'), ('num', '2'), ('num', '0')), ('text', '(unseated pass)'), ('op', '.'))))))))),
+        ('MATH', ('seq', (('sub', ('font', 'bf', ('sym', 'S')), ('text', 'shell')), ('op', '='), ('num', '0')))),
+        ('MATH', ('seq', (('sub', ('sym', 'R'), ('sym', 'c')), ('op', '='), ('sym', 'R'), ('sub', ('sym', 'D'), ('text', 'core')), ('group', '(', ('sub', ('font', 'cal', ('sym', 'K')), ('num', '0')))))),
+        ('MATH', ('seq', (('sub', ('sym', 'R'), ('sym', 'c')), ('op', '>'), ('sub', ('sym', 'R'), ('sym', 's')), ('op', '>'), ('num', '0')))),
+        ('MATH', ('seq', (('sub', ('sym', 'R'), ('sym', 's')), ('op', '='), ('sym', 'R'), ('sub', ('sym', 'D'), ('text', 'shell')), ('group', '(', ('sub', ('sym', 'S'), ('sym', 's')))))),
+        ('MATH', ('seq', (('sub', ('sym', 'chi'), ('text', 'chiral')), ('group', '(', ('font', 'cal', ('sym', 'K'))), ('sym', 'in'), ('group', '{', ('seq', (('op', '-'), ('num', '1'), ('op', ','), ('num', '0'), ('op', ','), ('op', '+'), ('num', '1'))))))),
+        ('MATH', ('seq', (('sub', ('sym', 'chi'), ('text', 'chiral')), ('op', '='), ('op', '+'), ('num', '1')))),
+        ('MATH', ('seq', (('subsup', ('sym', 'P'), ('sub', ('sym', 'S'), ('sym', 'n')), ('sym', 'D')), ('op', '+'), ('sym', 'Delta'), ('sup', ('sym', 'P'), ('sym', 'D')), ('group', '(', ('seq', (('sym', 'n'), ('op', '->'), ('sym', 'm'), ('op', ';'), ('font', 'cal', ('sym', 'K'))))), ('op', '-'), ('subsup', ('sym', 'P'), ('sub', ('sym', 'S'), ('sym', 'm')), ('sym', 'D')), ('op', '='), ('num', '0')))),
+        ('MATH', ('seq', (('sym', 'Delta'), ('sup', ('sym', 'P'), ('sym', 'D')), ('group', '(', ('seq', (('sym', 'n'), ('op', '->'), ('sym', 'm'), ('op', ';'), ('font', 'cal', ('sym', 'K'))))), ('op', '='), ('subsup', ('font', 'cal', ('sym', 'B')), ('text', 'chiral'), ('op', '+')), ('group', '(', ('font', 'cal', ('sym', 'K'))), ('group', '(', ('seq', (('num', '1'), ('op', '/'), ('sup', ('sym', 'n'), ('num', '2')), ('op', '-'), ('num', '1'), ('op', '/'), ('sup', ('sym', 'm'), ('num', '2'))))), ('op', '.')))),
+        ('MATH', ('seq', (('sym', 'R'), ('sub', ('sym', 'D'), ('text', 'core')), ('group', '(', ('sub', ('font', 'cal', ('sym', 'K')), ('num', '0'))), ('op', '!='), ('sym', 'R'), ('sub', ('sym', 'D'), ('text', 'shell')), ('group', '(', ('sub', ('sym', 'S'), ('sym', 's'))), ('op', ','), ('subsup', ('font', 'cal', ('sym', 'B')), ('text', 'chiral'), ('sym', 'mp')), ('group', '(', ('font', 'cal', ('sym', 'K'))), ('op', '='), ('frac', ('sub', ('sym', 'R'), ('sym', 'c')), ('seq', (('sub', ('sym', 'R'), ('sym', 'c')), ('sym', 'mp'), ('sub', ('sym', 'R'), ('sym', 's'))))), ('op', ','), ('sub', ('sym', 'Delta'), ('text', 'beat')), ('group', '(', ('font', 'cal', ('sym', 'K'))), ('op', '='), ('sub', ('sym', 'chi'), ('text', 'chiral')), ('group', '(', ('font', 'cal', ('sym', 'K'))), ('group', '(', ('seq', (('subsup', ('font', 'cal', ('sym', 'B')), ('text', 'chiral'), ('op', '-')), ('group', '(', ('font', 'cal', ('sym', 'K'))), ('op', '-'), ('subsup', ('font', 'cal', ('sym', 'B')), ('text', 'chiral'), ('op', '+')), ('group', '(', ('font', 'cal', ('sym', 'K')))))), ('op', '.')))),
+        ('MATH', ('seq', (('sym', 'n'), ('op', ','), ('sym', 'm'), ('op', '>='), ('num', '1')))),
+        ('MATH', ('sub', ('font', 'bf', ('sym', 'S')), ('text', 'shell'))),
     }),
     'typst/sections/06_wave_state_relational_time.typ': frozenset({
         ('MATH', ('group', '(', ('seq', (('subsup', ('accent', 'tilde', ('sym', 'S')), ('seq', (('sym', 'B'), ('op', ','), ('sym', 'i'), ('op', ','), ('op', '<='), ('sym', 'k'))), ('sym', 'W')), ('op', ','), ('subsup', ('accent', 'tilde', ('sym', 'S')), ('seq', (('sym', 'I'), ('op', ','), ('sym', 'B'), ('op', ','), ('op', '<='), ('sym', 'k'))), ('sym', 'times')))))),
@@ -3523,11 +3542,11 @@ POST_BASELINE_COMPACTED_MAIN_INLINE_MATH: dict[str, frozenset] = {
 }
 
 POST_BASELINE_COMPACTED_MAIN_MATH_SEQ_SHA256: dict[str, str] = {
-    'typst/appendices/B_curling_curls.typ': '47290715a132fe4360e3e0f1e72875fe914f5f5b84956d6a0bd7a06de7287cd9',
+    'typst/appendices/B_curling_curls.typ': 'c9660b840d45a85ac1b60c115abcaf86f791cf44e59b81620badc78dfd32cf31',
     'typst/appendices/D_cycle_shedding_demonstration.typ': '8ca00a7e12f6e30aff2df1a3fbb46530f2244859f4a817bc449aafa8dff5207b',
     'typst/appendices/F_wave.typ': '5916ba22a6760c608d10e5a05a6f15579e01045b153054bb68eadeeea55c7367',
     'typst/sections/05_curl_closure_duon_current.typ': 'a1d8c38d04752ae41c1e80be5931ba00cfeb88175e9ffa48f8251a74ebbae435',
-    'typst/sections/06_field.typ': '4c7462a96aa97abb182ebc97bf24b8fccf9238e81df7b29814f4a83d0deb3e99',
+    'typst/sections/06_field.typ': '282454216ba5802af83ab1d53e2c9c8e055b5ef14f399ca7150337445d203909',
     'typst/sections/06_wave_state_relational_time.typ': '75ac646f4e0c346df046a18b3c55c7e6da7b2366fba03781721ba3b999353f27',
 }
 
@@ -3536,7 +3555,7 @@ POST_BASELINE_COMPACTED_MAIN_QUALIFIER_COUNTS: dict[str, dict[str, int]] = {
     'typst/appendices/D_cycle_shedding_demonstration.typ': {'no': 0, 'not': 0, 'never': 0, 'only': 0, 'without': 0, 'unless': 0, 'none': 0, 'cannot': 0, 'neither': 0, 'nor': 0, 'conditional': 0, 'scoped': 0, 'quarantined': 0, 'declared': 2, 'unresolved': 0, 'absent': 0, 'distinct': 0, 'independent': 0, 'external': 0, 'immutable': 0, 'falsification': 1, 'necessary': 0, 'sufficient': 0},
     'typst/appendices/F_wave.typ': {'no': 0, 'not': 0, 'never': 1, 'only': 0, 'without': 1, 'unless': 0, 'none': 0, 'cannot': 0, 'neither': 0, 'nor': 0, 'conditional': 0, 'scoped': 0, 'quarantined': 0, 'declared': 1, 'unresolved': 0, 'absent': 0, 'distinct': 0, 'independent': 0, 'external': 0, 'immutable': 0, 'falsification': 1, 'necessary': 0, 'sufficient': 0},
     'typst/sections/05_curl_closure_duon_current.typ': {'no': 2, 'not': 5, 'never': 1, 'only': 1, 'without': 0, 'unless': 0, 'none': 2, 'cannot': 2, 'neither': 1, 'nor': 1, 'conditional': 2, 'scoped': 1, 'quarantined': 0, 'declared': 9, 'unresolved': 1, 'absent': 1, 'distinct': 2, 'independent': 0, 'external': 0, 'immutable': 0, 'falsification': 0, 'necessary': 0, 'sufficient': 0},
-    'typst/sections/06_field.typ': {'no': 6, 'not': 13, 'never': 1, 'only': 5, 'without': 3, 'unless': 0, 'none': 0, 'cannot': 1, 'neither': 1, 'nor': 1, 'conditional': 3, 'scoped': 2, 'quarantined': 0, 'declared': 70, 'unresolved': 4, 'absent': 0, 'distinct': 9, 'independent': 4, 'external': 3, 'immutable': 1, 'falsification': 4, 'necessary': 0, 'sufficient': 0},
+    'typst/sections/06_field.typ': {'no': 6, 'not': 13, 'never': 1, 'only': 5, 'without': 3, 'unless': 0, 'none': 0, 'cannot': 1, 'neither': 1, 'nor': 1, 'conditional': 3, 'scoped': 2, 'quarantined': 0, 'declared': 70, 'unresolved': 4, 'absent': 0, 'distinct': 8, 'independent': 5, 'external': 3, 'immutable': 1, 'falsification': 4, 'necessary': 0, 'sufficient': 0},
     'typst/sections/06_wave_state_relational_time.typ': {'no': 3, 'not': 4, 'never': 2, 'only': 8, 'without': 6, 'unless': 0, 'none': 0, 'cannot': 0, 'neither': 3, 'nor': 1, 'conditional': 1, 'scoped': 2, 'quarantined': 0, 'declared': 17, 'unresolved': 1, 'absent': 4, 'distinct': 4, 'independent': 1, 'external': 4, 'immutable': 2, 'falsification': 5, 'necessary': 0, 'sufficient': 0},
 }
 
@@ -4912,8 +4931,8 @@ POST_BASELINE_MANUAL_LABELS = frozenset({
 TRUSTED_TEMPLATE_SHA256 = {
     "typst/lib/aod_schema.typ": "8c104f8b0b031a1a032c7db2b117e3181caf2e2dffd11176671c4c9dc1812e1b",
     "typst/lib/aod_plots.typ": "bf0aff2c8a71f5c7d707e4c007b41d2ab308c3193ebcad87533e142fc8504d33",
-    "typst/preamble.typ": "7a9c255c2411bc4bd3487be0196f10ac453eefa240f6c16095d426f210b4f112",
-    "typst/manual/preamble.typ": "2b7deae2f0fa3d7011edabd8d7299b835290fb60e47990c7fe861e55bd914196",
+    "typst/preamble.typ": "7d66231710a7762a63d73409be26f56c90eb8dba574d2627af6df8f77e6fb385",
+    "typst/manual/preamble.typ": "f411a1636de4f257b53608fa046cfc21922a059a34e263d9583c4e7bda729a6e",
     "typst/main.typ": "fc8d4cb59c86b59f0a6ee6fe1b0ea968edcf00f2e84d05e2cfcfb25abf57db70",
     "typst/manual/main.typ": "c3d6a18bb6a8020481259a6771611e41c50f188190e35e1c9b5ec58848d8760a",
 }
@@ -5571,7 +5590,9 @@ def _content_policy_violations(rel: str, text: str, typst_targets: set[str]) -> 
                 m_imp = re.fullmatch(r'"([^"]+)"\s*:\s*\*', pos[0].strip())
                 tgt = posixpath.normpath(posixpath.join(base_dir, m_imp.group(1))) if m_imp else ""
                 allowed_imports = ("typst/preamble.typ", "typst/manual/preamble.typ")
-                if rel.startswith("typst/lib/diagrams/"):
+                if rel == "typst/lib/diagrams/solar_system_spine.typ":
+                    allowed_imports = ("typst/manual/preamble.typ",)
+                elif rel.startswith("typst/lib/diagrams/"):
                     allowed_imports = ("typst/lib/aod_schema.typ",)
                 if tgt not in allowed_imports:
                     violations.append(f"{where}: import other than the surface preamble ({pos[0][:80]!r})")
@@ -8975,6 +8996,22 @@ def _verify_evaluated_and_rendered_impl(
 
     main_reg = json.loads((root / "typst/lib/main_registry.json").read_text(encoding="utf-8"))
     require(main_reg["main_sources_sha256"] == main_digest, "Committed Main registry digest mismatch")
+    require(sha256_file(root / "typst/lib/main_registry.json") == manifest_data["main_registry_sha256"],
+            "Main registry file digest mismatch")
+    require(main_reg["entry_count"] == len(main_reg["entries"]) == 479
+            and "app:cc-compact-shorthand" in main_reg["entries"], "Main registry anchor set changed")
+    ledger = json.loads((root / "typst/representation_change_ledger.json").read_text(encoding="utf-8"))
+    owners = ledger["manual_i_anchor_owners"]
+    require(len(owners) == 10, "Manual I relocation count changed")
+    manual_ids = [entry["value"]["id"] for entry in manual_entries_raw]
+    active_manual = {item["typst_target"] for item in manifest_data["active_source_map"]
+                     if item["typst_target"].startswith("typst/manual/")}
+    for key, owner in owners.items():
+        require(owner in active_manual and key not in main_reg["entries"] and manual_ids.count(key) == 1,
+                f"Expected one active Manual I owner and no Main owner for {key}")
+        source = (root / owner).read_text(encoding="utf-8")
+        require(_strip_typst_comments_nested(source).count(f"<{key}>") == 1,
+                f"Manual I anchor {key} missing or duplicated in {owner}")
     for item in manual_mainrefs_raw:
         v = item["value"]
         require(v["registry_digest"] == main_digest, f"Stale registry digest in {v['ref_id']}")

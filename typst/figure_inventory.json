@@ -39,7 +39,7 @@
       "target_typst_component": "typst/lib/figures/main/null_four_edge_x_witness.typ",
       "target_exported_pdf": "latex/figures/generated/null-four-edge-x-witness.pdf",
       "conversion_status": "CONVERTED_VECTOR",
-      "typst_component_sha256": "92cc869532d1d57096fde4281acacfa8539cbea7c2dbd353b3ad5c3b46bf99dc",
+      "typst_component_sha256": "d97aeccc96e0008b5a62a93c928036df68aa5346314d7c97ed1e3493e60e6ef9",
       "exported_pdf_sha256": "bdd8a34bb0d47184283ec9339bdebdfba41573b56de3018a83b1cf47b623630d",
       "exported_pdf_bytes": 24531,
       "exported_page_points": [
@@ -1573,7 +1573,7 @@
       "target_typst_component": "typst/lib/figures/manual/awareness_matched_operativity_feynman.typ",
       "target_exported_pdf": "latex/manual/figures/generated/awareness-matched-operativity-feynman.pdf",
       "conversion_status": "AUTHORED_NATIVE_VECTOR",
-      "typst_component_sha256": "03b9b5314dbc29dcc43739f8ffafe6cd758d12e562c6c340ab1b7e5da086720b",
+      "typst_component_sha256": "9dbff4266e194406d7da380dc7f40f23a6e6bfd82689596be99e5674105757a1",
       "exported_pdf_sha256": "2629fa9c0d805657999205ae176b0f5f46020eccb7560dbd2d2fa915901221cd",
       "exported_pdf_bytes": 41892,
       "exported_page_points": [
@@ -2074,7 +2074,7 @@
       "target_typst_component": "typst/lib/figures/main/sadar_b_scoped_afc_flux.typ",
       "target_exported_pdf": "latex/figures/generated/sadar-b-scoped-afc-flux.pdf",
       "conversion_status": "AUTHORED_NATIVE_VECTOR",
-      "typst_component_sha256": "e96b402226947976a8820c5a2ea84c36e1bd0c89544b57f554a76624d8351912",
+      "typst_component_sha256": "5e96d208f636f949dc451e5defd539ceb6d47b6b0175b323c9fbaf393459958b",
       "exported_pdf_sha256": "b4738b47cd0e7b079eb4a8c43206a270777a810409a58929a4e8edbc2553c318",
       "exported_pdf_bytes": 46704,
       "exported_page_points": [
@@ -2167,7 +2167,7 @@
       "target_typst_component": "typst/lib/figures/main/fractal_calculus_spine.typ",
       "target_exported_pdf": "latex/figures/generated/fractal-calculus-spine.pdf",
       "conversion_status": "AUTHORED_NATIVE_VECTOR",
-      "typst_component_sha256": "f855e87dfffe91b0144cdcdb1c2bc0f353fa79acca6cf631a672ffc57ee0b628",
+      "typst_component_sha256": "a573e9889bfb4ece9f53d1c4a1612e5fd8956b0e88a05f8d327f8d4795b554ca",
       "exported_pdf_sha256": "a795b1ec14ee6289033ffe5a9c3b18e14c43da962fbf14fa86b1abbadd4a1929",
       "exported_pdf_bytes": 38239,
       "exported_page_points": [
@@ -2260,7 +2260,7 @@
       "target_typst_component": "typst/lib/figures/manual/fractal_tesseract_beat_family.typ",
       "target_exported_pdf": "latex/manual/figures/generated/fractal-tesseract-beat-family.pdf",
       "conversion_status": "AUTHORED_NATIVE_VECTOR",
-      "typst_component_sha256": "e3b655c317de44d75ba7410ac14fb84e1bb8f8b3bea8602b316d578350390e94",
+      "typst_component_sha256": "149b90d472b3ff5832c6e29499fb1cefabbc77b359b6e2b5995bdbbe52ebb0d5",
       "exported_pdf_sha256": "79a5b6209fb18dcb61711bbdf724e33709937a3086da10588bd87e57b89d6392",
       "exported_pdf_bytes": 37387,
       "exported_page_points": [
