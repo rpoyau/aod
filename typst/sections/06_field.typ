@@ -482,8 +482,11 @@ gives the scale-invariant cluster SADAR attention vector
 
 $ bold(upright(A))_(cal(K)) (B_r ) = sum_(i = 1)^M bold(upright(A))_(F_i) (B_(r,i) ) + sum_(1 lt.eq i eq.not j lt.eq M) bold(upright(A))_(i arrow.l j) (B_r ) + sum_(s = 1)^n bold(upright(A))_(cal(K)_0 arrow.l.r S_s) (B_r ). $ <eq:cluster-sadar-balance>
 
-When $M = 1$, the intra-cluster cross-return sum vanishes identically and
-#eqref("eq:cluster-sadar-balance") reduces to single-field SADAR #eqref("eq:sadar-attention-vector").
+At $M = 1$ the cross-return sum is empty. Let $bold(upright(S))_(upright("shell"))$ denote the
+last sum in #eqref("eq:cluster-sadar-balance"). The isolated $0_H$ boundary requires
+$bold(upright(S))_(upright("shell")) = 0$ after any internal shell return is counted once in
+self closure. Under this premise the balance reduces to #eqref("eq:sadar-attention-vector").
+An independent shared-shell return remains additive.
 For any fused species-multiplicity cluster $cal(K)$ carrying $(n_(33) , n_(34) , n_(12) )$ copies of
 $(3":"3, 3":"4, 1":"2)$ on enclosure $L = 2 m$ (distinct from local seat-index tuples
 $chevron.l a(s)":"b(s)":"c(s)"::"L chevron.r$ in #secref("subsec:coord-zero-support-enclosure-grouping")),
@@ -816,7 +819,7 @@ observer back-reaction:
 $ (S_m , cal(P)_(upright("in"))) arrow.r cases(
   (S_m , cal(P)^(plus.minus)_(upright("ref")))\, med SADARop_B (C_(macron(e))) = - SADARop_B (C_e )\, & sigma_(upright("seat")) = E_2^(plus.minus) " and " (P^D_(upright("in")) eq.not Delta P^D " or " op("adm")(S_n ) = 0)\,,
   (S_n , emptyset)\, med P^D (S_m ) + P^D_(upright("in")) = P^D (S_n )\, & sigma_(upright("seat")) = E_2^(plus.minus)\, P^D_(upright("in")) = Delta P^D \, op("adm")(S_n ) = 1\,,
-  (S_(m'), N_(upright("em")) cal(P)^(plus.minus)_(upright("out")))\, med P^D_(upright("in")) + Delta P^D (m arrow.r m') = N_(upright("em")) P^D_(upright("out"))\, & m' < m\, N_(upright("em")) in brace.l 1, 2 brace.r\,,
+  (S_(m'), N_(upright("em")) cal(P)^(plus.minus)_(upright("out")))\, med P^D_(upright("in")) - Delta P^D (m arrow.r m') = N_(upright("em")) P^D_(upright("out"))\, & m' < m\, N_(upright("em")) in brace.l 1, 2 brace.r\,,
   (S_m , cal(P)^0_(upright("pass")))\, med P^D (cal(P)^0_(upright("pass"))) = P^D_(upright("in"))\, & sigma_(upright("seat")) = E_2^0 " (unseated pass)".
 ) $ <eq:packet-recipient-three-outcomes>
 
@@ -831,12 +834,22 @@ exact $P^D_(upright("in")) + Delta_(upright("state")) = N_(upright("em")) Delta_
   kind: image, [
 #include "../lib/figures/main/all_scale_packet_kick_reflection.typ"
   ],
-  caption: [All-scale shed `seated_duad` ($E_2^(plus.minus)$) and `open_duon` ($E_2^0$) wavelet packet recipient outcomes ($r gt.eq 0$): exact burden conservation across reflection, upward/downward shell kicks, $0_H$ chiral-flip exchange, and unseated `open_duon` traversal via #eqref("eq:packet-recipient-three-outcomes") and #eqref("eq:cluster-core-shell-chiral-beat").],
+  caption: [All-scale shed `seated_duad` ($E_2^(plus.minus)$) and `open_duon` ($E_2^0$) wavelet packet recipient outcomes ($r gt.eq 0$): exact burden conservation across reflection, upward/downward shell kicks, $0_H$ chiral-flip exchange, and unseated `open_duon` traversal via #eqref("eq:packet-recipient-three-outcomes") and #eqref("eq:cluster-core-shell-chiral-beat"). Panel 4 shows the non-resonant branch with $chi_(upright("chiral")) = +1$.],
 ) <fig:all-scale-packet-kick-reflection>
 
-$ cal(B)^(minus.plus)_(upright("chiral")) (cal(K)) = frac(R D_(upright("core")) (cal(K)_0 ), R D_(upright("core")) (cal(K)_0 ) minus.plus R D_(upright("shell")) (S_s )), wide Delta_(upright("beat")) (cal(K)) = cal(B)^(-)_(upright("chiral")) (cal(K)) - cal(B)^(+)_(upright("chiral")) (cal(K)), $ <eq:cluster-core-shell-chiral-beat>
+At $0_H$ select the net chiral orientation $chi_(upright("chiral"))(cal(K)) in brace.l -1, 0, +1 brace.r$
+on the fixed shell. Set it to zero when paired core chiralities cancel and to the sign of the
+coupled unpaired branch otherwise, retaining the standing pressure of #eqref("eq:cluster-chiral-parity-split").
+Write $R_c = R D_(upright("core"))(cal(K)_0)$ and $R_s = R D_(upright("shell"))(S_s)$.
+The non-resonant beat has the domain and value
 
-vanishing when paired core chiralities cancel and remaining nonzero when an unpaired core branch couples to $S_s$.
+$ R D_(upright("core"))(cal(K)_0) & eq.not R D_(upright("shell"))(S_s), quad
+  cal(B)^(minus.plus)_(upright("chiral"))(cal(K)) = frac(R_c, R_c minus.plus R_s), \
+  Delta_(upright("beat"))(cal(K)) & = chi_(upright("chiral"))(cal(K))
+  (cal(B)^(-)_(upright("chiral"))(cal(K)) - cal(B)^(+)_(upright("chiral"))(cal(K))). $ <eq:cluster-core-shell-chiral-beat>
+
+Strict core–shell separation gives $R_c > R_s > 0$. Equal durations enter equal-period
+resonant lock outside the beat quotient, even when the net orientation vanishes.
 
 #aod-paragraph[Choice: core-dressed shell-pressure ladder and bound cadence-shell model.]
 For concentric shell comparisons at rank $r gt.eq 0$, declare the conditional core-dressed standing
@@ -846,10 +859,14 @@ closure cadence $op("biz")^(T F)_(upright("in") bar.v upright("out")) = Delta op
 
 $ P^D_(S_n) (cal(K)) := - frac(cal(B)^(+)_(upright("chiral")) (cal(K)), n^2 ), wide frac(r_n , r_1 ) = n^2 , wide ( frac(r_(upright("out")), r_(upright("in"))) )^3 = ( op("biz")^(T F)_(upright("in") bar.v upright("out")) )^2 = ( frac(p, q) )^2 . $ <eq:scale-invariant-cadence-shell-law>
 
-Within any fixed cluster $cal(K)$, series transition ratios cancel $cal(B)^(+)_(upright("chiral")) (cal(K))$
-identically to normalized $hat(P)^D_(S_n) = - 1 slash n^2$, while distinct $R D_(upright("core")) (cal(K)_0)$
-shift shell transition burdens $Delta P^D (n arrow.r m ; cal(K)) = cal(B)^(+)_(upright("chiral")) (cal(K)) (1 slash m^2 - 1 slash n^2 )$
-by exact rationals.
+For fixed $cal(K)$ the common positive factor cancels in series transition ratios.
+The normalized ladder is $hat(P)^D_(S_n) = -1 slash n^2$. For $n,m gt.eq 1$, the signed incident
+burden is the final shell pressure minus the initial shell pressure,
+
+#math.equation(block: true, numbering: none, $ Delta P^D (n arrow.r m ; cal(K)) = cal(B)^(+)_(upright("chiral")) (cal(K)) (1 slash n^2 - 1 slash m^2 ). $)
+
+Thus $P^D_(S_n) + Delta P^D (n arrow.r m ; cal(K)) - P^D_(S_m) = 0$.
+The upward step absorbs a positive burden. The reverse step releases the same magnitude.
 
 #aod-paragraph[Falsification.]
 Nonzero burden residual in #eqref("eq:packet-shedding-conservation")–#eqref("eq:packet-recipient-three-outcomes"),
@@ -1481,7 +1498,7 @@ A retained field cycle must be declared before its scalar duration accessor ($ca
     ),
     [Finite Stokes], [$S_(upright("int")) (R;B) = 0$, $cal(E)(R,B) = 0$], [Broken antisymmetry or omitted boundary channel], [#eqref("eq:stokes-audit-internal-zero"), #eqref("eq:stokes-audit-residual")],
     [Packet & $0_H$ integrity], [$0_H$ preserved; $E_2^(plus.minus)$ vs $E_2^0$ seat typed; $P^(D,upright("stand")) > 0$], [Hinge deletion, history erasure, or seat-mode conflation], [#eqref("eq:duon-wavelet-packet"), #eqref("eq:packet-standing-propagating-split")],
-    [Cluster SADAR & parity], [$bold(upright(A))_(cal(K))$ reduces to $M = 1$; parity $(n_(33), n_(34), n_(12)) mod 2$], [Omitted cross-return for $M gt.eq 2$ or dropped pair burden], [#eqref("eq:cluster-sadar-balance"), #eqref("eq:cluster-chiral-parity-split")],
+    [Cluster SADAR & parity], [$bold(upright(A))_(cal(K))$ at $M = 1$ with $bold(upright(S))_(upright("shell")) = 0$; parity $(n_(33), n_(34), n_(12)) mod 2$], [Omitted cross-return for $M gt.eq 2$ or dropped pair burden], [#eqref("eq:cluster-sadar-balance"), #eqref("eq:cluster-chiral-parity-split")],
     [Packet kick & shedding], [$P^D_(upright("pre")) = P^D_(upright("post")) + P^D (cal(P)^(plus.minus)) + P^D (cal(P)^0)$], [Nonzero burden residual or unseated jump on blocked shell], [#eqref("eq:packet-shedding-conservation"), #eqref("eq:packet-recipient-three-outcomes")],
     [FRG ring gate], [$T_k^(times) - T_k^0 = sum C_(i j,k)^(times) (B)$ (RG-A1–A10)], [Missing return witness or broken additive ring identity], [#eqref("eq:frg-identity")],
     [Operative self], [Matched removal $S_k^(+,-e)$ alters later $O$ ($t > k$)], [Same-cut feedback or zero-record substitution for absence], [#eqref("eq:awareness-active"), #eqref("eq:operative-self")],
