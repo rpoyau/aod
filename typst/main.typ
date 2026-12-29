@@ -13,6 +13,7 @@
 #include "sections/06_field.typ"
 #include "sections/08_awareness_learning_mindfulness.typ"
 #include "sections/07_cell_measures_mappings.typ"
+#include "sections/08_ao_dynamics.typ"
 
 #aod-start-appendix()
 #set heading(numbering: aod-appendix-numbering)
@@ -26,5 +27,6 @@
 #include "appendices/H_combinatorics_rd_tests.typ"
 #include "appendices/I_path_complexity_prototype_quarantine.typ"
 #include "appendices/J_ao_field_fractal_properties.typ"
+#include "appendices/K_declared_edge_computation.typ"
 
 #aod-render-bibliography(title: "References")

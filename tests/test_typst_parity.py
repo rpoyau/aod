@@ -49,6 +49,11 @@ def test_typst_complete_active_graph_equations_tables_prose_and_qualifiers():
     assert res["active_manual_tex_files"] == 27
     assert res["active_files_mapped"] == 48
     assert res["ordered_content_files_verified"] == 44
+    if vp.task08_edition(ROOT):
+        additions = res["native_additions"]
+        assert set(additions) == set(vp.TASK08_RESTORE) | {x["typst_target"] for x in vp.TASK08_NATIVE}
+        assert additions["typst/sections/06_field.typ"]["units"] == 52
+        assert all(x["tokens"] > 0 and x["unsupported"] == 0 for x in additions.values())
     assert res["ordered_tokens_verified"] >= 43000
     assert res["all_math_asts_verified"] >= 2900
     assert res["literal_code_tokens_verified"] >= 100
@@ -89,8 +94,9 @@ def test_typst_evaluation_policy_pins_templates_and_constrains_content():
     assert res["trusted_template_files_pinned"] == 6
     assert res["diagram_components_pinned"] == 4
     assert res["vector_figure_components_pinned"] == 67
-    assert res["manifest_typst_digests_enforced"] == 48
-    assert res["content_files_policy_checked"] == 115
+    active08 = vp.task08_edition(ROOT)
+    assert res["manifest_typst_digests_enforced"] == (50 if active08 else 48)
+    assert res["content_files_policy_checked"] == (117 if active08 else 115)
     assert res["content_policy_violations"] == 0
 
     head = '#import "../preamble.typ": *\n'
@@ -367,7 +373,16 @@ def test_typst_evaluated_build_pdfs_and_compiler_negative_controls(tmp_path):
     vp = _load_module("aod_verify_typst_parity", "scripts/verify_typst_parity.py")
     outdir = tmp_path / "typst_eval"
     res = vp.verify_evaluated_and_rendered(ROOT, typst_bin, outdir, check_generated_latex=False)
-    assert res["main_labels_verified"] == 479
+    active08 = vp.task08_edition(ROOT)
+    assert res["main_labels_verified"] == (491 if active08 else 479)
+    if active08:
+        checks = res["delivered_peer_pdf_verification"]["ordered"]
+        assert (checks["uses"], checks["fragments"], checks["wrapped"]) == (257, 264, 7)
+        assert {"duplicate_raw_id", "duplicate_destination", "swapped_pages", "wrong_alias",
+                "stale_peer_hash", "wrong_source_order", "range", "noncanonical",
+                "duplicate_fragment", "typed_label"} <= checks["rejections"].keys()
+        for name in ("missing_wrap_", "misdirected_wrap_"):
+            assert sum(key.startswith(name) for key in checks["rejections"]) == 7
     assert res["manual_labels_verified"] == 302
     assert res["equation_numbering"]["main"]["numbered_block_equations"] == 199
     assert res["equation_numbering"]["main"]["unlabeled_numbered_equations"] == 0

@@ -5,7 +5,7 @@
       "surface": "main",
       "tex_sha256": "1648c6a5d8afebf4a94e8761b2e4faa6efb2632f9e719dd5c407409f3751d93a",
       "tex_source": "main.tex",
-      "typst_sha256": "fc8d4cb59c86b59f0a6ee6fe1b0ea968edcf00f2e84d05e2cfcfb25abf57db70",
+      "typst_sha256": "c62dd75c47fb2701817d1d95ec1853668bb1c7f3909e58650bee1fdcc94d69cc",
       "typst_target": "typst/main.typ"
     },
     {
@@ -85,7 +85,7 @@
       "surface": "main",
       "tex_sha256": "8cfc96e46d7492bfec4687b6fa77495b5fbca054474d103b78348cebe022d802",
       "tex_source": "sections/06_field.tex",
-      "typst_sha256": "b8285fb95f21902102b5c288bd63f8486e78198662233bc32864c0d8b9008063",
+      "typst_sha256": "5330f5842d73b0791555e3e3b9727ebd0c2f289c2bb6be8c0eb13ebfdbe4cf39",
       "typst_target": "typst/sections/06_field.typ"
     },
     {
@@ -117,7 +117,7 @@
       "surface": "main",
       "tex_sha256": "c47c04f45b584dc284a576301a8af43507725c207f8fd5a0bda583ab17822e04",
       "tex_source": "appendices/B_curling_curls.tex",
-      "typst_sha256": "5a3ea8f3f8bc48e097c99679ad1ed72cb920501ab2c539992ed328540228cb22",
+      "typst_sha256": "7d2f28e828012d109a07d769a988e1e0ea3c5c10e6c3bb59a05d65e8f5180c67",
       "typst_target": "typst/appendices/B_curling_curls.typ"
     },
     {
@@ -646,7 +646,21 @@
       "typst_target": "typst/manual/tables/k4_3d_timeflow_input_gate_table.typ"
     }
   ],
-  "main_registry_sha256": "131d2dc217c7c288e91e01644f5f104ba23fba5c924a31c36503f124cfb3698b",
+  "main_registry_sha256": "187896e2b3bddb758d34c449713066f99a1444d13b0ed981766db9fb4e10d386",
+  "native_additions": [
+    {
+      "placement": "after sections/07_cell_measures_mappings.typ",
+      "source_sha256": "0963b36ab1d1ee3ffe586375834bcefb83cf6d0c6fba373a1b621741281d4c09",
+      "surface": "main",
+      "typst_target": "typst/sections/08_ao_dynamics.typ"
+    },
+    {
+      "placement": "after appendices/J_ao_field_fractal_properties.typ",
+      "source_sha256": "32d16234c5d5372b97b4df054e829a8d6120a419b738bf850961c7ecbb59a0f2",
+      "surface": "main",
+      "typst_target": "typst/appendices/K_declared_edge_computation.typ"
+    }
+  ],
   "parent_m4_commit": "83188dc9dc5f2897f194ca0b60fc7986f0c61054",
   "parent_m4_tree": "8082676a4a8b331eec89275b7b59f8c4f179ade5",
   "phase2_primary_authority": "typst",

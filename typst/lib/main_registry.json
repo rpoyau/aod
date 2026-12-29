@@ -4,481 +4,523 @@
       "display": "J",
       "kind": "appendix",
       "number": "J",
-      "page": 68
+      "page": 74
     },
     "app:ao-field-fractal-properties:accessor": {
       "display": "J.2",
       "kind": "appendix-subsection",
       "number": "J.2",
-      "page": 68
+      "page": 74
     },
     "app:ao-field-fractal-properties:scope": {
       "display": "J.1",
       "kind": "appendix-subsection",
       "number": "J.1",
-      "page": 68
+      "page": 74
     },
     "app:cc-active-naming-set": {
       "display": "B.5",
       "kind": "appendix-subsection",
       "number": "B.5",
-      "page": 60
+      "page": 64
     },
     "app:cc-basic-shared-hexon": {
       "display": "B.4.2",
       "kind": "appendix-subsubsection",
       "number": "B.4.2",
-      "page": 60
+      "page": 64
+    },
+    "app:cc-c6-winding": {
+      "display": "B.7",
+      "kind": "appendix-subsection",
+      "number": "B.7",
+      "page": 66
     },
     "app:cc-compact-shorthand": {
       "display": "B.4.1",
       "kind": "appendix-subsubsection",
       "number": "B.4.1",
-      "page": 60
+      "page": 64
     },
     "app:cc-count-basis": {
       "display": "B.4.1",
       "kind": "appendix-subsubsection",
       "number": "B.4.1",
-      "page": 60
+      "page": 64
     },
     "app:cc-count-compression": {
       "display": "B.4",
       "kind": "appendix-subsection",
       "number": "B.4",
-      "page": 60
+      "page": 64
     },
     "app:cc-curl": {
       "display": "B.1",
       "kind": "appendix-subsection",
       "number": "B.1",
-      "page": 59
+      "page": 63
     },
     "app:cc-curling-curls": {
       "display": "B.1",
       "kind": "appendix-subsection",
       "number": "B.1",
-      "page": 59
+      "page": 63
     },
     "app:cc-dion": {
       "display": "B.1",
       "kind": "appendix-subsection",
       "number": "B.1",
-      "page": 59
+      "page": 63
     },
     "app:cc-duad": {
       "display": "B.1",
       "kind": "appendix-subsection",
       "number": "B.1",
-      "page": 59
+      "page": 63
     },
     "app:cc-duon-duad-cycle": {
       "display": "B.1",
       "kind": "appendix-subsection",
       "number": "B.1",
-      "page": 59
+      "page": 63
     },
     "app:cc-families": {
       "display": "B.2",
       "kind": "appendix-subsection",
       "number": "B.2",
-      "page": 60
+      "page": 64
     },
     "app:cc-filled-shared-enclosures": {
       "display": "B.4.3",
       "kind": "appendix-subsubsection",
       "number": "B.4.3",
-      "page": 60
+      "page": 64
+    },
+    "app:cc-framed-spellings": {
+      "display": "B.6",
+      "kind": "appendix-subsection",
+      "number": "B.6",
+      "page": 65
     },
     "app:cc-hinge-triad": {
       "display": "B.1",
       "kind": "appendix-subsection",
       "number": "B.1",
-      "page": 59
+      "page": 63
     },
     "app:cc-monon": {
       "display": "B.1",
       "kind": "appendix-subsection",
       "number": "B.1",
-      "page": 59
+      "page": 63
     },
     "app:cc-naming-conventions": {
       "display": "B.1",
       "kind": "appendix-subsection",
       "number": "B.1",
-      "page": 59
+      "page": 63
     },
     "app:cc-nested-curl": {
       "display": "B.1",
       "kind": "appendix-subsection",
       "number": "B.1",
-      "page": 59
+      "page": 63
     },
     "app:cc-pin-curl": {
       "display": "B.1",
       "kind": "appendix-subsection",
       "number": "B.1",
-      "page": 59
+      "page": 63
     },
     "app:cc-standalone-enclosed-names": {
       "display": "B.5",
       "kind": "appendix-subsection",
       "number": "B.5",
-      "page": 60
+      "page": 64
     },
     "app:cc-support-enclosure-names": {
       "display": "B.3",
       "kind": "appendix-subsection",
       "number": "B.3",
-      "page": 60
+      "page": 64
     },
     "app:cc-tetrion-tetron-tetratrion": {
       "display": "B.1.1",
       "kind": "appendix-subsubsection",
       "number": "B.1.1",
-      "page": 59
+      "page": 63
     },
     "app:closure-role-separation": {
       "display": "E",
       "kind": "appendix",
       "number": "E",
-      "page": 65
+      "page": 71
     },
     "app:combinatorics-rd-tests": {
       "display": "H",
       "kind": "appendix",
       "number": "H",
-      "page": 66
+      "page": 72
     },
     "app:curling-curls": {
       "display": "B",
       "kind": "appendix",
       "number": "B",
-      "page": 59
+      "page": 63
     },
     "app:cycle-shedding-demo-falsification": {
       "display": "D.3",
       "kind": "appendix-subsection",
       "number": "D.3",
-      "page": 63
+      "page": 69
     },
     "app:cycle-shedding-demo-scope": {
       "display": "D.1",
       "kind": "appendix-subsection",
       "number": "D.1",
-      "page": 62
+      "page": 68
     },
     "app:cycle-shedding-demo-setup": {
       "display": "D.1",
       "kind": "appendix-subsection",
       "number": "D.1",
-      "page": 62
+      "page": 68
     },
     "app:cycle-shedding-demo-statements": {
       "display": "D.2",
       "kind": "appendix-subsection",
       "number": "D.2",
-      "page": 63
+      "page": 68
     },
     "app:cycle-shedding-demonstration": {
       "display": "D",
       "kind": "appendix",
       "number": "D",
-      "page": 62
+      "page": 68
+    },
+    "app:dc-algebra": {
+      "display": "K.3",
+      "kind": "appendix-subsection",
+      "number": "K.3",
+      "page": 75
+    },
+    "app:dc-containment": {
+      "display": "K.2",
+      "kind": "appendix-subsection",
+      "number": "K.2",
+      "page": 75
+    },
+    "app:dc-declared-edge": {
+      "display": "K",
+      "kind": "appendix",
+      "number": "K",
+      "page": 74
+    },
+    "app:dc-markov": {
+      "display": "K.4",
+      "kind": "appendix-subsection",
+      "number": "K.4",
+      "page": 76
+    },
+    "app:dc-surface-forms": {
+      "display": "K.1",
+      "kind": "appendix-subsection",
+      "number": "K.1",
+      "page": 74
     },
     "app:fractal-address-bip-biz": {
       "display": "A",
       "kind": "appendix",
       "number": "A",
-      "page": 59
+      "page": 63
     },
     "app:fractal-address:scope": {
       "display": "A.1",
       "kind": "appendix-subsection",
       "number": "A.1",
-      "page": 59
+      "page": 63
     },
     "app:fractal-address:setup": {
       "display": "A.2",
       "kind": "appendix-subsection",
       "number": "A.2",
-      "page": 59
+      "page": 63
     },
     "app:fractal-address:statements": {
       "display": "A.3",
       "kind": "appendix-subsection",
       "number": "A.3",
-      "page": 59
+      "page": 63
     },
     "app:glossary": {
       "display": "E",
       "kind": "appendix",
       "number": "E",
-      "page": 63
+      "page": 69
     },
     "app:index-discipline": {
       "display": "E",
       "kind": "appendix",
       "number": "E",
-      "page": 65
+      "page": 71
     },
     "app:path-complexity-quarantine": {
       "display": "I",
       "kind": "appendix",
       "number": "I",
-      "page": 67
+      "page": 73
     },
     "app:proto:eq:four-step-load": {
       "display": "(199)",
       "kind": "equation",
       "number": "199",
-      "page": 67
+      "page": 73
     },
     "app:proto:falsification": {
       "display": "I.4",
       "kind": "appendix-subsection",
       "number": "I.4",
-      "page": 68
+      "page": 74
     },
     "app:proto:path-growth": {
       "display": "I.3",
       "kind": "appendix-subsection",
       "number": "I.3",
-      "page": 67
+      "page": 73
     },
     "app:proto:scope": {
       "display": "I.1",
       "kind": "appendix-subsection",
       "number": "I.1",
-      "page": 67
+      "page": 73
     },
     "app:proto:statements": {
       "display": "I.2",
       "kind": "appendix-subsection",
       "number": "I.2",
-      "page": 67
+      "page": 73
     },
     "app:rd-tests:audit": {
       "display": "H.6",
       "kind": "appendix-subsection",
       "number": "H.6",
-      "page": 67
+      "page": 73
     },
     "app:rd-tests:corollaries": {
       "display": "H.5",
       "kind": "appendix-subsection",
       "number": "H.5",
-      "page": 67
+      "page": 72
     },
     "app:rd-tests:markov-kernel": {
       "display": "H.3",
       "kind": "appendix-subsection",
       "number": "H.3",
-      "page": 66
+      "page": 72
     },
     "app:rd-tests:scope": {
       "display": "H.1",
       "kind": "appendix-subsection",
       "number": "H.1",
-      "page": 66
+      "page": 72
     },
     "app:rd-tests:setup": {
       "display": "H.2",
       "kind": "appendix-subsection",
       "number": "H.2",
-      "page": 66
+      "page": 72
     },
     "app:rd-tests:statements": {
       "display": "H.4",
       "kind": "appendix-subsection",
       "number": "H.4",
-      "page": 66
+      "page": 72
     },
     "app:rd:eq:branch-hinge-rd": {
       "display": "(195)",
       "kind": "equation",
       "number": "195",
-      "page": 66
+      "page": 72
     },
     "app:rd:eq:path-support": {
       "display": "(196)",
       "kind": "equation",
       "number": "196",
-      "page": 67
+      "page": 72
     },
     "app:rd:eq:reflected-return": {
       "display": "(197)",
       "kind": "equation",
       "number": "197",
-      "page": 67
+      "page": 73
     },
     "app:rd:eq:single-hinge-return": {
       "display": "(198)",
       "kind": "equation",
       "number": "198",
-      "page": 67
+      "page": 73
     },
     "app:scoped-flux-cancellation": {
       "display": "G",
       "kind": "appendix",
       "number": "G",
-      "page": 65
+      "page": 71
     },
     "app:scoped-flux:eq:afc-pairing": {
       "display": "(193)",
       "kind": "equation",
       "number": "193",
-      "page": 66
+      "page": 71
     },
     "app:scoped-flux:eq:residual": {
       "display": "(194)",
       "kind": "equation",
       "number": "194",
-      "page": 66
+      "page": 72
     },
     "app:scoped-flux:falsification": {
       "display": "G.3",
       "kind": "appendix-subsection",
       "number": "G.3",
-      "page": 66
+      "page": 72
     },
     "app:scoped-flux:scope": {
       "display": "G.1",
       "kind": "appendix-subsection",
       "number": "G.1",
-      "page": 65
+      "page": 71
     },
     "app:scoped-flux:statements": {
       "display": "G.2",
       "kind": "appendix-subsection",
       "number": "G.2",
-      "page": 65
+      "page": 71
     },
     "app:stoch-alpha-advantage": {
       "display": "C.3.3",
       "kind": "appendix-subsubsection",
       "number": "C.3.3",
-      "page": 61
+      "page": 67
     },
     "app:stoch-crowning": {
       "display": "C.3.2",
       "kind": "appendix-subsubsection",
       "number": "C.3.2",
-      "page": 61
+      "page": 67
     },
     "app:stoch-derivation": {
       "display": "C.4",
       "kind": "appendix-subsection",
       "number": "C.4",
-      "page": 62
+      "page": 68
     },
     "app:stoch-falsification": {
       "display": "C.5",
       "kind": "appendix-subsection",
       "number": "C.5",
-      "page": 62
+      "page": 68
     },
     "app:stoch-history-family": {
       "display": "C.3.1",
       "kind": "appendix-subsubsection",
       "number": "C.3.1",
-      "page": 61
+      "page": 67
     },
     "app:stoch-retained-history-family": {
       "display": "C.3.4",
       "kind": "appendix-subsubsection",
       "number": "C.3.4",
-      "page": 62
+      "page": 67
     },
     "app:stoch-scope": {
       "display": "C.1",
       "kind": "appendix-subsection",
       "number": "C.1",
-      "page": 61
+      "page": 67
     },
     "app:stoch-setup": {
       "display": "C.2",
       "kind": "appendix-subsection",
       "number": "C.2",
-      "page": 61
+      "page": 67
     },
     "app:stoch-statements": {
       "display": "C.3",
       "kind": "appendix-subsection",
       "number": "C.3",
-      "page": 61
+      "page": 67
     },
     "app:stochastic-crowning": {
       "display": "C",
       "kind": "appendix",
       "number": "C",
-      "page": 61
+      "page": 67
     },
     "app:stochastic:eq:alpha-advantage": {
       "display": "(189)",
       "kind": "equation",
       "number": "189",
-      "page": 62
+      "page": 67
     },
     "app:stochastic:eq:ret-alpha-advantage": {
       "display": "(190)",
       "kind": "equation",
       "number": "190",
-      "page": 62
+      "page": 68
     },
     "app:wave": {
       "display": "F",
       "kind": "appendix",
       "number": "F",
-      "page": 65
+      "page": 71
     },
     "app:wave:cycle-wave-identity": {
       "display": "F.1",
       "kind": "appendix-subsection",
       "number": "F.1",
-      "page": 65
+      "page": 71
     },
     "app:wave:eq:wave-sadar-presentation": {
       "display": "(192)",
       "kind": "equation",
       "number": "192",
-      "page": 65
+      "page": 71
     },
     "app:wave:falsification": {
       "display": "F.2",
       "kind": "appendix-subsection",
       "number": "F.2",
-      "page": 65
+      "page": 71
     },
     "app:wave:flux-current": {
       "display": "F.1",
       "kind": "appendix-subsection",
       "number": "F.1",
-      "page": 65
+      "page": 71
     },
     "app:wave:fractal-growth-temporal-direction": {
       "display": "F.1",
       "kind": "appendix-subsection",
       "number": "F.1",
-      "page": 65
+      "page": 71
     },
     "app:wave:scope": {
       "display": "F.1",
       "kind": "appendix-subsection",
       "number": "F.1",
-      "page": 65
+      "page": 71
     },
     "def:m3-cell-complex": {
       "display": "7.1",
       "kind": "subsection",
       "number": "7.1",
-      "page": 56
+      "page": 57
     },
     "def:m3-map": {
       "display": "7.3",
       "kind": "subsection",
       "number": "7.3",
-      "page": 57
+      "page": 58
     },
     "eq:adar-channel": {
       "display": "(105)",
@@ -562,13 +604,13 @@
       "display": "(178)",
       "kind": "equation",
       "number": "178",
-      "page": 55
+      "page": 56
     },
     "eq:awareness-iterated-carriage": {
       "display": "(177)",
       "kind": "equation",
       "number": "177",
-      "page": 54
+      "page": 55
     },
     "eq:awareness-operative-set": {
       "display": "(173)",
@@ -580,7 +622,7 @@
       "display": "(179)",
       "kind": "equation",
       "number": "179",
-      "page": 55
+      "page": 56
     },
     "eq:awareness-state-factorization": {
       "display": "(170)",
@@ -1234,49 +1276,49 @@
       "display": "(183)",
       "kind": "equation",
       "number": "183",
-      "page": 57
+      "page": 58
     },
     "eq:m3-conditional-si-anchor": {
       "display": "(187)",
       "kind": "equation",
       "number": "187",
-      "page": 58
+      "page": 59
     },
     "eq:m3-cs133-tau-interface": {
       "display": "(188)",
       "kind": "equation",
       "number": "188",
-      "page": 58
+      "page": 59
     },
     "eq:m3-cubical-boundary": {
       "display": "(181)",
       "kind": "equation",
       "number": "181",
-      "page": 56
+      "page": 57
     },
     "eq:m3-finite-law": {
       "display": "(184)",
       "kind": "equation",
       "number": "184",
-      "page": 57
+      "page": 58
     },
     "eq:m3-linear-covariance": {
       "display": "(185)",
       "kind": "equation",
       "number": "185",
-      "page": 57
+      "page": 58
     },
     "eq:m3-observation-map": {
       "display": "(186)",
       "kind": "equation",
       "number": "186",
-      "page": 58
+      "page": 59
     },
     "eq:m3-support-measure": {
       "display": "(180)",
       "kind": "equation",
       "number": "180",
-      "page": 56
+      "page": 57
     },
     "eq:magnitude-current": {
       "display": "(95)",
@@ -1348,7 +1390,7 @@
       "display": "(191)",
       "kind": "equation",
       "number": "191",
-      "page": 65
+      "page": 71
     },
     "eq:omega-alpha-hinge-kernel": {
       "display": "(46)",
@@ -1366,13 +1408,13 @@
       "display": "(175)",
       "kind": "equation",
       "number": "175",
-      "page": 53
+      "page": 54
     },
     "eq:operative-source-removal": {
       "display": "(174)",
       "kind": "equation",
       "number": "174",
-      "page": 53
+      "page": 54
     },
     "eq:packet-rank-transport": {
       "display": "(62)",
@@ -1480,7 +1522,7 @@
       "display": "(171)",
       "kind": "equation",
       "number": "171",
-      "page": 52
+      "page": 53
     },
     "eq:return-identity": {
       "display": "(20)",
@@ -1792,19 +1834,19 @@
       "display": "7.1",
       "kind": "subsection",
       "number": "7.1",
-      "page": 56
+      "page": 57
     },
     "prop:m3-composed-bound": {
       "display": "7.3",
       "kind": "subsection",
       "number": "7.3",
-      "page": 57
+      "page": 58
     },
     "prop:m3-finite-law": {
       "display": "7.4",
       "kind": "subsection",
       "number": "7.4",
-      "page": 57
+      "page": 58
     },
     "prop:m3-fold-support": {
       "display": "7.2",
@@ -1823,6 +1865,12 @@
       "kind": "section",
       "number": "5",
       "page": 25
+    },
+    "sec:ao-dynamics": {
+      "display": "8",
+      "kind": "section",
+      "number": "8",
+      "page": 59
     },
     "sec:audit-hooks": {
       "display": "5.16",
@@ -1930,13 +1978,13 @@
       "display": "7",
       "kind": "section",
       "number": "7",
-      "page": 56
+      "page": 57
     },
     "sec:m3-maps": {
       "display": "7.3",
       "kind": "subsection",
       "number": "7.3",
-      "page": 57
+      "page": 58
     },
     "sec:motif-field-folding": {
       "display": "3",
@@ -2022,11 +2070,35 @@
       "number": "4.2.1",
       "page": 20
     },
+    "subsec:ao-chain-fusion": {
+      "display": "8.4",
+      "kind": "subsection",
+      "number": "8.4",
+      "page": 62
+    },
+    "subsec:ao-edge-offers": {
+      "display": "8.3",
+      "kind": "subsection",
+      "number": "8.3",
+      "page": 61
+    },
+    "subsec:ao-frozen-wave": {
+      "display": "8.2",
+      "kind": "subsection",
+      "number": "8.2",
+      "page": 60
+    },
     "subsec:ao-kernel": {
       "display": "3.9",
       "kind": "subsection",
       "number": "3.9",
       "page": 18
+    },
+    "subsec:ao-transcription": {
+      "display": "8.1",
+      "kind": "subsection",
+      "number": "8.1",
+      "page": 59
     },
     "subsec:aod-wavelet-continuation": {
       "display": "4.2",
@@ -2050,7 +2122,7 @@
       "display": "6.6",
       "kind": "subsection",
       "number": "6.6",
-      "page": 54
+      "page": 55
     },
     "subsec:awareness-state": {
       "display": "6.1",
@@ -2836,19 +2908,19 @@
       "display": "7",
       "kind": "table",
       "number": "7",
-      "page": 60
+      "page": 64
     },
     "tab:cc-families": {
       "display": "5",
       "kind": "table",
       "number": "5",
-      "page": 60
+      "page": 64
     },
     "tab:cc-support-enclosure-names": {
       "display": "6",
       "kind": "table",
       "number": "6",
-      "page": 60
+      "page": 64
     },
     "tab:main-audit-falsification-matrix": {
       "display": "4",
@@ -2875,9 +2947,9 @@
       "page": 9
     }
   },
-  "entry_count": 479,
-  "main_input_count": 46,
+  "entry_count": 491,
+  "main_input_count": 48,
   "main_pdf_filename": "main.pdf",
-  "main_sources_sha256": "c516c3bfb5d9ab4dc0f0678a995a9f4f03803378c0e2e15322a3a012de6577c1",
+  "main_sources_sha256": "f1e0822da401e9c23c6d1bf2313bde3a0dcc79b2c6cb7bea10f007f3ccd50aca",
   "schema": "aod.typst.main-registry.v1"
 }

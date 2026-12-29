@@ -658,5 +658,30 @@
     "frozen_relocations": 6,
     "frozen_retirements": 19,
     "frozen_total_after": 202
+  },
+  "task08_native_delta": {
+    "authority": "AOD Records 29–31, Task 08 rev 10, Mode S, slot 01-codex",
+    "authorization": "Candidate only. Independent R01 and owner selection pending.",
+    "base": "62cae8e03aa104f29410549f142bcd95cd55d6cd",
+    "contract_v2": "caa607c2617581066106a32a835518a1f9b3cbbd444d422029075aad552586cd",
+    "manifest_v2": "395489fcd8f62164b941982e731577d809c151ae195f1df971962912e5e923f3",
+    "scientific_substance_changed": false,
+    "successors": {
+      "contracts/scientific/CANONICAL_BINDINGS.json": {
+        "after": "c62dd75c47fb2701817d1d95ec1853668bb1c7f3909e58650bee1fdcc94d69cc",
+        "before": "fc8d4cb59c86b59f0a6ee6fe1b0ea968edcf00f2e84d05e2cfcfb25abf57db70",
+        "new_sha256": "aec500dfb5fb8973ee27785d1ddbd015e94c4b4b3d229e63a18496c71b28badd",
+        "old_sha256": "0a4ade2fc54ff53fe0fe68c28d304c72e70f4fc2fc5e8959b4ae6e5daf50985a",
+        "pointer": "/frozen_sha256/typst~1main.typ"
+      },
+      "contracts/scientific/M3_WAVELET_COMPACTION_BINDINGS.json": {
+        "after": "5330f5842d73b0791555e3e3b9727ebd0c2f289c2bb6be8c0eb13ebfdbe4cf39",
+        "before": "b8285fb95f21902102b5c288bd63f8486e78198662233bc32864c0d8b9008063",
+        "new_sha256": "279ee1de90a7efb87135d3faa66acc620305efff4a5ecfbb010b542872d9bb36",
+        "old_sha256": "92101c89d9edf5e6a983f34b13af2e7e4f1b344d246f421301d5ecd93e1a6489",
+        "pointer": "/sources/typst~1sections~106_field.typ"
+      }
+    },
+    "tree": "e288a7c1e2bf668c5c42e9b7ce047bfa8d0c13a8"
   }
 }

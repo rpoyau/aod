@@ -2855,9 +2855,259 @@ M4_5_SCIENTIFIC_CONTRACT_EXTENSIONS: dict[str, str] = {
 }
 
 
+# Task 08 v2. Historical mappings and template hashes retain their original meaning.
+TASK08_FILES = {'typst/main.typ': 'c62dd75c47fb2701817d1d95ec1853668bb1c7f3909e58650bee1fdcc94d69cc',
+ 'typst/sections/08_ao_dynamics.typ': '0963b36ab1d1ee3ffe586375834bcefb83cf6d0c6fba373a1b621741281d4c09',
+ 'typst/appendices/B_curling_curls.typ': '7d2f28e828012d109a07d769a988e1e0ea3c5c10e6c3bb59a05d65e8f5180c67',
+ 'typst/sections/06_field.typ': '5330f5842d73b0791555e3e3b9727ebd0c2f289c2bb6be8c0eb13ebfdbe4cf39',
+ 'typst/appendices/K_declared_edge_computation.typ': '32d16234c5d5372b97b4df054e829a8d6120a419b738bf850961c7ecbb59a0f2',
+ 'typst/lib/main_registry.json': '187896e2b3bddb758d34c449713066f99a1444d13b0ed981766db9fb4e10d386'}
+TASK08_NATIVE = [{'typst_target': 'typst/sections/08_ao_dynamics.typ',
+  'placement': 'after sections/07_cell_measures_mappings.typ',
+  'source_sha256': '0963b36ab1d1ee3ffe586375834bcefb83cf6d0c6fba373a1b621741281d4c09',
+  'surface': 'main'},
+ {'typst_target': 'typst/appendices/K_declared_edge_computation.typ',
+  'placement': 'after appendices/J_ao_field_fractal_properties.typ',
+  'source_sha256': '32d16234c5d5372b97b4df054e829a8d6120a419b738bf850961c7ecbb59a0f2',
+  'surface': 'main'}]
+TASK08_RESTORE = {'typst/appendices/B_curling_curls.typ': (6357,
+                                          0,
+                                          '5a3ea8f3f8bc48e097c99679ad1ed72cb920501ab2c539992ed328540228cb22'),
+ 'typst/sections/06_field.typ': (78220,
+                                 173,
+                                 'b8285fb95f21902102b5c288bd63f8486e78198662233bc32864c0d8b9008063')}
+TASK08_HEADINGS = {'sec:ao-dynamics': ('typst/sections/08_ao_dynamics.typ', 'A|Ω Dynamics'),
+ 'subsec:ao-transcription': ('typst/sections/08_ao_dynamics.typ', 'Direct trit transcription'),
+ 'subsec:ao-frozen-wave': ('typst/sections/08_ao_dynamics.typ', 'Two-bank wave law and finite transport'),
+ 'subsec:ao-edge-offers': ('typst/sections/08_ao_dynamics.typ', 'Isolated-edge offers and linearity'),
+ 'subsec:ao-chain-fusion': ('typst/sections/08_ao_dynamics.typ', 'Chain fusion and three-scope accounting'),
+ 'app:cc-framed-spellings': ('typst/appendices/B_curling_curls.typ', 'Framed spellings'),
+ 'app:cc-c6-winding': ('typst/appendices/B_curling_curls.typ', 'C₆ projection and signed winding'),
+ 'app:dc-declared-edge': ('typst/appendices/K_declared_edge_computation.typ',
+                          'Declared Edge Computation (d|c): Surface Aliasing, Containment & Downstream '
+                          'Evaluators'),
+ 'app:dc-surface-forms': ('typst/appendices/K_declared_edge_computation.typ',
+                          'Surface forms and lossless aliasing'),
+ 'app:dc-containment': ('typst/appendices/K_declared_edge_computation.typ', 'Sparse frontier and containment'),
+ 'app:dc-algebra': ('typst/appendices/K_declared_edge_computation.typ', 'Algebraic expression engine'),
+ 'app:dc-markov': ('typst/appendices/K_declared_edge_computation.typ', 'Markov stochastics engine')}
+TASK08_CONTRACTS = {'contracts/scientific/CANONICAL_BINDINGS.json': ('0a4ade2fc54ff53fe0fe68c28d304c72e70f4fc2fc5e8959b4ae6e5daf50985a',
+                                                  'aec500dfb5fb8973ee27785d1ddbd015e94c4b4b3d229e63a18496c71b28badd'),
+ 'contracts/scientific/M3_WAVELET_COMPACTION_BINDINGS.json': ('92101c89d9edf5e6a983f34b13af2e7e4f1b344d246f421301d5ecd93e1a6489',
+                                                              '279ee1de90a7efb87135d3faa66acc620305efff4a5ecfbb010b542872d9bb36')}
+TASK08_LEDGER = 'ffbb4d440002a296d8eaec1afce4497164c5c7a0bae001d0dd3e78daede3374b'
+TASK08_MANIFEST = '9284cca757bee7a4576ab53cc12d133f2514ec2b018af0fb3a0ae5f8d54a881f'
+TASK08_IDENTITIES = 'fbac16d2c39bf611f1e6b6d5134a731c3267e3fb4ef4bd8e2e18fcef7044f09c'
+RETAINED_IDENTITIES = '54dbf3dd404ca620538a4feaeec54d79e1d490c36f12aa3d197ba7b5c4d26810'
+MANUAL_IDENTITIES = '11f3bff49a0a166ee4484f53e884cd5d92f2133aaefa575d6acd6a7ba7628eb1'
+MANUAL_OCCURRENCES = '1f34775d6893253fbbede2ccad7da3542e3abcf52187a3198bb21400eda6b8d3'
+
+
+def _v2_hash(obj):
+    return hashlib.sha256(json.dumps(obj, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def task08_edition(root):
+    """Select by pinned driver and native inventory. Neither counts nor registry select the edition."""
+    digest = sha256_file(root / "typst/main.typ")
+    m = json.loads((root / "typst/manifest.json").read_text(encoding="utf-8"))
+    if digest == TRUSTED_TEMPLATE_SHA256["typst/main.typ"]:
+        require("native_additions" not in m, "Native additions with retained driver")
+        return False
+    require(digest == TASK08_FILES["typst/main.typ"], "Trusted Typst template/driver changed")
+    require(m.get("native_additions") == TASK08_NATIVE, "Native unit order or digest mismatch")
+    return True
+
+
+def _task08_inherited(root, rel, active):
+    data = (root / rel).read_bytes()
+    if active and rel in TASK08_RESTORE:
+        prefix, suffix, original = TASK08_RESTORE[rel]
+        data = data[:prefix] + (data[-suffix:] if suffix else b"")
+        require(hashlib.sha256(data).hexdigest() == original,
+                f"Ordered content/math parity mismatch in retained {rel}")
+    return data.decode("utf-8")
+
+
+def _task08_sources(root, clauses):
+    """Validate the entire native layer separately from the restored historical units."""
+    report = {}
+    for rel, digest in TASK08_FILES.items():
+        if rel.endswith(".json") or rel == "typst/main.typ":
+            continue
+        data = (root / rel).read_bytes()
+        require(hashlib.sha256(data).hexdigest() == digest,
+                f"Ordered content/math parity mismatch in native addition {rel}")
+        start, suffix, _ = TASK08_RESTORE.get(rel, (0, 0, None))
+        text = data[start:len(data)-suffix].decode("utf-8")
+        headings = re.findall(r"^=+ (.+?) <([^>]+)>$", text, re.M)
+        require(headings == [(title, key) for key, (owner, title) in TASK08_HEADINGS.items()
+                             if rel == owner], f"Native heading order or owner mismatch in {rel}")
+        if suffix:
+            rows = [re.findall(r"\[([^\[\]]*)\]", line) for line in text.splitlines()]
+            require(len(rows) == 13 and all(len(r) == 4 for r in rows), "Matrix row or cell mismatch")
+            units = [cell for row in rows for cell in row]
+        else:
+            units = [text]
+        ordered = []
+        before = len(clauses)
+        for source in units:
+            tokens, unsupported = extract_typst_ordered(source, rel, root=root, emit_boundaries=True)
+            require(not unsupported, f"Unsupported native math in {rel}: {unsupported}")
+            ordered.extend(tokens)
+            current = []
+            for token in tokens + [("end",)]:
+                if token[0] in ("W", "P"):
+                    current.append(token[1])
+                else:
+                    if sum(word not in ";:.,?!" for word in current) >= 3:
+                        clauses.append((rel, " ".join(current)))
+                    current = []
+        report[rel] = dict(source_sha256=digest, tokens=len(ordered), token_classes=dict(
+            Counter(t[0] for t in ordered)), ordered_sha256=_v2_hash(ordered),
+            unsupported=0, clauses=len(clauses)-before, units=len(units))
+    return report
+
+
+def _check_raw_labels(raw, expected, book):
+    ids = [x["value"]["id"] for x in raw]
+    require(len(ids) == len(set(ids)), f"Duplicate raw ID in {book}")
+    fields = ("id", "kind", "number", "display")
+    identities = sorted([[r["value"][f] for f in fields] for r in raw])
+    require(_v2_hash(identities) == expected, f"Typed native identity mismatch in {book}")
+
+
+def _manual_occurrences(root):
+    occurrences = []
+    for rel in resolve_typst_includes(root, "typst/manual/main.typ"):
+        text = (root / rel).read_text(encoding="utf-8")
+        for m in re.finditer(r'#main(equation|section|appendix|table)\("main:([^"]+)"\)', text):
+            occurrences.append([rel, text.count("\n", 0, m.start()) + 1, m[1], m[2]])
+    return occurrences
+
+
+def _peer_fragments(pdf):
+    from pypdf import PdfReader
+
+    lines = {}
+    for pg, words in _extract_pdf_bbox_lines(pdf):
+        lines.setdefault(pg, []).extend(words)
+    fragments = []
+    for pg, page in enumerate(PdfReader(str(pdf)).pages, 1):
+        height = float(page.mediabox.height)
+        for ref in page.get("/Annots") or []:
+            obj = ref.get_object()
+            action = obj.get("/A")
+            if not action:
+                continue
+            uri = str(action.get_object().get("/URI", ""))
+            if ".pdf#" not in uri:
+                continue
+            x0, y0, x1, y1 = map(float, obj["/Rect"])
+            lo, hi = height - y1, height - y0
+            words = [w for x, y, u, v, w in lines[pg]
+                     if lo <= (y+v)/2 <= hi and x0 <= (x+u)/2 <= x1]
+            fragments.append((pg, x0, lo, x1, hi, uri, "".join(words)))
+    return fragments
+
+
+def _check_peer_occurrences(source, queries, entries, digest, fragments):
+    """Join by ordinal and source identity before examining any page number."""
+    require(len(source) == len(queries) == 257 and _v2_hash(source) == MANUAL_OCCURRENCES,
+            "Manual ordered source mismatch")
+    offset = wrapped = deferred = 0
+    for n, ((path, line, macro, key), query) in enumerate(zip(source, queries), 1):
+        val, at = query["value"], query["at"]
+        entry = entries[key]
+        display = {"section": "§", "appendix": "App. ", "table": "Table ", "equation": ""}
+        shown = "Main " + display[macro] + entry["display"]
+        dest = "main.pdf#page=" + str(entry["page"])
+        require(val == dict(macro="main"+macro, raw_id=key, ref_id="main:"+key,
+                            resolved_kind=entry["kind"], resolved_number=entry["number"],
+                            resolved_display=shown, registry_digest=digest, peer_pdf="main.pdf",
+                            target_page=entry["page"], pdf_destination=dest),
+                f"Manual query identity mismatch at {path}:{line} (use {n})")
+        require(offset < len(fragments), f"Missing annotation at use {n}")
+        pg, x, y, u, v, uri, text = fragments[offset]
+        offset += 1
+        require(uri == dest, f"Peer destination mismatch at use {n}")
+        dx, dy = float(at["x"][:-2]) - x, float(at["y"][:-2]) - y
+        same = abs(dx) < 0.1 and 0 < dy < v-y
+        following = dx > 450 and -8 < dy < 0
+        require(pg == at["page"] and (same or following) and u>x and v>y,
+                f"Peer geometry mismatch at use {n}")
+        deferred += int(following)
+        if text.lstrip("(") == "Main":
+            require(offset < len(fragments), f"Missing wrapped annotation at use {n}")
+            p2, x2, y2, u2, v2, uri2, part = fragments[offset]
+            require(uri2 == dest and p2 == pg and 0 < y2-y < 25 and x2 < x and u2>x2
+                    and v2>y2 and part and "Main" not in part,
+                    f"Broken peer wrap at use {n}")
+            offset += 1
+            wrapped += 1
+            text += part
+        require(re.fullmatch(r"[(]?" + re.escape(shown.replace(" ", "")) + r"[).,;:!?]*", text),
+                f"Peer display mismatch at use {n}: {text!r}")
+    require(offset == len(fragments), "Orphan peer annotation")
+    return {"uses": len(source), "fragments": offset, "wrapped": wrapped,
+            "moved_to_next_line": deferred, "source_digest": MANUAL_OCCURRENCES}
+
+
+def _task08_controls(root, out, build, main, raw, queries):
+    """Fault the positive native observations one property at a time."""
+    source = _manual_occurrences(root)
+    frags = _peer_fragments(out / "manual.pdf")
+    entries = main["entries"]
+    digest = main["main_sources_sha256"]
+    def check(fragments=frags, records=queries, occurrences=source):
+        return _check_peer_occurrences(occurrences, records, entries, digest, fragments)
+    answer = check()
+    rejects = {}
+    def reject(key, diagnostic, run):
+        try:
+            run()
+        except ValueError as exc:
+            require(diagnostic in str(exc), f"{key} unexpected failure: {exc}")
+            rejects[key] = str(exc)
+        else:
+            raise ValueError(f"{key} accepted a damaged observation")
+    def changed(i, uri):
+        return (*frags[i][:5], uri, frags[i][6])
+    require(frags[0][5] != frags[1][5], "Swap must change two destinations")
+    reject("swapped_pages", "destination", lambda: check([
+        changed(0, frags[1][5]), changed(1, frags[0][5]), *frags[2:]]))
+    reject("duplicate_destination", "destination", lambda: check([changed(0, frags[1][5]), *frags[1:]]))
+    reject("noncanonical", "destination", lambda: check([changed(0, "stale.pdf#page=14"), *frags[1:]]))
+    reject("range", "destination", lambda: check([changed(0, "main.pdf#page=9999"), *frags[1:]]))
+    reject("duplicate_fragment", "Orphan", lambda: check(frags + [frags[-1]]))
+    for i, frag in enumerate(frags):
+        if frag[6].lstrip("(") == "Main":
+            reject(f"missing_wrap_{i+1}", "wrap",
+                   lambda: check(frags[:i+1] + frags[i+2:]))
+            reject(f"misdirected_wrap_{i+1}", "wrap", lambda: check(
+                frags[:i+1] + [changed(i+1, "main.pdf#page=0")] + frags[i+2:]))
+    require(answer["wrapped"] == 7, "Wrapped controls missing")
+    a, b = queries[98]["value"], queries[104]["value"]
+    require(a["raw_id"] != b["raw_id"] and a["resolved_display"] == b["resolved_display"]
+            and a["target_page"] == b["target_page"], "Distinct same-page alias witness missing")
+    reject("wrong_alias", "identity", lambda: check(records=queries[:98] + [
+        dict(queries[98], value=b)] + queries[99:]))
+    reject("wrong_source_order", "ordered source",
+           lambda: check(occurrences=[source[1], source[0], *source[2:]]))
+    reject("stale_peer_hash", "SHA-256", lambda: verify_delivered_peer_links(
+        out, dict(build, main_pdf_sha256="0"*64), main, queries))
+    reject("duplicate_raw_id", "Duplicate raw ID",
+           lambda: _check_raw_labels([raw[0], *raw[:-1]], TASK08_IDENTITIES, "Main"))
+    reject("typed_label", "identity", lambda: _check_raw_labels(
+        [dict(value=dict(raw[0]["value"], kind="equation")), *raw[1:]], TASK08_IDENTITIES, "Main"))
+    answer["rejections"] = rejects
+    return answer
+
+
 def verify_baseline_immutability(
     root: Path, manifest: dict, baseline_root: Path | None = None
 ) -> dict:
+    active08 = task08_edition(root)
     protected = manifest["baseline_protected_sha256"]
     require(len(protected) == 211, f"Expected 211 protected baseline files, got {len(protected)}")
 
@@ -3095,7 +3345,9 @@ def verify_baseline_immutability(
         )
         actual_c_sha = sha256_file(root / c_path)
         require(
-            rec.get("new_sha256") == actual_c_sha,
+            (rec.get("new_sha256"), actual_c_sha) == (
+                TASK08_CONTRACTS[c_path] if active08 and c_path in TASK08_CONTRACTS
+                else (actual_c_sha, actual_c_sha)),
             f"Contract amendment new_sha256 for {c_path} disagrees with current file: "
             f"ledger={rec.get('new_sha256')}, disk={actual_c_sha}",
         )
@@ -3216,12 +3468,16 @@ def verify_baseline_immutability(
         f"missing={sorted(expected_keys - set(curr_frozen))}",
     )
     for add_k, add_rec in sorted(added.items()):
+        wanted = add_rec.get("sha256")
+        if active08 and add_k == "typst/main.typ":
+            require(wanted == TRUSTED_TEMPLATE_SHA256[add_k], "Historical driver pin changed")
+            wanted = TASK08_FILES[add_k]
         require(
-            curr_frozen.get(add_k) == add_rec.get("sha256"),
+            curr_frozen.get(add_k) == wanted,
             f"Added frozen_sha256 entry {add_k} disagrees with CANONICAL_BINDINGS.json",
         )
         require(
-            (root / add_k).is_file() and sha256_file(root / add_k) == add_rec["sha256"],
+            (root / add_k).is_file() and sha256_file(root / add_k) == wanted,
             f"Added frozen_sha256 file on disk disagrees with ledger: {add_k}",
         )
 
@@ -3241,6 +3497,9 @@ def verify_baseline_immutability(
         f"expected={expected_summary}, got={ledger.get('summary')}",
     )
 
+    if active08:
+        require(sha256_file(root / "typst/representation_change_ledger.json") == TASK08_LEDGER,
+                "Task 08 representation ledger mismatch")
     return {
         "protected_baseline_files": len(protected),
         "archived_editorial_tex_files": archived_editorial_count,
@@ -5822,6 +6081,11 @@ def _vector_figure_policy_violations(rel: str, text: str, inv_entry: dict) -> li
 def verify_typst_evaluation_policy(root: Path, manifest: dict) -> dict:
     """Gate A2: pin evaluation-defining files and constrain every Typst content and figure file."""
     targets = {e["typst_target"] for e in manifest["active_source_map"]}
+    active08 = task08_edition(root)
+    if active08:
+        require(manifest["native_additions"] == TASK08_NATIVE, "Native inventory mismatch")
+        for unit in TASK08_NATIVE:
+            targets.add(unit["typst_target"])
     diagram_components: dict[str, str] = manifest.get("diagram_components", {})
     diagram_files = set(diagram_components)
     vector_figure_components: dict[str, str] = manifest.get("vector_figure_components", {})
@@ -5868,6 +6132,8 @@ def verify_typst_evaluation_policy(root: Path, manifest: dict) -> dict:
             )
     # 2. Evaluation-defining template/driver files are pinned by this verifier.
     for rel, digest in sorted(TRUSTED_TEMPLATE_SHA256.items()):
+        if active08 and rel == "typst/main.typ":
+            digest = TASK08_FILES[rel]
         p = root / rel
         require(p.is_file(), f"Trusted Typst template file missing: {rel}")
         require(
@@ -5898,6 +6164,12 @@ def verify_typst_evaluation_policy(root: Path, manifest: dict) -> dict:
         not violations,
         "Typst evaluation policy violation(s) in content files:\n  " + "\n  ".join(violations[:25]),
     )
+    if active08:
+        for path, digest in TASK08_FILES.items():
+            require(sha256_file(root / path) == digest, f"Task 08 native input mismatch in {path}")
+        require(sha256_file(root / "typst/manifest.json") == TASK08_MANIFEST
+                and manifest == json.loads((root / "typst/manifest.json").read_bytes()),
+                "Task 08 manifest mismatch")
     return {
         "trusted_template_files_pinned": len(TRUSTED_TEMPLATE_SHA256),
         "diagram_components_pinned": len(diagram_files),
@@ -5952,7 +6224,11 @@ def _verify_source_and_content_parity_impl(
     require(set(src_map) == active_tex_all,
             f"Manifest active_source_map mismatch: missing={sorted(active_tex_all - set(src_map))}, extra={sorted(set(src_map) - active_tex_all)}")
 
+    active08 = task08_edition(root)
     typ_main_files = resolve_typst_includes(root, "typst/main.typ")
+    if active08:
+        for item in TASK08_NATIVE:
+            require(typ_main_files.count(item["typst_target"]) == 1, "Missing or repeated native unit")
     typ_manual_files = resolve_typst_includes(root, "typst/manual/main.typ")
     for tex_rel in active_tex_main:
         t_rel = src_map[tex_rel]["typst_target"]
@@ -6084,7 +6360,7 @@ def _verify_source_and_content_parity_impl(
         typ_rel = entry["typst_target"]
         tex_text = (b_root / tex_rel).read_text(encoding="utf-8")
         typ_text = _inline_typst_diagram_includes(
-            root, typ_rel, (root / typ_rel).read_text(encoding="utf-8")
+            root, typ_rel, _task08_inherited(root, typ_rel, active08)
         )
 
         t_toks, t_unsup = extract_tex_ordered(tex_text, tex_rel)
@@ -6583,6 +6859,7 @@ def _verify_source_and_content_parity_impl(
         }
 
     return {
+        "native_additions": _task08_sources(root, prose_clauses_by_surface["main"]) if active08 else {},
         "active_main_tex_files": len(active_tex_main),
         "active_manual_tex_files": len(active_tex_manual),
         "active_files_mapped": len(src_map),
@@ -8881,7 +9158,9 @@ def _verify_evaluated_and_rendered_impl(
     from concurrent.futures import ThreadPoolExecutor
 
     def _run_multi_query(doc_path: Path, selectors: dict[str, str], inputs: dict[str, str] | None = None) -> dict[str, list[dict]]:
-        expr = "(" + ", ".join(f"{k}: query({sel})" for k, sel in selectors.items()) + ")"
+        expr = "(" + ", ".join(f"{k}: query({sel})" + (
+            ".map(m => (value: m.value, at: m.location().position()))" if k == "mainrefs" else "")
+            for k, sel in selectors.items()) + ")"
         cmd = [typst_bin, "eval", "--root", str(root), expr, "--in", str(doc_path)]
         for k, v in (inputs or {}).items():
             cmd.extend(["--input", f"{k}={v}"])
@@ -8956,19 +9235,12 @@ def _verify_evaluated_and_rendered_impl(
     tex_main_labels = set(audit_mod.label_map(b_root, "main", representation="tex"))
     tex_manual_labels = set(audit_mod.label_map(b_root, "manual", representation="tex"))
 
-    typ_main_map = {item["value"]["id"]: item["value"] for item in main_entries_raw}
-    typ_manual_map = {item["value"]["id"]: item["value"] for item in manual_entries_raw}
-    expected_main_labels = tex_main_labels | POST_BASELINE_MAIN_LABELS
-    expected_manual_labels = tex_manual_labels | POST_BASELINE_MANUAL_LABELS
-    require(set(typ_main_map) == expected_main_labels,
-            f"Main label set mismatch: missing={sorted(expected_main_labels - set(typ_main_map))}, extra={sorted(set(typ_main_map) - expected_main_labels)}")
-    require(set(typ_manual_map) == expected_manual_labels,
-            f"Manual label set mismatch: missing={sorted(expected_manual_labels - set(typ_manual_map))}, extra={sorted(set(typ_manual_map) - expected_manual_labels)}")
-
-    eq_numbering_report: dict[str, dict[str, int]] = {}
-    for surf, block_eqs, exp_cnt, tex_eq_nums, typ_map in (
-        ("main", main_block_eqs_raw, exp_main_numbered, tex_main_eq_nums, typ_main_map),
-        ("manual", manual_block_eqs_raw, exp_manual_numbered, tex_manual_eq_nums, typ_manual_map),
+    active08 = task08_edition(root)
+    # A stray numbered block also shifts later identities. Diagnose the causal fault first.
+    checked_blocks = {}
+    for surf, block_eqs, exp_cnt in (
+        ("main", main_block_eqs_raw, exp_main_numbered),
+        ("manual", manual_block_eqs_raw, exp_manual_numbered),
     ):
         numbered_blocks = [e for e in block_eqs if e.get("numbering") is not None]
         unlabeled_numbered = [e for e in numbered_blocks if not e.get("label")]
@@ -8981,6 +9253,28 @@ def _verify_evaluated_and_rendered_impl(
             len(numbered_blocks) == exp_cnt,
             f"{surf} numbered block equation count mismatch: typst={len(numbered_blocks)} vs latex={exp_cnt}",
         )
+        checked_blocks[surf] = numbered_blocks
+
+    _check_raw_labels(main_entries_raw, TASK08_IDENTITIES if active08 else RETAINED_IDENTITIES, "Main")
+    _check_raw_labels(manual_entries_raw, MANUAL_IDENTITIES, "Manual")
+    typ_main_map = {item["value"]["id"]: item["value"] for item in main_entries_raw}
+    typ_manual_map = {item["value"]["id"]: item["value"] for item in manual_entries_raw}
+    expected_main_labels = tex_main_labels | POST_BASELINE_MAIN_LABELS
+    if active08:
+        require(expected_main_labels.isdisjoint(TASK08_HEADINGS), "Task 08 anchor collision")
+        expected_main_labels = expected_main_labels | set(TASK08_HEADINGS)
+    expected_manual_labels = tex_manual_labels | POST_BASELINE_MANUAL_LABELS
+    require(set(typ_main_map) == expected_main_labels,
+            f"Main label set mismatch: missing={sorted(expected_main_labels - set(typ_main_map))}, extra={sorted(set(typ_main_map) - expected_main_labels)}")
+    require(set(typ_manual_map) == expected_manual_labels,
+            f"Manual label set mismatch: missing={sorted(expected_manual_labels - set(typ_manual_map))}, extra={sorted(set(typ_manual_map) - expected_manual_labels)}")
+
+    eq_numbering_report: dict[str, dict[str, int]] = {}
+    for surf, block_eqs, exp_cnt, tex_eq_nums, typ_map in (
+        ("main", main_block_eqs_raw, exp_main_numbered, tex_main_eq_nums, typ_main_map),
+        ("manual", manual_block_eqs_raw, exp_manual_numbered, tex_manual_eq_nums, typ_manual_map),
+    ):
+        numbered_blocks = checked_blocks[surf]
         for lbl, exp_num in sorted(tex_eq_nums.items()):
             got = typ_map.get(lbl, {}).get("number")
             require(
@@ -8998,7 +9292,7 @@ def _verify_evaluated_and_rendered_impl(
     require(main_reg["main_sources_sha256"] == main_digest, "Committed Main registry digest mismatch")
     require(sha256_file(root / "typst/lib/main_registry.json") == manifest_data["main_registry_sha256"],
             "Main registry file digest mismatch")
-    require(main_reg["entry_count"] == len(main_reg["entries"]) == 479
+    require(main_reg["entry_count"] == len(main_reg["entries"]) == (491 if active08 else 479)
             and "app:cc-compact-shorthand" in main_reg["entries"], "Main registry anchor set changed")
     ledger = json.loads((root / "typst/representation_change_ledger.json").read_text(encoding="utf-8"))
     owners = ledger["manual_i_anchor_owners"]
@@ -9027,12 +9321,19 @@ def _verify_evaluated_and_rendered_impl(
 
     # C2: Verify delivered canonical peer PDF pair (main.pdf + manual.pdf) & 172/172 target landings
     delivery = verify_delivered_peer_links(outdir, build_report, main_reg, manual_mainrefs_raw)
+    if active08:
+        require(sha256_file(root / "typst/lib/main_registry.json") == TASK08_FILES["typst/lib/main_registry.json"],
+                "Task 08 registry bytes mismatch")
+        delivery["ordered"] = _task08_controls(root, outdir, build_report, main_reg,
+                                               main_entries_raw, manual_mainrefs_raw)
 
     typ_main_pdf = outdir / "main.pdf"
     typ_manual_pdf = outdir / "manual.pdf"
     typ_main_raw = _pdftotext(typ_main_pdf, raw=False)
     typ_manual_raw = _pdftotext(typ_manual_pdf, raw=False)
     typ_main_stream = _pdftotext(typ_main_pdf, raw=True)
+    if active08:
+        require(all(g in typ_main_stream for g in "♯♭×"), "Missing native winding glyph")
     typ_manual_stream = _pdftotext(typ_manual_pdf, raw=True)
 
     # C1.1 & C1.2: Rendered hygiene, literal CLI commands, and restored semicolons
