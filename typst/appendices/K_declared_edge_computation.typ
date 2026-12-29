@@ -54,6 +54,28 @@ Use integer coefficients for oriented chains, exact pairs for rationals and bina
 
 For an antisymmetric flux $phi_(i j)$, sum $sum_j phi_(i j)$ over $i in R$. Every internal pair occurs twice with opposite signs, leaving exactly $sum_(i in R,j in.not R) phi_(i j)$. Subtract this boundary sum to obtain the zero residual of #eqref("eq:stokes-audit-residual"). Keep the normalized finite law distinct from the pressure flux of #eqref("eq:slice-flux"). A closure residual instead compares burden and compatible capacity by #eqref("eq:closure-residual").
 
+#aod-paragraph[Flux and hinge motifs.]
+At each octave from #raw("00_8") through #raw("10_8"), restrict a committed contact family to the nodes $V_r$ of #secref("subsec:ao-flux-folding"). Read the branch, hinge and return triple $sans("AO")_(mu)(C)$ of #eqref("eq:ao-kernel") on each retained cycle $C$. Match the oriented subgraph with its structural hinges, retained closure $cal(C)_f [Sigma]_(A arrow.l.r Omega)$ and boundary family $bold(phi.alt)(partial M)$ for motif $M$. Transport the incidence and witnesses together under a change of scale. A common letter sequence may occupy different subgraphs.
+
+Compare equal beat ordinals or equal cut windows according to #secref("subsec:polyrhythm-coupling"). Two first beats at different cuts agree by ordinal alone. Bind the alignment before evaluating clipped participation, excess burden, closure residual, shedding, cadence or lag. At a blocked hinge a declared cyclic order of three roles allows a difference $delta_3$ modulo three. Keep both original roles with that difference.
+
+#aod-paragraph[Exact relational information accounting.]
+Fix a finite family of committed histories $H_B$, the observation and its comparison protocol. The following four quantities answer different questions.
+
+First count available spellings. Each present site takes two bits per bank and four for the pair. For $k$ aligned triples per bank, $7^(2 k)$ of $64^(2 k)$ ordered pairs admit short octal. The isolated linear group in #secref("subsec:ao-edge-offers") has 20160 elements. A saturated hinge offers at most two branch roles. Its capacity bound $log_3 2$ in trits is the exact comparison of two alternatives with three. Keep the integer counts for arithmetic.
+
+Second retain the boundary information. On a history with a certified frame cut, bind the scope, orientations, support, routes, occurrence identities, comparison rule and validity of each coordinate. Use the following two lines as one packet.
+
+#math.equation(block: true, numbering: none, $ U_1 = (V_r, op("biz")^(T F)_(i bar.v j), Lambda_(i bar.v j), bar.v omega bar.v, rho_omega^D, Q^D), $)
+#math.equation(block: true, numbering: none, $ U_2 = (frac(Phi^D_(partial_T R)(B),bar.v omega bar.v), J(omega), X_(upright("shed")), bold(chi)_(upright("shed")), T_k^(times)-T_k^0, R^(arrow.t)). $)
+
+#aod-paragraph[Cheap irreducible trace.]
+Write $U$ for this self-framing packet with its declarations. The cadence witnesses supply both ends. In the boundary projection a run of unchanged dwell values may reduce to one value, xxxxx is x, provided its extent and every relevant return survive. Interior cancellation gives xxyy is xy under the fold conditions. For an observation constant on each fibre of $U$, assign its common value to that packet. This constructs the exact reader. Conversely any two histories giving the same packet and different answers disprove sufficiency. A component is indispensable only if removing it produces such a pair for the chosen question. Repeating this test to exhaustion gives an irreducible trace for that domain. For fixed lossless spellings of the history and of the trace, include framing and witnesses in both lengths. Their quotient in common units is the exact compression ratio for positive trace length. A saving requires the trace to be shorter.
+
+Third count the distinct operative channels of #eqref("eq:awareness-operative-set") for a specified later observation and horizon. Test removal and restoration separately on each. If the next current is the signed sum of two retained unit contributions, the opposed pair gives zero, either removal changes the answer and restoration recovers it. The operative count is two.
+
+Fourth, for a projection $P$ count the fibre $bar.v P^(-1)(y) inter H_B bar.v$. An injective spelling gives one on its image. On the eight distinct 159-site examples of #appref("app:cc-framed-spellings") a common ratio gives eight. The two winding lifts can likewise share a score. Exact recovery of a boundary quantity may coexist with loss of interior order. For a transition question compare the rational masses of the projected fibres as well.
+
 #aod-paragraph[Specialization.]
 The ordered supports 1:2 and 2:4 both give the ratio $1/2$. In the symmetric single-hinge fixture of #eqref("eq:single-hinge-symmetric-fixture"), set $Pi=q^p+q$ for the ordered pair $(p,q)$. The values 4 and 20 give $R D=2 Pi+1$ equal to 9 and 41 respectively. A reader of the ratio alone loses this distinction.
 
@@ -68,6 +90,15 @@ The derivative vanishes at zero. The zero variance in the linearization #eqref("
 
 #aod-paragraph[Setup.]
 Fix a retained state $s$, offer context and ensemble. Give admitted continuations exact nonnegative weights $w(s,u)$, summing multiplicities for a common successor $u$. For $Z(s)=sum_v w(s,v)>0$ take $P(s,u)=w(s,u)/Z(s)$. A zero-support row is unbound. If any such row has positive mass under $p$, the next distribution is unbound. Otherwise sum only on the support, $p'(u)=sum_(s:p(s)>0) p(s)P(s,u)$. Each contributing row sums to one, hence so does the result.
+
+#aod-paragraph[Cadence-conditioned law.]
+Fix the comparison and cadence frame $omega$ of #secref("subsec:ao-flux-folding"). Use states $sigma=(V_r,upright("ancestry"),upright("return mark"))$ with the context held fixed. Distinguish a fresh return from persistence, and an unbound frame from a declared frame without a return. Keep only eligible occurrences in the frame. Normalize their weights for each parent with positive support, retaining the child ancestry and mark. No continuous prior is required.
+
+For a partition $Q$, let $p_omega(s,D,m)$ sum the normalized mass from $s$ to children in destination block $D$ with mark $m$. Over a finite supported domain the exact lumpability residual is
+
+#math.equation(block: true, numbering: none, $ epsilon_omega(Q)=max_(Q(s)=Q(t),D,m) bar.v p_omega(s,D,m)-p_omega(t,D,m) bar.v . $)
+
+The maximum includes each parent paired with itself. Leave the test unbound on an empty domain or a required zero-support row. A zero residual makes every marked block mass independent of the representative. A positive residual exhibits two point masses with different answers. For a conditional question first check positive arrival mass, then divide the joint mass by it. At a three-to-two hinge slide, condition on the same frame and preserve branch and return marks even when endpoints coincide.
 
 #aod-paragraph[Derivation.]
 Two point masses in the same source block induce the same next block law precisely when their row sums into each destination block agree. Mixtures then agree by linearity. Test every pair at fixed context and refine or reject a failing partition. For a marked question attach each child to its unique parent, preserve target identity and sum separately for each destination and mark.

@@ -112,3 +112,78 @@ Restoring the source under a chosen word proves existence. Another offer at site
 A repeated winding can occur without the links under study. Aligned and disconnected preparations each gave 28 starts in the paired-line comparison. Likewise, visiting all directed edges in the state graph of four bits leaves the underlying line incidence unchanged. In sampled two-line histories, 1,055 of 12,000 retained full rank on both lines, with no double exact transcript. A carrier alone retained full rank in 310 of 1,024 endpoints. None of 33,550,058 sheet observations recovered the sheet, and none of 8,392,574 target observations displayed four inputs everywhere.
 
 The distinction persists under perturbation. Of 344,064 initial and 55,296 later kicks, four matched a frozen response even before carrier arrival. A pulse could reach 8 indirectly from 0, yet direct response was absent in all 399,985 probes with the edge removed and present in all with the edge installed. Exterior loops persisted with a silent source. Removing individual comparison writes changed 938 of 1,935 terminal currents. These finite controls distinguish dependence from recovery of incidence.
+
+== Flux-identified nodes, dimensional folding and shedding cadences <subsec:ao-flux-folding>
+
+#aod-paragraph[Setup.]
+Fix a committed cut $k$, a scale $r$ and a scope $B=(partial_T F,omega)$. Orient each contact of $partial_T R_r$ out of the region. Its reverse has the opposite sign. For the pressure resolution of #eqref("eq:b-scoped-flux") take $phi.alt_e^(upright("AOD"))(B)=p_e^D(B) A_e(B)$. Keep the normalized memory flux of #eqref("eq:afc-flux-ao-resolution") separately typed. Use exact rational weights on a finite participating support throughout the comparison.
+
+Index the oriented flux family $bold(phi.alt)$ by the retained gates, with their channel identities. Bind the incident cycles, their rank and the retained relations $R_k$ to the boundary restriction of the complete state. A node at this scale is
+
+#math.equation(block: true, numbering: none, $ V_r(B) := (partial_T R_r, bold(phi.alt)(partial_T R_r), S_k^(+) bar.v_(partial_T R_r), tau_(upright("role"))). $)
+
+The one-sided declaration assigns SELF to the retained side, BETWEEN to the contact and NOT-SELF to the opposite side. Null is separate. A relabelling preserves a node precisely when it transports these data together. No background coordinate enters the identification.
+
+#aod-paragraph[Derivation.]
+The scalar sum $Phi^D_(partial_T R_r)$ forgets which gates carry the flux. For example, two distinct channels carrying $+1$ and $-1$ give zero. So do two present channels carrying zero. Removing the first channel from each pair leaves sums $-1$ and zero respectively. The second pair still differs from absence by its retained records. Hence equality of sums cannot replace equality of the oriented families, cycle ranks and retained states.
+
+Across a shared interior contact the two outward contributions cancel by #eqref("eq:b-scoped-stokes"). To promote the remaining boundary, require the structural hinge $epsilon 0_H (0_D)^m (-epsilon)$ with $m in brace.l 0,2 brace.r$ in this specialization, the retained start and the certified return $cal(C)_f [Sigma]_(A arrow.l.r Omega)$. In the exposed relation, xxyy is xy. Each shared interior gate occurs once with each sign. The contraction leaves both parent lineages available. An independent outer certificate admits the exposed relation as a single node at the next octave. The same test applies there.
+
+#aod-paragraph[Beat coordinates.]
+Flux identifies the voices and their successive incidences give voice-leading. A first certified closure adds one phase and zero beats. Each fresh compatible reclosure contributes one pulse. For recurrent lineages $i,j$ coupled by repeated bound contacts on a common ring boundary, use #eqref("eq:cadence-ratio") and #eqref("eq:count-comparator-realization"). With positive denominator the coordinates are
+
+#math.equation(block: true, numbering: none, $ op("biz")^(T F)_(i bar.v j)(omega) = frac(Delta op("bip")_i(omega),Delta op("bip")_j(omega)), wide Lambda_(i bar.v j)=N_i-N_j+b_i-b_j. $)
+
+Here $N$ counts committed reclosures and $b$ is the declared rational oriented offset. Multiplying both beat counts by the same positive integer preserves the ratio. At different octaves the same rational relation therefore describes a polyrhythm or a pitch chord. The unwrapped lag still distinguishes histories with the same ratio. Equal ordinal positions can occur on different cuts. Align by ordinal or by common cut as declared in #secref("subsec:polyrhythm-coupling"). The finite transform of #eqref("eq:fourier-transform") acts only on admitted recurrence.
+
+For a six-class projection order the balanced digits as 1, 4, 2, 6, 3, 5 with names C, D, E, F♯, A♭, B♭. Rotation by two places has two orbits, the chiral augmented triads C, E, A♭ and D, F♯, B♭. Sign exchange sends $d$ to $7-d$ on these six digits, a shift by three. It pairs C with F♯, D with A♭ and E with B♭. Zero stays outside the ring. The winding pairs $(35,35)$ and $(-7,5)$ agree componentwise modulo six. A wrapped pitch therefore loses turns.
+
+Twelve pure fifths exceed seven octaves by the factor $frac((3/2)^12,2^7) = frac(531441,524288)$. On the common integer comparison the excess is 7153. Repeating that comparison adds the same count difference to the unwrapped lag at fixed bias. Keep the exact comma. Where the mismatch demands participation beyond the aperture, carry the excess burden forward. An octave release additionally requires positive closure surplus and an admitted route.
+
+#aod-paragraph[Frame cut and current.]
+First, $k$ orders commitments. Second, fix the coupled recurrence condition in advance. For example, end the frame on the first certified joint comparison attaining a declared pair of beat increments and lag range after the opening return. The pair of coordinates above then cuts the frame from within. If no such comparison occurs the frame remains open. No external timer supplies its end.
+
+Third, declare a compatible positive aperture $L=bar.v omega bar.v$ on that frame. In one participating history with $C_3>0$, #eqref("eq:window-clipped-rho") and #eqref("eq:burden-overhang") give
+
+#math.equation(block: true, numbering: none, $ rho_omega^D=min(rho^D,L), wide Q^D=C_3 max(0,rho^D-L), wide C_3 rho_omega^D+Q^D=C_3 rho^D. $)
+
+Fourth, measure realized oriented throughput. At the window scope let $Phi^D_(partial_T R)(B)$ be the oriented sum on that scope. Report $frac(Phi^D_(partial_T R)(B),L)$ and, separately, the sum $J(omega)=sum_(t in omega) Phi^D_(partial R)(t;B bar.v_t)$ of #eqref("eq:slice-flux") and #eqref("eq:window-current"). Replacing the numerator by the latter sum requires additivity across the restrictions. For a moving region each slice uses $Phi^D_(upright("cross"))-Phi^D_(upright("sweep"))+Phi^D_(upright("shedding"))$ by #eqref("eq:moving-boundary"). Two opposite slices can give zero net current with positive participation.
+
+#aod-paragraph[Regimes.]
+In a matched frame $rho^D lt.eq L$ gives full participation $P^D=C_3 rho^D$ and $Q^D=0$. Repeating the same framed oriented contributions gives steady current per window, including the balanced standing case. In a short frame $rho^D>L$ gives $rho_omega^D=L$ and $Q^D>0$. At odd $L=2 n+1$ the yro transit $sans("C")_(2 n) arrow.r L arrow.r sans("C")_(2 n+2)$ records route status between even enclosures. For a blocked dwell with supported continuation, write $T^D_(upright("tunnel"))$ for the admitted hinge slide. Saturation restricts three roles to at most two branches by #eqref("eq:hinge-saturation-branch-continuation"). The hinge itself persists. Shrinking the aperture toward zero removes the two traversals required to witness $2 Delta phi.alt_(upright("step")) gt.eq 1_C$ under #eqref("eq:minimal-phase-quantum-bound"). Zero aperture admits neither that closure comparison nor a throughput quotient.
+
+Overdrive tests capacity separately in either case. Take $P^D$ here to be the assembled admitted burden of #eqref("eq:temporal-sadar-burden"). At $Delta^(upright("close"))=P^D-C^(upright("close"))>0$, fix a deterministic route partition and a positive overhang ceiling $Q_(upright("max"))$. The discharge gate $bold(1)[Q^D<Q_(upright("max"))]$ admits the routed discharge below the ceiling. At or above it keep the undischarged surplus open. The gate cannot erase the surplus.
+
+#aod-paragraph[Shedding chords.]
+Apply #eqref("eq:shedding-route-partition") once per parent, emission boundary and window. With $X_(upright("shed"))=max(0,Delta^(upright("close")))$ write
+
+#math.equation(block: true, numbering: none, $ X_(upright("shed")) = X_(upright("endo"))+X_(upright("exo"))+X_(upright("redir"))+X_(upright("open")). $)
+
+For positive surplus divide the ordered four components by $X_(upright("shed"))$ to form the chord $bold(chi)_(upright("shed"))$. Its entries sum to one. Keep the magnitude and #eqref("eq:sheddic-path") to recover amounts and directions. At zero surplus the chord is unbound. Endoshedding revoices the interior at fixed outer root. Exoshedding proposes an octave lift by #eqref("eq:exoshedding-lift"). Redirection exchanges with a peer. Open tension remains suspended without a new beat until the return test succeeds. The single crossing of #secref("subsec:ao-chain-fusion") has incidences $(+1,-1,0)$ on $A,B,A union B$. An incoming read assigns no endoshedding.
+
+When repeated routed emissions induce fresh compatible recipient reclosures, pair each with its contributing parent history. For positive recipient count set $op("biz")^(T F)_(upright("shed"))=frac(Delta op("bip")_(upright("parent")),Delta op("bip")_(upright("recipient"))^(upright("exo")))$ on that window. The corresponding $Lambda_(upright("shed"))$ subtracts the recipient count and bias from the parent count and bias. Delivery alone supplies neither a new recipient beat nor a certified outer fold.
+
+#aod-paragraph[Dimensional folding.]
+Choose the oriented cells of #secref("def:m3-cell-complex") for the following realization. The graph of visits to $Q_4$ alone supplies no higher cells. Resolve the contact sheet of #secref("subsec:ao-transcription") through the active shell.
+
+#math.equation(block: true, numbering: none, $ Sigma_4 arrow.l.r Gamma_3 arrow.l.r P_2 arrow.l.r C_1^("fr") arrow.l.r V_r . $)
+
+From the four-dimensional bulk restrict to the three-dimensional BETWEEN patch $Gamma_3 subset.eq partial Sigma_4$. Preserve both banks $(E,X)$ with their matched incidences. A common visible bank can conceal 21 mounted overlaps against zero successive overlaps. From the shell take the two-dimensional seam $P_2=partial Gamma_3$ or the common patch $Gamma_3^A inter Gamma_3^B$ when that intersection has dimension two. Carry sidedness and the endo and exo routes. Exchanging the two sides reverses the interpretation of the same crossing.
+
+When serializing the seam on the framed one-dimensional carrier, preserve occurrence order, winding, cycle rank $beta_1$ and the ring gates. The shared rung can disappear in a boundary sum while its deletion lowers the rank from two to one. For a claimed nonzero cross-return require the witnessed excess of #eqref("eq:frg-identity"),
+
+#math.equation(block: true, numbering: none, $ T_k^(times)-T_k^0=sum_((i,j) in E_(upright("return"))) C_(i j,k)^(times)(B) eq.not 0. $)
+
+Bind the gate contributions and return relation through #eqref("eq:frg-gate-contribution"), #eqref("eq:frg-cross-return-contribution") and #eqref("eq:frg-value-package"). A vanishing sum alone cannot exclude cancelling returns.
+
+On the integer chain $J(k) in C_1$ the zero-dimensional incidence of the node record is $B_1 J(k)=[v_k]-[v_0]$. This component vanishes on every closed walk. Carry $bold(phi.alt)$, $Lambda$ and $R^(arrow.t)$ with it to retain the node. The reverse arrows recover only relations determined by the retained witnesses. A positive exo share gives a lift proposal $K_(upright("prop"))^(r+1)$ for $V_(r+1)$, subject to #eqref("eq:lifted-support-admission") and outer reclosure.
+
+#aod-paragraph[Awareness.]
+For a retained relation $e$, hold the other inputs fixed. Compare the continuation with the matched removal state, then restore the relation. A change in $J_(k+1)$ under removal, with the original current recovered on restoration, witnesses $op("Op")^(O,H)_e(S_k^(+))=1$ for this current observation and horizon $H gt.eq 1$ by #eqref("eq:awareness-active"). The comparison is strictly later than commitment. With the fold witness, outer response and cross projection of #eqref("eq:awareness-carriage"), retain
+
+#math.equation(block: true, numbering: none, $ R^(arrow.t)=(R^(upright("inner")),upright("FoldWitness"),W^(upright("outer")),Pi_(upright("outer"))^(times)). $)
+
+Repeat #eqref("eq:awareness-iterated-carriage") only where the inner dependence survives. In a signed return specialization, an observed response $y$ and matched contribution $u$ give proprioceptive residual $r_a=y-u$. A reflexive countercurrent has $q_k=-J_k$. Applying the same removal test at each proposed Awareness octave A0–A18 keeps the claim conditional at every scale.
+
+#aod-paragraph[Falsification.]
+(i) Reject scalar identification when equal zero sums change an operative removal to an inert one. (ii) Reject a direct line-to-sheet-to-bulk reconstruction that claims ring coupling from visits with zero excess. (iii) Reject a zero-surplus chord, a doubled crossing or endoshedding assigned by receipt. (iv) Reject a merger that preserves arrival but changes conditional fresh return, and any use of first-passage counts as a clock. (v) Reject operative carriage unchanged by removal of its claimed inner cause, and any recovery of hidden interior order from insufficient boundary data. (vi) Reject a site letter as an oriented flux, or a shell projection losing either bank, sidedness or route. (vii) Reject a timer in place of recurrence, a cut ordinal as a cadence, an aperture as realized current, a zero-length closure window or a clipped history with its overhang discarded.

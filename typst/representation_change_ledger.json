@@ -683,5 +683,63 @@
       }
     },
     "tree": "e288a7c1e2bf668c5c42e9b7ce047bfa8d0c13a8"
+  },
+  "task12_native_delta": {
+    "anchor": {
+      "display": "8.5",
+      "heading": "Flux-identified nodes, dimensional folding and shedding cadences",
+      "id": "subsec:ao-flux-folding",
+      "kind": "subsection",
+      "number": "8.5",
+      "owner": "typst/sections/08_ao_dynamics.typ"
+    },
+    "authority": "Task 12 spec, Records 32 and 33, R00-predispatch",
+    "binding_pointer": "/sources/typst~1sections~106_field.typ",
+    "identity_sha256": "a2136e4aeac245f8fc3ece6ca787729dd970863e79a4660cbac5dba965e6472f",
+    "input_count": 48,
+    "main_sources_sha256": "380545b91dd50ae56fa25c573656b35214ab01dfff4fe50e049274cda69c041c",
+    "manual_sources_sha256": "21e3a18707dc24490670f634dd16fca5e624cc2e7f43c75d76439fc300e00443",
+    "matrix": {
+      "added": 5,
+      "columns": 4,
+      "inherited": 19,
+      "prefix_bytes": 78220,
+      "suffix_bytes": 173,
+      "task08_splice_sha256": "269e7c15aa15ebfb34dd66dbcd0c637b509e656270c66a88db60bf716d564f2d"
+    },
+    "parent_tree": "6970fc7b8a47d42bade11e0528cef03d9af64cd5",
+    "prior_ledger_sha256": "ffbb4d440002a296d8eaec1afce4497164c5c7a0bae001d0dd3e78daede3374b",
+    "schema": "aod.task12.native-delta.v1",
+    "scientific_contract_semantics_changed": false,
+    "successors": {
+      "contracts/scientific/M3_WAVELET_COMPACTION_BINDINGS.json": {
+        "after": "c20da1072a07fa6fddf70f7461f42d9a9815cfcccf0400266e53ed53a4992eb9",
+        "before": "279ee1de90a7efb87135d3faa66acc620305efff4a5ecfbb010b542872d9bb36"
+      },
+      "scripts/audit_ontology_compaction.py": {
+        "after": "f544a178ec437e86f6a30fdd1233e0ca77dbb299de49c806b9cd72f4b9214e2e",
+        "before": "cb62032c0612ec82b154706536ce2d5de655cfb8acac471ea8df8b6220f51863"
+      },
+      "typst/appendices/K_declared_edge_computation.typ": {
+        "after": "6eab042546c362f6c589d66aacd41c1d7002684fafd0e230245cf17525787aa6",
+        "before": "32d16234c5d5372b97b4df054e829a8d6120a419b738bf850961c7ecbb59a0f2"
+      },
+      "typst/lib/main_registry.json": {
+        "after": "57af311f7c99cb6264fb89cf245df08f88fb0bbcbe0cb0bb43bf5ea658b8303a",
+        "before": "187896e2b3bddb758d34c449713066f99a1444d13b0ed981766db9fb4e10d386"
+      },
+      "typst/manifest.json": {
+        "after": "9a7c01c9f026e5649744e4571a8a07846f4a6750d451183d996620897e281258",
+        "before": "9284cca757bee7a4576ab53cc12d133f2514ec2b018af0fb3a0ae5f8d54a881f"
+      },
+      "typst/sections/06_field.typ": {
+        "after": "018102d4d27e7898584a5af0ec76a502b141c060b480e07db11a278eb2af4430",
+        "before": "5330f5842d73b0791555e3e3b9727ebd0c2f289c2bb6be8c0eb13ebfdbe4cf39"
+      },
+      "typst/sections/08_ao_dynamics.typ": {
+        "after": "cc3dcd8dd97168639373c33f547bb507e38993665cc38bf22676b87cde28aeee",
+        "before": "0963b36ab1d1ee3ffe586375834bcefb83cf6d0c6fba373a1b621741281d4c09"
+      }
+    }
   }
 }

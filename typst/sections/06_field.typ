@@ -1515,6 +1515,11 @@ A retained field cycle must be declared before its scalar duration accessor ($ca
     [Whole frame], [Short triples fix 0, general hex fixes both zero roles], [Octal 7, mixed modes or nonzero fill], [#appref("app:cc-framed-spellings")],
     [Five trits], [243 ternary words fit a byte, 1024 four-state words do not], [Discard a hinge], [#appref("app:cc-framed-spellings")],
     [Blind cut], [Exchanged d|c readers leave the a|Ω prefix fixed], [Reader selects an offer or a clock], [#appref("app:dc-declared-edge")],
+    [Flux node], [Opposed gates sum to zero], [Merge distinct channels], [#secref("subsec:ao-flux-folding")],
+    [Contact shell], [4D–3D–2D–1D–0D keeps banks, sides, rank and return], [Skip the BETWEEN shell], [#secref("subsec:ao-flux-folding")],
+    [Shedding], [Zero surplus leaves chord unbound], [Count a read as cadence], [#eqref("eq:recipient-event-lattice")],
+    [Cheap trace], [One boundary answer per fibre], [Recover hidden order], [#appref("app:dc-algebra")],
+    [Frame cut], [Separate cut, cadence, width and current per window], [Zero width or lost overhang], [#eqref("eq:burden-overhang")],
     bottomrule,
   )
 }

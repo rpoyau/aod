@@ -49,10 +49,25 @@ def test_typst_complete_active_graph_equations_tables_prose_and_qualifiers():
     assert res["active_manual_tex_files"] == 27
     assert res["active_files_mapped"] == 48
     assert res["ordered_content_files_verified"] == 44
-    if vp.task08_edition(ROOT):
+    edition = vp.native_edition(ROOT)
+    # A forged count or registry hash must never change the selected edition.
+    retained = vp.TRUSTED_TEMPLATE_SHA256["typst/main.typ"]
+    driver = vp.TASK08_FILES["typst/main.typ"]
+    assert vp._select_edition(retained, {"entry_count": 492}) == "retained"
+    for name, units in (("task08", vp.TASK08_NATIVE), ("task12", vp.TASK12_NATIVE)):
+        meta = {"entry_count": 479, "native_additions": units, "main_registry_sha256": "stale"}
+        assert vp._select_edition(driver, meta) == name
+        with pytest.raises(ValueError, match="Native additions"):
+            vp._select_edition(retained, meta)
+    for units in (None, [], vp.TASK12_NATIVE[::-1], [vp.TASK08_NATIVE[0], vp.TASK12_NATIVE[1]]):
+        with pytest.raises(ValueError, match="Native unit order or digest mismatch"):
+            vp._select_edition(driver, {"native_additions": units})
+    with pytest.raises(ValueError, match="Trusted Typst template/driver changed"):
+        vp._select_edition("0" * 64, manifest)
+    if edition != "retained":
         additions = res["native_additions"]
         assert set(additions) == set(vp.TASK08_RESTORE) | {x["typst_target"] for x in vp.TASK08_NATIVE}
-        assert additions["typst/sections/06_field.typ"]["units"] == 52
+        assert additions["typst/sections/06_field.typ"]["units"] == (72 if edition == "task12" else 52)
         assert all(x["tokens"] > 0 and x["unsupported"] == 0 for x in additions.values())
     assert res["ordered_tokens_verified"] >= 43000
     assert res["all_math_asts_verified"] >= 2900
@@ -374,7 +389,32 @@ def test_typst_evaluated_build_pdfs_and_compiler_negative_controls(tmp_path):
     outdir = tmp_path / "typst_eval"
     res = vp.verify_evaluated_and_rendered(ROOT, typst_bin, outdir, check_generated_latex=False)
     active08 = vp.task08_edition(ROOT)
-    assert res["main_labels_verified"] == (491 if active08 else 479)
+    edition = vp.native_edition(ROOT)
+    assert res["main_labels_verified"] == {"retained": 479, "task08": 491, "task12": 492}[edition]
+    if active08:
+        registry = json.loads((ROOT / "typst/lib/main_registry.json").read_text(encoding="utf-8"))
+        labels = registry["entries"]
+        assert registry["main_input_count"] == 48
+        assert ("subsec:ao-flux-folding" in labels) == (edition == "task12")
+        if edition == "task12":
+            tag = labels["subsec:ao-flux-folding"]
+            assert (tag["kind"], tag["number"], tag["display"]) == ("subsection", "8.5", "8.5")
+        stream = vp._pdftotext(outdir / "main.pdf", raw=True)
+        spans = vp._score_regions(stream, labels)
+        assert vp._guard_scores(spans) == res["delivered_peer_pdf_verification"]["local_winding_glyphs"]
+        for unit in ("B.7", "K.1"):
+            for glyph in "♯♭×":
+                # Move a mark outside its local region without changing the book total.
+                damaged = dict(spans)
+                damaged[unit] = damaged[unit].replace(glyph, "", 1)
+                damaged["outside"] = glyph
+                with pytest.raises(ValueError, match=f"Local winding glyph mismatch in {unit}"):
+                    vp._guard_scores(damaged)
+        with pytest.raises(ValueError, match="Retired Main name"):
+            vp._guard_main_name("Prefix Eye of *Sauron* suffix")
+        with pytest.raises(ValueError, match="Competing signature"):
+            vp._matrix_signatures(ROOT, '    [Probe], [$S_k^(+) = 0$], [false], [test],')
+
     if active08:
         checks = res["delivered_peer_pdf_verification"]["ordered"]
         assert (checks["uses"], checks["fragments"], checks["wrapped"]) == (257, 264, 7)
@@ -424,6 +464,8 @@ def test_typst_evaluated_build_pdfs_and_compiler_negative_controls(tmp_path):
             assert item["rejected"] is None and "canonical_only" in item["skipped"], name
         else:
             assert item["rejected"] is True, name
+    ported = {"26d_local_B7_score", "26d_local_K1_score", "26f_competing_signature",
+              "26g_retired_inline_name"} if active08 else set()
     assert {
         "1a_changed_table_value",
         "1b_changed_equation_exponent",
@@ -466,7 +508,7 @@ def test_typst_evaluated_build_pdfs_and_compiler_negative_controls(tmp_path):
         "24h_S1b_pdf_inline_raster_image_injection",
         "24i_S1b_pdf_malformed_content_stream",
         "24j_S1b_figure9_superscript_attachment",
-    } | baseline_only | latex_only == set(neg)
+    } | ported | baseline_only | latex_only == set(neg)
 
 
 def test_typst_parity_cli_normal_and_optimized_agree(tmp_path):

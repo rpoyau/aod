@@ -85,7 +85,7 @@
       "surface": "main",
       "tex_sha256": "8cfc96e46d7492bfec4687b6fa77495b5fbca054474d103b78348cebe022d802",
       "tex_source": "sections/06_field.tex",
-      "typst_sha256": "5330f5842d73b0791555e3e3b9727ebd0c2f289c2bb6be8c0eb13ebfdbe4cf39",
+      "typst_sha256": "018102d4d27e7898584a5af0ec76a502b141c060b480e07db11a278eb2af4430",
       "typst_target": "typst/sections/06_field.typ"
     },
     {
@@ -646,17 +646,17 @@
       "typst_target": "typst/manual/tables/k4_3d_timeflow_input_gate_table.typ"
     }
   ],
-  "main_registry_sha256": "187896e2b3bddb758d34c449713066f99a1444d13b0ed981766db9fb4e10d386",
+  "main_registry_sha256": "57af311f7c99cb6264fb89cf245df08f88fb0bbcbe0cb0bb43bf5ea658b8303a",
   "native_additions": [
     {
       "placement": "after sections/07_cell_measures_mappings.typ",
-      "source_sha256": "0963b36ab1d1ee3ffe586375834bcefb83cf6d0c6fba373a1b621741281d4c09",
+      "source_sha256": "cc3dcd8dd97168639373c33f547bb507e38993665cc38bf22676b87cde28aeee",
       "surface": "main",
       "typst_target": "typst/sections/08_ao_dynamics.typ"
     },
     {
       "placement": "after appendices/J_ao_field_fractal_properties.typ",
-      "source_sha256": "32d16234c5d5372b97b4df054e829a8d6120a419b738bf850961c7ecbb59a0f2",
+      "source_sha256": "6eab042546c362f6c589d66aacd41c1d7002684fafd0e230245cf17525787aa6",
       "surface": "main",
       "typst_target": "typst/appendices/K_declared_edge_computation.typ"
     }
