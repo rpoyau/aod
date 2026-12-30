@@ -256,9 +256,9 @@ The retained trace path is
 Continuous summaries belong after the exact fixture as presentation or external maps.
 
 
-#aod-noteblock("Source artifacts")[The source package includes the Brownian sector verifier under #raw("dec/engine") and the Brownian CSV rows under #raw("manual/data/brownian"):
+#aod-noteblock("Source artifacts")[The source package includes the Brownian records under #raw("manual/data/brownian").
 
-#math.equation(block: true, numbering: none, $ mono("dec/engine/sectors.dec"), quad mono("displacement_q_counts.csv"), quad mono("phase_cycle_delta3.csv"), \ mono("octant_delta3.csv"), quad mono("integer_motion_ratios.csv"). $)
+#math.equation(block: true, numbering: none, $ mono("displacement_q_counts.csv"), quad mono("phase_cycle_delta3.csv"), \ mono("octant_delta3.csv"), quad mono("integer_motion_ratios.csv"). $)
 
 These Brownian application artifacts are aliases of the generic 3D coordinate phase-cycle fixture specified in #appref("manual:app:coordinate-phase-cycle-delta3").]
 
@@ -358,10 +358,13 @@ Here $Q^2_(3 D)$ and $Q^2_4$ are local squared-displacement audit quantities, no
 
 
 
-#aod-noteblock("Source artifacts")[The source package includes the deterministic run-tumble verifier in #raw("dec/engine/sectors.dec"), the generated trace table, the run-tumble CSV outputs under #raw("manual/data/run_tumble"), and the projection figure under #raw("manual/figures").]
+#aod-noteblock("Source artifacts")[The source package includes the generated trace table, the run-tumble CSV outputs under #raw("manual/data/run_tumble"), and the projection figure under #raw("manual/figures").]
 
 
 
+
+#aod-paragraph[What the projection retains.]
+A run and a tumble can end at the start, as can a Brownian track with an extra circuit inserted. Their displacement agrees. For a square followed in reverse the seam contributions cancel, while one square alone has a signed turn. The high-fiber displacement map retains neither contact order nor return coupling. Resolve the dwell stagger for a linear current and retain the shell, winding and gate excess for a rotational moment. On the SPARC map opposite senses of circulation have equal square speed. A signed seam measurement would distinguish them.
 
 == SPARC square-speed diagnostic <manual:sparc-square-speed-diagnostic>
 
@@ -428,9 +431,9 @@ The five scored records are
 
 #math.equation(block: true, numbering: none, $ brace.l upright("NGC2403"),upright("NGC3198"),upright("NGC6503"),upright("NGC2841"),upright("DDO154") brace.r . $)
 
-Data files, scored outputs, and the exact sector verifier are included in the source package:
+The source package includes the following data and scored outputs.
 
-#math.equation(block: true, numbering: none, $ & mono("manual/data/sparc"), \ & mono("manual/data/derived/sparc_five_galaxy_per_bin.csv"), \ & mono("manual/data/derived/sparc_five_galaxy_per_galaxy.csv"), \ & mono("dec/engine/sectors.dec"). $)
+#math.equation(block: true, numbering: none, $ & mono("manual/data/sparc"), \ & mono("manual/data/derived/sparc_five_galaxy_per_bin.csv"), \ & mono("manual/data/derived/sparc_five_galaxy_per_galaxy.csv"). $)
 
 
 #aod-remark[The SPARC five-galaxy scored records are generated from the included rotation-curve files and the frozen declaration constants listed in this section in pure zero-float #raw("TritWord")/#raw("TritRatio") arithmetic—verified per bin by #raw("RC-015") and #raw("RC-016") and pooled across all $209$ positive-$U^(upright("obs"))$ bins by #raw("SD-008")—with zero free dark-matter halo fitting.]
@@ -444,7 +447,7 @@ Data files, scored outputs, and the exact sector verifier are included in the so
 
 #math.equation(block: true, numbering: none, $ M A P E_(U,g) = frac(100, N_g) sum_j bar.v frac(Delta U_(g,j), U^(upright("obs"))_(g,j)) bar.v , wide U^(upright("obs"))_(g,j) > 0. $)
 
-Bins are excluded only by a predeclared data-quality rule or by a predeclared denominator floor. Across all $209$ positive-$U^(upright("obs"))$ radial bins of the five-galaxy sample (verified per bin by #raw("RC-015") and #raw("RC-016")), the zero-float reference engine (#raw("manual/data/boundary_sadar/sparc_pooled_primary_exact.csv"), vector #raw("SD-008")) evaluates the declared G0 pooled primary score in exact #raw("TritWord")/#raw("TritRatio") arithmetic with zero free halo fitting: $M A P E_U = 26.57055342 "%"$ ($230$-digit exact numerator over $228$-digit exact denominator). The four carried declaration-control rows in #raw("sparc_declaration_controls.csv") remain strictly separate legacy comparison records whose variant recipes and aggregation rule are not supplied.
+Bins are excluded only by a predeclared data-quality rule or by a predeclared denominator floor. Across all $209$ positive-$U^(upright("obs"))$ radial bins of the five-galaxy sample (verified per bin by #raw("RC-015") and #raw("RC-016")), the zero-float exact calculation (#raw("manual/data/boundary_sadar/sparc_pooled_primary_exact.csv"), vector #raw("SD-008")) evaluates the declared G0 pooled primary score in exact #raw("TritWord")/#raw("TritRatio") arithmetic with zero free halo fitting: $M A P E_U = 26.57055342 "%"$ ($230$-digit exact numerator over $228$-digit exact denominator). The four carried declaration-control rows in #raw("sparc_declaration_controls.csv") remain strictly separate legacy comparison records whose variant recipes and aggregation rule are not supplied.
 
 #include "../tables/sparc_summary_table.typ"
 
@@ -665,14 +668,14 @@ declaration-control recipes remain carried records.
 
 
 
-== Five-boundary hinge-saturation stepper and SPARC pooled D.E.C. ledger <manual:field-dynamics:dec-run-tumble-stepper>
+== Five-boundary hinge-saturation stepper and SPARC pooled d|c ledger <manual:field-dynamics:dec-run-tumble-stepper>
 
-#aod-paragraph[Setup and engine verification (#raw("RC-041"), #raw("SD-008")).]
+#aod-paragraph[Setup and fixture check (#raw("RC-041"), #raw("SD-008")).]
 Declare the field-dynamics five-boundary stack
 
 #math.equation(block: true, numbering: none, $ B_(Q_4) arrow.r B_(upright("hinge")) arrow.r B_(upright("ring")) arrow.r B_(upright("pool")) arrow.r B_(upright("ext")). $)
 
-Vectors #raw("RC-041") (#raw("dec_run_tumble_q4_stepper"), #raw("manual/data/boundary_sadar/run_tumble_q4_dec_walk.csv")) and #raw("SD-008") (#raw("sparc_pooled_primary_exact"), #raw("manual/data/boundary_sadar/sparc_pooled_primary_exact.csv"), backed per bin by #raw("RC-015") and #raw("RC-016")), verified by #raw("dec-engine --sector boundary_sadar --verify-vectors --check-zero-float"), reproduce all $21$ ticks of the $Q_4 arrow.r bb(Z)^3$ run-tumble trace directly from the two-step hinge-saturation slide law ($op("adm") = 0$ after two consecutive same-axis steps forces a tumble onto the next axis, closing back to $0000$ at $t = 16$ with $Q_4 - Q_3 = h_4^2 gt.eq 0$) alongside the declared G0 exact rational $209$-bin SPARC $U = V^2$ pooled primary score in #raw("TritWord")/#raw("TritRatio") arithmetic ($M A P E_U = 26.57055342 "%"$ from a $230$-digit numerator over a $228$-digit denominator, zero free halo fitting).
+Vectors #raw("RC-041") (#raw("dec_run_tumble_q4_stepper"), #raw("manual/data/boundary_sadar/run_tumble_q4_dec_walk.csv")) and #raw("SD-008") (#raw("sparc_pooled_primary_exact"), #raw("manual/data/boundary_sadar/sparc_pooled_primary_exact.csv"), backed per bin by #raw("RC-015") and #raw("RC-016")), reproduce all $21$ ticks of the $Q_4 arrow.r bb(Z)^3$ run-tumble trace directly from the two-step hinge-saturation slide law ($op("adm") = 0$ after two consecutive same-axis steps forces a tumble onto the next axis, closing back to $0000$ at $t = 16$ with $Q_4 - Q_3 = h_4^2 gt.eq 0$) alongside the declared G0 exact rational $209$-bin SPARC $U = V^2$ pooled primary score in #raw("TritWord")/#raw("TritRatio") arithmetic ($M A P E_U = 26.57055342 "%"$ from a $230$-digit numerator over a $228$-digit denominator, zero free halo fitting).
 
 
 #figure(
@@ -709,6 +712,6 @@ Vectors #raw("RC-041") (#raw("dec_run_tumble_q4_stepper"), #raw("manual/data/bou
   ),
 )
   ],
-  caption: [Engine-bound two-step hinge-saturation $Q_4 arrow.r bb(Z)^3$ run-tumble D.E.C. stepper checkpoints (#raw("RC-041")\; live-filtered from the full $21$-tick #raw("run_tumble_q4_dec_walk.csv")).],
+  caption: [Retained two-step hinge-saturation $Q_4 arrow.r bb(Z)^3$ run-tumble D.E.C. stepper checkpoints (#raw("RC-041")\; live-filtered from the full $21$-tick #raw("run_tumble_q4_dec_walk.csv")).],
 ) <tab:manual-field-dynamics-dec-spine>
 

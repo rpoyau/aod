@@ -304,7 +304,7 @@ TEX_MATH_SYMS = {
 }
 
 TYP_MATH_SYMS = {
-    "arrow.r": "->", "arrow.r.long": "->", "arrow.r.bar": "|->", "arrow.r.long.bar": "|->",
+    "arrow.r": "->", "arrow.r.long": "->", "arrow.r.bar": "|->", "mapsto": "|->", "arrow.r.long.bar": "|->",
     "arrow.l.r": "<->", "arrow.l.r.long": "<->", "arrow.l.r.double": "<=>", "arrow.l.r.double.long": "<=>",
     "arrow.r.double": "=>", "arrow.r.double.long": "=>", "arrow.r.double.not": "not=>",
     "arrow.l": "<-", "arrow.l.long": "<-", "arrow.l.double": "<=",
@@ -3078,16 +3078,145 @@ _NATIVE_PINS["twobook11"] = _NATIVE_PINS["manual10"]._replace(
                      "7e598191b8a6d732daecfa27f1353ab45f7f8c26b33f79fb2f43ad8a40d89003"),
     },
 )
-_MANUAL10_EDITIONS = ("manual10", "twobook11")
+# Task 13 keeps the numbered registry intact. Only the native unit hashes and
+# exact Manual targets identify this edition. A count or page number cannot.
+_TASK13_KEY = "task13_ontology_delta"
+_TASK13_DELTA = "106b5124ef692c612ddef351d6f71700885b11d50f650465633cb77bf8c2a436"
+_TASK13_MANUAL = "831e51f5be5268360f6b89fd6b7ef1533e1fc858076a34931abb94354c5ef449"
+TASK13_ORDER = "ccfcdf4be09108fcc73be89ce7348b8ef53948a65d7d90edcad37382dd93ce5d"
+TASK13_WORKED = "33ba1fc7aa0745f97892e3801b696269622957d09e7dd0e7c0f51c748e6efd99"
+TASK13_WRAPS = 11
+_TASK13_FILES = {
+    **TASK12_FILES,
+    "typst/sections/08_ao_dynamics.typ": "2a454b0550a059efd906137464c97c713b17c33bd3f18386b8a0803a95ed3b5b",
+    "typst/lib/main_registry.json": "43fc8aa40e5bf8ddf24b1057c95efe3ba56c07de8061ab0328e4162aa587726c",
+}
+_CELL_BINDING = "contracts/scientific/CELL_MAPPING_MATHEMATICAL_BINDINGS.json"
+_NATIVE_PINS["task13"] = _NATIVE_PINS["twobook11"]._replace(
+    files=_TASK13_FILES,
+    units=[dict(u, source_sha256=_TASK13_FILES[u["typst_target"]]) for u in TASK12_NATIVE],
+    ledger="8a2adfa69367026af4582e31369c3edef71ae6ba152a81b4a815ba9fc1b0ec20",
+    manifest="8a058898725625cbe2a2c281c34f404ecedbca58dac0b2a4806cf12201506913",
+    contracts={
+        **_NATIVE_PINS["twobook11"].contracts,
+        _CANONICAL: (TASK12_CONTRACTS[_CANONICAL][0],
+                     "48cf43807f269def729a070dc32ffec689439fbb68229700ec29476454d6e466"),
+        _AWARENESS: (_NATIVE_PINS["twobook11"].contracts[_AWARENESS][0],
+                     "b7f48a55342028b49fa57df61c2b826b0204fdc598a8f38d95ada63dd06231f4"),
+        _CELL_BINDING: ("a480ccbba62f67bd9c2b047cfcae5d990aa6dc9fbd7d7036733259ff8231b65e",
+                        "cb4d32a1dd40d424af001dc74586ed90a0a833dc6b6b556ce25e94c23e8a02d0"),
+    },
+)
+_TASK13 = _NATIVE_PINS["task13"]
+_MANUAL10_EDITIONS = ("manual10", "twobook11", "task13")
+
+
+def _task13_delta(root):
+    data = (root / "typst/representation_change_ledger.json").read_bytes()
+    prefix, marker, _ = data.partition(b',\n  "task13_ontology_delta":')
+    require(marker and hashlib.sha256(prefix + b"\n}\n").hexdigest() == _NATIVE_PINS["twobook11"].ledger,
+            "Task 13 must append to the sealed two-book ledger")
+    delta = json.loads(data, object_pairs_hook=_unique_fields)[_TASK13_KEY]
+    require(_v2_hash(delta) == _TASK13_DELTA, "Task 13 delta mismatch")
+    return delta
+
+
+def _before13(root, path, data):
+    """Reverse only independently pinned line spans. Preserve all other bytes for the older gates."""
+    record = _task13_delta(root)["units"].get(path)
+    if record is None:
+        return data
+    lines = data.splitlines(keepends=True)
+    for span in reversed(record["reverse"]):
+        i = span["line"] - 1
+        j = i + span["lines"]
+        block = b"".join(lines[i:j])
+        require(hashlib.sha256(block).hexdigest() == span["sha256"],
+                f"Ordered content/math parity mismatch in Task 13 {path}:{i+1}")
+        lines[i:j] = [span["restore"].encode()]
+    return b"".join(lines)
+
+
+def _task13_sources(root):
+    delta = _task13_delta(root)
+    for path, unit in delta["units"].items():
+        current = (root / path).read_bytes()
+        original = _before13(root, path, current)
+        require(hashlib.sha256(current).hexdigest() == unit["after"]
+                and hashlib.sha256(original).hexdigest() == unit["before"],
+                f"Ordered content/math parity mismatch in Task 13 {path}")
+        text = current.decode()
+        _guard_main_name(text)
+        require(not re.search(r"dec-engine|dec/(?:engine|stdlib|src)/|--check-zero-float", text),
+                f"Retired execution instruction in {path}")
+        # The native transcriber, including both generated tables, is closed over local inputs.
+        if path.endswith("02_hydrogen_facing_shell_tests.typ"):
+            calc = text.split("[Setup. Two orders at one inventory.]", 1)[1].split("== Tetratrion-to-", 1)[0]
+            require(not re.search(r"(?i)\bcsv\b|\b(read|import|image|eval|json|yaml|xml|plugin)\s*\(", calc)
+                    and calc.count("#table(") == 3, "Task 13 external input or missing native table")
+    inventory = _load_figure_inventory_map(root)
+    require(len(inventory) == 70 and len(delta["lettered_plates"]) == 3, "Task 13 figure inventory mismatch")
+    plates = {}
+    for rel, digest in delta["lettered_plates"].items():
+        item = inventory[rel]
+        label = item["label"]
+        owner = (root / item["typst_section"]).read_text(encoding="utf-8")
+        component = (root / rel).read_text(encoding="utf-8")
+        require(label in ("Figure A", "Figure B", "Figure C") and label not in plates
+                and owner.count(Path(rel).name + '"') == owner.count("*" + label + ".*") == 1
+                and item["data_sources"] == [] and "#aod-canvas(" in component
+                and digest == item["typst_component_sha256"] == sha256_file(root / rel),
+                f"Task 13 plate mismatch in {rel}")
+        plates[label] = rel
+    return {"units": len(delta["units"]), "plates": plates}
+
+
+def _task13_order(root, source):
+    """Compare path, macro and named target at every occurrence before resolving page links."""
+    require(len(source) == 295 and _v2_hash(source) == TASK13_ORDER, "Manual ordered source mismatch")
+    additions = dict(_task13_delta(root)["ordered_peers"]["additions"])
+    old = _manual_occurrences(root, before13=True)
+    kept = [i for i in range(len(source)) if i + 1 not in additions]
+    require(len(old) == len(kept) == 292 and _v2_hash(old) == TASK10_ORDER
+            and all(source[i-1] == row for i, row in additions.items())
+            and all(source[i][0] == row[0] and source[i][2:] == row[2:] for i, row in zip(kept, old)),
+            "Task 13 inherited peer order mismatch")
+    return kept, [kept[i] for i in _manual10_order(root, old)]
+
+
+def _task13_rendered(main, manual, values):
+    require(_v2_hash(values) == TASK13_WORKED, "Task 13 evaluated contact transcript mismatch")
+    require("Figure A." in main and "Figure B." in main and "Figure C." in manual,
+            "Missing rendered lettered figure")
+    require(not re.search(r"dec-engine|dec/(?:engine|stdlib|src)/|--check-zero-float", manual),
+            "Retired execution instruction in the rendered Manual")
+    totals = values[0]
+    base, coupled = totals["independent"], totals["coupled"]
+    require(f"The independent and coupled totals are {base} and {coupled}. "
+            f"Removing that pair gives {base} at unchanged winding." in " ".join(manual.split()),
+            "Task 13 printed gate totals mismatch")
+    compact = re.sub(r"\s+", "", manual)
+    for run in values[0]["runs"]:
+        if (run["z"], run["n"]) == (1, 1):
+            for encoding in ("oct", "hex"):
+                require(run["current"][encoding] in compact, f"Lost rendered {encoding} transcription")
+    return dict(sha256=TASK13_WORKED, preparations=len(values[0]["runs"]), retired_commands=0)
+
+
 _MANUAL10_PINS = tuple(_NATIVE_PINS[name] for name in _MANUAL10_EDITIONS)
 
 
 def _release_edition(root, books, ledger):
     if _TASK11_KEY not in ledger:
+        require(books != "task13" and _TASK13_KEY not in ledger, "Task 13 requires Task 11")
         return books
-    require(books == "manual10", "Task 11 retirement requires Manual 10 on 492 Main")
+    require(books in ("manual10", "task13"), "Task 11 retirement requires Manual 10 on 492 Main")
     require(_v2_hash(ledger[_TASK11_KEY]) == _TASK11_DELTA, "Task 11 retirement inventory mismatch")
     require(not os.path.lexists(root / "dec"), "Retired engine directory present")
+    require((_TASK13_KEY in ledger) == (books == "task13"), "Mixed Task 13 edition")
+    if books == "task13":
+        require(_v2_hash(ledger[_TASK13_KEY]) == _TASK13_DELTA, "Task 13 delta mismatch")
+        return books
     return "twobook11"
 
 
@@ -3129,10 +3258,12 @@ def _manual10_csv(root):
     return len(inventory)
 
 
-def _manual10_split(root, path):
+def _manual10_split(root, path, *, task13=False):
     """Only these exact, standalone, IO-free insertions may compute new inline tables."""
     pin = TASK10_SLICES[path]
     data = (root / path).read_bytes()
+    if task13:
+        data = _before13(root, path, data)
     first, last = pin.offset, pin.offset + pin.size
     chunk = data[first:last]
     _guard_main_name(data.decode("utf-8"))
@@ -3157,8 +3288,9 @@ def _manual10_math(text, path):
 
 def _manual10_sources(root):
     report = {}
+    task13 = native_edition(root) == "task13"
     for path, pin in TASK10_SLICES.items():
-        inherited, addition = _manual10_split(root, path)
+        inherited, addition = _manual10_split(root, path, task13=task13)
         require(hashlib.sha256(inherited).hexdigest() == pin.before,
                 f"Ordered content/math parity mismatch in inherited {path}")
         exprs = _manual10_math(addition, path)
@@ -3173,6 +3305,7 @@ def _manual10_sources(root):
 def _manual10_order(root, source):
     """Recover inherited line numbers and place new uses from the independent plan."""
     retained, intended, indexes = [], [], []
+    task13 = native_edition(root) == "task13"
     for path in resolve_typst_includes(root, "typst/manual/main.typ"):
         rows = [r for r in source if r[0] == path]
         if path not in TASK10_SLICES:
@@ -3181,7 +3314,7 @@ def _manual10_order(root, source):
             retained.extend(rows)
             continue
         pin = TASK10_SLICES[path]
-        original, addition = _manual10_split(root, path)
+        original, addition = _manual10_split(root, path, task13=task13)
         start = original[:pin.offset].count(b"\n") + 1
         shift = addition.count("\n")
         for row in rows:
@@ -3217,12 +3350,18 @@ def _manual10_rendered(stream, values):
 
 
 def _select_edition(driver_hash: str, manifest: dict) -> str:
-    """Identify Main first, then distinguish its two authorized 492 Manual variants."""
+    """Identify Main first, then distinguish its authorized Manual variants."""
     if driver_hash == TRUSTED_TEMPLATE_SHA256["typst/main.typ"]:
         require("native_additions" not in manifest, "Native additions with retained driver")
         require(not _manual10_files(manifest), "Manual 10 requires 492 Main")
         return "retained"
     require(driver_hash == TASK08_FILES["typst/main.typ"], "Trusted Typst template/driver changed")
+    if manifest.get("native_additions") == _TASK13.units:
+        rows = [(r["typst_target"], r["typst_sha256"]) for r in manifest.get("active_source_map", ())
+                if r["typst_target"] in TASK10_SLICES]
+        require(len(rows) == len(TASK10_SLICES) and _v2_hash(dict(rows)) == _TASK13_MANUAL,
+                "Mixed Task 13 Manual targets")
+        return "task13"
     matches = [name for name, pins in _NATIVE_PINS.items()
                if name in ("task08", "task12") and manifest.get("native_additions") == pins.units]
     require(len(matches) == 1, "Native unit order or digest mismatch")
@@ -3329,7 +3468,11 @@ def _guard_additions(root: Path, pins: NativePins) -> None:
         _guard_main_name(strip_typst_comments((root / rel).read_text(encoding="utf-8")))
     if pins in (_NATIVE_PINS["task12"], *_MANUAL10_PINS):
         sec = "typst/sections/08_ao_dynamics.typ"
-        require(hashlib.sha256((root / sec).read_bytes()[:15265]).hexdigest() == TASK08_FILES[sec],
+        section = (root / sec).read_bytes()
+        if pins is _TASK13:
+            section = _before13(root, sec, section)
+            require(hashlib.sha256(section).hexdigest() == TASK12_FILES[sec], "Altered Task 12 source")
+        require(hashlib.sha256(section[:15265]).hexdigest() == TASK08_FILES[sec],
                 "Retained §8.1–§8.4 changed")
         k = (root / "typst/appendices/K_declared_edge_computation.typ").read_bytes()
         require(hashlib.sha256(k[:5772]).hexdigest() == "50a33945c39c2bf6070c956f85979a7206e1f9484765cd56c32e95953146fac5",
@@ -3339,7 +3482,9 @@ def _guard_additions(root: Path, pins: NativePins) -> None:
 def _task08_inherited(root, rel, active):
     data = (root / rel).read_bytes()
     if active in _MANUAL10_PINS and rel in TASK10_SLICES:
-        data, _ = _manual10_split(root, rel)
+        data, _ = _manual10_split(root, rel, task13=active is _TASK13)
+    elif active is _TASK13 and rel.startswith("typst/manual/"):
+        data = _before13(root, rel, data)
     if active and rel in TASK08_RESTORE:
         prefix, suffix, original = TASK08_RESTORE[rel]
         data = data[:prefix] + (data[-suffix:] if suffix else b"")
@@ -3397,10 +3542,11 @@ def _check_raw_labels(raw, expected, book):
     require(_v2_hash(identities) == expected, f"Typed native identity mismatch in {book}")
 
 
-def _manual_occurrences(root):
+def _manual_occurrences(root, *, before13=False):
     occurrences = []
     for rel in resolve_typst_includes(root, "typst/manual/main.typ"):
-        text = (root / rel).read_text(encoding="utf-8")
+        raw = (root / rel).read_bytes()
+        text = (_before13(root, rel, raw) if before13 else raw).decode("utf-8")
         for m in re.finditer(r'#main(equation|section|appendix|table)\("main:([^"]+)"\)', text):
             occurrences.append([rel, text.count("\n", 0, m.start()) + 1, m[1], m[2]])
     return occurrences
@@ -3431,10 +3577,10 @@ def _peer_fragments(pdf):
     return fragments
 
 
-def _check_peer_occurrences(source, queries, entries, digest, fragments, *, manual10=False):
+def _check_peer_occurrences(source, queries, entries, digest, fragments, *, manual10=False, task13=False):
     """Join by ordinal and source identity before examining any page number."""
-    expected = TASK10_ORDER if manual10 else MANUAL_OCCURRENCES
-    count = 257 + (TASK10_NEW_USES if manual10 else 0)
+    expected = TASK13_ORDER if task13 else TASK10_ORDER if manual10 else MANUAL_OCCURRENCES
+    count = 295 if task13 else 257 + (TASK10_NEW_USES if manual10 else 0)
     require(len(source) == len(queries) == count and _v2_hash(source) == expected,
             "Manual ordered source mismatch")
     offset = wrapped = deferred = 0
@@ -3478,13 +3624,19 @@ def _check_peer_occurrences(source, queries, entries, digest, fragments, *, manu
 def _task08_controls(root, out, build, main, raw, queries, identities):
     """Fault the positive native observations one property at a time."""
     source = _manual_occurrences(root)
-    manual10 = native_edition(root) in _MANUAL10_EDITIONS
-    inherited = _manual10_order(root, source) if manual10 else list(range(257))
+    edition = native_edition(root)
+    manual10 = edition in _MANUAL10_EDITIONS
+    task13 = edition == "task13"
+    if task13:
+        inherited, original = _task13_order(root, source)
+    else:
+        inherited = _manual10_order(root, source) if manual10 else list(range(257))
+        original = inherited
     frags = _peer_fragments(out / "manual.pdf")
     entries = main["entries"]
     digest = main["main_sources_sha256"]
     def check(fragments=frags, records=queries, occurrences=source):
-        return _check_peer_occurrences(occurrences, records, entries, digest, fragments, manual10=manual10)
+        return _check_peer_occurrences(occurrences, records, entries, digest, fragments, manual10=manual10, task13=task13)
     answer = check()
     rejects = {}
     def reject(key, diagnostic, run):
@@ -3510,16 +3662,24 @@ def _task08_controls(root, out, build, main, raw, queries, identities):
                    lambda: check(frags[:i+1] + frags[i+2:]))
             reject(f"misdirected_wrap_{i+1}", "wrap", lambda: check(
                 frags[:i+1] + [changed(i+1, "main.pdf#page=0")] + frags[i+2:]))
-    require(answer["wrapped"] == (TASK10_WRAPS if manual10 else 7), "Wrapped controls missing")
+    require(answer["wrapped"] == (TASK13_WRAPS if task13 else TASK10_WRAPS if manual10 else 7), "Wrapped controls missing")
     answer.update(inherited=len(inherited), added=len(source) - len(inherited))
-    i, j = inherited[98], inherited[104]
+    i, j = original[98], original[104]
     a, b = queries[i]["value"], queries[j]["value"]
     require(a["raw_id"] != b["raw_id"] and a["resolved_display"] == b["resolved_display"]
             and a["target_page"] == b["target_page"], "Distinct same-page alias witness missing")
     reject("wrong_alias", "identity", lambda: check(records=queries[:i] + [
         dict(queries[i], value=b)] + queries[i+1:]))
     if manual10:
-        new = next(n for n in range(len(source)) if n not in inherited)
+        new = next(n for n in inherited if n not in original) if task13 else next(
+            n for n in range(len(source)) if n not in inherited)
+        if task13:
+            for n in sorted(set(range(len(source))) - set(inherited)):
+                reject(f"lost_task13_{n+1}", "ordered source",
+                       lambda: check(occurrences=source[:n] + source[n+1:]))
+                reject(f"wrong_task13_{n+1}", "identity", lambda: check(records=queries[:n] + [
+                    dict(queries[n], value=dict(queries[n]["value"], raw_id="missing"))] + queries[n+1:]))
+
         reject("lost_new_use", "ordered source", lambda: check(occurrences=source[:new] + source[new+1:]))
         reject("repeated_new_use", "ordered source", lambda: check(occurrences=source[:new+1] + source[new:]))
         reject("wrong_new_identity", "identity", lambda: check(records=queries[:new] + [
@@ -3829,7 +3989,16 @@ def verify_baseline_immutability(
 
     curr_frozen = curr_cb["frozen_sha256"]
     removed, updated = {}, {}
-    if pins is _NATIVE_PINS["twobook11"]:
+    if pins is _TASK13:
+        prior = _NATIVE_PINS["twobook11"].contracts[_AWARENESS][1]
+        active = pins.contracts[_AWARENESS][1]
+        require(curr_frozen.get(_AWARENESS) == active and
+                ledger[_TASK13_KEY]["contract_digests"][_AWARENESS] == dict(before=prior, after=active),
+                "Task 13 Awareness transition mismatch")
+        removed, updated = _retirement_transition(ledger[_TASK11_KEY], added, amended,
+                                                  {**curr_frozen, _AWARENESS: prior})
+        updated = {**updated, _AWARENESS: dict(old_sha256=prior, new_sha256=active)}
+    elif pins is _NATIVE_PINS["twobook11"]:
         removed, updated = _retirement_transition(ledger[_TASK11_KEY], added, amended, curr_frozen)
     for p1_k, p1_sha in sorted(p1_frozen.items()):
         if p1_k in rel_by_old:
@@ -6603,9 +6772,23 @@ def verify_typst_evaluation_policy(root: Path, manifest: dict) -> dict:
     events_checked = 0
     for rel in sorted((targets - set(TRUSTED_TEMPLATE_SHA256)) | diagram_files):
         if pins in _MANUAL10_PINS and rel in TASK10_SLICES:
-            original, insertion = _manual10_split(root, rel)
+            original, insertion = _manual10_split(root, rel, task13=pins is _TASK13)
             content = original.decode("utf-8")
             events_checked += len(scan_typst_events(insertion))
+        elif pins is _TASK13 and rel.endswith("/02_hydrogen_facing_shell_tests.typ"):
+            # Only the sealed IO-free computation can use local functions. Keep
+            # the ordinary policy on the rest of this unit, including all CSV calls.
+            raw = (root / rel).read_bytes()
+            calc, = [s for s in _task13_delta(root)["units"][rel]["reverse"]
+                     if not s["restore"] and s["lines"]]
+            i = calc["line"] - 1
+            j = i + calc["lines"]
+            lines = raw.splitlines(keepends=True)
+            insertion = b"".join(lines[i:j])
+            require(hashlib.sha256(insertion).hexdigest() == calc["sha256"],
+                    "Ordered content/math parity mismatch in native contact calculation")
+            content = b"".join(lines[:i] + lines[j:]).decode("utf-8")
+            events_checked += len(scan_typst_events(insertion.decode("utf-8")))
         else:
             content = (root / rel).read_text(encoding="utf-8")
         v_list, n_ev = _content_policy_violations(rel, content, allowed_includes)
@@ -6619,6 +6802,8 @@ def verify_typst_evaluation_policy(root: Path, manifest: dict) -> dict:
         not violations,
         "Typst evaluation policy violation(s) in content files:\n  " + "\n  ".join(violations[:25]),
     )
+    if pins is _TASK13:
+        _task13_sources(root)
     if pins:
         for path, digest in pins.files.items():
             require(sha256_file(root / path) == digest, f"Pinned native input mismatch in {path}")
@@ -6982,6 +7167,36 @@ def _verify_source_and_content_parity_impl(
                 total_image_bindings += 1
 
         surf = entry["surface"]
+        # Historical parity above uses the recovered parent. Rendered clauses,
+        # vocabulary, CLI and binding checks below describe the active edition.
+        if pins is _TASK13 and surf == "manual" and typ_rel in _task13_delta(root)["units"]:
+            active_text = (root / typ_rel).read_text(encoding="utf-8")
+            if typ_rel in TASK10_SLICES:
+                # Keep Task 10 computations on their original AST, ordered-token
+                # and evaluated metadata checks, outside the static prose lexer.
+                _, worked = _manual10_split(root, typ_rel, task13=True)
+                if typ_rel.endswith("/00_scope.typ"):
+                    # The contact paragraph is inserted immediately before falsification.
+                    head, sep, tail = worked.partition("#aod-paragraph[Falsification.]")
+                    parts = (head, sep + tail)
+                else:
+                    parts = (worked,)
+                for part in parts:
+                    require(active_text.count(part) == 1, f"Lost Manual 10 derivation in {typ_rel}")
+                    active_text = active_text.replace(part, "")
+            if typ_rel.endswith("/02_hydrogen_facing_shell_tests.typ"):
+                # Function definitions have no printed spelling. Check the
+                # byte-bound calculation and evaluated tables separately.
+                active_text = re.sub(r"(?ms)^#let [^\n]*?= \{\n.*?^\}\n", "", active_text)
+                active_text = re.sub(r"(?m)^#(?:let |metadata\(|assert\().*\n", "", active_text)
+                # The static lexer treats inline function calls as empty prose.
+                # Mark these printed scalar boundaries. The rendered check below
+                # requires both totals and the removal control in full.
+                for expr in ("#independent", "#coupled", "#total((0,))"):
+                    active_text = active_text.replace(expr, "#raw(\"value\")")
+            typ_text = _inline_typst_diagram_includes(root, typ_rel, active_text)
+            y_toks, active_errors = extract_typst_ordered(typ_text, typ_rel, root=root)
+            require(not active_errors, f"Unsupported Task 13 math in {typ_rel}: {active_errors}")
         is_post_unit = typ_rel in all_post_baseline_units
         if is_post_unit:
             post_baseline_tex_rels.add(tex_rel)
@@ -7232,7 +7447,8 @@ def _verify_source_and_content_parity_impl(
 
         # Verify typst/figure_inventory.json binds all 67 vector figures (34 converted historical rasters + 33 authored native vectors).
         inv_map = _load_figure_inventory_map(root)
-        require(len(inv_map) == 67, f"Expected 67 audited figures in typst/figure_inventory.json, got {len(inv_map)}")
+        expected_figures = 70 if pins is _TASK13 else 67
+        require(len(inv_map) == expected_figures, f"Expected {expected_figures} audited figures, got {len(inv_map)}")
         converted_cnt = authored_cnt = 0
         for comp_rel, item in sorted(inv_map.items()):
             cstatus = item.get("conversion_status")
@@ -7264,7 +7480,7 @@ def _verify_source_and_content_parity_impl(
                 f"Figure inventory exported PDF hash mismatch: {comp_rel}",
             )
         require(
-            converted_cnt == 34 and authored_cnt == 33,
+            converted_cnt == 34 and authored_cnt == expected_figures - 34,
             f"Unexpected converted/authored figure split: converted={converted_cnt}, authored={authored_cnt}",
         )
 
@@ -7315,6 +7531,7 @@ def _verify_source_and_content_parity_impl(
         }
 
     return {
+        "task13": _task13_sources(root) if pins is _TASK13 else {},
         "manual_derivations": _manual10_sources(root) if pins in _MANUAL10_PINS else {},
         "native_additions": _native_sources(root, prose_clauses_by_surface["main"], pins) if pins else {},
         "active_main_tex_files": len(active_tex_main),
@@ -7328,7 +7545,7 @@ def _verify_source_and_content_parity_impl(
         "immutable_tables_verified_cell_by_cell": table_stats,
         "flowcharts_verified": total_flowcharts,
         "unsupported_math_constructs": 0,
-        "figure_image_bindings_verified": total_image_bindings,
+        "figure_image_bindings_verified": total_image_bindings + (3 if pins is _TASK13 else 0),
         "qualifier_token_totals": qualifier_totals,
         "generated_latex_parity": gen_latex_report,
         "_prose_clauses": prose_clauses_by_surface,
@@ -9800,6 +10017,11 @@ def _verify_evaluated_and_rendered_impl(
         worked = [m["value"] for m in manual_q["worked"]
                   if isinstance(m.get("value"), dict) and "task10" in m["value"]]
         delivery["manual_derivations"] = _manual10_rendered(typ_manual_stream, worked)
+
+    if pins is _TASK13:
+        values = [m["value"] for m in manual_q["worked"]
+                  if isinstance(m.get("value"), dict) and "task13" in m["value"]]
+        delivery["task13"] = _task13_rendered(typ_main_stream, typ_manual_stream, values)
 
     # C1.1 & C1.2: Rendered hygiene, literal CLI commands, and restored semicolons
     for name, txt in (("main.pdf", typ_main_raw), ("manual.pdf", typ_manual_raw)):

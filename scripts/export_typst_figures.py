@@ -281,9 +281,19 @@ def discover_diagrams(root: Path, *, surface: str | None = None) -> list[dict]:
             comp_path = root / comp_rel
             _require(comp_path.is_file(), f"Missing component {comp_rel} referenced by {rel}")
             following = text[end_pos:]
-            lm = re.search(r"<(fig:[^>]+)>", following)
-            _require(lm is not None, f"Missing figure label after {comp_rel} in {rel}")
-            label = lm.group(1)
+            # Lettered plates have a visible caption and no numbered figure counter.
+            plate = re.match(r"\s*#align\(center\)\[#text\(size: 9(?:\.5)?pt\)\[\*(Figure [ABC])\.\*", following)
+            if plate:
+                label = plate.group(1)
+                names = {"Figure A": "main/ao_contact_fusion.typ",
+                         "Figure B": "main/ao_motif_tracer.typ",
+                         "Figure C": "manual/ao_contact_words.typ"}
+                _require(comp_rel == "typst/lib/figures/" + names[label],
+                         f"Wrong plate binding for {label} in {rel}")
+            else:
+                lm = re.search(r"<(fig:[^>]+)>", following)
+                _require(lm is not None, f"Missing figure label after {comp_rel} in {rel}")
+                label = lm.group(1)
             slug = Path(comp_rel).stem.replace("_", "-")
             _require((comp_surface, slug) not in seen_slugs, f"Duplicate slug in {comp_surface}: {slug}")
             _require(label not in seen_labels, f"Duplicate native figure label: {label}")

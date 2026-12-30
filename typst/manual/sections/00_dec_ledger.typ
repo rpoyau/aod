@@ -1,7 +1,7 @@
-// Native Typst authority for Manual §4: pen-and-paper AFC raw execution, D.E.C. ledger, and RC-025/026/045.
+// Native Typst authority for Manual §4: pen-and-paper AFC raw execution, d|c ledger, and RC-025/026/045.
 #import "../preamble.typ": *
 
-= Pen-and-Paper AFC Raw Execution and D.E.C. Ledger <manual:dec-ledger>
+= Pen-and-Paper AFC Raw Execution and d|c Ledger <manual:dec-ledger>
 
 
 #aod-paragraph[Setup and calculation card.]
@@ -26,19 +26,19 @@ Detectors read the committed trace and name cross-return, yro route, duration-cl
 sheddic route, terminal split, Tau-ring support, orbital retention, and
 collision-support trace status. A fixture first declares the AFC scope $B$,
 boundary/region data, admissible channels, and update rule before any normalization or
-motif detection occurs. D.E.C. means Declared Edge Computation ledger (always written in
-dotted form), the manual ledger format used to expose one declared AFC edge computation
-step by step:
+motif detection occurs. In historical records D.E.C. means Declared Edge Computation ledger, the
+manual ledger format used to expose one declared AFC edge computation
+step by step. Raw a|Ω supplies the ordered events that d|c records.
 
-#math.equation(block: true, numbering: none, $ "AFC raw node" & arrow.r "D.E.C. ledger" arrow.r "exact kernel" arrow.r "blocked hinge" arrow.r "hinge slide", \ & arrow.r "oriented ADAR component" arrow.r "SADAR value" arrow.r "boundary audit". $)
+#math.equation(block: true, numbering: none, $ "AFC raw node" & arrow.r "d|c ledger" arrow.r "exact kernel" arrow.r "blocked hinge" arrow.r "hinge slide", \ & arrow.r "oriented ADAR component" arrow.r "SADAR value" arrow.r "boundary audit". $)
 
 Fixture-comparator rows form exact $delta_3$ tallies.
 
 
-== D.E.C. row format <manual:dec-ledger:row-format>
+== d|c row format <manual:dec-ledger:row-format>
 
 #aod-paragraph[Setup.]
-Each D.E.C. row records nine exact coordinates:
+Each d|c row records nine exact coordinates:
 
 #math.equation(block: true, numbering: none, $ B, quad v, quad e, quad v_e , quad sigma (e), quad op("adm")(e;B), quad w(e;B), quad P(e;B), quad op("route")(e;B). $)
 
@@ -49,7 +49,7 @@ $op("adm")(e;B)$ records admissibility on $B$, $w(e;B)$ is the declared integer
 weight, $P(e;B)$ is the exact normalized kernel fraction, and $op("route")(e;B)$
 records returned, outgoing, blocked, slide, hinge, or pending route status.
 
-At the register level, the reference engine verifies the exact 2-bit ternary lane
+At the register level, check the exact 2-bit ternary lane
 encoding via vector #raw("RC-045") (#raw("ternary_swar_and_trit_ratio")):
 #raw("00") encodes optional dwell $0_D$, #raw("01") encodes $+1$ ($alpha$),
 #raw("10") encodes $-1$ ($Omega$), and #raw("11") is preserved as the mandatory
@@ -66,7 +66,7 @@ Component-valued rows apply sign reversal and finite Stokes checks componentwise
 with #mainequation("main:eq:b-scoped-stokes") supplying the boundary sum.
 
 
-== One-node D.E.C. ledger <manual:dec-ledger:one-node>
+== One-node d|c ledger <manual:dec-ledger:one-node>
 
 #aod-paragraph[Specialization.]
 Declare one $Q_4$ vertex and its four Hamming–1 edge slots:
@@ -74,7 +74,7 @@ Declare one $Q_4$ vertex and its four Hamming–1 edge slots:
 #math.equation(block: true, numbering: none, $ v = (0,0,0,0), wide brace.l e_1 ,e_2 ,e_3 ,e_4 brace.r . $)
 
 Assign ternary edge states $sigma (e_i ) in brace.l - 1,0, + 1 brace.r$ and
-anisotropic integer weights as recorded in the one-node D.E.C. ledger below.
+anisotropic integer weights as recorded in the one-node d|c ledger below.
 
 #figure(
   kind: table, [
@@ -97,7 +97,7 @@ anisotropic integer weights as recorded in the one-node D.E.C. ledger below.
   ),
 )
   ],
-  caption: [One-node D.E.C. ledger (live from #raw("dec_one_node_kernel_live.csv")).],
+  caption: [One-node d|c ledger (live from #raw("dec_one_node_kernel_live.csv")).],
 ) <tab:manual-dec-one-node-ledger>
 
 
@@ -312,10 +312,10 @@ outgoing projection remains $6 slash 7$ under the same kernel.
 ) <tab:manual-field-tunnelling-fixture>
 
 
-== D.E.C. row-pair to ADAR and SADAR <manual:dec-ledger:adar-sadar>
+== d|c row-pair to ADAR and SADAR <manual:dec-ledger:adar-sadar>
 
 #aod-paragraph[Specialization.]
-A routed D.E.C. row-pair supplies the declared returned-current pair promoted to an
+A routed d|c row-pair supplies the declared returned-current pair promoted to an
 oriented ADAR component on $B$. Declaring
 
 #math.equation(block: true, numbering: none, $ A_(12) = 1 slash 3, wide rho^D_(omega) = 4, wide C_3 = 3 $)
@@ -331,8 +331,8 @@ and reversing orientation yields exact antisymmetry:
 
 == Multi-cut $Q_4$ chiral-flip walk and Disoma Stokes balance <manual:dec-ledger:chiral-flips>
 
-#aod-paragraph[Setup and engine verification.]
-The reference engine (#raw("dec-engine --sector boundary_sadar --verify-vectors --check-zero-float")) executes the
+#aod-paragraph[Setup and fixture check.]
+The #raw("boundary_sadar") record traces the
 single-carrier boundary chiral flip via vector #raw("RC-025")
 (#raw("dec_chiral_flip_walk"), cuts $1$–$2$: #raw("B_flip|1"), #raw("B_flip|2"))
 and the two-carrier Disoma Stokes encounter via vector #raw("RC-026")
@@ -365,7 +365,7 @@ prior interior trace on cuts $1$–$2$ remains committed without retroactive ove
   kind: image, [
 #include "../../lib/figures/manual/dec_hinge_slide_chiral_vertex.typ"
   ],
-  caption: [Boundary-Feynman $Q_4$ D.E.C. walk across $partial_T R_(upright("core"))$ (#raw("RC-025")): live #raw("xxxxx... is x") dwell block ($m = 0$, structural $0_H$ preserved), exact slide renormalization ($Z' = 7$), and post-hinge chiral flip $D_(alpha) arrow.r D_(Omega)$ into vertex $0100$.],
+  caption: [Boundary-Feynman $Q_4$ d|c walk across $partial_T R_(upright("core"))$ (#raw("RC-025")): live #raw("xxxxx... is x") dwell block ($m = 0$, structural $0_H$ preserved), exact slide renormalization ($Z' = 7$), and post-hinge chiral flip $D_(alpha) arrow.r D_(Omega)$ into vertex $0100$.],
 ) <fig:manual-dec-chiral-flip-walk>
 
 #aod-paragraph[Two-carrier Disoma Stokes encounter (#raw("RC-026")).]
@@ -497,10 +497,10 @@ In RC-024 apply the finite law to $delta=u/100$ for $u=-1,0,1$ with weight $2-ab
 
 In a separate two-state law give open weights two to stay and one to close. Closed absorbs. From open, condition on survival after one eligible transition. The independent remainder gives $m=1+(2/3)m$ and $s=1+(2/3)(2m+s)$. Hence the mean is #m, second moment #s and variance #(s - m*m). First hit at four has mass #fourth and hit by four has mass #cumulative. From closed the waiting count is zero. Reject a reachable closed class outside the target for a finite mean. This law supplies no operative pacing. Conversion of cuts to relational time remains unavailable without the coupled returns of #mainequation("main:eq:relational-time").
 
-== D.E.C. audit invariants <manual:dec-ledger:audit-hooks>
+== d|c audit invariants <manual:dec-ledger:audit-hooks>
 
 #aod-paragraph[Falsification invariants.]
-Every valid D.E.C. ledger row carries the nine-tuple
+Every valid d|c ledger row carries the nine-tuple
 
 #math.equation(block: true, numbering: none, $ B, quad v, quad e, quad v_e , quad sigma (e), quad op("adm")(e;B), quad w(e;B), quad P(e;B), quad op("route")(e;B), $)
 
@@ -570,7 +570,7 @@ with decimal presentation coordinate
 
 
 #aod-paragraph[Atomic leg and hinge role.]
-Each D.E.C. row records the Hamming–1 base traversal separately from its ternary role.
+Each d|c row records the Hamming–1 base traversal separately from its ternary role.
 Removing optional dwell sets $m = 0$ in $epsilon.alt 0_H (0_D )^m ( - epsilon.alt )$
 while preserving the mandatory structural hinge $0_H$—verified in exact 2-bit
 SWAR arithmetic by #raw("RC-045") (#raw("ternary_swar_and_trit_ratio")), where
@@ -583,7 +583,7 @@ witnesses establish wave admission.
 
 == All-scale shed duon wavelet packets, boundary-crossing history, and 1:2 recipient shell-kick ledger <manual:dec-ledger:packet-kick-reflection>
 
-#aod-noteblock("Data-support class")[All-scale two-channel shed duad/duon wavelet packets with ordered boundary-crossing & certified-return history (#raw("RC-047")) and the eleven-event outward-normal $1":"2$ recipient boundary ledger plus witnessed walk transitions (#raw("RC-048")) are D0 exact zero-float fixtures computed live by Tier-2 Sector 18 (#raw("cluster_sadar_live_tables")) and audited in self-hosted #raw("dec") (#raw("dec-engine --sector cluster_sadar_live_tables --verify-vectors --check-zero-float")).]
+#aod-noteblock("Data-support class")[All-scale two-channel shed duad/duon wavelet packets with ordered boundary-crossing & certified-return history (#raw("RC-047")) and the eleven-event outward-normal $1":"2$ recipient boundary ledger plus witnessed walk transitions (#raw("RC-048")) are D0 exact zero-float fixtures retained under #raw("cluster_sadar_live_tables").]
 
 #aod-paragraph[Setup, two-channel seat typing, orthogonal $chi_(mu)$ versus observer normal, and evidence behind "trits per bip" (#raw("RC-047")).]
 Instantiating #mainsection("main:subsec:all-scale-duon-wavelet-packets"),
@@ -677,7 +677,7 @@ $SADARop_B (C_e ) + SADARop_B (C_(overline(e)) ) = 0$ holds separately:
   ),
 )
   ],
-  caption: [Outward-normal eleven-event #raw("seated_duad") ($E_2^(plus.minus)$) and #raw("open_duon") ($E_2^0$) conditional branch D.E.C. ledger including spontaneous $0_H$ flip (#raw("E10")) and signed push--pull balance $SADARop_(upright("in")) + SADARop_(upright("out")) + Delta SADARop = 0$ (#raw("RC-048"), live from #raw("packet_shell_kick_reflection.csv")).],
+  caption: [Outward-normal eleven-event #raw("seated_duad") ($E_2^(plus.minus)$) and #raw("open_duon") ($E_2^0$) conditional branch d|c ledger including spontaneous $0_H$ flip (#raw("E10")) and signed push--pull balance $SADARop_(upright("in")) + SADARop_(upright("out")) + Delta SADARop = 0$ (#raw("RC-048"), live from #raw("packet_shell_kick_reflection.csv")).],
 ) <tab:manual-packet-shell-kick-reflection>
 
 #aod-provenance[#mainsection("main:subsec:all-scale-duon-wavelet-packets")\;

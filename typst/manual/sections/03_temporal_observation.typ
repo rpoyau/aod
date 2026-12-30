@@ -128,8 +128,7 @@ accounting, no isotope-retention absorption of residuals, and an eight-component
 uncertainty budget per seconds or hertz output.
 
 Causal intervention verification separates two distinct executable surfaces: (1) the
-self-contained #raw("RC-037") cut-by-cut causal simulator inside the canonical #raw("dec")
-reference engine (#raw("dec-engine --sector boundary_sadar --verify-vectors --check-zero-float")), in which baseline and capacity-drop
+self-contained #raw("RC-037") cut-by-cut comparison, in which baseline and capacity-drop
 runs share an identical committed prefix through cut $39$ ($k lt.eq 39$), the intervention
 acts at cut $40$, and retention loss appears strictly later at cut $41$—changing observed
 increments from $(6, 5)$ to $(2, 5)$ and, at unit gain, keeping
@@ -137,17 +136,15 @@ $T = 5 slash f_(upright("Cs"))$ fixed while shifting the mean frequency from
 $6 f_(upright("Cs")) slash 5$ to $2 f_(upright("Cs")) slash 5$—while a hostile
 feedback-disconnect mutation retains the intervention inputs yet leaves increments at
 $(6, 5)$ and fails replay validation; and (2) the separately bound Matter I v2
-#raw("--consumer-root") replay, which preserves declared-model status (native atomic
+replay, which preserves declared-model status (native atomic
 admission pending), retains historical v1/v2 fixture bytes, and identifies its two active
 Main amendments separately.
 
 
-#aod-paragraph[Falsification: execution scripts, mutation guards, and source precision.]
-Running #raw("dec-engine --sector temporal_observation --check-zero-float") verifies the native
-adapter and mapping report (with #raw("--consumer-root") selecting the separately bound
-Matter I replay); #raw("dec-engine --sector temporal_anchor --check-zero-float") replays the anchor transfer
-and four population controls; and #raw("dec-engine --sector wavelet_si_alignment --check-zero-float")
-passively checks aligned wavelet, nonrecurrent localization, signed-advance, and
+#aod-paragraph[Falsification. Mutation guards and source precision.]
+Check the native adapter and mapping report separately from the Matter I replay.
+Compare the anchor transfer and four population controls. Check aligned wavelet,
+nonrecurrent localization, signed-advance, and
 $tau$-angular specializations without mutating native transitions. Mutation tests reject
 changed scopes, aliases, uncoupled records, invalid windows, scheduler substitutions,
 nonpositive gains, disconnected causal feedback, and evaluation leakage. The BIPM
@@ -306,10 +303,10 @@ These measured quantities require an observation map before comparison with nati
 reclosures.]
 
 
-== Five-boundary relational-time and conditional SI bridge D.E.C. ledger <manual:m3-temporal:dec-si-bridge>
+== Five-boundary relational-time and conditional SI bridge d|c ledger <manual:m3-temporal:dec-si-bridge>
 
 Vector #raw("RC-037") (#raw("manual/data/boundary_sadar/temporal_si_bridge_dec_ledger.csv"),
-verified via #raw("dec-engine --sector boundary_sadar --verify-vectors --check-zero-float")) compiles all nine exact rational
+retained in the boundary comparison) gives all nine exact rational
 stages #raw("T1")–#raw("T9") along
 $B_(upright("pair"))(0, 30] arrow.r B_(upright("lag")) arrow.r B_(upright("bridge")) arrow.r B_(upright("val")) arrow.r B_(upright("ext"))$
 without a background continuum clock $t$ (#figref("fig:manual-temporal-si-bridge-feynman"),
@@ -355,5 +352,5 @@ hostile feedback disconnection at #raw("T9").
   ),
 )
   ],
-  caption: [Engine-bound nine-stage relational closure-beat time, conditional SI bridge, held-out transfer, and cut-$40 arrow.r 41$ causal audit ledger (#raw("RC-037"), live from #raw("temporal_si_bridge_dec_ledger.csv")).],
+  caption: [Retained nine-stage relational closure-beat time, conditional SI bridge, held-out transfer, and cut-$40 arrow.r 41$ causal audit ledger (#raw("RC-037"), live from #raw("temporal_si_bridge_dec_ledger.csv")).],
 ) <tab:manual-temporal-dec-bridge>

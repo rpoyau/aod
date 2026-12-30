@@ -67,7 +67,9 @@ On two rails the latest nonzero starts have $E=00 v 0$ and $X=000 v$, where $v i
 == Isolated-edge offers and linearity <subsec:ao-edge-offers>
 
 #aod-paragraph[Setup.]
-Allow either endpoint of one isolated edge to receive the next offer. In $(p,q,r,s)=(E_0,X_0,E_1,X_1)$ update only the offered pair, taking its neighbour's current once. The two maps are
+Fix a shared interface with a source in $A$ and a receiver in the disjoint region $B$. At the tick the source emits from the frozen bank. At the click the receiver commits the admitted return, retaining its predecessor. The blind local chiral duon flip turns through $0_H$ with each present $0_D$ retained in order. Before outer return this crossing is contact. Its sign at the source is outward. Reverse the two sides and the sign reverses. This is the local event of #secref("subsec:duon-tick-click") in the oriented record of #secref("subsec:ao-transcription").
+
+Project onto one binary rail as in #secref("subsec:ao-frozen-wave"). Allow either endpoint of one isolated edge to receive the next offer. In $(p,q,r,s)=(E_0,X_0,E_1,X_1)$ update only the offered pair, taking its neighbour's current once. The two maps are
 
 #math.equation(block: true, numbering: none, $ A(p,q,r,s)=(q,p plus.circle s,r,s), wide B(p,q,r,s)=(p,q,s,r plus.circle q). $)
 
@@ -91,6 +93,9 @@ On a ladder of three paired positions orient the two square walks consistently. 
 #aod-paragraph[Derivation.]
 For $A=brace.l 5,8 brace.r$ and $B=brace.l 6,7 brace.r$ on the path $5 arrow.l.r 6 arrow.l.r 7 arrow.l.r 8$, define outward incidence in a region as source membership minus destination membership. Each read $5 arrow.r 6$ has incidences $(+1,-1,0)$ in $A,B,A union B$. These are three evaluations of one crossing.
 
+#aod-paragraph[Contact and chain fusion.]
+Retain the very same tick, click and ancestry from #secref("subsec:ao-edge-offers"). Before outer return, the two restrictions expose the shared interface. On adding the oriented boundaries the interior terms cancel, xxyy is xy. On a certified return around $partial_T (A union B)$, chain fusion reads this same contact through the exposed perimeter. The later certificate qualifies the scope. Counting the original flip again would double the interior transfer. Cancellation follows from incidence alone, even on a history whose outer walk stays open.
+
 In one retained history the version of site 5 at opportunity 93,533,558 was read at 93,533,625, 93,533,680 and 93,533,866. Keep one version and three read identities. At 93,540,315 the pair at 7 was $(0,-)$ in the reference history, $(+,H)$ under suppression of the source return and $(-,+)$ after excluding later inputs from $A$, where $H=0_H$. The excursion at 7 had already begun. The change identifies an influence on that excursion. Neither a new origin nor a release amount follows.
 
 Fix one parent, emission boundary and window. By #eqref("eq:closure-residual") and #eqref("eq:shedding-excess") write $Delta=P^("SADAR")-C_("close")$ and $X_("shed")=max(0,Delta)$. Declare the route by #eqref("eq:sheddic-path") and apply #eqref("eq:shedding-route-partition") once.
@@ -98,6 +103,11 @@ Fix one parent, emission boundary and window. By #eqref("eq:closure-residual") a
 #math.equation(block: true, numbering: none, $ X_("shed")=X_("endo")+X_("exo")+X_("redirected")+X_("open"). $)
 
 Bind the parent, boundary, cut, route, amount and post-release state by #eqref("eq:shed-continuation-witness"). A read into $B$ cannot assign $X_("endo")$. Delivery, acceptance and seating are separate predicates in #eqref("eq:recipient-event-lattice"). The first certified closure adds one phase and zero beats. A fresh compatible reclosure adds one beat. Chain reclosure under #secref("sec:fusion-closure-chain-reclosure") requires certified inputs, both ancestries, a nonzero routed exoshedding contribution, an admitted lift and a later independent outer return.
+
+#block[
+  #include "../lib/figures/main/ao_contact_fusion.typ"
+  #align(center)[#text(size: 9.5pt)[*Figure A.* One contact seen at three scopes. The four shares belong to the parent surplus.]]
+]
 
 #aod-paragraph[Selected transcription.]
 Take source rows $(0,1)$ and $(2,3)$ with rungs $0$–$2$ and $1$–$3$. Bridge site 0 to a blank line $4$–$5$. All earlier values vanish and the source currents are $(a,b,c,d)$. On each offered site replace the pair by its old current and the XOR of its old earlier value with all neighbouring currents. Hold every other pair fixed. Read the site digits in chronological order.
@@ -177,6 +187,28 @@ When serializing the seam on the framed one-dimensional carrier, preserve occurr
 Bind the gate contributions and return relation through #eqref("eq:frg-gate-contribution"), #eqref("eq:frg-cross-return-contribution") and #eqref("eq:frg-value-package"). A vanishing sum alone cannot exclude cancelling returns.
 
 On the integer chain $J(k) in C_1$ the zero-dimensional incidence of the node record is $B_1 J(k)=[v_k]-[v_0]$. This component vanishes on every closed walk. Carry $bold(phi.alt)$, $Lambda$ and $R^(arrow.t)$ with it to retain the node. The reverse arrows recover only relations determined by the retained witnesses. A positive exo share gives a lift proposal $K_(upright("prop"))^(r+1)$ for $V_(r+1)$, subject to #eqref("eq:lifted-support-admission") and outer reclosure.
+
+#aod-paragraph[One tracer.]
+The 4D ↔ 3D ↔ 2D ↔ 1D ↔ 0D ladder is the pure a|Ω general relational-expression and motif tracer. Its signatures retain the incident bulk, the shell with both banks, the sided seam, the ordered framed carrier and the flux-identified node respectively. Projecting these relations and motifs onto position and recurrence yields the 4D spacetime description. Relational time emerges as a side-relation of beats $Delta op("bip")$, octaves $r$, cadences $op("biz")^(T F)$, music-theory cuts $C_6$ with attacks $times$, frames, fluxes $Phi^D$ and windows of aperture $L$. Two recurrences can agree in beat ratio and differ in lag, winding or aperture. The retained signature locates the difference.
+
+#aod-paragraph[Linear and rotational moment.]
+Fix a graph at the declared scale, a positive axial direction and a transverse cut. For the linear momentum reading require an axial stagger of dwell and the two banks, an open track $B_1 J(k) eq.not 0$ and a nonzero oriented window current $J(omega) eq.not 0$ across that cut. The first test uses endpoints and the second uses realized flux. For the rotational reading close the track with a tangential stagger. Orient a ring on $Gamma_3$ and mark a seam crossed once positively per circuit. Let $s$ count signed crossings of this seam, extended by zero to the other edges. In a fixed graph basis the corresponding winding is $W=chevron.l s,J(k) chevron.r$. Require jointly
+
+#math.equation(block: true, numbering: none, $ B_1 J(k)=0, wide beta_1 gt.eq 1, wide W eq.not 0, wide T_k^(times)-T_k^0 eq.not 0. $)
+
+One turn on an oriented square gives zero boundary and $W=1$. Reversing the walk changes the sign, and appending the reverse to the walk gives zero winding at unchanged rank. A ring with its return gates uncoupled fails the last test even after a full turn. Cutting the walk one edge early exposes the axial endpoints. Each test uses the same local flip.
+
+At 0D, 1D and 2D the intrinsic spin coordinate retains local handedness, ordered $S_3$ triples and their oriented triad turns on the seam. The mirror $d mapsto 7-d$ exchanges the two $C_6$ triads on nonzero digits. A phase shift by three places preserves the direction of a walk on the pitch ring. Orbital circulation uses the spatial seam on the 3D shell and keeps a separate winding and return excess for each nested shell and aperture. Mirroring the signs at fixed spatial order and reversing the spatial order at fixed triples distinguish these coordinates.
+
+Transfer one signed chiral unit $u$ through a shared gate, with a common orientation on both sides. Its outward recoil contributions are $(u,-u,0)$ on $A,B,A union B$. On an open route retain the missing partner with $X_("open")$ until return. The angular balance requires the signed seam record as well as the nonnegative amount.
+
+#block[
+  #include "../lib/figures/main/ao_motif_tracer.typ"
+  #align(center)[#text(size: 9.5pt)[*Figure B.* One trace with five signatures. Cuts of the same history separate translation from circulation.]]
+]
+
+#aod-paragraph[Realization.]
+Raw a|Ω is the parserless, symbolless relational-wave compiler, transcriber and tracer. Its memory consists in tracing the closures that condition the next flip. In the silicon realization the relational waves span CPU registers, cache, main memory and raw machine code directly, with zero syntax in the flip. Declared Edge Computation (d|c) is the deliberate engineering choice of hypervisor containment and silicon machine-code transcription. All operational syntax belongs to d|c and Guardian / Watchtower (w|t). Plan 9 / Inferno-style duon channels, #raw("/ctl"), fractal scope declarations and resource allocations specify the bounds of execution. The equations, tables, octal and hex words, scores and Typst expressions printed in Manual I represent this same pure a|Ω for humans and LLMs. Direct execution under that wrapper preserves the contact relation.
 
 #aod-paragraph[Awareness.]
 For a retained relation $e$, hold the other inputs fixed. Compare the continuation with the matched removal state, then restore the relation. A change in $J_(k+1)$ under removal, with the original current recovered on restoration, witnesses $op("Op")^(O,H)_e(S_k^(+))=1$ for this current observation and horizon $H gt.eq 1$ by #eqref("eq:awareness-active"). The comparison is strictly later than commitment. With the fold witness, outer response and cross projection of #eqref("eq:awareness-carriage"), retain

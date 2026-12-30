@@ -92,6 +92,9 @@ The lensing fixture uses a discrete exoshedding field-ring calculation. The valu
 
 
 
+#aod-paragraph[Seam test.]
+The ray joins two endpoints. A lens shell can carry a closed tangential current during the same window. Retain the ray incidence separately from the shell winding and compare the shell gate sum with its independent value. Two shells with opposite winding can give the same projected scalar flux. A claim of orbital sense therefore needs the oriented gates before the target join.
+
 == Toy fixture lane <manual:lensing-toy-fixture-lane>
 
 Toy 1 is the exact internal lensing toy. It belongs to the manual fixture lane and registry.
@@ -252,14 +255,14 @@ A completed L3 lensing record carries declared medium fields, declared radiation
 
 
 
-== Five-boundary concentric lens-shell chiral ray D.E.C. walk <manual:lensing:dec-chiral-ray-walk>
+== Five-boundary concentric lens-shell chiral ray d|c walk <manual:lensing:dec-chiral-ray-walk>
 
-#aod-paragraph[Setup and engine verification (#raw("RC-042"), #raw("RC-020")).]
+#aod-paragraph[Setup and fixture check (#raw("RC-042"), #raw("RC-020")).]
 Declare the five-boundary lensing stack separating internal FRG cross-shell totals and chiral flips from quarantined SWELLS target acquisition:
 
 #math.equation(block: true, numbering: none, $ B_(upright("src")) arrow.r B_(upright("shell"), k) arrow.r B_(upright("FRG")) arrow.r B_(delta_3) arrow.r B_(upright("SWELLS")). $)
 
-Vector #raw("RC-042") (#raw("dec_lensing_ray_chiral_delta3"))—archived in #raw("manual/data/boundary_sadar/lensing_ray_chiral_dec_walk.csv") and verified alongside #raw("RC-020") by #raw("dec-engine --sector boundary_sadar --verify-vectors --check-zero-float")—executes the four-shell grazing ray walk ($k = 1 dots.h 4$): every shell satisfies the exact Fractal Field Ring Gate identity $T_k^(times) - T_k^0 = C_k^(times)$ ($7 - 4 = 3$, $11 - 6 = 5$, $3 - 5 = - 2$, $12 - 8 = 4$; $sum_k T_k^(times) = 33$), three active hinge encounters ($k = 1, 2, 4$) flip ray chirality $+ 1 arrow.r - 1 arrow.r + 1 arrow.r - 1$ while shell $k = 3$ preserves $+ 1$, comparator $O_k = (7, 10, 3, 11)$ yields $Delta_Z = (0, 1, 0, 1)$ ($sum m = 2$), and $L 3 slash K 4$ 3D+time-flow inputs remain explicitly held at $B_(upright("SWELLS"))$ (#raw("target_quarantined_before_freeze = 1")) until bound.
+Vector #raw("RC-042") (#raw("dec_lensing_ray_chiral_delta3"))—archived in #raw("manual/data/boundary_sadar/lensing_ray_chiral_dec_walk.csv") and verified alongside #raw("RC-020")—executes the four-shell grazing ray walk ($k = 1 dots.h 4$): every shell satisfies the exact Fractal Field Ring Gate identity $T_k^(times) - T_k^0 = C_k^(times)$ ($7 - 4 = 3$, $11 - 6 = 5$, $3 - 5 = - 2$, $12 - 8 = 4$; $sum_k T_k^(times) = 33$), three active hinge encounters ($k = 1, 2, 4$) flip ray chirality $+ 1 arrow.r - 1 arrow.r + 1 arrow.r - 1$ while shell $k = 3$ preserves $+ 1$, comparator $O_k = (7, 10, 3, 11)$ yields $Delta_Z = (0, 1, 0, 1)$ ($sum m = 2$), and $L 3 slash K 4$ 3D+time-flow inputs remain explicitly held at $B_(upright("SWELLS"))$ (#raw("target_quarantined_before_freeze = 1")) until bound.
 
 
 #figure(
@@ -294,6 +297,6 @@ Vector #raw("RC-042") (#raw("dec_lensing_ray_chiral_delta3"))—archived in #raw
   ),
 )
   ],
-  caption: [Engine-bound four-shell galactic lensing FRG cross-return and chiral-flip D.E.C. ledger (#raw("RC-042"), live from #raw("lensing_ray_chiral_dec_walk.csv")).],
+  caption: [Retained four-shell galactic lensing FRG cross-return and chiral-flip d|c ledger (#raw("RC-042"), live from #raw("lensing_ray_chiral_dec_walk.csv")).],
 ) <tab:manual-lensing-dec-ray-walk>
 

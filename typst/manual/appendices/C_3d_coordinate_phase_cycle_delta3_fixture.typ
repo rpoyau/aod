@@ -184,11 +184,7 @@ Moving-boundary current remains
 
 == Sector target and outputs
 
-The generic coordinate verifier target is
-
-#math.equation(block: true, numbering: none, $ mono("dec/engine/sectors.dec"). $)
-
-Inputs are
+Read the coordinate trace in occurrence order. Its inputs are
 
 #math.equation(block: true, numbering: none, $ mono("track_id"), quad mono("t"), quad mono("x"), quad mono("y"), quad mono("z"). $)
 
@@ -208,13 +204,13 @@ The 3D coordinate phase-cycle fixture uses integer phase-cycle ratios. It uses $
 
 
 
-== Five-boundary 3D lag-1 trajectory D.E.C. ledger <manual:app-c:dec-lag1-walk>
+== Five-boundary 3D lag-1 trajectory d|c ledger <manual:app-c:dec-lag1-walk>
 
 Declare the five-boundary three-dimensional trajectory diagnostic stack
 
 #math.equation(block: true, numbering: none, $ B_(upright("lattice")) arrow.r B_(Delta x) arrow.r B_(Q mod 5) arrow.r B_(delta_3) arrow.r B_(upright("ext")). $)
 
-Vector #raw("RC-044") (#raw("manual/data/boundary_sadar/coordinate_phase_3d_dec_walk.csv"), verified in pure #raw("TritWord")/#raw("TritRatio") arithmetic by #raw("dec-engine") #aod-nowrap[#raw("--sector")] #raw("boundary_sadar") #aod-nowrap[#raw("--verify-vectors")] #aod-nowrap[#raw("--check-zero-float")]) evaluates all eight lag-$1$ lattice steps from $(0, 0, 0)$ to $(6, 5, 5)$ at canonical phase modulus $beta_a = 5$ and default octant bit order #raw("msb_x"), matching Brownian canonical vector #raw("RC-012") (#raw("manual/data/brownian/octant_delta3.csv")) identically. The eight squared lag norms are $Q = (2, 2, 2, 3, 3, 3, 2, 3)$ with $sum Q = 20$, giving exact integer ratios $R_Q = 5 slash 2$, $R_x = 2 slash 5$, $R_y = 7 slash 20$, and $R_z = 1 slash 4$ ($R_x + R_y + R_z = 1$), alongside endpoint chord squared norm $6^2 + 5^2 + 5^2 = 86$. Phase residues $theta = Q mod 5$ realize four counts at $theta = 2$ and four at $theta = 3$, giving $O_theta = (0, 0, 4, 4, 0)$, integer-balanced comparator residuals $Delta_theta^(bb(Z)) = (2, 2, -2, -3, 1)$ (conserving $sum Delta_theta^(bb(Z)) = 0$), and $M_(delta_3 , theta) = 10$. Explicitly contrasting octant bit-order conventions: under canonical Brownian MSB-$x$ ordering $4(a < 0) + 2(b < 0) + (c < 0)$ (#raw("RC-012") and default #raw("RC-044")), step $4$ with $Delta z = (-1, 1, 1)$ maps to octant $4$, producing $O_(upright("oct")) = (6, 0, 1, 0, 1, 0, 0, 0)$, $Delta_(upright("oct"))^(bb(Z)) = (-5, 1, 0, 1, 0, 1, 1, 1)$, and $M_(delta_3 , upright("oct")) = 10$; under explicit run-tumble LSB-$x$ ordering $(a < 0) + 2(b < 0) + 4(c < 0)$ (#raw("RC-013") and #raw("octant_bit_order") $=$ #raw("lsb_x")), step $4$ maps to octant $1$ while step $6$ with $Delta z = (1, -1, 1)$ remains at octant $2$, giving $O_(upright("oct")) = (6, 1, 1, 0, 0, 0, 0, 0)$ and $Delta_(upright("oct"))^(bb(Z)) = (-5, 0, 0, 1, 1, 1, 1, 1)$ with transported $M_(delta_3 , upright("oct")) = 10$.
+Vector #raw("RC-044") (#raw("manual/data/boundary_sadar/coordinate_phase_3d_dec_walk.csv")) evaluates all eight lag-$1$ lattice steps from $(0, 0, 0)$ to $(6, 5, 5)$ at canonical phase modulus $beta_a = 5$ and default octant bit order #raw("msb_x"), matching Brownian canonical vector #raw("RC-012") (#raw("manual/data/brownian/octant_delta3.csv")) identically. The eight squared lag norms are $Q = (2, 2, 2, 3, 3, 3, 2, 3)$ with $sum Q = 20$, giving exact integer ratios $R_Q = 5 slash 2$, $R_x = 2 slash 5$, $R_y = 7 slash 20$, and $R_z = 1 slash 4$ ($R_x + R_y + R_z = 1$), alongside endpoint chord squared norm $6^2 + 5^2 + 5^2 = 86$. Phase residues $theta = Q mod 5$ realize four counts at $theta = 2$ and four at $theta = 3$, giving $O_theta = (0, 0, 4, 4, 0)$, integer-balanced comparator residuals $Delta_theta^(bb(Z)) = (2, 2, -2, -3, 1)$ (conserving $sum Delta_theta^(bb(Z)) = 0$), and $M_(delta_3 , theta) = 10$. Explicitly contrasting octant bit-order conventions: under canonical Brownian MSB-$x$ ordering $4(a < 0) + 2(b < 0) + (c < 0)$ (#raw("RC-012") and default #raw("RC-044")), step $4$ with $Delta z = (-1, 1, 1)$ maps to octant $4$, producing $O_(upright("oct")) = (6, 0, 1, 0, 1, 0, 0, 0)$, $Delta_(upright("oct"))^(bb(Z)) = (-5, 1, 0, 1, 0, 1, 1, 1)$, and $M_(delta_3 , upright("oct")) = 10$; under explicit run-tumble LSB-$x$ ordering $(a < 0) + 2(b < 0) + 4(c < 0)$ (#raw("RC-013") and #raw("octant_bit_order") $=$ #raw("lsb_x")), step $4$ maps to octant $1$ while step $6$ with $Delta z = (1, -1, 1)$ remains at octant $2$, giving $O_(upright("oct")) = (6, 1, 1, 0, 0, 0, 0, 0)$ and $Delta_(upright("oct"))^(bb(Z)) = (-5, 0, 0, 1, 1, 1, 1, 1)$ with transported $M_(delta_3 , upright("oct")) = 10$.
 
 
 #figure(
@@ -240,6 +236,6 @@ Vector #raw("RC-044") (#raw("manual/data/boundary_sadar/coordinate_phase_3d_dec_
   ),
 )
   ],
-  caption: [Engine-bound eight-step 3D lag-1 lattice displacement, $Q mod 5$ phase residue, and MSB-$x$ (#raw("RC-012")/#raw("RC-044")) versus LSB-$x$ (#raw("RC-013")) octant D.E.C. ledger (live from #raw("coordinate_phase_3d_dec_walk.csv")).],
+  caption: [Retained eight-step 3D lag-1 lattice displacement, $Q mod 5$ phase residue, and MSB-$x$ (#raw("RC-012")/#raw("RC-044")) versus LSB-$x$ (#raw("RC-013")) octant d|c ledger (live from #raw("coordinate_phase_3d_dec_walk.csv")).],
 ) <tab:manual-app-c-3d-dec-ledger>
 

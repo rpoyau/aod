@@ -3,7 +3,15 @@
 
 = Scope <manual:scope>
 
-This manual carries application and prediction-test material downstream from the main A$Omega$D note. The main note carries the AF/AFC/A$Omega$D calculus. This manual carries calculation records, setup diagrams, comparison targets, external-comparison records, error audits, and audit tables.
+Manual I works in pure a|Ω. The general relational-expression and motif tracer carries five signatures through every application,
+
+#math.equation(block: true, numbering: none, $ Sigma_4 arrow.l.r Gamma_3 arrow.l.r P_2 arrow.l.r C_1^"fr" arrow.l.r V_r . $)
+
+Read the 4D ↔ 3D ↔ 2D ↔ 1D ↔ 0D ladder as the incident bulk, the two-bank shell, the sided seam, the framed carrier and the flux-identified node. A 4D spacetime description projects the relations and motifs onto position and recurrence. Relational time emerges alongside them as a side-relation of beats $Delta op("bip")$, octaves $r$, cadences $op("biz")^(T F)$, music-theory cuts $C_6$ / ×, frames, fluxes $Phi^D$ and windows $L=bar.v omega bar.v$. A reverse reading uses the retained witnesses at each step.
+
+Raw a|Ω is the parserless, symbolless relational-wave compiler, transcriber and tracer. On silicon these waves of memory-tracing closures span CPU registers, cache, main memory and raw machine code directly. The local flip takes zero syntax. Declared Edge Computation (d|c) supplies deliberate hypervisor containment and silicon machine-code transcription. Together d|c and Guardian / Watchtower (w|t) own all syntax for Plan 9 / Inferno-style duon channels, #raw("/ctl"), fractal scope declarations and resource allocations. This engineering boundary preserves the same ontology.
+
+The printed equations, tables, $S_3$-octal and dual-rail hex words, $C_6$ scores and Typst expressions here are representations strictly for humans and LLMs. The pages give the pure a|Ω specifications now. When d|c and w|t are available, those exact specifications admit direct execution on silicon with the same inputs, incidence and return tests.
 
 
 == Use of this manual <manual:scope:use>
@@ -14,7 +22,12 @@ The manual uses the same section / subsection / subsubsection structure as the m
 
 == Simulation reading route <manual:simulation-reading-route>
 
-Follow Main in its dependency order: specific distinction, closure and recurring wave, motif/field folding, complete wave state and relational time, then Stokes/SADAR/harmonic values. Manual Scope is followed by the consolidated native fixtures, the D.E.C. ledger and the retained applications.
+Follow Main in its dependency order: specific distinction, closure and recurring wave, motif/field folding, complete wave state and relational time, then Stokes/SADAR/harmonic values. Manual Scope is followed by the consolidated native fixtures, the d|c ledger and the retained applications.
+
+#aod-paragraph[Following a contact.]
+In the closure and wave fixtures keep both banks. Remove one retained relation and restore it to test operativity. Cell measures keep the oriented boundary and the typed maps carry its observations and uncertainty. Temporal comparisons pair fresh returns. Short windows expose the overhang and the shedding chord. Follow that same cut into rest energy and the $tau$ debris channels.
+
+For hydrogen, isotopes and heavy-metal shells, keep the contact order inside each aperture. Read an open crossing in a boundary current, a closed circuit in a planetary ring or orbit. Run–tumble and Brownian records project many distinct ordered paths onto one displacement. SPARC and lensing apply different observation maps to shell fluxes. In each case test the proposed recovery against another history with the same projection. The fixture registry and appendices retain the data roles, comparison boundary and controls.
 
 
 
@@ -56,6 +69,8 @@ Put two opposed contacts on the same boundary. Bind their sides, incidence, offe
 Follow the two signs through $+ 0_H 0_D 0_D -$. After deleting the optional waits in the exposed reading, keep the hinge, original positions and both lineages. Reversing the two sides reverses the signed crossing. With both sides in scope it cancels. The tick still occurred. To distinguish such a cancellation from silence, try withdrawing one contact and then restoring it.
 
 Here raw a|Ω performs blind local chiral duon flips. The incidence and committed banks supply the next local opportunity. No momentum, particle name, route selector or clock enters the flip. Read #mainsection("main:subsec:ao-flux-folding") from the resulting record. Flux retains the oriented gates. Beat begins with a fresh compatible return after origin. Lead–Lag compares the ordered returns with their offsets. Octave requires a new outer certificate. A first closure alone establishes phase.
+
+Follow one offered edge in #mainsection("main:subsec:ao-edge-offers"). The source tick and receiver click expose contact across the open interface. For the same crossing in #mainsection("main:subsec:ao-chain-fusion"), add the two outward boundary terms. The record on $A,B,A union B$ is $(+1,-1,0)$. In the perimeter xxyy is xy. A later independent outer return certifies chain fusion for those same ancestries. Retain the tick once through folding, linear lead–lag, rotational moment and any four-voice release. The surplus and route belong to the parent window.
 
 #aod-paragraph[Falsification.]
 Give the same prefix to two d|c readers. One spells the positions under #mainappendix("main:app:dc-surface-forms"). The other compares returns under #mainappendix("main:app:dc-containment"). Both must leave the next offered state unchanged. In the calculations below even a name such as 3:3:6 abbreviates counts made after commitment. Without the repeated joint contacts the cadence stays unbound.
@@ -284,20 +299,20 @@ coordinate. Native closure counts and RCD are not measured time.
 
 
 
-== Five-boundary D.E.C. execution spine and chapter index <manual:scope:five-boundary-spine>
+== Five-boundary a|Ω calculation spine and chapter index <manual:scope:five-boundary-spine>
 
 Every worked example across this manual instantiates one uniform five-boundary execution spine on an explicit finite support $R$, its typed boundary $partial_T R$, and an integer window $omega$:
 
 #math.equation(block: true, numbering: none, $ B_(upright("in")) arrow.r B_(upright("core")) arrow.r B_(upright("shed") slash upright("slide")) arrow.r B_(upright("sensor")) arrow.r B_(upright("ext")) = sans("Q")_(upright("ext")). $)
 
-Zero-float evaluations execute in the self-hosted #raw("dec") reference engine (#raw("dec-engine --verify-all --verify-vectors --check-zero-float"), covering Sector 16 #raw("--sector boundary_sadar") and Sector 17 #raw("--sector cluster_sadar_live_tables")) across all sixty locked golden vectors—#raw("RC-001") through #raw("RC-052") ($52$ #raw("rational_core")) and #raw("SD-001") through #raw("SD-008") ($8$ #raw("symbolic_and_display")). No floating-point value, background continuum clock, or external SI constant enters $B_(upright("in")) arrow.r B_(upright("sensor"))$.
+The two books retain sixty historical comparison vectors across eighteen sectors. #raw("RC-001") through #raw("RC-052") carry the rational core. #raw("SD-001") through #raw("SD-008") carry symbolic and display checks. The d|c ledgers specify exact steps and Typst presents the retained records alongside live derivations. The names of files and sectors identify provenance. The native calculation from $B_(upright("in"))$ through $B_(upright("sensor"))$ uses integer and rational relations. External clocks and SI constants enter only at the declared comparison boundary.
 
 
 #figure(
   kind: image, [
 #include "../../lib/figures/manual/five_boundary_calculation_spine.typ"
   ],
-  caption: [Five-boundary D.E.C. calculation spine $B_(upright("in")) arrow.r B_(upright("core")) arrow.r B_(upright("shed") slash upright("slide")) arrow.r B_(upright("sensor")) arrow.r B_(upright("ext")) = sans("Q")_(upright("ext"))$ binding all Manual sections and appendices to the zero-float reference engines.],
+  caption: [Five-boundary d|c calculation spine $B_(upright("in")) arrow.r B_(upright("core")) arrow.r B_(upright("shed") slash upright("slide")) arrow.r B_(upright("sensor")) arrow.r B_(upright("ext")) = sans("Q")_(upright("ext"))$ binding all Manual sections and appendices to the exact a|Ω calculation.],
 ) <fig:manual-five-boundary-calculation-spine>
 
 
@@ -312,12 +327,12 @@ Zero-float evaluations execute in the self-hosted #raw("dec") reference engine (
     inset: (x: 3.0pt, y: 3.0pt),
     table.header(
       toprule,
-      [Unit], [Declared 5-boundary stack], [Engine vectors], [Frozen / live D.E.C. / SADAR artifact],
+      [Unit], [Declared 5-boundary stack], [Vectors], [Frozen / live d|c / SADAR artifact],
       midrule,
     ),
     [§2 Closure & wave], [$B_(upright("monon")) arrow.r B_(upright("asym")) arrow.r B_(upright("wave")) arrow.r B_(upright("fold")) arrow.r B_(upright("harm"))$], [#raw("RC-033"), #raw("SD-001")--#raw("SD-002")], [#aod-raw-wrap("native_closure_wave_dec_walk.csv")],
     [§3 Operativity], [$B_(upright("shared")) arrow.r B_(S^+) arrow.r B_(S^(- e)) arrow.r B_(upright("sensor")) arrow.r B_(upright("hold"))$], [#raw("RC-009")--#raw("RC-010"), #raw("RC-034")], [#aod-raw-wrap("awareness_operativity_dec_walk.csv")],
-    [§4 D.E.C. ledger], [$B_(upright("in")) arrow.r B_(upright("flip")) arrow.r B_(upright("slide")) arrow.r B_(upright("disoma")) arrow.r B_(upright("ext"))$], [#raw("RC-025")--#raw("RC-026"), #raw("RC-045"), #raw("RC-047")--#raw("RC-048")], [#aod-raw-wrap("dec_chiral_flip_continuous_walk.csv"), #aod-raw-wrap("all_scale_duon_wavelet_packets.csv"), #aod-raw-wrap("packet_shell_kick_reflection.csv")],
+    [§4 d|c ledger], [$B_(upright("in")) arrow.r B_(upright("flip")) arrow.r B_(upright("slide")) arrow.r B_(upright("disoma")) arrow.r B_(upright("ext"))$], [#raw("RC-025")--#raw("RC-026"), #raw("RC-045"), #raw("RC-047")--#raw("RC-048")], [#aod-raw-wrap("dec_chiral_flip_continuous_walk.csv"), #aod-raw-wrap("all_scale_duon_wavelet_packets.csv"), #aod-raw-wrap("packet_shell_kick_reflection.csv")],
     [§5 Cell measures], [$B_(upright("cell")) arrow.r B_(upright("stair")) arrow.r B_(upright("fold")) arrow.r B_(upright("audit")) arrow.r B_(upright("ext"))$], [#raw("RC-035")], [#aod-raw-wrap("cell_measures_staircase_fold_dec.csv")],
     [§6 Typed maps], [$B_(upright("src")) arrow.r B_(upright("map")) arrow.r B_(upright("joint")) arrow.r B_(upright("role")) arrow.r B_(upright("ext"))$], [#raw("RC-021")--#raw("RC-024"), #raw("RC-036"), #raw("SD-006")], [#aod-raw-wrap("typed_map_joint_law_ledger.csv")],
     [§7 Temporal & SI], [$B_(upright("pair")) arrow.r B_(upright("lag")) arrow.r B_(upright("bridge")) arrow.r B_(upright("val")) arrow.r B_(upright("ext"))$], [#raw("RC-017")--#raw("RC-019"), #raw("RC-037"), #raw("SD-003")], [#aod-raw-wrap("temporal_si_bridge_dec_ledger.csv")],
@@ -335,9 +350,9 @@ Zero-float evaluations execute in the self-hosted #raw("dec") reference engine (
   )
 }
   ],
-  caption: [Uniform five-boundary D.E.C. calculation index across Manual sections and appendices.],
+  caption: [Uniform five-boundary d|c calculation index across Manual sections and appendices.],
 ) <tab:manual-chapter-dec-boundary-index>
 
-Companion pre-existing core and display vectors indexed alongside these primary boundary-SADAR rows in #tabref("tab:manual-engine-dec-master-registry") are #raw("RC-001")--#raw("RC-003") (§4), #raw("RC-004")--#raw("RC-008") (Main algebraic oracles), #raw("RC-011") and #raw("SD-004")--#raw("SD-005") (§9), and #raw("RC-012")--#raw("RC-013") plus #raw("RC-015")--#raw("RC-016") (§13 and App. C octant cross-checks), completing all $60$ locked vectors across $18$ reference-engine sectors and $44$ CSV artifacts under #raw("manual/data/boundary_sadar/").
+Companion pre-existing core and display vectors indexed alongside these primary boundary-SADAR rows in #tabref("tab:manual-engine-dec-master-registry") are #raw("RC-001")--#raw("RC-003") (§4), #raw("RC-004")--#raw("RC-008") (Main algebraic oracles), #raw("RC-011") and #raw("SD-004")--#raw("SD-005") (§9), and #raw("RC-012")--#raw("RC-013") plus #raw("RC-015")--#raw("RC-016") (§13 and App. C octant cross-checks), completing all $60$ locked vectors across $18$ historical sectors and $44$ CSV artifacts under #raw("manual/data/boundary_sadar/").
 
 

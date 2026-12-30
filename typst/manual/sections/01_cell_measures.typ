@@ -71,7 +71,7 @@ Thus $A_n^(-) lt.eq tau slash 2 lt.eq A_n^(+)$ narrows deterministically with wi
 most $8 slash n$ (reaching $63 slash 256$ at $n = 32$), while the exposed axial boundary
 remains fixed at $C_n = 8 thin u$ for every $n$ and falsifies $C r = 2 A$ via
 $C_n r_n - 2 A_n^(+) > 0$ for all $n gt.eq 4$ (unified 2D and 4D ledger in
-@tab:manual-cell-boundary-fold-ledger).
+#tabref("tab:manual-cell-boundary-fold-ledger")).
 
 
 #aod-paragraph[Derivation: 4D tesseract-to-$pi$ enclosure and exposed 3-boundary (opened G6).]
@@ -179,24 +179,22 @@ identically while failing comparison against the independently computed finite m
 a zero residual therefore cannot identify a common coefficient.
 
 The governing contract is #raw("contracts/scientific/CELL_MEASURE_SPEC.json").
-Running #raw("dec-engine") #raw("--sector") #raw("cell_measures") #raw("--check-zero-float")
-verifies #raw("manual/data/cell_measures/cells_geometry.json") from the declared
+Recompute #raw("manual/data/cell_measures/cells_geometry.json") from the declared
 construction. Reversing one face incidence while retaining endpoint incidences makes
 $partial^2 c eq.not 0$, and reversing a folded face without its induced edge map violates
-#mainequation("main:eq:m3-chain-map"). The implementation executes all twelve negative
+#mainequation("main:eq:m3-chain-map"). The calculation admits twelve negative
 controls: incidence orientation, fold orientation, noninteger chain-map coefficients,
 duplicate occupancy, dimension mismatch, native metric promotion, many-to-one projection
 reconstruction, projected closure promotion, 2D refitted refinement, conflation of
 $B_(3,upright("stair"),4)^(+) = 51$ with $64$, fake 4D volume enclosure failing to contain
-$pi^2 slash 2$, and 4D refitted refinement. Companion tests further mutate face counts and
+$pi^2 slash 2$, and 4D refitted refinement. Also vary face counts and
 metric weights and isolate evaluation constants from construction.
 
 
-== Five-boundary cell-enclosure and cellular fold D.E.C. ledger <manual:m3-cells:dec-staircase-fold>
+== Five-boundary cell-enclosure and cellular fold d|c ledger <manual:m3-cells:dec-staircase-fold>
 
-Vector #raw("RC-035") (#raw("manual/data/boundary_sadar/cell_measures_staircase_fold_dec.csv"),
-verified by #raw("dec-engine") #raw("--sector") #raw("boundary_sadar")
-#raw("--verify-vectors") #raw("--check-zero-float")) binds the
+Vector #raw("RC-035") (#raw("manual/data/boundary_sadar/cell_measures_staircase_fold_dec.csv"))
+binds the
 unified 2D disk and 4D tesseract microcell enclosures across $n in brace.l 1, 2, 4, 8, 16, 32 brace.r$
 together with the two-square fold chain map $B_d^L F_d = F_(d - 1) B_d^K$ along
 $B_(upright("cell")) arrow.r B_(upright("stair")) arrow.r B_(upright("fold")) arrow.r B_(upright("audit")) arrow.r B_(upright("ext"))$.

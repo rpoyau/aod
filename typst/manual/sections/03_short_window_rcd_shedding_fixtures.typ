@@ -167,11 +167,11 @@ and across all eleven bins $k in brace.l - 5, dots.h , + 5 brace.r$,
 
 #aod-noteblock("Status")[Released A$arrow.l.r Omega$-internal field-ring fixture verified in exact zero-float ternary arithmetic (#raw("RC-030")).]
 
-#aod-paragraph[Engine path-pair generator and physical-law separation.]
-Vector #raw("RC-030") genuinely executes the finite $C_6$ ($(V_6 , E_6 )$) two-step
+#aod-paragraph[Finite path-pair generator and physical-law separation.]
+Vector #raw("RC-030") specifies the finite $C_6$ ($(V_6 , E_6 )$) two-step
 path-pair generator (#raw("frg_dimonhexon_double_slit_ring"), tabulated in
-#raw("manual/data/boundary_sadar/dimonhexon_double_slit_ring_paths.csv") and
-verified by #raw("dec-engine --sector boundary_sadar --verify-vectors --check-zero-float")) across symmetric gates
+#raw("manual/data/boundary_sadar/dimonhexon_double_slit_ring_paths.csv"))
+across symmetric gates
 $g_a = - 2, g_b = + 2$ and bins $k in brace.l - 5, dots.h , + 5 brace.r$ in exact
 zero-float #raw("TritWord")/#raw("TritRatio") arithmetic: single-gate path pairs
 burn contiguous optional dwell (#raw("00") / $0_D$) under hexon aperture
@@ -431,15 +431,15 @@ Apply #mainequation("main:eq:shedding-route-partition") once on the emitting sid
 #aod-remark[This section is A$Omega$-internal: it prepares the exact clipping and conservation mechanics reused by rest-energy and boundary-current records without introducing an external comparison target.]
 
 
-== Five-boundary short-window clipping and shedding D.E.C. ledger <manual:short-window:dec-clipping-ledger>
+== Five-boundary short-window clipping and shedding d|c ledger <manual:short-window:dec-clipping-ledger>
 
-#aod-paragraph[Setup and engine verification (#raw("RC-038")).]
+#aod-paragraph[Setup and fixture check (#raw("RC-038")).]
 Declare the short-window clipping and enclosure boundary stack
 
 #math.equation(block: true, numbering: none, $ B_(upright("core")) arrow.r B_(omega) arrow.r B_(upright("close")) arrow.r B_(upright("shed")) arrow.r B_(upright("ext")). $)
 
 Vector #raw("RC-038") (#raw("dec_short_window_rcd_clipping")), verified alongside
-#raw("RC-030") by #raw("dec-engine --sector boundary_sadar --verify-vectors --check-zero-float") in
+#raw("RC-030") in
 #raw("manual/data/boundary_sadar/short_window_rcd_dec_ledger.csv"), evaluates exact
 single-channel window clipping $rho^D_(omega) = min (R D, bar.v omega bar.v )$,
 active pressure $p^D = 3 rho^D_(omega)$, pending overhang
@@ -481,7 +481,7 @@ Dimonon window $(1":"2, bar.v omega bar.v = 9)$ exceeding $sans("C")_8 = 24$.
   ),
 )
   ],
-  caption: [Engine-bound short-window RCD clipping, overhang conservation, and odd-window shedding D.E.C. ledger (#raw("RC-038"), live from #raw("short_window_rcd_dec_ledger.csv")).],
+  caption: [Retained short-window RCD clipping, overhang conservation, and odd-window shedding d|c ledger (#raw("RC-038"), live from #raw("short_window_rcd_dec_ledger.csv")).],
 ) <tab:manual-short-window-dec-ledger>
 
 

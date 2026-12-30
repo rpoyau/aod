@@ -1,4 +1,4 @@
-// Native Typst authority for Manual §3: retained-relation operativity, hostile controls, and RC-034 D.E.C. walk.
+// Native Typst authority for Manual §3: retained-relation operativity, hostile controls, and RC-034 d|c walk.
 #import "../preamble.typ": *
 
 = Retained-relation operativity and its applications <manual:m2-awareness-fixtures>
@@ -26,10 +26,7 @@ record, and matched causal criterion in
 #mainequation("main:eq:awareness-state-factorization"),
 #mainequation("main:eq:retained-rebalancing"), and
 #mainequation("main:eq:awareness-active"). All inputs and exact expected results
-reside in #raw("manual/data/awareness/awareness_cases.jsonl") and execute through
-the shared runner #raw("dec/engine/sectors.dec"):
-
-#pad(left: 1.5em, right: 1.5em)[#set text(size: 9.5pt); #raw("dec-engine --sector awareness --check-zero-float")]
+reside in #raw("manual/data/awareness/awareness_cases.jsonl"). Compare the matched runs on the same retained input.
 
 Actual state and outcome traces constitute separate execution evidence; expected
 answers, row names, and passive observations never enter the response law.
@@ -271,7 +268,7 @@ synchronization.
 
 
 #aod-paragraph[Setup.]
-The executable toy separately declares a response-to-load bridge:
+The finite model separately declares a response-to-load bridge:
 
 $ L^(upright("toy"))_(k + 1) = C^(upright("cap"))_(k + 1) + J_(k + 1) , wide C_(upright("close"))^(upright("toy")) = C^(upright("cap"))_(k + 1) , wide Delta_(upright("close"))^(upright("toy")) = L^(upright("toy"))_(k + 1) - C_(upright("close"))^(upright("toy")) , quad X_(upright("shedding"))^(upright("toy")) = max (0, Delta_(upright("close"))^(upright("toy")) ). $ <eq:awareness-shedding-bridge>
 
@@ -394,8 +391,7 @@ $33$, retaining each consumed observation cut.
 == Preserved example ladder and source status
 
 The original A0–A18 examples share the constructors of
-#secref("sec:m2-awareness-ladder") and its shared runner
-#raw("dec/engine/sectors.dec")\; their witness and control roles remain
+#secref("sec:m2-awareness-ladder"). Their witness and control roles remain
 explicit below.
 
 #aod-uncaptioned-longtable[#{
@@ -448,13 +444,10 @@ historical rerun rows.
 
 #aod-paragraph[Setup.]
 To preserve the forty-seven frozen R04 witness rows byte-for-byte, the companion
-exact-rational sector in #raw("dec/engine/sectors.dec")
-shares the native closure and awareness evaluators
-directly and executes ten additive witness and hostile-control rows
+exact-rational comparison applies the same closure and awareness tests
+to ten additive witness and hostile-control rows
 (#raw("M2-OCT-001") through #raw("M2-OCT-010")) stored in
-#raw("manual/data/awareness/awareness_octave_reos_cases.jsonl"):
-
-#pad(left: 1.5em, right: 1.5em)[#set text(size: 9.5pt); #raw("dec-engine --sector awareness_octaves_reos --check-zero-float")]
+#raw("manual/data/awareness/awareness_octave_reos_cases.jsonl").
 
 These D0 exact internal fixtures instantiate
 #mainequation("main:eq:awareness-iterated-carriage"),
@@ -572,10 +565,8 @@ belongs to the separate #raw("AOD-Net") repository (#raw("kernel/sadar_chain_tra
 803-byte deterministic output SHA-256
 #raw("de1a7f35468d6f65dd36df74d4f9a37ae1209074e084a932e245f41b1ea4887d"),
 reported in #raw("AOD-Net") across VM, serialized IR, JIT, AOT, Stage 2 and Stage 3).
-Within this repository, that #raw("AOD-Net") trace is a carried external-repo
-provenance record and is not replayed locally by
-#raw("dec-engine --sector awareness_octaves_reos --check-zero-float") (which locally executes
-#raw("M2-OCT-001")–#raw("M2-OCT-010")). This Manual records how one single fold
+The #raw("AOD-Net") trace retains its external provenance. The local comparison covers
+#raw("M2-OCT-001")–#raw("M2-OCT-010"). This Manual records how one single fold
 lineage distinguishes the constructions and marks exactly what remains open to
 observation.
 
@@ -664,7 +655,7 @@ Any non-rational approximation, trace-induced byte drift, prescribed non-event
 count, acceptance of a same-scale fold, duplicated or substituted descendant
 identity, conflation of sequential slot IDs with lineage provenance, claim of
 unobserved surplus admission or ring-return closure, or zero-variation REOS
-quotient fails #raw("dec-engine --sector awareness_octaves_reos --check-zero-float").
+quotient fails the octave comparison.
 
 
 #aod-provenance[#mainequation("main:eq:awareness-state-factorization")\;
@@ -685,15 +676,14 @@ quotient fails #raw("dec-engine --sector awareness_octaves_reos --check-zero-flo
 
 
 
-== Five-boundary matched-state operativity D.E.C. walk <manual:m2:dec-operativity-walk>
+== Five-boundary matched-state operativity d|c walk <manual:m2:dec-operativity-walk>
 
-#aod-paragraph[Setup and engine verification (#raw("RC-034")).]
+#aod-paragraph[Setup and fixture check (#raw("RC-034")).]
 Declare the complete-state boundary stack across native integer cuts $23 arrow.r 34$:
 
 #math.equation(block: true, numbering: none, $ B_(upright("shared")) arrow.r B_(S^+) arrow.r B_(S^(- e)) arrow.r B_(upright("sensor")) arrow.r B_(upright("hold")). $)
 
-Vector #raw("RC-034") (#raw("dec_awareness_matched_operativity")), verified by
-#raw("dec-engine --sector boundary_sadar --verify-vectors --check-zero-float") against
+Vector #raw("RC-034") (#raw("dec_awareness_matched_operativity")), recorded in
 #raw("manual/data/boundary_sadar/awareness_operativity_dec_walk.csv"), executes the
 matched-state counterfactual walk in exact zero-float rational arithmetic without
 substituting a numeric zero for structural absence: at cut $23$
@@ -741,6 +731,6 @@ $B_(upright("hold"))$ (#raw("HOLD_MISSING_AUTHENTIC_SOURCES")).
   ),
 )
   ],
-  caption: [Engine-bound matched-state retained-relation operativity and passive-sensor D.E.C. ledger (#raw("RC-034"), live from #raw("awareness_operativity_dec_walk.csv")).],
+  caption: [Retained matched-state retained-relation operativity and passive-sensor d|c ledger (#raw("RC-034"), live from #raw("awareness_operativity_dec_walk.csv")).],
 ) <tab:manual-awareness-dec-ledger>
 

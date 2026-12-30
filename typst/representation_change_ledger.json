@@ -1235,5 +1235,969 @@
       "frozen_rebound": 5,
       "frozen_remaining": 181
     }
+  },
+  "task13_ontology_delta": {
+    "previous_ledger_sha256": "24afeda2435da12667ee54286fcbaeb6f2ef1dbc4ea5bcadabca42edc6f64e1d",
+    "parent_tree": "4cd98c9ad39c6934e8c3e811c2bbe43bb7885d9a",
+    "scope": "One contact at three scopes, signed circulation and finite framed examples. Retire instructions for the removed engine. Preserve all historical data, anchors and numbered equations.",
+    "units": {
+      "typst/sections/08_ao_dynamics.typ": {
+        "before": "cc3dcd8dd97168639373c33f547bb507e38993665cc38bf22676b87cde28aeee",
+        "after": "2a454b0550a059efd906137464c97c713b17c33bd3f18386b8a0803a95ed3b5b",
+        "reverse": [
+          {
+            "line": 70,
+            "lines": 3,
+            "sha256": "ffbcb9b5bd578029609f0739a5cf3d185a58f4092c1acf12c2751c7b77727547",
+            "restore": "Allow either endpoint of one isolated edge to receive the next offer. In $(p,q,r,s)=(E_0,X_0,E_1,X_1)$ update only the offered pair, taking its neighbour's current once. The two maps are\n"
+          },
+          {
+            "line": 96,
+            "lines": 3,
+            "sha256": "ad93adb81273bd56c6f23661b3b47aa189b2e7ca01e909e246891593cf74f3a7",
+            "restore": ""
+          },
+          {
+            "line": 106,
+            "lines": 5,
+            "sha256": "d9f6d3372d0e7bed1ab41a56e34128f342af1922069ffb55e2fe4342b93cb86c",
+            "restore": ""
+          },
+          {
+            "line": 191,
+            "lines": 22,
+            "sha256": "01a30d9f23c45ff4ff85d07424eb9ff63c09493ce911a115feb7dda32416345b",
+            "restore": ""
+          }
+        ]
+      },
+      "typst/manual/sections/00_scope.typ": {
+        "before": "e214e0dff3dec1d5755f461f0d3bf2a0d8bedac67ba8a90ec0a206768974edf0",
+        "after": "fd1335725cd154584edddce9564021e61d56ad0ebe5df23e925a10f8f69fdc03",
+        "reverse": [
+          {
+            "line": 6,
+            "lines": 9,
+            "sha256": "01fbbd6ddb1582810f8cbbb192562647ebc1957afaae01a13e56df4db95e9865",
+            "restore": "This manual carries application and prediction-test material downstream from the main A$Omega$D note. The main note carries the AF/AFC/A$Omega$D calculus. This manual carries calculation records, setup diagrams, comparison targets, external-comparison records, error audits, and audit tables.\n"
+          },
+          {
+            "line": 25,
+            "lines": 6,
+            "sha256": "bb98d61a9f319560388a3c8683a734387ca8e5cfaba2920320d925a0b099edda",
+            "restore": "Follow Main in its dependency order: specific distinction, closure and recurring wave, motif/field folding, complete wave state and relational time, then Stokes/SADAR/harmonic values. Manual Scope is followed by the consolidated native fixtures, the D.E.C. ledger and the retained applications.\n"
+          },
+          {
+            "line": 72,
+            "lines": 2,
+            "sha256": "202db784afce2ebcfd9d309153ea8d10c67c5964aa2f27fb5107c32e8baeff22",
+            "restore": ""
+          },
+          {
+            "line": 302,
+            "lines": 1,
+            "sha256": "4b20a46200f8f6e8f5d25e5d59754e9bfa07cd1b006826cf14280eb54984cf45",
+            "restore": "== Five-boundary D.E.C. execution spine and chapter index <manual:scope:five-boundary-spine>\n"
+          },
+          {
+            "line": 308,
+            "lines": 1,
+            "sha256": "153b7dd325bd38b3589a7dcc061aa7fd7b57c538d8603a755c2bbda7adf058b3",
+            "restore": "Zero-float evaluations execute in the self-hosted #raw(\"dec\") reference engine (#raw(\"dec-engine --verify-all --verify-vectors --check-zero-float\"), covering Sector 16 #raw(\"--sector boundary_sadar\") and Sector 17 #raw(\"--sector cluster_sadar_live_tables\")) across all sixty locked golden vectors—#raw(\"RC-001\") through #raw(\"RC-052\") ($52$ #raw(\"rational_core\")) and #raw(\"SD-001\") through #raw(\"SD-008\") ($8$ #raw(\"symbolic_and_display\")). No floating-point value, background continuum clock, or external SI constant enters $B_(upright(\"in\")) arrow.r B_(upright(\"sensor\"))$.\n"
+          },
+          {
+            "line": 315,
+            "lines": 1,
+            "sha256": "b92e3ffe304c809294b2bdaa003c2d9fb06bcd24bda3abf105c164fe52c79d40",
+            "restore": "  caption: [Five-boundary D.E.C. calculation spine $B_(upright(\"in\")) arrow.r B_(upright(\"core\")) arrow.r B_(upright(\"shed\") slash upright(\"slide\")) arrow.r B_(upright(\"sensor\")) arrow.r B_(upright(\"ext\")) = sans(\"Q\")_(upright(\"ext\"))$ binding all Manual sections and appendices to the zero-float reference engines.],\n"
+          },
+          {
+            "line": 330,
+            "lines": 1,
+            "sha256": "2c9e39e95e132fe4df34c37da490aff032f4c67d2820d8726155cafbfa7164b0",
+            "restore": "      [Unit], [Declared 5-boundary stack], [Engine vectors], [Frozen / live D.E.C. / SADAR artifact],\n"
+          },
+          {
+            "line": 335,
+            "lines": 1,
+            "sha256": "589760db36010527a01272ec8903779a15f277063ccb1d77528806b7805e1773",
+            "restore": "    [§4 D.E.C. ledger], [$B_(upright(\"in\")) arrow.r B_(upright(\"flip\")) arrow.r B_(upright(\"slide\")) arrow.r B_(upright(\"disoma\")) arrow.r B_(upright(\"ext\"))$], [#raw(\"RC-025\")--#raw(\"RC-026\"), #raw(\"RC-045\"), #raw(\"RC-047\")--#raw(\"RC-048\")], [#aod-raw-wrap(\"dec_chiral_flip_continuous_walk.csv\"), #aod-raw-wrap(\"all_scale_duon_wavelet_packets.csv\"), #aod-raw-wrap(\"packet_shell_kick_reflection.csv\")],\n"
+          },
+          {
+            "line": 353,
+            "lines": 1,
+            "sha256": "90001434af84ef60319946477b64704c89f2bed79277b5fbd0fba248ed65c943",
+            "restore": "  caption: [Uniform five-boundary D.E.C. calculation index across Manual sections and appendices.],\n"
+          },
+          {
+            "line": 356,
+            "lines": 1,
+            "sha256": "2315d3e1a5c9bcfed20ccb0b7123afd44ea8e4bc6920c9d4c2ed0fb87938dd01",
+            "restore": "Companion pre-existing core and display vectors indexed alongside these primary boundary-SADAR rows in #tabref(\"tab:manual-engine-dec-master-registry\") are #raw(\"RC-001\")--#raw(\"RC-003\") (§4), #raw(\"RC-004\")--#raw(\"RC-008\") (Main algebraic oracles), #raw(\"RC-011\") and #raw(\"SD-004\")--#raw(\"SD-005\") (§9), and #raw(\"RC-012\")--#raw(\"RC-013\") plus #raw(\"RC-015\")--#raw(\"RC-016\") (§13 and App. C octant cross-checks), completing all $60$ locked vectors across $18$ reference-engine sectors and $44$ CSV artifacts under #raw(\"manual/data/boundary_sadar/\").\n"
+          }
+        ]
+      },
+      "typst/manual/sections/00_native_closure_wave_temporal_fixtures.typ": {
+        "before": "fd2b1ebab5bab6d0aa91f48c9ddc12f4772c2c8692abcc916dffe147f9ef7cb6",
+        "after": "e124dd1265b4c58a291bc7c29313ed358dd0ba5028461e9e06e8b000b925c79d",
+        "reverse": [
+          {
+            "line": 9,
+            "lines": 1,
+            "sha256": "21306a614de714447f46f387c620f02e3f0b9a37e380e435ceb81c847af84a90",
+            "restore": "under #secref(\"manual:calculation-spine\"): the runner evaluates closure,\n"
+          },
+          {
+            "line": 34,
+            "lines": 1,
+            "sha256": "2ae921e135bdc7e0ba9af9f865f3a631130d2097d0c8349418869939d0ff0437",
+            "restore": "These records are native exact witnesses or explicitly declared models executed\nby #raw(\"dec-engine --sector native_closure_wave --check-zero-float\") across\n"
+          },
+          {
+            "line": 154,
+            "lines": 1,
+            "sha256": "3694a1092202adfc392b5b7ab018e0ceee55327e3740c5e6a511b526df4d1d4c",
+            "restore": "cuts (#raw(\"dec-engine --sector native_closure_wave --check-zero-float\")).\n"
+          },
+          {
+            "line": 358,
+            "lines": 1,
+            "sha256": "6fc9bce57aeb8af0e524d944044f7938a92282331fb12f12902723aa37b5388b",
+            "restore": "validate registry consistency rather than absent external traces). Execute\n#raw(\"dec-engine --sector wavelet_si_alignment --check-zero-float\").\n"
+          },
+          {
+            "line": 377,
+            "lines": 2,
+            "sha256": "57e15f7decb7e3887d266e07968b8977354f054adfeab67e648a0059295a41f8",
+            "restore": "vector #raw(\"RC-033\") (#raw(\"manual/data/boundary_sadar/native_closure_wave_dec_walk.csv\"),\nverified by #raw(\"dec-engine --sector boundary_sadar --verify-vectors --check-zero-float\")) executes the eight-stage\n"
+          },
+          {
+            "line": 411,
+            "lines": 1,
+            "sha256": "7e32ff44146a8c3f771097f74e9e9c079b79f7c41fcd21a2e465ac9bc9030960",
+            "restore": "    [Stage], [Scope $B$], [$v arrow.r v_e$], [Slot / $sigma$], [$w$], [$P(e;B)$], [D.E.C. audit outcome],\n"
+          },
+          {
+            "line": 424,
+            "lines": 1,
+            "sha256": "9b7759852d1a518fdc2ce9b3e759bc99ee68eade6188d46030e4c6fc7cb37e59",
+            "restore": "  caption: [Engine-bound eight-stage $Q_4$ D.E.C. closure, beat, fold, and $bb(Z)_4$ harmonic ledger (#raw(\"RC-033\"), all rows admissible $op(\"adm\") = 1$, live from #raw(\"native_closure_wave_dec_walk.csv\")).],\n"
+          }
+        ]
+      },
+      "typst/manual/sections/00_awareness_fixtures.typ": {
+        "before": "30d91c746df583406e0f7dce67bb4460b1ff21ee400913bb4153dba1b182f317",
+        "after": "1815b4d61b0985e31f43ee14ed442c4ff73333fe71801c8b0d0a55ba980dd26f",
+        "reverse": [
+          {
+            "line": 1,
+            "lines": 1,
+            "sha256": "c96e8f2226a465c32c3262d097c769dcfcb052f6943716fb20ac27e960222f94",
+            "restore": "// Native Typst authority for Manual §3: retained-relation operativity, hostile controls, and RC-034 D.E.C. walk.\n"
+          },
+          {
+            "line": 29,
+            "lines": 1,
+            "sha256": "d9cf67b5b374bfc48bb28a531e302b6b7db6ce5e43a948be6d06c9115804e6fe",
+            "restore": "reside in #raw(\"manual/data/awareness/awareness_cases.jsonl\") and execute through\nthe shared runner #raw(\"dec/engine/sectors.dec\"):\n\n#pad(left: 1.5em, right: 1.5em)[#set text(size: 9.5pt); #raw(\"dec-engine --sector awareness --check-zero-float\")]\n"
+          },
+          {
+            "line": 271,
+            "lines": 1,
+            "sha256": "163637263dbb77a204c4e853b34f1d31e3f99774ab1d3e908c6ba6343792acf2",
+            "restore": "The executable toy separately declares a response-to-load bridge:\n"
+          },
+          {
+            "line": 394,
+            "lines": 1,
+            "sha256": "21d1c6a9f0e759cc266114d0e6110d4e38333af831f536eb52bb49de97d2bd73",
+            "restore": "#secref(\"sec:m2-awareness-ladder\") and its shared runner\n#raw(\"dec/engine/sectors.dec\")\\; their witness and control roles remain\n"
+          },
+          {
+            "line": 447,
+            "lines": 2,
+            "sha256": "15473b0387e2784aa4ae396c8c82e89a8f130b65b57655342e788666340f035d",
+            "restore": "exact-rational sector in #raw(\"dec/engine/sectors.dec\")\nshares the native closure and awareness evaluators\ndirectly and executes ten additive witness and hostile-control rows\n"
+          },
+          {
+            "line": 450,
+            "lines": 1,
+            "sha256": "2f8f5b5ecd7f501d8e71fbc6c0b7087fe61ae1377426ccbcac7cd0ea4ab65522",
+            "restore": "#raw(\"manual/data/awareness/awareness_octave_reos_cases.jsonl\"):\n\n#pad(left: 1.5em, right: 1.5em)[#set text(size: 9.5pt); #raw(\"dec-engine --sector awareness_octaves_reos --check-zero-float\")]\n"
+          },
+          {
+            "line": 568,
+            "lines": 2,
+            "sha256": "2b7d39317599369eaa5ed75822befc1d48fb72152c4b3132aa1cb5a900f4bf85",
+            "restore": "Within this repository, that #raw(\"AOD-Net\") trace is a carried external-repo\nprovenance record and is not replayed locally by\n#raw(\"dec-engine --sector awareness_octaves_reos --check-zero-float\") (which locally executes\n#raw(\"M2-OCT-001\")–#raw(\"M2-OCT-010\")). This Manual records how one single fold\n"
+          },
+          {
+            "line": 658,
+            "lines": 1,
+            "sha256": "9c2ab2c598f3c1cfc8f45d3306891e682a2a387636fbcd83e018d80a70e2f0d2",
+            "restore": "quotient fails #raw(\"dec-engine --sector awareness_octaves_reos --check-zero-float\").\n"
+          },
+          {
+            "line": 679,
+            "lines": 1,
+            "sha256": "c6fc34297e25aaf9061bde03b59378694285bc355695a739c8fbc80c85966242",
+            "restore": "== Five-boundary matched-state operativity D.E.C. walk <manual:m2:dec-operativity-walk>\n"
+          },
+          {
+            "line": 681,
+            "lines": 1,
+            "sha256": "58ab2e5c14e6b28603bb5ef3983ec25dfa57b2c1c757204dc99e0e80a61923d9",
+            "restore": "#aod-paragraph[Setup and engine verification (#raw(\"RC-034\")).]\n"
+          },
+          {
+            "line": 686,
+            "lines": 1,
+            "sha256": "399fd4de785cd449e0c43db4848795f9907c8888c617b3e7bd7bd7109601463c",
+            "restore": "Vector #raw(\"RC-034\") (#raw(\"dec_awareness_matched_operativity\")), verified by\n#raw(\"dec-engine --sector boundary_sadar --verify-vectors --check-zero-float\") against\n"
+          },
+          {
+            "line": 734,
+            "lines": 1,
+            "sha256": "2713c6ac2473d545051369e963f3e39a14f86fa66cade001cb9dc8e1546d88e0",
+            "restore": "  caption: [Engine-bound matched-state retained-relation operativity and passive-sensor D.E.C. ledger (#raw(\"RC-034\"), live from #raw(\"awareness_operativity_dec_walk.csv\")).],\n"
+          }
+        ]
+      },
+      "typst/manual/sections/00_dec_ledger.typ": {
+        "before": "c90d3b8fd5d9be06541d6d5c49fa5982685a986f3d41be92e1014ec49cf9cd18",
+        "after": "cb4a55b5d05983bf4a855a6033202f9a6ea1f554c5db47988bb5e343cd4d1f36",
+        "reverse": [
+          {
+            "line": 1,
+            "lines": 1,
+            "sha256": "f9676ab186466cab05c6e15a23d70f9040a4808a570b10914dfe79377887e114",
+            "restore": "// Native Typst authority for Manual §4: pen-and-paper AFC raw execution, D.E.C. ledger, and RC-025/026/045.\n"
+          },
+          {
+            "line": 4,
+            "lines": 1,
+            "sha256": "f46c4d6f3ce9bb8684fffc6bfc83b4296bc6a55d46ea06093a45af5e87815dd7",
+            "restore": "= Pen-and-Paper AFC Raw Execution and D.E.C. Ledger <manual:dec-ledger>\n"
+          },
+          {
+            "line": 29,
+            "lines": 3,
+            "sha256": "ab177087c184295124f5f305d5ce2abf05da0a47a2788693d239f1faca83b4fb",
+            "restore": "motif detection occurs. D.E.C. means Declared Edge Computation ledger (always written in\ndotted form), the manual ledger format used to expose one declared AFC edge computation\nstep by step:\n"
+          },
+          {
+            "line": 33,
+            "lines": 1,
+            "sha256": "8e417f5c45584bb5ba103d46e37ba27ad9f775e0e8d67e549c58bdd8559dce04",
+            "restore": "#math.equation(block: true, numbering: none, $ \"AFC raw node\" & arrow.r \"D.E.C. ledger\" arrow.r \"exact kernel\" arrow.r \"blocked hinge\" arrow.r \"hinge slide\", \\ & arrow.r \"oriented ADAR component\" arrow.r \"SADAR value\" arrow.r \"boundary audit\". $)\n"
+          },
+          {
+            "line": 38,
+            "lines": 1,
+            "sha256": "530713165d58ec0bea418efc97395d9a4219210f64ac02af2394c9caadefd56e",
+            "restore": "== D.E.C. row format <manual:dec-ledger:row-format>\n"
+          },
+          {
+            "line": 41,
+            "lines": 1,
+            "sha256": "900149c8233d1fb8b88521fc70adc4cae76470b9f32d41fa7a376e5418e93d1a",
+            "restore": "Each D.E.C. row records nine exact coordinates:\n"
+          },
+          {
+            "line": 52,
+            "lines": 1,
+            "sha256": "ea84e9a4777dddebdf04e4f6994748b83633efcaf45770709ef7c4fbfe75adda",
+            "restore": "At the register level, the reference engine verifies the exact 2-bit ternary lane\n"
+          },
+          {
+            "line": 69,
+            "lines": 1,
+            "sha256": "7b24fc3fb9e5e34a176548ca032462ebc5867112eb3380a9ad46b5452539f8b1",
+            "restore": "== One-node D.E.C. ledger <manual:dec-ledger:one-node>\n"
+          },
+          {
+            "line": 77,
+            "lines": 1,
+            "sha256": "20a7ceeeea951ba3e4506cae63288b98cab78416a4031ad614401e7653e3d718",
+            "restore": "anisotropic integer weights as recorded in the one-node D.E.C. ledger below.\n"
+          },
+          {
+            "line": 100,
+            "lines": 1,
+            "sha256": "e0fdf343a769cb4dc524debcabb73ed54afc8629d86cc455206aa3470abc0d3d",
+            "restore": "  caption: [One-node D.E.C. ledger (live from #raw(\"dec_one_node_kernel_live.csv\")).],\n"
+          },
+          {
+            "line": 315,
+            "lines": 1,
+            "sha256": "c456f4356f0553810b09992a924359e9578b2bbcb62863eb6adeff7555d2e872",
+            "restore": "== D.E.C. row-pair to ADAR and SADAR <manual:dec-ledger:adar-sadar>\n"
+          },
+          {
+            "line": 318,
+            "lines": 1,
+            "sha256": "d49271614372ce5083883ed45f5a324ea675ff8b2e515276f548b16496250604",
+            "restore": "A routed D.E.C. row-pair supplies the declared returned-current pair promoted to an\n"
+          },
+          {
+            "line": 334,
+            "lines": 2,
+            "sha256": "48fe20ff2106e30043098b3bca3242555ca8539f3dc336c9fd42031da0417f6f",
+            "restore": "#aod-paragraph[Setup and engine verification.]\nThe reference engine (#raw(\"dec-engine --sector boundary_sadar --verify-vectors --check-zero-float\")) executes the\n"
+          },
+          {
+            "line": 368,
+            "lines": 1,
+            "sha256": "dcfe0c4c4d4a57671e006b5853a228853e38a3d6d8949bbdaf6cccf77e0ef707",
+            "restore": "  caption: [Boundary-Feynman $Q_4$ D.E.C. walk across $partial_T R_(upright(\"core\"))$ (#raw(\"RC-025\")): live #raw(\"xxxxx... is x\") dwell block ($m = 0$, structural $0_H$ preserved), exact slide renormalization ($Z' = 7$), and post-hinge chiral flip $D_(alpha) arrow.r D_(Omega)$ into vertex $0100$.],\n"
+          },
+          {
+            "line": 500,
+            "lines": 1,
+            "sha256": "7144eb3ee2d92ccc643a7fdabdfc7456906b6b5fe6be5b9118ad68a78f2497f5",
+            "restore": "== D.E.C. audit invariants <manual:dec-ledger:audit-hooks>\n"
+          },
+          {
+            "line": 503,
+            "lines": 1,
+            "sha256": "35140256968699201b7b98adfbd98b4ccec5d1447b70ec3fbd90bb7ad6d6eb5d",
+            "restore": "Every valid D.E.C. ledger row carries the nine-tuple\n"
+          },
+          {
+            "line": 573,
+            "lines": 1,
+            "sha256": "42e55a588da335935050eb0039bd79ed6a656a78513a69ab16c0e02e06d37f52",
+            "restore": "Each D.E.C. row records the Hamming–1 base traversal separately from its ternary role.\n"
+          },
+          {
+            "line": 586,
+            "lines": 1,
+            "sha256": "cbb55c79a8680a3cfe0f69f8cc68c74d3d09e6b1abc540340b097959bf749313",
+            "restore": "#aod-noteblock(\"Data-support class\")[All-scale two-channel shed duad/duon wavelet packets with ordered boundary-crossing & certified-return history (#raw(\"RC-047\")) and the eleven-event outward-normal $1\":\"2$ recipient boundary ledger plus witnessed walk transitions (#raw(\"RC-048\")) are D0 exact zero-float fixtures computed live by Tier-2 Sector 18 (#raw(\"cluster_sadar_live_tables\")) and audited in self-hosted #raw(\"dec\") (#raw(\"dec-engine --sector cluster_sadar_live_tables --verify-vectors --check-zero-float\")).]\n"
+          },
+          {
+            "line": 680,
+            "lines": 1,
+            "sha256": "3b831f58aba75c7474c44336dd705b714e23be68b10805bd4f55a1f39ddabe23",
+            "restore": "  caption: [Outward-normal eleven-event #raw(\"seated_duad\") ($E_2^(plus.minus)$) and #raw(\"open_duon\") ($E_2^0$) conditional branch D.E.C. ledger including spontaneous $0_H$ flip (#raw(\"E10\")) and signed push--pull balance $SADARop_(upright(\"in\")) + SADARop_(upright(\"out\")) + Delta SADARop = 0$ (#raw(\"RC-048\"), live from #raw(\"packet_shell_kick_reflection.csv\")).],\n"
+          }
+        ]
+      },
+      "typst/manual/sections/01_cell_measures.typ": {
+        "before": "acf00bd7ded48457ea547fe805d2e13c3487c09c8d55dafd19333e536b9d307f",
+        "after": "818928c912affbee6ad0f61338aa3dde0c2b49dbef18d830405cd42b8988bc72",
+        "reverse": [
+          {
+            "line": 74,
+            "lines": 1,
+            "sha256": "a06f7456e0186d0675939d93f4d01f2d1cc5881a2d7eeef40e575f04eabf9a48",
+            "restore": "@tab:manual-cell-boundary-fold-ledger).\n"
+          },
+          {
+            "line": 182,
+            "lines": 1,
+            "sha256": "636b4e21c124fc5decfc8e369cb69ffd8dec26205dc93ad147d3db206fcb2d98",
+            "restore": "Running #raw(\"dec-engine\") #raw(\"--sector\") #raw(\"cell_measures\") #raw(\"--check-zero-float\")\nverifies #raw(\"manual/data/cell_measures/cells_geometry.json\") from the declared\n"
+          },
+          {
+            "line": 185,
+            "lines": 1,
+            "sha256": "15bf96e17cddf2067aa20b56124292efad547cd5caf40e86cfb9b140e2f8af39",
+            "restore": "#mainequation(\"main:eq:m3-chain-map\"). The implementation executes all twelve negative\n"
+          },
+          {
+            "line": 190,
+            "lines": 1,
+            "sha256": "13156e11df3d654ecea72011a95b711ce56ca2f07ec366132331a47f78c98ffd",
+            "restore": "$pi^2 slash 2$, and 4D refitted refinement. Companion tests further mutate face counts and\n"
+          },
+          {
+            "line": 194,
+            "lines": 1,
+            "sha256": "16c02bc7e7fec7ab21943bc0c89e6af42d85423495fbe675e2e0afed19839430",
+            "restore": "== Five-boundary cell-enclosure and cellular fold D.E.C. ledger <manual:m3-cells:dec-staircase-fold>\n"
+          },
+          {
+            "line": 196,
+            "lines": 2,
+            "sha256": "605842925ae7b5fa62f2011b1f62d17402cb08254764961f31967b4d0bf529a8",
+            "restore": "Vector #raw(\"RC-035\") (#raw(\"manual/data/boundary_sadar/cell_measures_staircase_fold_dec.csv\"),\nverified by #raw(\"dec-engine\") #raw(\"--sector\") #raw(\"boundary_sadar\")\n#raw(\"--verify-vectors\") #raw(\"--check-zero-float\")) binds the\n"
+          }
+        ]
+      },
+      "typst/manual/sections/02_mapping_error.typ": {
+        "before": "49a184f2f3aeed0d71596b3d3e588aed9caeebf72daedfcbc94de4271e905ff4",
+        "after": "743cddc0b5d94f03528107b36f826879030c406c0c1ca8c86669f2f6ebc56917",
+        "reverse": [
+          {
+            "line": 167,
+            "lines": 1,
+            "sha256": "b8faf1b91206e5765a4d2f57e3731e638840cd23e30d87669b507a340cd14ec4",
+            "restore": "reproduced by #raw(\"dec-engine\") #raw(\"--sector\") #raw(\"experimental_comparison\")\n#raw(\"--check-zero-float\") from\n"
+          },
+          {
+            "line": 172,
+            "lines": 1,
+            "sha256": "30b7248032a2314208e8d1ec274272b3b47a5bb217c46d48bffa20878bb05827",
+            "restore": "Running #raw(\"dec-engine --sector mapping_error --check-zero-float\") verifies\n#raw(\"manual/data/mapping_error/mapping_error.json\"). The test suite mutates source\n"
+          },
+          {
+            "line": 175,
+            "lines": 1,
+            "sha256": "18b221d0cd1c868e7c6dd93c318e58711d9643c529b55788d2e419092c868034",
+            "restore": "physical completion, executing the affected validator on every mutation with identical\nguards active across self-hosted #raw(\"dec\") runs.\n"
+          },
+          {
+            "line": 182,
+            "lines": 2,
+            "sha256": "f89167b8ef8cc2571b08218c07aaa5114f9cd3c99f818f23ebf311fc0de35b93",
+            "restore": "vector #raw(\"RC-036\") (#raw(\"manual/data/boundary_sadar/typed_map_joint_law_ledger.csv\"),\nverified by #raw(\"dec-engine\") #raw(\"--sector\") #raw(\"boundary_sadar\")\n#raw(\"--verify-vectors\") #raw(\"--check-zero-float\")) compiles the\n"
+          }
+        ]
+      },
+      "typst/manual/sections/03_temporal_observation.typ": {
+        "before": "ffe26933db3a74c44e9e1df9574d31000481a336f03c113bdc2acd83083863ca",
+        "after": "f2c1a30476bbb5b2b4af43369115684b9eaa5805f0362ddd94d9cdcfec2a5a03",
+        "reverse": [
+          {
+            "line": 131,
+            "lines": 1,
+            "sha256": "cd46d8afda2277b00e57072554ed0c22db16d0af9cd5b4fb1006dc063597e7af",
+            "restore": "self-contained #raw(\"RC-037\") cut-by-cut causal simulator inside the canonical #raw(\"dec\")\nreference engine (#raw(\"dec-engine --sector boundary_sadar --verify-vectors --check-zero-float\")), in which baseline and capacity-drop\n"
+          },
+          {
+            "line": 139,
+            "lines": 1,
+            "sha256": "7e426209ea3abacaaab44f1b8762f21de897bda0b01b7897e46d72d42226d08a",
+            "restore": "#raw(\"--consumer-root\") replay, which preserves declared-model status (native atomic\n"
+          },
+          {
+            "line": 144,
+            "lines": 4,
+            "sha256": "c4b79a4bf17fa2c88ca0950b962754e7cb6552e003f6900da7ef20c01370766b",
+            "restore": "#aod-paragraph[Falsification: execution scripts, mutation guards, and source precision.]\nRunning #raw(\"dec-engine --sector temporal_observation --check-zero-float\") verifies the native\nadapter and mapping report (with #raw(\"--consumer-root\") selecting the separately bound\nMatter I replay); #raw(\"dec-engine --sector temporal_anchor --check-zero-float\") replays the anchor transfer\nand four population controls; and #raw(\"dec-engine --sector wavelet_si_alignment --check-zero-float\")\npassively checks aligned wavelet, nonrecurrent localization, signed-advance, and\n"
+          },
+          {
+            "line": 306,
+            "lines": 1,
+            "sha256": "bd7022df19499ab471a283b7f71a95175705b509dd2df4e50f1a91ad4ff7aa72",
+            "restore": "== Five-boundary relational-time and conditional SI bridge D.E.C. ledger <manual:m3-temporal:dec-si-bridge>\n"
+          },
+          {
+            "line": 309,
+            "lines": 1,
+            "sha256": "5aba8886db11c046c1c6cd949e717c957caf8c6ee68863b5a22eeee4d33cbdae",
+            "restore": "verified via #raw(\"dec-engine --sector boundary_sadar --verify-vectors --check-zero-float\")) compiles all nine exact rational\n"
+          },
+          {
+            "line": 355,
+            "lines": 1,
+            "sha256": "45e41d204a6eb96e61e4153bbd74a475fa9ca23c9cf4f7b559d8c27a308859d8",
+            "restore": "  caption: [Engine-bound nine-stage relational closure-beat time, conditional SI bridge, held-out transfer, and cut-$40 arrow.r 41$ causal audit ledger (#raw(\"RC-037\"), live from #raw(\"temporal_si_bridge_dec_ledger.csv\")).],\n"
+          }
+        ]
+      },
+      "typst/manual/sections/03_short_window_rcd_shedding_fixtures.typ": {
+        "before": "3843d76fd15c1765cd986368d435e8a40eccf2a122b3d2b01f3243f0d3d5e6de",
+        "after": "75a8562393b80db8a2e23cab785aec0945520b17f1a205c7812ca3ceda56f906",
+        "reverse": [
+          {
+            "line": 170,
+            "lines": 2,
+            "sha256": "5c03464236bc6206c1157ce4322df47eadeef9d18d62bed86c0e5b450bec03b7",
+            "restore": "#aod-paragraph[Engine path-pair generator and physical-law separation.]\nVector #raw(\"RC-030\") genuinely executes the finite $C_6$ ($(V_6 , E_6 )$) two-step\n"
+          },
+          {
+            "line": 173,
+            "lines": 2,
+            "sha256": "7296ba06661b90763a16a221a8cd12e9491f11722c056efd012f58c21659a701",
+            "restore": "#raw(\"manual/data/boundary_sadar/dimonhexon_double_slit_ring_paths.csv\") and\nverified by #raw(\"dec-engine --sector boundary_sadar --verify-vectors --check-zero-float\")) across symmetric gates\n"
+          },
+          {
+            "line": 434,
+            "lines": 1,
+            "sha256": "ba7b8fe5e1ae6b3b9befaffd503d9232e68c44f5356dd795cf39c094ddda2cc9",
+            "restore": "== Five-boundary short-window clipping and shedding D.E.C. ledger <manual:short-window:dec-clipping-ledger>\n"
+          },
+          {
+            "line": 436,
+            "lines": 1,
+            "sha256": "00427f594f5213a4edd8e583b003e87a0e19388da5973905ba810db4842cba7d",
+            "restore": "#aod-paragraph[Setup and engine verification (#raw(\"RC-038\")).]\n"
+          },
+          {
+            "line": 442,
+            "lines": 1,
+            "sha256": "7cca427d1006f568de2cd18f71c24f85cf1861f0c89babba976f0b9b6253785e",
+            "restore": "#raw(\"RC-030\") by #raw(\"dec-engine --sector boundary_sadar --verify-vectors --check-zero-float\") in\n"
+          },
+          {
+            "line": 484,
+            "lines": 1,
+            "sha256": "c208901c8d6fdbff48b5c3232946d669aae7cfe3ad4ccd691f12a4314d0ff580",
+            "restore": "  caption: [Engine-bound short-window RCD clipping, overhang conservation, and odd-window shedding D.E.C. ledger (#raw(\"RC-038\"), live from #raw(\"short_window_rcd_dec_ledger.csv\")).],\n"
+          }
+        ]
+      },
+      "typst/manual/sections/01_rest_energy_prediction.typ": {
+        "before": "c4c0bfcf19b095fac53ab8a09a5a854bb7ee4f9a2d832f5406d7cfe8e0beac9b",
+        "after": "20fa1aca9f97b051b4f5adb4951b17a366073b248c934f308c01a89a59cbbf8d",
+        "reverse": [
+          {
+            "line": 276,
+            "lines": 1,
+            "sha256": "b62c9255776effffdd441cef9379fa9130b8a11d2bae278fbf6be581d60e843f",
+            "restore": "#aod-paragraph[Setup and engine verification.]\n"
+          },
+          {
+            "line": 281,
+            "lines": 1,
+            "sha256": "c7b4bbc961cff38ed5386f04674398173de733f22fd35db2c2ae634d778f049b",
+            "restore": "slot literals via the #raw(\"boundary_sadar\") sector\n(#raw(\"dec-engine --sector boundary_sadar --verify-vectors --check-zero-float\")) across vectors #raw(\"RC-027\")\n"
+          },
+          {
+            "line": 341,
+            "lines": 1,
+            "sha256": "8a9ef12a978a59d6ccddc1f9c8a65e747a1919945795b2661738bb90fea2c449",
+            "restore": "  caption: [Engine-bound five-boundary SADAR competition table (#raw(\"RC-027\"), live from #raw(\"manual/data/boundary_sadar/tau_five_boundary_sadar_trace.csv\")).],\n"
+          },
+          {
+            "line": 520,
+            "lines": 5,
+            "sha256": "bea552223a3cf9b5147e1550e726934f3a9dc3578fcd4befc834359c75b45be7",
+            "restore": ""
+          }
+        ]
+      },
+      "typst/manual/sections/02_hydrogen_facing_shell_tests.typ": {
+        "before": "d042ed6ff1dd92c5f1c68df1ce3e20dd605f07d1046679110c5d2b2e121d4eb8",
+        "after": "44aa1b7fe5f787bcfbc596e443afec0edaaae3d93e0d4d97a375f8d190ab34a5",
+        "reverse": [
+          {
+            "line": 1,
+            "lines": 1,
+            "sha256": "7d7a39c65212eca64cd5bb4ea08a82d4885383a56ec2a711acc44c5f9daff2c9",
+            "restore": "// Native Typst authority for Manual §10: hydrogen-facing shell tests, exact rational series (RC-031), and concentric shell wavelet D.E.C. ledger (RC-039).\n"
+          },
+          {
+            "line": 9,
+            "lines": 1,
+            "sha256": "4d5c5f4983753c226a16abf2add0270cbca7de6af58c22d0cea4cecf585f2e09",
+            "restore": "differences and within-series ratios verified independently by reference-engine vectors\n"
+          },
+          {
+            "line": 181,
+            "lines": 2,
+            "sha256": "f52b65e514ad83d42b8b4a9e24ad3b80d3e7cc586f4654e44ef0adbbc0452881",
+            "restore": "dimensionless wavelength contraction across the wavelet D.E.C. ledger below.\nExternal frequency-coordinate and energy export remain downstream. The reference engine\n"
+          },
+          {
+            "line": 306,
+            "lines": 1,
+            "sha256": "320384fb0d77dd970de1e6dc2eed4ce7041cdb448c6aeaa8104228f746acd7e5",
+            "restore": "== Five-boundary concentric shell transition and wavelet D.E.C. ledger <manual:hydrogen:dec-wavelet-transitions>\n"
+          },
+          {
+            "line": 308,
+            "lines": 1,
+            "sha256": "74f41daea2edf562435a7e54bf9e7031c40f0b1b67f714c101502976a86cfd2b",
+            "restore": "#aod-paragraph[Setup and engine verification (#raw(\"RC-039\")).]\n"
+          },
+          {
+            "line": 315,
+            "lines": 1,
+            "sha256": "5badaa8bf662d47fd16fc82a47411f77e5a1c63a89d4edff026467cbff132247",
+            "restore": "#raw(\"RC-031\") by #raw(\"dec-engine --sector boundary_sadar --verify-vectors --check-zero-float\") against\n"
+          },
+          {
+            "line": 358,
+            "lines": 1,
+            "sha256": "0599d431e31e299a541be364102b11633b87a8516a73e24726dabceb5b2e10d2",
+            "restore": "  caption: [Engine-bound exact rational hydrogen shell-transition and wavelet series D.E.C. ledger (#raw(\"RC-039\"), live from #raw(\"hydrogen_shell_dec_transitions.csv\")).],\n"
+          },
+          {
+            "line": 521,
+            "lines": 124,
+            "sha256": "022e3acc1ad4c9988a7a2e0e97434672d9ebe4d2abf70d07bcf44dcb0db009d0",
+            "restore": ""
+          }
+        ]
+      },
+      "typst/manual/sections/04_boundary_current_applications.typ": {
+        "before": "675c5860f0e8bb23d01d761e5d12e9bb98c2face10e67e464346aa6c28dcda23",
+        "after": "df1bf1ff6e953d02ce1780941cc71ea9a87b42a50322a6dda146a4df4312b5a9",
+        "reverse": [
+          {
+            "line": 75,
+            "lines": 3,
+            "sha256": "860a2516e7ff4b86bcf609238bcd9ec88f5b6835d34a2690c266eabbab01c324",
+            "restore": ""
+          },
+          {
+            "line": 189,
+            "lines": 1,
+            "sha256": "72eaed4b17165c6a09937d277c4e364fb518b6c6553c6ed5ae7b70766350d402",
+            "restore": "In #raw(\"manual/data/boundary_sadar/scoped_wire_and_moving_boundary_walk.csv\") (vector #raw(\"RC-032\")), the reference engine instantiates both boundary laws on explicit $Q_4$ vertex sets: shifting $R(1) = brace.l 0000, 0001, 0010, 0011 brace.r$ to $R(2) = brace.l 0001, 0010, 0011, 0100 brace.r$ realizes $Phi^D_(upright(\"mov\")) = 8 - 3 + 2 = 7$, and a $4$-cut #raw(\"1:2:6\") Dimonhexon walk above a chiral wire segment across cuts $52..55$ yields outward wire/electron fluxes $( + 4, - 4)$, $(0, 0)$ (decoupled cut-$53$ control), $( + 4, - 4)$, and $( + 5, - 5)$, with exact Stokes cancellation $0$ on the enclosing union boundary and cumulative realized response $+ 13$.\n"
+          },
+          {
+            "line": 217,
+            "lines": 1,
+            "sha256": "b856e32190bda80afe3df97ccb81734b6057ded497b568d59b8e15722ad3f198",
+            "restore": "#aod-paragraph[Setup and engine verification (#raw(\"RC-032\")).]\n"
+          },
+          {
+            "line": 222,
+            "lines": 1,
+            "sha256": "fb11500aa0982544493c0ce7b97dce8dd3e2e3c9eb71b7a4ff921b4be60d8554",
+            "restore": "Vector #raw(\"RC-032\") (#raw(\"scoped_wire_and_moving_boundary\"))—archived in #raw(\"manual/data/boundary_sadar/scoped_wire_and_moving_boundary_walk.csv\") and verified by #raw(\"dec-engine --sector boundary_sadar --verify-vectors --check-zero-float\")—executes both the moving-boundary balance $Phi^D_(upright(\"mov\")) = Phi^D_(upright(\"cross\")) - Phi^D_(upright(\"sweep\")) + Phi^D_(upright(\"shedding\")) = 8 - 3 + 2 = 7$ ($eq.not 8$) and the four-cut ($52 dots.h 55$) $1\":\"2\":\"6$ electron-above-wire encounter: at coupled cuts $52, 54, 55$ the opposing interface fluxes $( + 4, - 4)$, $( + 4, - 4)$, and $( + 5, - 5)$ cancel identically on $partial (R_(upright(\"wire\")) union R_e ) = 0$ while driving the realized electron current trajectory $4 arrow.r 4 arrow.r 8 arrow.r 13$ (remaining unchanged across uncoupled cut $53$). External physical wire, fluid, or plasma apparatus remains quarantined at $B_(upright(\"ext\"))$ until an explicit acquisition and uncertainty adapter is declared.\n"
+          },
+          {
+            "line": 273,
+            "lines": 1,
+            "sha256": "31e983b04d9df6bf62fe67f05f78aa000dd59123f96e4889f6f1172fac6f1458",
+            "restore": "  caption: [Engine-bound moving-boundary Stokes decomposition and four-cut wire-electron SADAR D.E.C. ledger (#raw(\"RC-032\"), live from #raw(\"scoped_wire_and_moving_boundary_walk.csv\")).],\n"
+          }
+        ]
+      },
+      "typst/manual/sections/05_solar_system_field_tests.typ": {
+        "before": "f742b505e03871cb435be1d5702189fa3d019abaad672ecd2e72d3cbc726c57b",
+        "after": "ee8f86ef6d39997f637404a5f0747c5ead97a5f24919ca3574446318da083f1e",
+        "reverse": [
+          {
+            "line": 229,
+            "lines": 1,
+            "sha256": "64d882d841709c2b3f270cd1c47c30d9955eada898bbefbe01819a1d01aedc13",
+            "restore": "Vector #raw(\"RC-040\") (#raw(\"dec_solar_o0_boundary_audit\"))—archived in #raw(\"manual/data/boundary_sadar/solar_o0_boundary_dec_audit.csv\") and verified by #raw(\"dec-engine --sector boundary_sadar --verify-vectors --check-zero-float\")—audits the exact rational observable-map residuals across $B_(upright(\"Hg\"))$ (closed orbital return shell), $B_(upright(\"bend\"))$ (open grazing ray chord), and $B_(upright(\"red\"))$ (radial potential climb window) while certifying #raw(\"native_sadar_evaluated = 0\") and locking every row behind #raw(\"HOLD_MISSING_NATIVE_SOLAR_PRODUCER\") so O0 observable-map arithmetic is never misrepresented as a native solar derivation.\n"
+          },
+          {
+            "line": 262,
+            "lines": 1,
+            "sha256": "a11c6f7e4a6374afcf8d09fc077918289dad2233d735ca1125bb1ef2a3ff3c1c",
+            "restore": "  caption: [Engine-bound exact rational solar O0 observable-map residual and missing-producer gate ledger (#raw(\"RC-040\"), live from #raw(\"solar_o0_boundary_dec_audit.csv\")).],\n"
+          },
+          {
+            "line": 267,
+            "lines": 3,
+            "sha256": "23258b0437edc1346cb81d5432625f55621e6f02549e5c26f09893d912876f6a",
+            "restore": ""
+          },
+          {
+            "line": 282,
+            "lines": 1,
+            "sha256": "e79573266640ebc1774fd6a46c7fed96494485abe230b58c1a29fceaae0fcd00",
+            "restore": "so zero floats and zero irrational radicals enter the native D.E.C. audit. Vector #raw(\"RC-051\") (#raw(\"dec_scale_invariant_rings_and_star_orbits\"))—materialized live in #raw(\"manual/data/boundary_sadar/scale_invariant_rings_and_star_orbits.csv\") and verified by #raw(\"dec-engine --sector cluster_sadar_live_tables --verify-vectors --check-zero-float\")—evaluates the Ditrion ($R D = 21$) enclosure sweep $C_6 dots.h C_(12)$ alongside declared Rank $r = 1$ Saturnian ring / Galilean moon cadence ratios and Rank $r = 2$ Kirkwood gap ($3 : 1$, $5 : 2$, $7 : 3$, $2 : 1$) and planetary cadence ratios (Jupiter--Saturn $5 : 2$, Neptune--Pluto $3 : 2$, Earth--Venus $13 : 8$).\n"
+          },
+          {
+            "line": 337,
+            "lines": 1,
+            "sha256": "8cc82d9394bcebb9dd8ff40b5b5e5af3de584af0ece82aad760ff3c5566aa4c6",
+            "restore": "  caption: [Rank $r = 1$ planetary-ring / Galilean-moon shells and Rank $r = 2$ star-system Kirkwood gaps and concentric orbital shells evaluated by the exact radical-free cadence-shell law $(r_(upright(\"out\"))/r_(upright(\"in\")))^3 = (upright(\"biz\")^(T F))^2$ (#raw(\"RC-051\"), live from #raw(\"scale_invariant_rings_and_star_orbits.csv\")).],\n"
+          },
+          {
+            "line": 348,
+            "lines": 1,
+            "sha256": "07a3075e11ae951806ea8885beebd02df2259cb4fd3b4a49688ca655c49dca71",
+            "restore": "Any uniform odd enclosure $C_(2 k + 1)$ yielding $X_(upright(\"shed\")) = 0$ without an external balancing boundary, or any Rank $r in {1, 2}$ cadence pair violating $(r_(upright(\"out\"))/r_(upright(\"in\")))^3 = (upright(\"biz\")^(T F))^2$ with non-zero exact rational residual, fails #raw(\"RC-051\") under both reference engines. External planetary semi-major axis catalogs (e.g., JPL ephemerides) enter only downstream through quarantined comparison $sans(\"Q\")_(upright(\"ext\"))$ and never overwrite the exact native cadence integers.\n"
+          }
+        ]
+      },
+      "typst/manual/sections/06_field_dynamics_applications.typ": {
+        "before": "5c07a45a9f8757b6b2618fb25c53cd3b6d36ca68aadfc62b5c36ef21e8b63d78",
+        "after": "ba7f71b98e2bba8dda9e2cc014841a491362fda12410b8e2c2a1b6d562ea3f90",
+        "reverse": [
+          {
+            "line": 259,
+            "lines": 1,
+            "sha256": "35cbccf51962104c1de9db9abe1952c199453206dda9dce35be5d2109d3ddcaf",
+            "restore": "#aod-noteblock(\"Source artifacts\")[The source package includes the Brownian sector verifier under #raw(\"dec/engine\") and the Brownian CSV rows under #raw(\"manual/data/brownian\"):\n"
+          },
+          {
+            "line": 261,
+            "lines": 1,
+            "sha256": "cca54c181f2d19f6121ab1f07f043862dd6fa35ac1844e1132916ab027b631b5",
+            "restore": "#math.equation(block: true, numbering: none, $ mono(\"dec/engine/sectors.dec\"), quad mono(\"displacement_q_counts.csv\"), quad mono(\"phase_cycle_delta3.csv\"), \\ mono(\"octant_delta3.csv\"), quad mono(\"integer_motion_ratios.csv\"). $)\n"
+          },
+          {
+            "line": 361,
+            "lines": 1,
+            "sha256": "29c8734740d73c6c80c7b00b74d03f683da81a005cd95b67957514efdedd1185",
+            "restore": "#aod-noteblock(\"Source artifacts\")[The source package includes the deterministic run-tumble verifier in #raw(\"dec/engine/sectors.dec\"), the generated trace table, the run-tumble CSV outputs under #raw(\"manual/data/run_tumble\"), and the projection figure under #raw(\"manual/figures\").]\n"
+          },
+          {
+            "line": 365,
+            "lines": 3,
+            "sha256": "f5a6520ad5af48bc86a3ab674cb24135a4087645411532d1d0cfb3eb45d0a15e",
+            "restore": ""
+          },
+          {
+            "line": 434,
+            "lines": 1,
+            "sha256": "db65340e9f9c58a64e444b2ee0c3b3048e61fe55a875f5967e3d46e1995e9cdb",
+            "restore": "Data files, scored outputs, and the exact sector verifier are included in the source package:\n"
+          },
+          {
+            "line": 436,
+            "lines": 1,
+            "sha256": "f05624a5168c5c2c57eb741dbe9972ccae90b62b6484273014fb634df3d72298",
+            "restore": "#math.equation(block: true, numbering: none, $ & mono(\"manual/data/sparc\"), \\ & mono(\"manual/data/derived/sparc_five_galaxy_per_bin.csv\"), \\ & mono(\"manual/data/derived/sparc_five_galaxy_per_galaxy.csv\"), \\ & mono(\"dec/engine/sectors.dec\"). $)\n"
+          },
+          {
+            "line": 450,
+            "lines": 1,
+            "sha256": "3dc3e88f34d19196ff4c9a94a7d5b4d2f573e3490478d783d7cfbd5299afef58",
+            "restore": "Bins are excluded only by a predeclared data-quality rule or by a predeclared denominator floor. Across all $209$ positive-$U^(upright(\"obs\"))$ radial bins of the five-galaxy sample (verified per bin by #raw(\"RC-015\") and #raw(\"RC-016\")), the zero-float reference engine (#raw(\"manual/data/boundary_sadar/sparc_pooled_primary_exact.csv\"), vector #raw(\"SD-008\")) evaluates the declared G0 pooled primary score in exact #raw(\"TritWord\")/#raw(\"TritRatio\") arithmetic with zero free halo fitting: $M A P E_U = 26.57055342 \"%\"$ ($230$-digit exact numerator over $228$-digit exact denominator). The four carried declaration-control rows in #raw(\"sparc_declaration_controls.csv\") remain strictly separate legacy comparison records whose variant recipes and aggregation rule are not supplied.\n"
+          },
+          {
+            "line": 671,
+            "lines": 1,
+            "sha256": "b4b4fc3da5944fd8ed2b74dc71b9221275e6417672b20d07144a2434a34cee21",
+            "restore": "== Five-boundary hinge-saturation stepper and SPARC pooled D.E.C. ledger <manual:field-dynamics:dec-run-tumble-stepper>\n"
+          },
+          {
+            "line": 673,
+            "lines": 1,
+            "sha256": "39636212eec103ddcfc6500d0d5395f81d31eef7c04757f635a24e97e0bcdabf",
+            "restore": "#aod-paragraph[Setup and engine verification (#raw(\"RC-041\"), #raw(\"SD-008\")).]\n"
+          },
+          {
+            "line": 678,
+            "lines": 1,
+            "sha256": "6794a98d3b4461438d37a63489198e295f2cbfeed82039d9191bf7e8a3a894ae",
+            "restore": "Vectors #raw(\"RC-041\") (#raw(\"dec_run_tumble_q4_stepper\"), #raw(\"manual/data/boundary_sadar/run_tumble_q4_dec_walk.csv\")) and #raw(\"SD-008\") (#raw(\"sparc_pooled_primary_exact\"), #raw(\"manual/data/boundary_sadar/sparc_pooled_primary_exact.csv\"), backed per bin by #raw(\"RC-015\") and #raw(\"RC-016\")), verified by #raw(\"dec-engine --sector boundary_sadar --verify-vectors --check-zero-float\"), reproduce all $21$ ticks of the $Q_4 arrow.r bb(Z)^3$ run-tumble trace directly from the two-step hinge-saturation slide law ($op(\"adm\") = 0$ after two consecutive same-axis steps forces a tumble onto the next axis, closing back to $0000$ at $t = 16$ with $Q_4 - Q_3 = h_4^2 gt.eq 0$) alongside the declared G0 exact rational $209$-bin SPARC $U = V^2$ pooled primary score in #raw(\"TritWord\")/#raw(\"TritRatio\") arithmetic ($M A P E_U = 26.57055342 \"%\"$ from a $230$-digit numerator over a $228$-digit denominator, zero free halo fitting).\n"
+          },
+          {
+            "line": 715,
+            "lines": 1,
+            "sha256": "ec8c49246e94cecb8e1b523a4370f8943eef31f5873ea4dc8c8294ecdea1156d",
+            "restore": "  caption: [Engine-bound two-step hinge-saturation $Q_4 arrow.r bb(Z)^3$ run-tumble D.E.C. stepper checkpoints (#raw(\"RC-041\")\\; live-filtered from the full $21$-tick #raw(\"run_tumble_q4_dec_walk.csv\")).],\n"
+          }
+        ]
+      },
+      "typst/manual/sections/07_galactic_lensing_plan.typ": {
+        "before": "1c5fff11bd8b08b03212d27f45722bcf366ea80f807fb9aaaac1febafc3f19ba",
+        "after": "f87c195a85070d055868e66984824a1ea19be664145eb0b4ff75463ad60879bd",
+        "reverse": [
+          {
+            "line": 94,
+            "lines": 3,
+            "sha256": "353284861fec3cf482c4dae23d07da31abf1ebe2d081bb13da42576ebc280cf9",
+            "restore": ""
+          },
+          {
+            "line": 258,
+            "lines": 1,
+            "sha256": "7af2d843cff7aa64d63ce7444cacfa2a45f155b80daf309582ba4c5b5f9715c7",
+            "restore": "== Five-boundary concentric lens-shell chiral ray D.E.C. walk <manual:lensing:dec-chiral-ray-walk>\n"
+          },
+          {
+            "line": 260,
+            "lines": 1,
+            "sha256": "d4693b87fdaaadecabdc7735d1c332ba5effda2cb337640d98733c52fa390cbe",
+            "restore": "#aod-paragraph[Setup and engine verification (#raw(\"RC-042\"), #raw(\"RC-020\")).]\n"
+          },
+          {
+            "line": 265,
+            "lines": 1,
+            "sha256": "8cb28cb89a995bb6656e2fb1c36d55479cff684d8bdf8236e774a1065def0eed",
+            "restore": "Vector #raw(\"RC-042\") (#raw(\"dec_lensing_ray_chiral_delta3\"))—archived in #raw(\"manual/data/boundary_sadar/lensing_ray_chiral_dec_walk.csv\") and verified alongside #raw(\"RC-020\") by #raw(\"dec-engine --sector boundary_sadar --verify-vectors --check-zero-float\")—executes the four-shell grazing ray walk ($k = 1 dots.h 4$): every shell satisfies the exact Fractal Field Ring Gate identity $T_k^(times) - T_k^0 = C_k^(times)$ ($7 - 4 = 3$, $11 - 6 = 5$, $3 - 5 = - 2$, $12 - 8 = 4$; $sum_k T_k^(times) = 33$), three active hinge encounters ($k = 1, 2, 4$) flip ray chirality $+ 1 arrow.r - 1 arrow.r + 1 arrow.r - 1$ while shell $k = 3$ preserves $+ 1$, comparator $O_k = (7, 10, 3, 11)$ yields $Delta_Z = (0, 1, 0, 1)$ ($sum m = 2$), and $L 3 slash K 4$ 3D+time-flow inputs remain explicitly held at $B_(upright(\"SWELLS\"))$ (#raw(\"target_quarantined_before_freeze = 1\")) until bound.\n"
+          },
+          {
+            "line": 300,
+            "lines": 1,
+            "sha256": "17a494513f6028f3d25927629fc2a1dd7c0f13d76387f1907c3db051fbed3449",
+            "restore": "  caption: [Engine-bound four-shell galactic lensing FRG cross-return and chiral-flip D.E.C. ledger (#raw(\"RC-042\"), live from #raw(\"lensing_ray_chiral_dec_walk.csv\")).],\n"
+          }
+        ]
+      },
+      "typst/manual/sections/09_prediction_test_fixture_registry.typ": {
+        "before": "ab1bc2582ce2362c7feb195b0077ccbbaf26c415aa52cc1829f23c3dd245d3dd",
+        "after": "0a4c1397b5ccda35df7cce059bc7931d0bc6c1d0a9529f2c4ffc25c926016c3a",
+        "reverse": [
+          {
+            "line": 52,
+            "lines": 1,
+            "sha256": "893743992dec6be79e8dcbd623ec2439f248ef1b99bdfe2443258affdb02f2cc",
+            "restore": "    [Field tunnelling hinge-slide fixture], [D0], [integer fixture fields], [$op(\"adm\")(e_0 ;B bar.v t) = 0$, slide kernel, $rho^D_(omega)$, $T^D_(upright(\"tunnel\"))$], [D.E.C. ledger table],\n"
+          },
+          {
+            "line": 71,
+            "lines": 1,
+            "sha256": "31471f76f90ad80e18beddf48ea32f51b40c9ac3f12354c8f8f7de207f44a2b9",
+            "restore": "    [Boundary-full SADAR & D.E.C. suite], [D0/O0/G0/L0], [5-boundary cavity, $Q_4$ walks, 10-carrier debris, pooled SPARC, balanced-ternary #raw(\"num\") codec, fractal wavelets], [zero-float self-hosted #raw(\"dec\") #raw(\"boundary_sadar\") & #raw(\"cluster_sadar_live_tables\") evaluators (#raw(\"RC-025\")--#raw(\"RC-052\"), #raw(\"SD-007\")--#raw(\"SD-008\"))], [44 CSVs under #aod-raw-wrap(\"manual/data/boundary_sadar\") + #aod-raw-wrap(\"dec/engine/\")],\n"
+          },
+          {
+            "line": 190,
+            "lines": 1,
+            "sha256": "d46fb8a07449602adf4f5f04de47b6be3d522ef7c1d75759505b1962387b2039",
+            "restore": "== Reference-engine golden-vector and D.E.C. CSV master registry <manual:registry:engine-dec-master>\n"
+          },
+          {
+            "line": 192,
+            "lines": 1,
+            "sha256": "a05a97529899d88836d77fa66e692bb4e72a581ba9bf2b8f3bb67cc6bf8cb945",
+            "restore": "All worked examples, rest-energy closures, collision-shedding debris chains, scale-invariant\ncluster-SADAR fixtures, and boundary-audit tables across this manual bind to the sixty\n"
+          },
+          {
+            "line": 194,
+            "lines": 3,
+            "sha256": "5f4fd30a38f081cb24a703450ed408508a5c42dbc666d450021f9bf99aee755e",
+            "restore": "and #raw(\"SD-001\") through #raw(\"SD-008\") ($8$ #raw(\"symbolic_and_display\"))—verified\nacross all $18$ sectors by the self-hosted #raw(\"dec\") reference engine\n(#raw(\"dec-engine --verify-all --verify-vectors --check-zero-float\")),\nbacked by all $44$ deterministic CSVs under #raw(\"manual/data/boundary_sadar/\") ($20$\nfrozen Sector 16 #raw(\"boundary_sadar\") tables plus $24$ live zero-hardcoding Sector 17 #raw(\"cluster_sadar_live_tables\") tables) and the pure-#raw(\"num\")\nmodules under #raw(\"dec/stdlib/\") and #raw(\"dec/engine/\").\n"
+          },
+          {
+            "line": 203,
+            "lines": 1,
+            "sha256": "f4e6f20b4ddb43200427a93ab7bff23ee7260cead8705e6c796351bc20840bf1",
+            "restore": "  caption: [Self-hosted #raw(\"dec\") zero-float reference-engine verification and sixty-vector registry coverage across all eighteen Manual units and eighteen engine sectors.],\n"
+          },
+          {
+            "line": 227,
+            "lines": 1,
+            "sha256": "8436f2e96ae4a4be3b5d2c86be1a868bca252638fee40491640dcadca2c5a1bf",
+            "restore": "  caption: [Live master pure-#raw(\"num\") #raw(\"dec-engine\") $60$-vector golden registry (#raw(\"RC-001\")--#raw(\"RC-052\"), #raw(\"SD-001\")--#raw(\"SD-008\"), live from #raw(\"engine_golden_registry_live.csv\")) across all $18$ sectors and $44$ CSV artifacts under #raw(\"manual/data/boundary_sadar/\").],\n"
+          }
+        ]
+      },
+      "typst/manual/appendices/A_simulation_fixtures_and_tau_prediction_context.typ": {
+        "before": "9652795b4528e07781f92eba81b7153c4fc49de1eae8c116460b5c159b229551",
+        "after": "f7f0816edb7303f4153ac37ce982aa80ed0d575251a3b8da12d6096eb7007807",
+        "reverse": [
+          {
+            "line": 63,
+            "lines": 1,
+            "sha256": "fd53a6a3778aceb3a3799a1d6bdd9aff01fd484398c61e732090b9aa4a90feb0",
+            "restore": "The retained #raw(\"wavelet_shedding_simulation.csv\") fixture supplies $90$ ticks. Specialize the model to retention coefficient $eta_(upright(\"ret\")) = 41 slash 50$, span gain $gamma_(upright(\"span\")) = 11 slash 20$, reclosure fraction $lambda_(upright(\"reclose\")) = 19 slash 50$, and initial burden $P_(- 1) = 0$. The sector verifier #raw(\"dec/engine/sectors.dec\") validates the stored recurrences and summary alongside the plotted lead and lag streams. All stored states are open; the local fraction $R_t$ does not certify a return. Within this declared ninety-tick model, the stipulated scalar $lambda_(upright(\"reclose\")) = 19 slash 50$ certifies neither a native reclosure beat nor an exoshedding ring projection (#mainequation(\"main:eq:shed-continuation-witness\"), #mainequation(\"main:eq:recipient-event-lattice\")). Separately, the frozen inherited Tau ring records (#raw(\"manual/data/derived/tau_ring_diagnostic.csv\") and #raw(\"manual/data/tau/aod_tau_fractal_ring_summary.csv\")) have no authenticated generator in this source tree: the compact $1\":\"2\":\"10$ missing fraction $9 slash 20$ ($0.45$) and the depth-indexed summary value near $23 slash 50$ ($0.46$) remain distinct unmodified records, and any window bit span remains a separate semantic quantity from summed per-lineage closure counts or summed flux totals.\n"
+          },
+          {
+            "line": 110,
+            "lines": 1,
+            "sha256": "ff9b2c7e974412a87f0a3eab812977bd7fc1f15a8560dd5eecc1e324e14aeca7",
+            "restore": "== Five-boundary exact rational cycle-shedding D.E.C. ledger <manual:simfix:exact-rational-dec>\n"
+          },
+          {
+            "line": 116,
+            "lines": 1,
+            "sha256": "3ec29c50efd340379009887261d2525ceea649fcde57a9dc76c6196ebb921316",
+            "restore": "Whereas the retained ninety-tick CSV and immutable summary table above display rounded decimal coordinates (six-decimal CSV entries summarized at three decimal places), the exact rational oracles #raw(\"RC-014\") (single-step algebraic recurrence check from $P_(t - 1) = 1 slash 2$, lead $4 slash 5$, lag $1 slash 5$, and $C_t = 11 slash 20$, yielding span $3 slash 5$, pre-clip $B_t = 37 slash 50$, clipped $P_t = 11 slash 20$, shed $X_t = 19 slash 100$, outward $O_t = 589 slash 5000$, and local $R_t = 361 slash 5000$ with $589 slash 5000 + 361 slash 5000 = 19 slash 100$) and #raw(\"RC-043\") (four-tick chained exact rational summary in #raw(\"manual/data/boundary_sadar/cycle_shedding_exact_rational_summary.csv\"), verified by #raw(\"dec-engine\") #aod-nowrap[#raw(\"--sector\")] #raw(\"boundary_sadar\") #aod-nowrap[#raw(\"--verify-vectors\")] #aod-nowrap[#raw(\"--check-zero-float\")]) evaluate every step without floating-point rounding: $P_t = min (B_t , C_t )$, shedding surplus $X_t = max (0, B_t - C_t )$, outward fraction $O_t = (31 slash 50) X_t$, and local retention $R_t = (19 slash 50) X_t$, satisfying $O_t + R_t = X_t$ identically at every tick. Across the four ticks of #raw(\"RC-043\"), cumulative exact totals are $sum_t X_t = 6447 slash 15625$, outward $sum_t O_t = 199857 slash 781250$ (exact shed share $sum_t O_t slash sum_t X_t = 31 slash 50$), and local retention $sum_t R_t = 122493 slash 781250$ (exact shed share $sum_t R_t slash sum_t X_t = 19 slash 50$).\n"
+          },
+          {
+            "line": 142,
+            "lines": 1,
+            "sha256": "97667f078dd7cf3cb8e5c9fac56e28588c516b6c465c43efa37350a2711ea0bd",
+            "restore": "  caption: [Engine-bound exact rational four-tick cycle-disturbance clipping and $31 slash 50$ versus $19 slash 50$ shedding split D.E.C. ledger (#raw(\"RC-014\"), #raw(\"RC-043\")\\; live from #raw(\"cycle_shedding_exact_rational_summary.csv\")).],\n"
+          }
+        ]
+      },
+      "typst/manual/appendices/B_quarantined_external_comparison.typ": {
+        "before": "1c8d44ac462fe6c5f350450860df529af997dd803b9a1e1ff159bf3c5b0e8de7",
+        "after": "df0ebdf422c0ea443537f5d642d235d7e91606b6610daacd98f875e6de75cee7",
+        "reverse": [
+          {
+            "line": 169,
+            "lines": 1,
+            "sha256": "a0932976dabbb74bbb8f6c1c247b04aef68770c74fd777055d4d111bc58ee35a",
+            "restore": "Using the identical quarantined normalizer $K_(upright(\"ext\")) = h_(upright(\"ext\")) eta_(upright(\"ext\")) slash (10^6 e)$, the reference engine (#raw(\"manual/data/boundary_sadar/rest_energy_sadar_debris_atlas.csv\"), vector #raw(\"SD-007\")) evaluates the exact rational target rates $nu_(x, upright(\"tar\")) = E_x^(upright(\"tar\")) slash K_(upright(\"ext\"))$ across all nine rest-energy target records ($0.000902$, $0.186433$, $3.135255$, $9.315477$, $9.316024$, $9.469905$, $11.071252$, $1.655574$, and $1.657856$ in units of $10^(21) thin upright(\"s\")^(- 1)$ for $e^(-)$, $mu^(-)$, $tau^(-)$, $B^(plus.minus)$, $B^0$, $B_s^0$, $B_c^(plus.minus)$, $p^(+)$, and $n^0$), keeping SI defining constants and CODATA/PDG targets strictly inside $B_(upright(\"ext\"))$.\n"
+          }
+        ]
+      },
+      "typst/manual/appendices/C_3d_coordinate_phase_cycle_delta3_fixture.typ": {
+        "before": "c32b97877030b654920da9218f7a375f571c39e727e89f5bd888c344d99ce998",
+        "after": "fd66e00bba7a882f17d5b584c3749fbdeadfceac43bfeed8e13a905fc51eeed8",
+        "reverse": [
+          {
+            "line": 187,
+            "lines": 1,
+            "sha256": "2746edbc6c118e0cecf1a1f3d6b9594811b6320107eb23c13281693146e705c7",
+            "restore": "The generic coordinate verifier target is\n\n#math.equation(block: true, numbering: none, $ mono(\"dec/engine/sectors.dec\"). $)\n\nInputs are\n"
+          },
+          {
+            "line": 207,
+            "lines": 1,
+            "sha256": "8386f3f8ae2d1d696c72917201936796a9700e5dfd9620eb885290874ec1ce5b",
+            "restore": "== Five-boundary 3D lag-1 trajectory D.E.C. ledger <manual:app-c:dec-lag1-walk>\n"
+          },
+          {
+            "line": 213,
+            "lines": 1,
+            "sha256": "ce22b2663c906c3bbf0b65cbdf0a3df0696d2ef9a9165bba0a9b742fc121752b",
+            "restore": "Vector #raw(\"RC-044\") (#raw(\"manual/data/boundary_sadar/coordinate_phase_3d_dec_walk.csv\"), verified in pure #raw(\"TritWord\")/#raw(\"TritRatio\") arithmetic by #raw(\"dec-engine\") #aod-nowrap[#raw(\"--sector\")] #raw(\"boundary_sadar\") #aod-nowrap[#raw(\"--verify-vectors\")] #aod-nowrap[#raw(\"--check-zero-float\")]) evaluates all eight lag-$1$ lattice steps from $(0, 0, 0)$ to $(6, 5, 5)$ at canonical phase modulus $beta_a = 5$ and default octant bit order #raw(\"msb_x\"), matching Brownian canonical vector #raw(\"RC-012\") (#raw(\"manual/data/brownian/octant_delta3.csv\")) identically. The eight squared lag norms are $Q = (2, 2, 2, 3, 3, 3, 2, 3)$ with $sum Q = 20$, giving exact integer ratios $R_Q = 5 slash 2$, $R_x = 2 slash 5$, $R_y = 7 slash 20$, and $R_z = 1 slash 4$ ($R_x + R_y + R_z = 1$), alongside endpoint chord squared norm $6^2 + 5^2 + 5^2 = 86$. Phase residues $theta = Q mod 5$ realize four counts at $theta = 2$ and four at $theta = 3$, giving $O_theta = (0, 0, 4, 4, 0)$, integer-balanced comparator residuals $Delta_theta^(bb(Z)) = (2, 2, -2, -3, 1)$ (conserving $sum Delta_theta^(bb(Z)) = 0$), and $M_(delta_3 , theta) = 10$. Explicitly contrasting octant bit-order conventions: under canonical Brownian MSB-$x$ ordering $4(a < 0) + 2(b < 0) + (c < 0)$ (#raw(\"RC-012\") and default #raw(\"RC-044\")), step $4$ with $Delta z = (-1, 1, 1)$ maps to octant $4$, producing $O_(upright(\"oct\")) = (6, 0, 1, 0, 1, 0, 0, 0)$, $Delta_(upright(\"oct\"))^(bb(Z)) = (-5, 1, 0, 1, 0, 1, 1, 1)$, and $M_(delta_3 , upright(\"oct\")) = 10$; under explicit run-tumble LSB-$x$ ordering $(a < 0) + 2(b < 0) + 4(c < 0)$ (#raw(\"RC-013\") and #raw(\"octant_bit_order\") $=$ #raw(\"lsb_x\")), step $4$ maps to octant $1$ while step $6$ with $Delta z = (1, -1, 1)$ remains at octant $2$, giving $O_(upright(\"oct\")) = (6, 1, 1, 0, 0, 0, 0, 0)$ and $Delta_(upright(\"oct\"))^(bb(Z)) = (-5, 0, 0, 1, 1, 1, 1, 1)$ with transported $M_(delta_3 , upright(\"oct\")) = 10$.\n"
+          },
+          {
+            "line": 239,
+            "lines": 1,
+            "sha256": "dde1751e344536dd4d0946320722fffb61b70dffb4ace338c356d07c7f1dde89",
+            "restore": "  caption: [Engine-bound eight-step 3D lag-1 lattice displacement, $Q mod 5$ phase residue, and MSB-$x$ (#raw(\"RC-012\")/#raw(\"RC-044\")) versus LSB-$x$ (#raw(\"RC-013\")) octant D.E.C. ledger (live from #raw(\"coordinate_phase_3d_dec_walk.csv\")).],\n"
+          }
+        ]
+      }
+    },
+    "contract_digests": {
+      "contracts/scientific/AWARENESS_ACTIVE_CAUSAL_SPEC.json": {
+        "before": "7e598191b8a6d732daecfa27f1353ab45f7f8c26b33f79fb2f43ad8a40d89003",
+        "after": "b7f48a55342028b49fa57df61c2b826b0204fdc598a8f38d95ada63dd06231f4"
+      },
+      "contracts/scientific/CANONICAL_BINDINGS.json": {
+        "before": "ca861575cc1e7e3ed36ee3c7fb5823db16dfc076ad1d0a741cdd23ce45c89161",
+        "after": "48cf43807f269def729a070dc32ffec689439fbb68229700ec29476454d6e466"
+      },
+      "contracts/scientific/CELL_MAPPING_MATHEMATICAL_BINDINGS.json": {
+        "before": "a480ccbba62f67bd9c2b047cfcae5d990aa6dc9fbd7d7036733259ff8231b65e",
+        "after": "cb4d32a1dd40d424af001dc74586ed90a0a833dc6b6b556ce25e94c23e8a02d0"
+      }
+    },
+    "lettered_plates": {
+      "typst/lib/figures/main/ao_contact_fusion.typ": "19e84bbd1dfea1beb17f24346ffeff6d5a4384a384ee305a7505af85f185056c",
+      "typst/lib/figures/main/ao_motif_tracer.typ": "2ea35e1e67d6056d3c32b96067c9920e329fdbb699ae2d926b39a143ed016baa",
+      "typst/lib/figures/manual/ao_contact_words.typ": "5265c9c515dd81a3f99515417c12f5490251930bce64b2501b65171b142e248b"
+    },
+    "updated_components": {
+      "typst/lib/figures/manual/five_boundary_calculation_spine.typ": {
+        "before": "160655d809309be69649779e2dcb1752b5f5381a62cf215ec47bbdca89f37d74",
+        "after": "18937f90fccfce631fe8a23289bb3321b5692dbd4e735748914a27d69adddda5"
+      },
+      "typst/lib/figures/manual/qext_quarantine_firewall.typ": {
+        "before": "76bfdcf1fc9c9ee4333175ce766993c75a0c76d18f8e2aee3a861e1f16443865",
+        "after": "fbaca42b3260ae603d07818d233505926754d723d64f3dbf0ec42612b96314c4"
+      },
+      "typst/lib/figures/manual/registry_engine_coverage_atlas.typ": {
+        "before": "c5eee188aeb65371c80e9d2cfa9cce55fa7aab27da891524bd2690a22b8a003e",
+        "after": "e5aaf985ec1414bff212c819cf9918324266ae251904194e4ce6a721d8d77fad"
+      }
+    },
+    "registry_sha256": "43fc8aa40e5bf8ddf24b1057c95efe3ba56c07de8061ab0328e4162aa587726c",
+    "figure_inventory_sha256": "7b2d405a856f648706081034005490cde2c17776d67319181fb4af78509d4002",
+    "ordered_peers": {
+      "prior_sha256": "4aa21352e303c7772f41231c4651fa1cab19d0c9675b4c3d5a6ca6bc0e993cd2",
+      "active_sha256": "ccfcdf4be09108fcc73be89ce7348b8ef53948a65d7d90edcad37382dd93ce5d",
+      "inherited": 292,
+      "additions": [
+        [
+          3,
+          [
+            "typst/manual/sections/00_scope.typ",
+            73,
+            "section",
+            "subsec:ao-edge-offers"
+          ]
+        ],
+        [
+          4,
+          [
+            "typst/manual/sections/00_scope.typ",
+            73,
+            "section",
+            "subsec:ao-chain-fusion"
+          ]
+        ],
+        [
+          237,
+          [
+            "typst/manual/sections/02_hydrogen_facing_shell_tests.typ",
+            523,
+            "appendix",
+            "app:cc-framed-spellings"
+          ]
+        ]
+      ]
+    }
   }
 }

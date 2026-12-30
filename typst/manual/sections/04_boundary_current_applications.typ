@@ -73,6 +73,9 @@ The directional SADAR quantity remains
 
 
 
+#aod-paragraph[Two cuts of a wire.]
+Follow the stagger of dwell, earlier bank and current bank. A traversal between distinct terminals has $B_1 J(k)=[v_k]-[v_0]$. Check the signed current on a transverse section for linear lead–lag. Close the wire through a return lead. A tangential traversal now has zero boundary and a marked seam counts one turn. Closing the path preserves a reading at the section even though the terminal difference vanishes. Compare independent and coupled gate totals before assigning rotational moment. An immediate retrace cancels the turn.
+
 == Canonical worked substitution <manual:boundary-current:worked-substitution>
 
 Use the signed moving-boundary calculation
@@ -183,7 +186,7 @@ The local sequence is
 
 Push and pull are signed phase-biased components of the same vector.
 
-In #raw("manual/data/boundary_sadar/scoped_wire_and_moving_boundary_walk.csv") (vector #raw("RC-032")), the reference engine instantiates both boundary laws on explicit $Q_4$ vertex sets: shifting $R(1) = brace.l 0000, 0001, 0010, 0011 brace.r$ to $R(2) = brace.l 0001, 0010, 0011, 0100 brace.r$ realizes $Phi^D_(upright("mov")) = 8 - 3 + 2 = 7$, and a $4$-cut #raw("1:2:6") Dimonhexon walk above a chiral wire segment across cuts $52..55$ yields outward wire/electron fluxes $( + 4, - 4)$, $(0, 0)$ (decoupled cut-$53$ control), $( + 4, - 4)$, and $( + 5, - 5)$, with exact Stokes cancellation $0$ on the enclosing union boundary and cumulative realized response $+ 13$.
+In #raw("manual/data/boundary_sadar/scoped_wire_and_moving_boundary_walk.csv") (vector #raw("RC-032")), the exact calculation instantiates both boundary laws on explicit $Q_4$ vertex sets: shifting $R(1) = brace.l 0000, 0001, 0010, 0011 brace.r$ to $R(2) = brace.l 0001, 0010, 0011, 0100 brace.r$ realizes $Phi^D_(upright("mov")) = 8 - 3 + 2 = 7$, and a $4$-cut #raw("1:2:6") Dimonhexon walk above a chiral wire segment across cuts $52..55$ yields outward wire/electron fluxes $( + 4, - 4)$, $(0, 0)$ (decoupled cut-$53$ control), $( + 4, - 4)$, and $( + 5, - 5)$, with exact Stokes cancellation $0$ on the enclosing union boundary and cumulative realized response $+ 13$.
 
 
 == Audit <manual:boundary-current:falsification>
@@ -211,12 +214,12 @@ both bound histories remain retained.
 
 == Five-boundary moving-boundary Stokes and wire-electron SADAR ledger <manual:wire:dec-moving-boundary>
 
-#aod-paragraph[Setup and engine verification (#raw("RC-032")).]
+#aod-paragraph[Setup and fixture check (#raw("RC-032")).]
 Declare the five-boundary Stokes and scoped encounter chain
 
 #math.equation(block: true, numbering: none, $ B_(upright("wire")) arrow.r B_e arrow.r B_(upright("int")) arrow.r B_(R_1 union R_2) arrow.r B_(upright("ext")). $)
 
-Vector #raw("RC-032") (#raw("scoped_wire_and_moving_boundary"))—archived in #raw("manual/data/boundary_sadar/scoped_wire_and_moving_boundary_walk.csv") and verified by #raw("dec-engine --sector boundary_sadar --verify-vectors --check-zero-float")—executes both the moving-boundary balance $Phi^D_(upright("mov")) = Phi^D_(upright("cross")) - Phi^D_(upright("sweep")) + Phi^D_(upright("shedding")) = 8 - 3 + 2 = 7$ ($eq.not 8$) and the four-cut ($52 dots.h 55$) $1":"2":"6$ electron-above-wire encounter: at coupled cuts $52, 54, 55$ the opposing interface fluxes $( + 4, - 4)$, $( + 4, - 4)$, and $( + 5, - 5)$ cancel identically on $partial (R_(upright("wire")) union R_e ) = 0$ while driving the realized electron current trajectory $4 arrow.r 4 arrow.r 8 arrow.r 13$ (remaining unchanged across uncoupled cut $53$). External physical wire, fluid, or plasma apparatus remains quarantined at $B_(upright("ext"))$ until an explicit acquisition and uncertainty adapter is declared.
+Vector #raw("RC-032") (#raw("scoped_wire_and_moving_boundary"))—archived in #raw("manual/data/boundary_sadar/scoped_wire_and_moving_boundary_walk.csv")—executes both the moving-boundary balance $Phi^D_(upright("mov")) = Phi^D_(upright("cross")) - Phi^D_(upright("sweep")) + Phi^D_(upright("shedding")) = 8 - 3 + 2 = 7$ ($eq.not 8$) and the four-cut ($52 dots.h 55$) $1":"2":"6$ electron-above-wire encounter: at coupled cuts $52, 54, 55$ the opposing interface fluxes $( + 4, - 4)$, $( + 4, - 4)$, and $( + 5, - 5)$ cancel identically on $partial (R_(upright("wire")) union R_e ) = 0$ while driving the realized electron current trajectory $4 arrow.r 4 arrow.r 8 arrow.r 13$ (remaining unchanged across uncoupled cut $53$). External physical wire, fluid, or plasma apparatus remains quarantined at $B_(upright("ext"))$ until an explicit acquisition and uncertainty adapter is declared.
 
 
 #figure(
@@ -267,6 +270,6 @@ Vector #raw("RC-032") (#raw("scoped_wire_and_moving_boundary"))—archived in #r
   ),
 )
   ],
-  caption: [Engine-bound moving-boundary Stokes decomposition and four-cut wire-electron SADAR D.E.C. ledger (#raw("RC-032"), live from #raw("scoped_wire_and_moving_boundary_walk.csv")).],
+  caption: [Retained moving-boundary Stokes decomposition and four-cut wire-electron SADAR d|c ledger (#raw("RC-032"), live from #raw("scoped_wire_and_moving_boundary_walk.csv")).],
 ) <tab:manual-wire-moving-boundary-dec>
 

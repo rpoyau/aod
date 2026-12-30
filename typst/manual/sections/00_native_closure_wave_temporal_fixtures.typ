@@ -6,7 +6,7 @@
 
 #aod-paragraph[Setup and calculation card.]
 Native certificates, scopes, and committed prefixes serve as exact fixture inputs
-under #secref("manual:calculation-spine"): the runner evaluates closure,
+under #secref("manual:calculation-spine"): the trace records closure,
 recurrence, directional contact, and flux outputs against exact rational
 comparators while hostile controls act as falsifiers. Physical input uncertainty
 is uninstantiated, and only the final report demonstration introduces a declared
@@ -31,8 +31,7 @@ cycles—so minimal two-edge and asymmetric four-edge returns carry $(2, 1)$ and
 $(4, 1)$ respectively; the legacy key #raw("phases") avoids an engine-schema
 break and never counts edges, dwell, or Fourier phase.
 
-These records are native exact witnesses or explicitly declared models executed
-by #raw("dec-engine --sector native_closure_wave --check-zero-float") across
+These records are native exact witnesses or explicitly declared models on
 five immutable CSV inputs preserving trace, scope, lineage, exact target, and
 hostile case; a hostile check passes only when the actual law rejects the
 supplied input, and actual outputs are logged separately.
@@ -152,7 +151,7 @@ while return counts use half-open $(u, v]$ with integer cuts and endpoints.
 Lineages keep ancestor identity under fixed relabelling, outer certificates carry
 admitted inner waves and scope maps, and controls reject substituted ancestors,
 missing fold provenance, unrelated-scale pivots, malformed windows, and fractional
-cuts (#raw("dec-engine --sector native_closure_wave --check-zero-float")).
+cuts.
 
 At the calibrated report boundary, the emitter/mirror record sets
 $N = Delta upright("bip")_(upright("return"))$ and $x^(upright("mir")) = N n$,
@@ -356,8 +355,7 @@ completing recipient closure prior to emission, substituting a boolean for a
 closure certificate, claiming beats from surplus/replay/origin/mismatched scope,
 reusing an inner return ID as an outer beat, and evaluating $op("biz")^(T F)$
 with $q_r = 0$, aliases, or a single contact (declared finite-model fixtures
-validate registry consistency rather than absent external traces). Execute
-#raw("dec-engine --sector wavelet_si_alignment --check-zero-float").
+test the internal consistency of the retained registry).
 
 
 #aod-provenance[#mainequation("main:eq:first-anchor")\; #mainequation("main:eq:atomic-h1")\;
@@ -376,8 +374,8 @@ validate registry consistency rather than absent external traces). Execute
 == Five-boundary $Q_4$ D.E.C. closure, beat, and fold walk <manual:m1:dec-closure-walk>
 
 On subcomplex $R_(upright("cl")) = brace.l 0000, 0001, 0011 brace.r subset V(Q_4)$,
-vector #raw("RC-033") (#raw("manual/data/boundary_sadar/native_closure_wave_dec_walk.csv"),
-verified by #raw("dec-engine --sector boundary_sadar --verify-vectors --check-zero-float")) executes the eight-stage
+vector #raw("RC-033") (#raw("manual/data/boundary_sadar/native_closure_wave_dec_walk.csv"))
+traces the eight-stage
 D.E.C. witness across
 $B_(upright("monon")) arrow.r B_(upright("asym")) arrow.r B_(upright("wave")) arrow.r B_(upright("fold")) arrow.r B_(upright("harm"))$
 (#figref("fig:manual-native-closure-q4-walk"),
@@ -410,7 +408,7 @@ $0 slash 1$ without certifying closure ($M 6$).
   size: 7.5pt,
   inset: (x: 3.2pt, y: 3.5pt),
   headers: (
-    [Stage], [Scope $B$], [$v arrow.r v_e$], [Slot / $sigma$], [$w$], [$P(e;B)$], [D.E.C. audit outcome],
+    [Stage], [Scope $B$], [$v arrow.r v_e$], [Slot / $sigma$], [$w$], [$P(e;B)$], [d|c audit outcome],
   ),
   cells: (
     (kind: "raw-wrap", col: "step_id"),
@@ -423,5 +421,5 @@ $0 slash 1$ without certifying closure ($M 6$).
   ),
 )
   ],
-  caption: [Engine-bound eight-stage $Q_4$ D.E.C. closure, beat, fold, and $bb(Z)_4$ harmonic ledger (#raw("RC-033"), all rows admissible $op("adm") = 1$, live from #raw("native_closure_wave_dec_walk.csv")).],
+  caption: [Retained eight-stage $Q_4$ D.E.C. closure, beat, fold, and $bb(Z)_4$ harmonic ledger (#raw("RC-033"), all rows admissible $op("adm") = 1$, live from #raw("native_closure_wave_dec_walk.csv")).],
 ) <tab:manual-native-closure-dec-walk>

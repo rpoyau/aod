@@ -164,27 +164,23 @@ $0.002 thin upright("Hz")$ #aod-cite("hellwig-hydrogen-1970") also provide a
 single-quantity moment example: treating the reported value as its mean, the identity map
 retains variance $1 slash 250000 thin upright("Hz")^2$ without reconstructing component
 covariance or a probability distribution. These routes and reduction controls are
-reproduced by #raw("dec-engine") #raw("--sector") #raw("experimental_comparison")
-#raw("--check-zero-float") from
+specified in
 #raw("manual/data/experimental_comparison/experimental_input_comparison.json").
 
 
 #aod-paragraph[Falsification: execution checks and mutation guards.]
-Running #raw("dec-engine --sector mapping_error --check-zero-float") verifies
-#raw("manual/data/mapping_error/mapping_error.json"). The test suite mutates source
+Check the records in #raw("manual/data/mapping_error/mapping_error.json"). Vary source
 payloads, input values, upstream execution digests, parameter origins, dimensions, domain
 bounds, projection claims, covariance matrices, missing error components, and purported
-physical completion, executing the affected validator on every mutation with identical
-guards active across self-hosted #raw("dec") runs.
+physical completion. Reject each mutation under the original domain and provenance rules.
 
 
 == Five-boundary provenance DAG and exact joint-law variance ledger <manual:m3-maps:dec-joint-laws>
 
 Across the five-boundary stack
 $B_(upright("src")) arrow.r B_(upright("map")) arrow.r B_(upright("joint")) arrow.r B_(upright("role")) arrow.r B_(upright("ext"))$,
-vector #raw("RC-036") (#raw("manual/data/boundary_sadar/typed_map_joint_law_ledger.csv"),
-verified by #raw("dec-engine") #raw("--sector") #raw("boundary_sadar")
-#raw("--verify-vectors") #raw("--check-zero-float")) compiles the
+vector #raw("RC-036") (#raw("manual/data/boundary_sadar/typed_map_joint_law_ledger.csv"))
+gives the
 exact rational means, exact pushforward variances, and naive first-order linearized
 variances across all five nonlinear and shared-disturbance fixtures (#tabref("tab:manual-typed-map-joint-laws")),
 while deduplicating diamond provenance ($x = 3 arrow.r 6 arrow.r 12$ retains one unique

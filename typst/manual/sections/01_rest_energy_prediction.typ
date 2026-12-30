@@ -273,13 +273,12 @@ calibration is explicitly bound.
 
 == Boundary-full SADAR rest-energy closures and collision-shedding debris <manual:rest:boundary-sadar-debris>
 
-#aod-paragraph[Setup and engine verification.]
+#aod-paragraph[Setup and fixture check.]
 All ten rest-energy and collision-shedding debris carriers in
 #tabref("tab:manual-ao-field-value-table") and
 #secref("manual:tritrioseptyro-higgs-support-fixture") execute in pure zero-float
 #raw("TritWord")/#raw("TritRatio") arithmetic without hardcoded winners or asserted
-slot literals via the #raw("boundary_sadar") sector
-(#raw("dec-engine --sector boundary_sadar --verify-vectors --check-zero-float")) across vectors #raw("RC-027")
+slot literals on the #raw("boundary_sadar") vectors #raw("RC-027")
 (#raw("sadar_pp_tau_five_boundary")), #raw("RC-028")
 (#raw("sadar_hadron_debris_and_higgs_saddle")), #raw("RC-029")
 (#raw("sadar_rest_energy_atlas")), and quarantined external target-rate verification
@@ -339,7 +338,7 @@ into four boundary classes (Figure #bare-ref("fig:manual-collision-debris-feynm
   ),
 )
   ],
-  caption: [Engine-bound five-boundary SADAR competition table (#raw("RC-027"), live from #raw("manual/data/boundary_sadar/tau_five_boundary_sadar_trace.csv")).],
+  caption: [Retained five-boundary SADAR competition table (#raw("RC-027"), live from #raw("manual/data/boundary_sadar/tau_five_boundary_sadar_trace.csv")).],
 ) <tab:manual-tau-five-boundary-trace>
 
 
@@ -518,6 +517,11 @@ For #mainequation("main:eq:shedding-route-partition") start two independent accu
 
 #aod-paragraph[Falsification.]
 For #mainequation("main:eq:cadence-ratio") require repeated reference contacts and distinct certified reclosures of both the emitting parent and the same identified recipient within one common window. Pair the ancestry at emission through seating and later return. Only then, with positive denominator, take $op("biz")_(tau bar.v p)^(T F)(omega)=Delta op("bip")_tau / Delta op("bip")_p$. The #trace.raw.len()-position cascade leaves this forward rest cadence unbound. Neither the support comparison nor a separate reference run can complete that window. No external target enters any of these operations.
+
+#aod-paragraph[Rotational coordinate of the debris.]
+Keep the same RC-027 denominator at each cut. The internal $13/50$ carries its handedness at the parent. Within the escaping $37/50$, the seated $19/50$ can carry a new circuit only on a witnessed shell return. For the open $31/50$ record a tangential crossing on $Gamma_3$ with signed unit $u$. Its outward recoil on $A,B,A union B$ is $(u,-u,0)$. Given a common unit for all escaping slots in that branch, the missing partner contributes $-(37/50)(31/50)u$ on the original normalization. This conditional angular balance retains the missing burden with $X_"open"$ and $Delta op("bip")_"local"=0$.
+
+Test axial stagger of $0_D$ and $(E,X)$ on an open recoil track with $B_1 J(k) eq.not 0$ and $J(omega) eq.not 0$. To assign orbital moment require a closed tangential chain, positive cycle rank, signed turns and nonzero cross-return excess on that very shell. The 28 positions alone leave both this assignment and $op("biz")_(tau bar.v p)^(T F)$ unbound. Reversing the seam reverses the signed reading at fixed rotor weights.
 
 == Electron external map <manual:rest:electron-external-map>
 

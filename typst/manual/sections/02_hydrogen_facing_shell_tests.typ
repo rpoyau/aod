@@ -1,4 +1,4 @@
-// Native Typst authority for Manual §10: hydrogen-facing shell tests, exact rational series (RC-031), and concentric shell wavelet D.E.C. ledger (RC-039).
+// Native Typst authority for Manual §10: hydrogen-facing shell tests, exact rational series (RC-031), and concentric shell wavelet d|c ledger (RC-039).
 #import "../preamble.typ": *
 
 = Hydrogen-facing Shell Tests <manual:hydrogen-shell-tests>
@@ -6,7 +6,7 @@
 
 #aod-paragraph[Setup and calculation card.]
 The declared signed shell ladder generates exact zero-float D0 rational transition
-differences and within-series ratios verified independently by reference-engine vectors
+differences and within-series ratios verified independently by retained vectors
 #raw("RC-031") (#raw("hydrogen_shell_exact_series.csv")) and #raw("RC-039")
 (#raw("hydrogen_shell_dec_transitions.csv")) across the Lyman, Balmer, and Paschen
 series before any external constant or scale enters. Carried wavelength, frequency, and
@@ -178,8 +178,8 @@ Thus the A$Omega$-internal pressure ratio $R_(upright("series")) = cal(R)_(n arr
 compares directly against the measured inverse-wavelength ratio
 $cal(R)^(lambda ,upright("tar"))_(n arrow.r m)$, while its reciprocal
 $lambda_n slash lambda_(m + 1) = 1 slash R_(upright("series")) lt.eq 1$ records the
-dimensionless wavelength contraction across the wavelet D.E.C. ledger below.
-External frequency-coordinate and energy export remain downstream. The reference engine
+dimensionless wavelength contraction across the wavelet d|c ledger below.
+External frequency-coordinate and energy export remain downstream. The exact calculation
 (#raw("manual/data/boundary_sadar/hydrogen_shell_exact_series.csv"), vector
 #raw("RC-031")) evaluates all Lyman ($m = 1$), Balmer ($m = 2$), and Paschen ($m = 3$)
 transitions in reduced exact rational arithmetic prior to quarantined NIST-ASD
@@ -303,16 +303,16 @@ The ratio audits in #tabref("tab:manual-hydrogen-pressure-ratios"), #tabref("tab
 
 
 
-== Five-boundary concentric shell transition and wavelet D.E.C. ledger <manual:hydrogen:dec-wavelet-transitions>
+== Five-boundary concentric shell transition and wavelet d|c ledger <manual:hydrogen:dec-wavelet-transitions>
 
-#aod-paragraph[Setup and engine verification (#raw("RC-039")).]
+#aod-paragraph[Setup and fixture check (#raw("RC-039")).]
 Declare the concentric shell-hierarchy boundary stack separating D0 exact rational shell
 ratios from quarantined NIST-ASD wavelength targets:
 
 #math.equation(block: true, numbering: none, $ B_(upright("core")) arrow.r B_(S_n) arrow.r B_(S_m) arrow.r B_(upright("sensor")) arrow.r B_(upright("ext")) = sans("Q")_(upright("ext")). $)
 
 Vector #raw("RC-039") (#raw("dec_hydrogen_shell_wavelet_step")) is verified alongside
-#raw("RC-031") by #raw("dec-engine --sector boundary_sadar --verify-vectors --check-zero-float") against
+#raw("RC-031") against
 #raw("manual/data/boundary_sadar/hydrogen_shell_dec_transitions.csv"). It evaluates exact
 dimensionless shell-step pressure differences $Delta hat(P)_(n arrow.r m) = 1 slash m^2 - 1 slash n^2$,
 baseline-normalized series ratios
@@ -355,7 +355,7 @@ Rydberg constant.
   ),
 )
   ],
-  caption: [Engine-bound exact rational hydrogen shell-transition and wavelet series D.E.C. ledger (#raw("RC-039"), live from #raw("hydrogen_shell_dec_transitions.csv")).],
+  caption: [Retained exact rational hydrogen shell-transition and wavelet series d|c ledger (#raw("RC-039"), live from #raw("hydrogen_shell_dec_transitions.csv")).],
 ) <tab:manual-hydrogen-dec-transitions>
 
 
@@ -518,6 +518,130 @@ identical committed-edge streams (#raw("byte_for_byte_identical = 1"), and $0$ b
   caption: [Quarantined $B_(upright("ext")) = sans("Q")_(upright("ext"))$ H/D/T maser reference table separating Coord-0 seat syntax from species counts (#raw("RC-049"), live from #raw("coord0_hdt_qext_maser_comparison.csv")).],
 ) <tab:manual-coord0-hdt-qext-maser>
 
+
+#aod-paragraph[Setup. Two orders at one inventory.]
+Take one prepared, aligned frame from #mainappendix("main:app:cc-framed-spellings"). Fix outward orientation, left origin, delivery after the final site, full presence and common lineage through opening, bodies and ending. The earlier bank is present dwell throughout. The current bank begins with #raw("211311614") and ends with #raw("165"). Between these put the first spellings of the Tritrio $P$, Tetratrio $N$ and Dimon $D$. Each body carries its own ordered contact positions. A d|c reader counts the first two kinds as $(Z,N)$ and the last as the neutral complement. These names describe the preparation after the trace.
+
+#aod-paragraph[Derivation. From sites to rails.]
+Expand each digit into its ordered triple. Recover the octal word from the triples. For a second, independently declared encoding, read successive site pairs as $4 a+b$ with $0_D,+,-,0_H$ assigned $0,1,2,3$. Fill a final vacant low pair with zero. The earlier bank takes one zero per triple or per pair respectively. Retain that length and the frame even when the digits coincide.
+
+#let triples = ("000","0−+","+0−","−+0","+−0","−0+","0+−")
+#let bodies = (P:"123241323412324", N:"12324132341232413234", D:"124134")
+#let rail = ("0","+","−","H")
+#let hexpair(t) = {
+  let z = t + if calc.odd(t.len()) {(0,)} else {()}
+  range(0,z.len(),step:2).map(i=>upper(str(4*z.at(i)+z.at(i+1),base:16))).join()
+}
+#let encode(s) = {
+  let sites = s.clusters().map(c=>triples.at(int(c))).join().clusters()
+  let t = sites.map(c=>rail.position(x=>x==c))
+  let oct = range(0,t.len(),step:3).map(i=>str(triples.position(x=>x==sites.slice(i,i+3).join()))).join()
+  let hex = hexpair(t)
+  let back = hex.clusters().map(c=>{
+    let h = int(c,base:16)
+    (calc.quo(h,4),calc.rem(h,4))
+  }).flatten()
+  assert(oct==s and back.slice(0,t.len())==t)
+  assert(calc.even(t.len()) or back.last()==0)
+  let mirror = t.map(a=>(0,2,1,3).at(a))
+  let opposite = s.clusters().map(d=>triples.at(if d=="0" {0} else {7 - int(d)})).join().clusters()
+  assert(mirror.map(a=>rail.at(a))==opposite)
+  (oct:oct, hex:hex, n:t.len())
+}
+#assert(hexpair((1,0,2,3))=="4B")
+#let trace(order, sense) = {
+  let letters = order.clusters()
+  let parts = letters.map(x=>bodies.at(x))
+  let x = encode("211311614"+parts.join()+"165")
+  let e = encode("0"*x.oct.len())
+  let count(c) = letters.filter(v=>v==c).len()
+  let z = count("P")
+  let n = count("N")
+  assert(count("D")==z and e.n==x.n)
+  let m = letters.len()
+  let inner = range(1,m).filter(i=>(parts.at(i - 1).len(),parts.at(i).len())==(15,20))
+  let gates = (0,)+inner+(m,)
+  let edges = 2*m+gates.len()
+  let rank = edges - 2*(m+1)+1
+  let path = (0,)
+  for i in range(1,m+1) {
+    path.push(i)
+    if i in inner { path += (m+1+i,i) }
+  }
+  path += range(m+1,2*m+2).rev()+(0,)
+  if sense < 0 {path = path.rev()}
+  let steps = path.slice(0,-1).zip(path.slice(1))
+  let wind = steps.map(e=>if e==(0,1) {1} else if e==(1,0) {-1} else {0}).sum()
+  let rho = steps.len()
+  let l = 6
+  let q = calc.max(0,rho - l)
+  let admitted = calc.min(rho,l)
+  assert(admitted+q==rho and rank==1+inner.len() and path.first()==path.last() and wind==sense)
+  (order:order, z:z, n:n, current:x, earlier:e, rungs:gates, path:path, rank:rank, q:q, w:wind, admitted:admitted)
+}
+#let runs = ("PD","PND","PNND","PPNDD","PPNNDD","NPD").map(s=>trace(s,if s.starts-with("N") {-1} else {1}))
+#let iso = runs.at(1)
+#let alt = runs.last()
+#assert((iso.z,iso.n)==(alt.z,alt.n) and iso.current.oct!=alt.current.oct)
+#assert(iso.rank!=alt.rank and iso.q!=alt.q and iso.w!=alt.w)
+#assert(trace(alt.order,1).w==iso.w)
+#let species(r) = [#super(str(r.z+r.n))#(if r.z==1 {"H"} else {"He"})]
+
+#aod-paragraph[Specialization. A returned ladder.]
+For $m$ bodies place two tracks of $m+1$ vertices along the seam. Join corresponding ends. In this finite preparation add an internal rung at each ordered contact of a 15-digit body followed by a 20-digit body. This incidence is declared with the frame. At fixed order, erasing a rung changes the preparation. Take the forward track out and the other back, crossing each inner rung and returning immediately once on the way out. For the last preparation reverse the whole traversal. Mark the first forward edge as positive. Its net count gives $W$. The connected graph has $beta_1=|E|-|V|+1$.
+
+Take unit participation per step, $C_3=1$ and $L=6$. Counting the two end crossings and both traversals of each of the $h$ inner rungs gives $rho^D=2 m+2+2 h$ and $Q^D=max(0,rho^D-6)$. The table gives the exact extent per bank and both spelling lengths.
+
+#align(center)[
+  #set text(size: 9pt)
+  #table(columns: 8, align: center, stroke: none, inset: (x:5pt,y:3pt),
+    table.hline(), table.header([Reading],[Order],[Sites],[Octal],[Hex],[$beta_1$],[$Q^D$],[$W$]), table.hline(stroke:0.4pt),
+    ..runs.map(r=>(species(r),raw(r.order),str(r.current.n),str(r.current.oct.len()),str(r.current.hex.len()),str(r.rank),str(r.q),str(r.w))).flatten(),table.hline())
+]
+These are the full current-bank words for the two #raw("1;1") readings. Decode with the extent above and retain the two sets of rungs separately.
+#align(center)[
+  #set text(size: 8.6pt)
+  #table(columns: 3, align: (left,left,left), stroke: none, inset: (x:4pt,y:3pt),
+    ..(iso,alt).map(r=>(raw(r.order), [octal], raw(r.current.oct),[],[hex],raw(r.current.hex))).flatten())
+]
+
+#block(breakable: false)[
+  #include "../../lib/figures/manual/ao_contact_words.typ"
+  #align(center)[#text(size: 9pt)[*Figure C.* One frame, two contact orders. A return certifies capture and a positive surplus opens four routes.]]
+]
+
+#aod-paragraph[Formation and release.]
+Read $P D$ with an admitted incoming $N$ between the two bodies. One flip gives the contact. Retain the parental returns, the routed external contribution, its admitted lift and the later independent perimeter certificate to read capture as $P N D$. Repeat between $N$ and $D$ to reach $P N N D$. Adding a second $P$ with its neutral complement gives the helium preparations. The shared opening and ending occur once. These are conditional histories at a specified boundary.
+
+For the first returned #raw("1;1") circuit assign one unit to each of two independent gate sums and one unit to a single witnessed cross-return with unit multiplier. The independent and coupled totals are
+#let gates = (1,1)
+#let total(c) = gates.sum()+c.sum()
+#let coupled = total((1,))
+#let independent = total((0,))
+#independent and #coupled. Removing that pair gives #total((0,)) at unchanged winding. On nested heavy-metal shells repeat the seam and excess tests at each aperture. The $S_3$-octal sign mirror exchanges the $C_6$ chiral triads at fixed spatial order. It changes intrinsic handedness. Reversing the spatial walk exchanges orbital signs at fixed contact word.
+
+Choose closure capacity five against the admitted burden of this circuit. Read the following four continuations independently. Assign a released unit to its first witnessed destination in each disjoint case. A retained internal change at fixed outer root can connect isomers. A lifted escaping packet proposes a daughter in emission or decay. A routed peer exchange rearranges the receiving shell. The missing partner in a $beta$ channel carries the open balance pending return.
+
+#let chord(p,c,route) = {
+  let x = calc.max(0,p - c)
+  if x==0 { return none }
+  let voices = range(4).map(i=>if i==route {x} else {0})
+  assert(voices.sum()==x)
+  (amount:x, voices:voices)
+}
+#let releases = range(4).map(i=>chord(iso.admitted,5,i))
+#assert(chord(iso.admitted,iso.admitted,0)==none)
+#metadata((task13:"contacts", runs:runs, independent:independent, coupled:coupled, releases:releases))
+#align(center)[
+  #set text(size: 9pt)
+  #table(columns:6, align:center, stroke:none, inset:(x:5pt,y:3pt),
+    table.hline(),table.header([Return or route],[$X_"shed"$],[$X_"endo"$],[$X_"exo"$],[$X_"redir"$],[$X_"open"$]),table.hline(stroke:0.4pt),
+    ..releases.enumerate().map(((i,r))=>(("internal","daughter","peer","pending").at(i),str(r.amount),..r.voices.map(str))).flatten(),table.hline())
+]
+The four normalized voices give $bold(chi)_"shed"$ for positive surplus. At matching capacity the chord stays unbound. The actual split of a mixed release requires each routed amount. The measured comparison and the RC-050 rotor keep their own scopes.
+
+#aod-paragraph[Falsification.]
+Give both orders the same positive orientation. The rung and overhang differences persist while the winding difference disappears. Suppress the cross-return and the orbital test fails. Thus the frame, ordered incidence, traversal and return each supply information beyond the inventory. Isomer here means a distinct retained arrangement at fixed counts. A claim about a physical level, lifetime or capture rate would require an observation map and an independent comparison.
 
 == Tetratrion-to-Tritrion $3":"4 arrow.r 3":"3$ decay, photon/neutrino channel partition, and n / H / D / T stability <manual:hydrogen:tetratrion-decay-hdt-stability>
 

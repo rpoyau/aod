@@ -226,7 +226,7 @@ Declare the five-boundary solar observable-map stack separating the three distin
 
 #math.equation(block: true, numbering: none, $ B_(upright("Sun")) arrow.r (B_(upright("Hg")) , B_(upright("bend")) , B_(upright("red")) ) arrow.r B_(upright("gate")) arrow.r B_(upright("O0")) arrow.r B_(upright("ext")). $)
 
-Vector #raw("RC-040") (#raw("dec_solar_o0_boundary_audit"))—archived in #raw("manual/data/boundary_sadar/solar_o0_boundary_dec_audit.csv") and verified by #raw("dec-engine --sector boundary_sadar --verify-vectors --check-zero-float")—audits the exact rational observable-map residuals across $B_(upright("Hg"))$ (closed orbital return shell), $B_(upright("bend"))$ (open grazing ray chord), and $B_(upright("red"))$ (radial potential climb window) while certifying #raw("native_sadar_evaluated = 0") and locking every row behind #raw("HOLD_MISSING_NATIVE_SOLAR_PRODUCER") so O0 observable-map arithmetic is never misrepresented as a native solar derivation.
+Vector #raw("RC-040") (#raw("dec_solar_o0_boundary_audit"))—archived in #raw("manual/data/boundary_sadar/solar_o0_boundary_dec_audit.csv")—audits the exact rational observable-map residuals across $B_(upright("Hg"))$ (closed orbital return shell), $B_(upright("bend"))$ (open grazing ray chord), and $B_(upright("red"))$ (radial potential climb window) while certifying #raw("native_sadar_evaluated = 0") and locking every row behind #raw("HOLD_MISSING_NATIVE_SOLAR_PRODUCER") so O0 observable-map arithmetic is never misrepresented as a native solar derivation.
 
 
 #figure(
@@ -259,11 +259,14 @@ Vector #raw("RC-040") (#raw("dec_solar_o0_boundary_audit"))—archived in #raw("
   ),
 )
   ],
-  caption: [Engine-bound exact rational solar O0 observable-map residual and missing-producer gate ledger (#raw("RC-040"), live from #raw("solar_o0_boundary_dec_audit.csv")).],
+  caption: [Retained exact rational solar O0 observable-map residual and missing-producer gate ledger (#raw("RC-040"), live from #raw("solar_o0_boundary_dec_audit.csv")).],
 ) <tab:manual-solar-dec-boundary-audit>
 
 
 == Scale-invariant planetary rings and star-system concentric orbital shells <manual:solar:rings-and-star-orbits>
+
+#aod-paragraph[Orbital test.]
+Mark a meridian on each nested ring of aperture $L$. Keep the orientation and count crossings with their traversal signs. On the complete return compare the resulting $W$ with $B_1 J(k)=0$, $beta_1 gt.eq 1$ and $T_k^times-T_k^0 eq.not 0$ on the same ring. A partial arc leaves two endpoints. A cadence or radius fitted to the same arc leaves the orbital test open. Reversing the traverse exchanges the orbital sign at fixed intrinsic handedness.
 
 #aod-noteblock("Support-class boundary (conditional D0 cadence-shell fixture vs. O0 solar records)")[The carried perihelion, light-bending, and redshift records above remain locked in support class O0 under #raw("HOLD_MISSING_NATIVE_SOLAR_PRODUCER") (#raw("RC-040")). The subsection below evaluates a distinct, conditional D0 algebraic fixture (#raw("RC-051")) on declared Ditrion $3":"2$ ($R D = 21$) enclosures $L = 6 dots.h 12$ and declared rational cadence pairs under #mainsection("main:subsec:packet-shell-kick-reflection") without altering or promoting any O0 gate or claiming independent ephemeris derivation.]
 
@@ -276,7 +279,7 @@ Conditionally on two nested concentric shells $(r_(upright("in")), r_(upright("o
 
 #math.equation(block: true, numbering: none, $ (r_(upright("out")) / r_(upright("in")))^3 = (op("biz")^(T F)_(upright("in") bar.v upright("out")))^2 = p^2 / q^2, $)
 
-so zero floats and zero irrational radicals enter the native D.E.C. audit. Vector #raw("RC-051") (#raw("dec_scale_invariant_rings_and_star_orbits"))—materialized live in #raw("manual/data/boundary_sadar/scale_invariant_rings_and_star_orbits.csv") and verified by #raw("dec-engine --sector cluster_sadar_live_tables --verify-vectors --check-zero-float")—evaluates the Ditrion ($R D = 21$) enclosure sweep $C_6 dots.h C_(12)$ alongside declared Rank $r = 1$ Saturnian ring / Galilean moon cadence ratios and Rank $r = 2$ Kirkwood gap ($3 : 1$, $5 : 2$, $7 : 3$, $2 : 1$) and planetary cadence ratios (Jupiter--Saturn $5 : 2$, Neptune--Pluto $3 : 2$, Earth--Venus $13 : 8$).
+so zero floats and zero irrational radicals enter the native d|c audit. Vector #raw("RC-051") (#raw("dec_scale_invariant_rings_and_star_orbits"))—materialized live in #raw("manual/data/boundary_sadar/scale_invariant_rings_and_star_orbits.csv")—evaluates the Ditrion ($R D = 21$) enclosure sweep $C_6 dots.h C_(12)$ alongside declared Rank $r = 1$ Saturnian ring / Galilean moon cadence ratios and Rank $r = 2$ Kirkwood gap ($3 : 1$, $5 : 2$, $7 : 3$, $2 : 1$) and planetary cadence ratios (Jupiter--Saturn $5 : 2$, Neptune--Pluto $3 : 2$, Earth--Venus $13 : 8$).
 
 
 #figure(
@@ -331,7 +334,7 @@ so zero floats and zero irrational radicals enter the native D.E.C. audit. Vecto
   ),
 )
   ],
-  caption: [Rank $r = 1$ planetary-ring / Galilean-moon shells and Rank $r = 2$ star-system Kirkwood gaps and concentric orbital shells evaluated by the exact radical-free cadence-shell law $(r_(upright("out"))/r_(upright("in")))^3 = (upright("biz")^(T F))^2$ (#raw("RC-051"), live from #raw("scale_invariant_rings_and_star_orbits.csv")).],
+  caption: [Rank $r = 1$ planetary-ring / Galilean-moon shells and Rank $r = 2$ star-system Kirkwood gaps and concentric orbital shells evaluated with the exact radical-free cadence relation $(r_(upright("out"))/r_(upright("in")))^3 = (upright("biz")^(T F))^2$ (#raw("RC-051"), live from #raw("scale_invariant_rings_and_star_orbits.csv")).],
 ) <tab:manual-rings-and-star-orbits-shells>
 
 #figure(
@@ -342,7 +345,7 @@ so zero floats and zero irrational radicals enter the native D.E.C. audit. Vecto
 ) <fig:manual-rings-and-star-orbits-shells>
 
 #aod-paragraph[Falsification and provenance.]
-Any uniform odd enclosure $C_(2 k + 1)$ yielding $X_(upright("shed")) = 0$ without an external balancing boundary, or any Rank $r in {1, 2}$ cadence pair violating $(r_(upright("out"))/r_(upright("in")))^3 = (upright("biz")^(T F))^2$ with non-zero exact rational residual, fails #raw("RC-051") under both reference engines. External planetary semi-major axis catalogs (e.g., JPL ephemerides) enter only downstream through quarantined comparison $sans("Q")_(upright("ext"))$ and never overwrite the exact native cadence integers.
+Any uniform odd enclosure $C_(2 k + 1)$ yielding $X_(upright("shed")) = 0$ without an external balancing boundary, or any Rank $r in {1, 2}$ cadence pair violating $(r_(upright("out"))/r_(upright("in")))^3 = (upright("biz")^(T F))^2$ with non-zero exact rational residual, fails #raw("RC-051") at this cut. External planetary semi-major axis catalogs (e.g., JPL ephemerides) enter only downstream through quarantined comparison $sans("Q")_(upright("ext"))$ and never overwrite the exact native cadence integers.
 
 #aod-provenance[#mainsection("main:subsec:packet-shell-kick-reflection")\;
 #mainequation("main:eq:scale-invariant-cadence-shell-law")\;

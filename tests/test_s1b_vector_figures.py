@@ -118,20 +118,20 @@ def test_s1b_figure_inventory_complete_and_historical_rasters_retained():
     assert summary["total_active_rasters"] == 34
     assert summary["main_rasters"] == 6
     assert summary["manual_rasters"] == 28
-    assert summary["authored_native_vector"] == 33
-    assert summary["total_vector_figures"] == 67
+    assert summary["authored_native_vector"] == 36
+    assert summary["total_vector_figures"] == 70
     assert summary["DATA_BACKED_VERIFIED"] == 42
-    assert summary["CONCEPTUAL_SCHEMATIC"] == 25
+    assert summary["CONCEPTUAL_SCHEMATIC"] == 28
     assert summary["UNRESOLVED_RETAINED"] == 0
     assert summary["converted_vector"] == 34
     assert summary["retained_raster"] == 0
 
     figs = inv["figures"]
-    assert len(figs) == 67
-    assert sum(1 for f in figs if f["surface"] == "main") == 15
-    assert sum(1 for f in figs if f["surface"] == "manual") == 52
+    assert len(figs) == 70
+    assert sum(1 for f in figs if f["surface"] == "main") == 17
+    assert sum(1 for f in figs if f["surface"] == "manual") == 53
     assert sum(1 for f in figs if f["provenance_class"] == "DATA_BACKED_VERIFIED") == 42
-    assert sum(1 for f in figs if f["provenance_class"] == "CONCEPTUAL_SCHEMATIC") == 25
+    assert sum(1 for f in figs if f["provenance_class"] == "CONCEPTUAL_SCHEMATIC") == 28
 
     seen_slugs = set()
     seen_labels = set()
@@ -164,9 +164,17 @@ def test_s1b_figure_inventory_complete_and_historical_rasters_retained():
 
         # Section file binds this component via #include and preserves the exact <label>
         sec_text = (ROOT / f["typst_section"]).read_text(encoding="utf-8")
-        assert f"<{f['label']}>" in sec_text
+        if f["label"] in ("Figure A", "Figure B", "Figure C"):
+            # Lettered plates have no counter or anchor in the numbered registries.
+            assert sec_text.count(f"*{f['label']}.*") == 1
+            assert f["provenance_class"] == "CONCEPTUAL_SCHEMATIC"
+            assert f["caption_excerpt"] in sec_text
+            assert hashlib.sha256(f["caption_excerpt"].encode()).hexdigest() == f["caption_sha256"]
+        else:
+            assert f"<{f['label']}>" in sec_text
         assert Path(f["target_typst_component"]).name in sec_text
-    assert converted_count == 34 and authored_count == 33
+    assert {"Figure A", "Figure B", "Figure C"} <= seen_labels
+    assert converted_count == 34 and authored_count == 36
 
     # Zero #image(...) calls remain anywhere in typst/
     for typ_p in sorted((ROOT / "typst").rglob("*.typ")):
@@ -176,7 +184,7 @@ def test_s1b_figure_inventory_complete_and_historical_rasters_retained():
 def test_s1b_conceptual_schematics_invent_zero_datasets():
     inv = json.loads((ROOT / "typst/figure_inventory.json").read_text(encoding="utf-8"))
     schematics = [f for f in inv["figures"] if f["provenance_class"] == "CONCEPTUAL_SCHEMATIC"]
-    assert len(schematics) == 25
+    assert len(schematics) == 28
     for f in schematics:
         assert f["data_sources"] == []
         assert f["data_check_verified"] is False
@@ -201,13 +209,13 @@ def test_s1b_canonical_publications_pure_vector_and_typography(canonical_typst_p
         assert paint["non_black_or_invisible"] == 0
         assert paint["min_font_size"] >= min_pt
 
-    # All 71 native Typst diagram & figure components stay strictly offline (no @preview/@local)
+    # All 74 native Typst diagram & figure components stay strictly offline (no @preview/@local)
     components = (
         sorted((ROOT / "typst/lib/diagrams").glob("*.typ"))
         + sorted((ROOT / "typst/lib/figures/main").glob("*.typ"))
         + sorted((ROOT / "typst/lib/figures/manual").glob("*.typ"))
     )
-    assert len(components) == 71
+    assert len(components) == 74
     for comp in components:
         comp_src = comp.read_text(encoding="utf-8")
         assert "@preview/" not in comp_src and "@local/" not in comp_src
@@ -228,8 +236,8 @@ def test_s1b_all_38_exported_vector_pdfs_invariants():
     assert not [o for o in gen_manifest["outputs"] if o["kind"] == "staged_raster"]
 
     expected = [
-        ("main", ROOT / "latex/figures/generated", "figures/generated", 15),
-        ("manual", ROOT / "latex/manual/figures/generated", "manual/figures/generated", 56),
+        ("main", ROOT / "latex/figures/generated", "figures/generated", 17),
+        ("manual", ROOT / "latex/manual/figures/generated", "manual/figures/generated", 57),
     ]
     total_pdfs = 0
     for surf, fig_dir, rel_dir, exp_count in expected:
@@ -262,7 +270,7 @@ def test_s1b_all_38_exported_vector_pdfs_invariants():
             assert "@preview/" not in comp_src and "@local/" not in comp_src
             total_pdfs += 1
 
-    assert total_pdfs == 71
+    assert total_pdfs == 74
 
 
 def _parse_typ_num_tuple(src: str, var_name: str) -> list[float]:

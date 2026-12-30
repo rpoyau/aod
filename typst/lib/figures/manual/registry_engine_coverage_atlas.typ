@@ -28,8 +28,8 @@
   #aod-box-tl(0.15, 0.15, 14.70, fig-height-cm - 0.30, [], stroke: 0.85pt + aod-pal.axis, fill: white, radius: 2pt)
   #aod-figure-header(
     fig-width-cm,
-    [Master prediction-test & fixture registry: self-hosted dec engine & live CSV firewall],
-    subtitle: [All $18$ Manual units bound to $#n-total$ locked golden vectors (RC-001..#rc-last, SD-001..#sd-last), $163$ covered files, & $44$ boundary-SADAR CSVs.],
+    [Retained comparisons and the data boundary],
+    subtitle: [All $18$ Manual units bound to $#n-total$ locked golden vectors (RC-001..#rc-last, SD-001..#sd-last),  $44$ boundary-SADAR CSVs.],
     top-y: 0.26,
     pad-x: 0.35,
     title-size: 9.4pt,
@@ -37,18 +37,18 @@
     gap-cm: 0.12,
   )
 
-  // Panel A (Left): Self-Hosted Pure-num dec Compiler + Canonical dec-engine Verification Architecture
+  // Panel A (Left): Historical fixture coverage
   #aod-box-tl(0.38, 1.36 + y-off, 6.95, 5.78, [], stroke: 0.85pt + aod-pal.navy, fill: aod-pal.tint-blue, radius: 4pt)
-  #aod-text(3.85, 1.68 + y-off, [*(a) Self-hosted pure-num spine ($upright("stage2") == upright("stage3") ->$ dec-engine)*], size: 6.55pt, box-w: 6.82, box-h: 0.34)
+  #aod-text(3.85, 1.68 + y-off, [*(a) Exact calculation and historical comparison*], size: 6.55pt, box-w: 6.82, box-h: 0.34)
 
   #aod-box-tl(
     0.62, 2.08 + y-off, 2.95, 1.88,
     [#text(size: 6.55pt)[
-      *Self-Hosted dec:* \
-      Sole-primitive num ($bb(Z) slash bb(Q)$) \
-      $upright("stage2") == upright("stage3")$ fixed pt. \
-      Static libc-free ELF64 \
-      Zero Rust, zero Python
+      *Pure a|Ω* \
+      Exact inputs ($bb(Z) slash bb(Q)$) \
+      Oriented contacts \
+      Retained returns \
+      One parent cut
     ]],
     stroke: 0.85pt + aod-pal.blue,
     fill: white,
@@ -58,9 +58,9 @@
   #aod-box-tl(
     4.12, 2.08 + y-off, 2.95, 1.88,
     [#text(size: 6.55pt)[
-      *Canonical dec-engine:* \
+      *Retained records* \
       $#n-sectors$ Manual 1 sectors \
-      $163$ covered data files \
+      Typed observations \
       $#n-total slash #n-total$ golden vectors \
       Zero floats, deterministic
     ]],
@@ -128,7 +128,7 @@
   // Bottom invariant bar
   #aod-box-tl(
     0.38, 7.36 + y-off, 14.22, 0.82,
-    [#text(size: 7.0pt, weight: "bold")[Registry lock: $18 slash 18$ Manual units carry explicit $5$-boundary stacks, pure-vector figures, live CSV-bound D.E.C. tables ($53$), and self-hosted dec-engine golden vectors ($#n-total slash #n-total$).]],
+    [#text(size: 7.0pt, weight: "bold")[Registry lock: $18 slash 18$ Manual units carry explicit $5$-boundary stacks, pure-vector figures, live CSV-bound D.E.C. tables ($53$), and retained golden vectors ($#n-total slash #n-total$).]],
     stroke: 0.85pt + aod-pal.navy,
     fill: aod-pal.tint-gray,
     radius: 3pt,

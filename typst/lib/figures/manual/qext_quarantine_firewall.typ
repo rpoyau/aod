@@ -46,7 +46,7 @@
   #aod-box-tl(
     0.62, 4.58 + y-off, 4.96, 2.20,
     [#text(size: 6.9pt)[
-      *Engine enforcement (dec-engine):* \
+      *Native comparison boundary* \
       Zero floats, zero $c, h_(upright("ext")), e, alpha_(upright("fs")), K_(upright("ext"))$, and pre-freeze candidate selection before any target join.
     ]],
     stroke: 0.8pt + aod-pal.teal,

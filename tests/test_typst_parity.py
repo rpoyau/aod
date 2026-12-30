@@ -67,9 +67,9 @@ def test_typst_complete_active_graph_equations_tables_prose_and_qualifiers():
     if edition != "retained":
         additions = res["native_additions"]
         assert set(additions) == set(vp.TASK08_RESTORE) | {x["typst_target"] for x in vp.TASK08_NATIVE}
-        assert additions["typst/sections/06_field.typ"]["units"] == (72 if edition in ("task12", "manual10", "twobook11") else 52)
+        assert additions["typst/sections/06_field.typ"]["units"] == (72 if edition in ("task12", "manual10", "twobook11", "task13") else 52)
         assert all(x["tokens"] > 0 and x["unsupported"] == 0 for x in additions.values())
-    if edition in ("manual10", "twobook11"):
+    if edition in ("manual10", "twobook11", "task13"):
         assert sum(v["added"] for v in res["manual_derivations"].values()) == 35
         assert set(res["manual_derivations"]) == set(vp.TASK10_SLICES)
     assert res["ordered_tokens_verified"] >= 43000
@@ -79,7 +79,7 @@ def test_typst_complete_active_graph_equations_tables_prose_and_qualifiers():
     assert len(res["immutable_tables_verified_cell_by_cell"]) == 7
     assert res["labeled_equations_verified_structurally"] == {"main": 210, "manual": 20}
     assert res["flowcharts_verified"] == 4
-    assert res["figure_image_bindings_verified"] == 67
+    assert res["figure_image_bindings_verified"] == (70 if edition == "task13" else 67)
     assert res["generated_latex_parity"] == {"performed": False}
 
 
@@ -111,10 +111,11 @@ def test_typst_evaluation_policy_pins_templates_and_constrains_content():
     res = vp.verify_typst_evaluation_policy(ROOT, manifest)
     assert res["trusted_template_files_pinned"] == 6
     assert res["diagram_components_pinned"] == 4
-    assert res["vector_figure_components_pinned"] == 67
+    plates = 3 if vp.native_edition(ROOT) == "task13" else 0
+    assert res["vector_figure_components_pinned"] == 67 + plates
     active08 = vp.task08_edition(ROOT)
     assert res["manifest_typst_digests_enforced"] == (50 if active08 else 48)
-    assert res["content_files_policy_checked"] == (117 if active08 else 115)
+    assert res["content_files_policy_checked"] == (117 if active08 else 115) + plates
     assert res["content_policy_violations"] == 0
 
     head = '#import "../preamble.typ": *\n'
@@ -284,14 +285,13 @@ def test_typst_source_negative_controls_reject_mutations(tmp_path):
     with pytest.raises(ValueError, match="Equation structure mismatch"):
         check_src(t8)
 
-    # C1.1 & C1.2 regressions: corrupted CLI flag and swallowed semicolon
+    # C1.1 & C1.2 regressions: corrupt a literal and swallow a semicolon.
     t_cli = tmp_path / "c_cli"
     shutil.copytree(base, t_cli)
     p = t_cli / "typst/manual/sections/00_awareness_fixtures.typ"
-    p.write_text(
-        p.read_text(encoding="utf-8").replace("--sector", "\u2013sector", 1),
-        encoding="utf-8",
-    )
+    literal = "awareness_cases.jsonl" if vp.native_edition(ROOT) == "task13" else "--sector"
+    assert literal in p.read_text(encoding="utf-8")
+    p.write_text(p.read_text(encoding="utf-8").replace(literal, "–" + literal[1:], 1), encoding="utf-8")
     with pytest.raises(ValueError, match="Ordered content/math parity mismatch"):
         check_src(t_cli)
 
@@ -393,13 +393,13 @@ def test_typst_evaluated_build_pdfs_and_compiler_negative_controls(tmp_path):
     res = vp.verify_evaluated_and_rendered(ROOT, typst_bin, outdir, check_generated_latex=False)
     active08 = vp.task08_edition(ROOT)
     edition = vp.native_edition(ROOT)
-    assert res["main_labels_verified"] == {"retained": 479, "task08": 491, "task12": 492, "manual10": 492, "twobook11": 492}[edition]
+    assert res["main_labels_verified"] == {"retained": 479, "task08": 491, "task12": 492, "manual10": 492, "twobook11": 492, "task13": 492}[edition]
     if active08:
         registry = json.loads((ROOT / "typst/lib/main_registry.json").read_text(encoding="utf-8"))
         labels = registry["entries"]
-        assert registry["main_input_count"] == 48
-        assert ("subsec:ao-flux-folding" in labels) == (edition in ("task12", "manual10", "twobook11"))
-        if edition in ("task12", "manual10", "twobook11"):
+        assert registry["main_input_count"] == (50 if edition == "task13" else 48)
+        assert ("subsec:ao-flux-folding" in labels) == (edition in ("task12", "manual10", "twobook11", "task13"))
+        if edition in ("task12", "manual10", "twobook11", "task13"):
             tag = labels["subsec:ao-flux-folding"]
             assert (tag["kind"], tag["number"], tag["display"]) == ("subsection", "8.5", "8.5")
         stream = vp._pdftotext(outdir / "main.pdf", raw=True)
@@ -420,14 +420,22 @@ def test_typst_evaluated_build_pdfs_and_compiler_negative_controls(tmp_path):
 
     if active08:
         checks = res["delivered_peer_pdf_verification"]["ordered"]
-        extra = vp.TASK10_NEW_USES if edition in ("manual10", "twobook11") else 0
-        wraps = vp.TASK10_WRAPS if edition in ("manual10", "twobook11") else 7
-        if edition in ("manual10", "twobook11"):
+        extra = vp.TASK10_NEW_USES if edition in ("manual10", "twobook11", "task13") else 0
+        wraps = vp.TASK10_WRAPS if edition in ("manual10", "twobook11", "task13") else 7
+        if edition in ("manual10", "twobook11", "task13"):
             assert extra == 35 and wraps == 11
             assert {"lost_new_use", "repeated_new_use", "wrong_new_identity"} <= checks["rejections"].keys()
             assert res["delivered_peer_pdf_verification"]["manual_derivations"]["attacks"] == 72
-        assert checks["inherited"] == 257 and checks["added"] == extra
-        assert (checks["uses"], checks["fragments"], checks["wrapped"]) == (257 + extra, 257 + extra + wraps, wraps)
+        if edition == "task13":
+            assert (checks["inherited"], checks["added"]) == (292, 3)
+            assert (checks["uses"], checks["fragments"], checks["wrapped"]) == (295, 306, 11)
+            assert res["delivered_peer_pdf_verification"]["task13"] == {
+                "sha256": vp.TASK13_WORKED, "preparations": 6, "retired_commands": 0}
+            assert all(f"{kind}_task13_{n}" in checks["rejections"]
+                       for kind in ("lost", "wrong") for n in (3, 4, 237))
+        else:
+            assert checks["inherited"] == 257 and checks["added"] == extra
+            assert (checks["uses"], checks["fragments"], checks["wrapped"]) == (257 + extra, 257 + extra + wraps, wraps)
         assert {"duplicate_raw_id", "duplicate_destination", "swapped_pages", "wrong_alias",
                 "stale_peer_hash", "wrong_source_order", "range", "noncanonical",
                 "duplicate_fragment", "typed_label"} <= checks["rejections"].keys()
@@ -438,11 +446,16 @@ def test_typst_evaluated_build_pdfs_and_compiler_negative_controls(tmp_path):
     assert res["equation_numbering"]["main"]["unlabeled_numbered_equations"] == 0
     assert res["equation_numbering"]["manual"]["numbered_block_equations"] == 19
     assert res["equation_numbering"]["manual"]["unlabeled_numbered_equations"] == 0
-    expected_uses = 257 + (vp.TASK10_NEW_USES if edition in ("manual10", "twobook11") else 0)
+    expected_uses = 257 + (vp.TASK10_NEW_USES if edition in ("manual10", "twobook11", "task13") else 0)
+    if edition == "task13":
+        expected_uses += 3
     assert res["manual_mainrefs_verified"] == expected_uses
     assert res["main_bib_entries"] == 10
     assert res["manual_bib_entries"] == 43
-    assert res["cli_commands_verified_verbatim"] >= 9
+    if edition == "task13":
+        assert res["cli_commands_verified_verbatim"] == 0
+    else:
+        assert res["cli_commands_verified_verbatim"] >= 9
     assert res["pdf_stats"]["main"]["internal_links"] >= 500
     assert res["pdf_stats"]["manual"]["peer_pdf_links"] >= 242
 
@@ -608,14 +621,14 @@ def test_phase2_export_typst_figures_vector_pdf_determinism_and_png(tmp_path):
     rt2: dict = {}
     m1 = exp.export_figures(ROOT, out1, fmt="pdf", typst_bin=typst_bin, runtime_out=rt1)
     m2 = exp.export_figures(ROOT, out2, fmt="pdf", typst_bin=typst_bin, runtime_out=rt2)
-    assert len(m1["figures"]) == 55
+    assert len(m1["figures"]) == 56
     assert m1 == m2
     assert "typst_version" not in m1
     assert "removed_outputs" not in m1
     assert m1["background"] == "white"
     assert isinstance(m1["font_families"], dict)
     assert rt1["typst_version"] and rt1["pypdf_version"]
-    assert len(rt1["figures"]) == 55
+    assert len(rt1["figures"]) == 56
     for d, rtd in zip(m1["figures"], rt1["figures"]):
         assert d["page_count"] == 1
         assert d["raster_image_xobjects"] == 0
@@ -627,21 +640,21 @@ def test_phase2_export_typst_figures_vector_pdf_determinism_and_png(tmp_path):
         p2 = out2 / d["output_filename"]
         assert p1.read_bytes() == p2.read_bytes()
 
-    # Main vector figure export determinism (15 Main vector figures)
+    # Main vector figure export determinism (17 Main vector figures)
     out_m1 = tmp_path / "main_pdf1"
     out_m2 = tmp_path / "main_pdf2"
     mm1 = exp.export_figures(ROOT, out_m1, surface="main", fmt="pdf", typst_bin=typst_bin)
     mm2 = exp.export_figures(ROOT, out_m2, surface="main", fmt="pdf", typst_bin=typst_bin)
-    assert len(mm1["figures"]) == 15
+    assert len(mm1["figures"]) == 17
     assert mm1 == mm2
     for d in mm1["figures"]:
         assert d["page_count"] == 1 and d["raster_image_xobjects"] == 0
         assert (out_m1 / d["output_filename"]).read_bytes() == (out_m2 / d["output_filename"]).read_bytes()
 
-    # Optional raster PNG export path (300 ppi) on Main (15 figures)
+    # Optional raster PNG export path (300 ppi) on Main (17 figures)
     out_png = tmp_path / "png300"
     m_png = exp.export_figures(ROOT, out_png, surface="main", fmt="png", ppi=300, typst_bin=typst_bin)
-    assert len(m_png["figures"]) == 15
+    assert len(m_png["figures"]) == 17
     for d in m_png["figures"]:
         assert d["output_filename"].endswith(".png")
         assert (out_png / d["output_filename"]).read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
@@ -1510,9 +1523,16 @@ def test_typst_manual_edition_and_csv_firewall(tmp_path):
         vp._select_edition(driver, dict(meta, active_source_map=rows[1:]))
     with pytest.raises(ValueError, match="Duplicate Manual"):
         vp._select_edition(driver, dict(meta, active_source_map=rows + rows[:1]))
-    if vp.native_edition(ROOT) not in ("manual10", "twobook11"):
+    if vp.native_edition(ROOT) not in ("manual10", "twobook11", "task13"):
         return
     source = vp._manual_occurrences(ROOT)
+    if vp.native_edition(ROOT) == "task13":
+        retained, originals = vp._task13_order(ROOT, source)
+        assert (len(retained), len(originals)) == (292, 257)
+        assert set(range(len(source))) - set(retained) == {2, 3, 236}
+        with pytest.raises(ValueError, match="ordered source"):
+            vp._task13_order(ROOT, source[:2] + source[3:])
+        source = vp._manual_occurrences(ROOT, before13=True)
     indexes = vp._manual10_order(ROOT, source)
     assert len(indexes) == 257 and len(source) == len(indexes) + vp.TASK10_NEW_USES
     with pytest.raises(ValueError, match="ordered source"):
@@ -1529,6 +1549,9 @@ def test_typst_manual_edition_and_csv_firewall(tmp_path):
     rel = next(iter(vp.TASK10_SLICES))
     unit = tmp_path / rel
     data = unit.read_bytes()
+    if vp.native_edition(ROOT) == "task13":
+        data = vp._before13(ROOT, rel, data)
+        assert hashlib.sha256(data).hexdigest() == vp.TASK10_SLICES[rel].after
     pos = vp.TASK10_SLICES[rel].offset
     for payload, message in ((b'#csv("x")', "external input"), (b"#table([1],[2])", "parity mismatch"),
                              (b"Eye of *Sauron*", "Retired Main name")):
@@ -1541,7 +1564,14 @@ def test_two_book_retirement_preserves_the_historical_ledger(tmp_path):
     vp = _load_module("aod_verify_typst_parity", "scripts/verify_typst_parity.py")
     raw = (ROOT / "typst/representation_change_ledger.json").read_bytes()
     ledger = json.loads(raw)
-    if vp.native_edition(ROOT) != "twobook11":
+    if vp.native_edition(ROOT) == "task13":
+        assert vp._release_edition(tmp_path, "task13", ledger) == "task13"
+        with pytest.raises(ValueError, match="Mixed"):
+            vp._release_edition(tmp_path, "manual10", ledger)
+        raw = raw.partition(b',\n  "task13_ontology_delta":')[0] + b"\n}\n"
+        assert hashlib.sha256(raw).hexdigest() == vp._NATIVE_PINS["twobook11"].ledger
+        ledger = json.loads(raw)
+    elif vp.native_edition(ROOT) != "twobook11":
         assert vp._TASK11_KEY not in ledger
         return
     delta = ledger[vp._TASK11_KEY]
@@ -1568,13 +1598,18 @@ def test_two_book_retirement_preserves_the_historical_ledger(tmp_path):
 
 def test_two_book_frozen_inventory_rejects_rebinding():
     vp = _load_module("aod_verify_typst_parity", "scripts/verify_typst_parity.py")
-    if vp.native_edition(ROOT) != "twobook11":
+    if vp.native_edition(ROOT) not in ("twobook11", "task13"):
         return
     ledger = json.loads((ROOT / "typst/representation_change_ledger.json").read_bytes())
     delta = ledger[vp._TASK11_KEY]
     frozen = json.loads((ROOT / vp._CANONICAL).read_bytes())["frozen_sha256"]
     added = {rec["path"]: rec for rec in ledger["frozen_sha256_additions"]}
     amended = {rec["path"]: rec for rec in ledger["frozen_sha256_amendments"]}
+    if vp.native_edition(ROOT) == "task13":
+        transition = ledger[vp._TASK13_KEY]["contract_digests"][vp._AWARENESS]
+        assert transition["after"] == frozen[vp._AWARENESS] == vp._TASK13.contracts[vp._AWARENESS][1]
+        assert transition["before"] == vp._NATIVE_PINS["twobook11"].contracts[vp._AWARENESS][1]
+        frozen = {**frozen, vp._AWARENESS: transition["before"]}
     removed, refreshed = vp._retirement_transition(delta, added, amended, frozen)
     assert (len(removed), len(refreshed), len(frozen)) == (21, 5, 181)
     with pytest.raises(ValueError, match="frozen inventory"):
@@ -1584,3 +1619,37 @@ def test_two_book_frozen_inventory_rejects_rebinding():
     for path in refreshed:
         with pytest.raises(ValueError, match="amendment mismatch"):
             vp._retirement_transition(delta, added, amended, {**frozen, path: "0" * 64})
+
+
+def test_task13_isolated_delta_and_ordered_contact_controls(tmp_path):
+    vp = _load_module("aod_verify_typst_parity", "scripts/verify_typst_parity.py")
+    assert vp.native_edition(ROOT) == "task13"
+    m = json.loads((ROOT / "typst/manifest.json").read_bytes())
+    driver = vp.TASK08_FILES["typst/main.typ"]
+    assert vp._select_edition(driver, m) == "task13"
+    mixed = json.loads(json.dumps(m))
+    row = next(e for e in mixed["active_source_map"] if e["typst_target"] in vp.TASK10_SLICES)
+    row["typst_sha256"] = vp.TASK10_SLICES[row["typst_target"]].after
+    with pytest.raises(ValueError, match="Mixed Task 13"):
+        vp._select_edition(driver, mixed)
+    delta = vp._task13_delta(ROOT)
+    assert len(delta["units"]) == 19
+    assert len(delta["lettered_plates"]) == 3
+    for path, item in delta["units"].items():
+        raw = (ROOT / path).read_bytes()
+        assert hashlib.sha256(raw).hexdigest() == item["after"]
+        assert hashlib.sha256(vp._before13(ROOT, path, raw)).hexdigest() == item["before"]
+    rel = "typst/manual/sections/02_hydrogen_facing_shell_tests.typ"
+    original = (ROOT / rel).read_bytes()
+    for old, new in ((b'let triples', b'let x = csv("x")\n#let triples'),
+                     (b"15,20", b"20,15"), (b"4*z.at", b"3*z.at"),
+                     (b"PND", b"NPD"), (b'let gates = (1,1)', b'let gates = (0,0)')):
+        assert old in original
+        with pytest.raises(ValueError, match="Ordered content/math parity mismatch"):
+            vp._before13(ROOT, rel, original.replace(old, new))
+    with pytest.raises(ValueError, match="transcript mismatch"):
+        vp._task13_rendered("Figure A. Figure B.", "Figure C.", [])
+    ledger = json.loads((ROOT / "typst/representation_change_ledger.json").read_bytes())
+    ledger[vp._TASK13_KEY]["units"].popitem()
+    with pytest.raises(ValueError, match="Task 13 delta mismatch"):
+        vp._release_edition(tmp_path, "task13", ledger)
