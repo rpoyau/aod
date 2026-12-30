@@ -80,12 +80,15 @@ def test_two_branch_roles_do_not_bound_general_channel_capacity():
     assert max(sum(bool(entry) for entry in row) for row in kernel) == 1
 
 
-def test_canonical_contract_does_not_modify_inherited_engine_or_inputs():
+def test_canonical_contract_preserves_non_engine_inputs():
     result = a.audit(ROOT)['compaction']
     assert result['frozen_files'] >= 150
     contract = json.loads((ROOT / 'contracts/scientific/CANONICAL_BINDINGS.json').read_text())
-    assert 'dec/src/dec.dec' in contract['frozen_sha256']
-    assert 'dec/engine/sectors.dec' in contract['frozen_sha256']
+    frozen = contract['frozen_sha256']
+    assert len(frozen) == result['frozen_files'] == 181
+    assert not any(path.startswith('dec/') for path in frozen)
+    assert 'manual/data/awareness/awareness_cases.jsonl' in frozen
+    assert 'wavelet_shedding_simulation.csv' in frozen
 
 
 def test_declared_prerequisites_form_a_dag_without_requiring_page_order():

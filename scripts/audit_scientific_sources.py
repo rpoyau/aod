@@ -623,14 +623,17 @@ def audit(root, *, check_generated_latex=False):
     spec = importlib.util.spec_from_file_location('audit_ontology_compaction', root / 'scripts/audit_ontology_compaction.py')
     compaction = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(compaction)
+    # The awareness unit now owns both worked equations and a file digest.
+    # Diagnose semantic damage before checking the whole-unit byte binding.
+    checked_compaction = compaction.audit(
+        root, mfiles, mparts, labs, eqs, ufiles, ulabs, uparts, ueqs,
+        check_generated_latex=check_generated_latex,
+    )
     result['scientific_contracts'] = {
         'registered_json': len(records),
         'active_source_specifications': validate_active_specifications(root, records),
     }
-    result['compaction'] = compaction.audit(
-        root, mfiles, mparts, labs, eqs, ufiles, ulabs, uparts, ueqs,
-        check_generated_latex=check_generated_latex,
-    )
+    result['compaction'] = checked_compaction
 
     # Check optional derivative generated LaTeX compatibility tree only when explicitly requested
     if check_generated_latex:

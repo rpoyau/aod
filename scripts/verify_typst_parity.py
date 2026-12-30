@@ -3062,6 +3062,51 @@ _NATIVE_PINS["manual10"] = _NATIVE_PINS["task12"]._replace(
 )
 
 
+# The two-book edition shares all manuscript pins with Manual 10. Its
+# independent discriminator is the exact appended retirement entry.
+_TASK11_KEY = "task11_legacy_dec_retirement"
+_TASK11_DELTA = "12502b399e831083b586e541a2519f306a8eff18a487351664877e07fd48ab28"
+_CANONICAL = "contracts/scientific/CANONICAL_BINDINGS.json"
+_AWARENESS = "contracts/scientific/AWARENESS_ACTIVE_CAUSAL_SPEC.json"
+_NATIVE_PINS["twobook11"] = _NATIVE_PINS["manual10"]._replace(
+    ledger="24afeda2435da12667ee54286fcbaeb6f2ef1dbc4ea5bcadabca42edc6f64e1d",
+    contracts={
+        **TASK12_CONTRACTS,
+        _CANONICAL: (TASK12_CONTRACTS[_CANONICAL][0],
+                     "ca861575cc1e7e3ed36ee3c7fb5823db16dfc076ad1d0a741cdd23ce45c89161"),
+        _AWARENESS: ("76964f3d130b51a249b81d8cae414dfce2b24e87c46a85e348ae91969b94119c",
+                     "7e598191b8a6d732daecfa27f1353ab45f7f8c26b33f79fb2f43ad8a40d89003"),
+    },
+)
+_MANUAL10_EDITIONS = ("manual10", "twobook11")
+_MANUAL10_PINS = tuple(_NATIVE_PINS[name] for name in _MANUAL10_EDITIONS)
+
+
+def _release_edition(root, books, ledger):
+    if _TASK11_KEY not in ledger:
+        return books
+    require(books == "manual10", "Task 11 retirement requires Manual 10 on 492 Main")
+    require(_v2_hash(ledger[_TASK11_KEY]) == _TASK11_DELTA, "Task 11 retirement inventory mismatch")
+    require(not os.path.lexists(root / "dec"), "Retired engine directory present")
+    return "twobook11"
+
+
+def _retirement_transition(delta, added, amended, current):
+    """Reconcile historical additions and amendments with the final frozen set."""
+    removed = delta["unbound_frozen_sha256"]
+    updated = delta["refreshed_frozen_sha256"]
+    require({p: row["sha256"] for p, row in added.items() if p.startswith("dec/")} == removed
+            and removed.items() <= delta["retired_sha256"].items(),
+            "Retired bindings disagree with historical additions")
+    require(not any(p.startswith("dec/") for p in current) and len(current) == 181,
+            "Unexpected two-book frozen inventory")
+    for path, change in updated.items():
+        require(path in amended and amended[path]["new_sha256"] == change["old_sha256"]
+                and current.get(path) == change["new_sha256"],
+                f"Task 11 frozen amendment mismatch: {path}")
+    return removed, updated
+
+
 def _manual10_files(manifest):
     rows = [(e["typst_target"], e["typst_sha256"]) for e in manifest.get("active_source_map", ())
             if e["typst_target"] in TASK10_SLICES]
@@ -3179,7 +3224,7 @@ def _select_edition(driver_hash: str, manifest: dict) -> str:
         return "retained"
     require(driver_hash == TASK08_FILES["typst/main.typ"], "Trusted Typst template/driver changed")
     matches = [name for name, pins in _NATIVE_PINS.items()
-               if name != "manual10" and manifest.get("native_additions") == pins.units]
+               if name in ("task08", "task12") and manifest.get("native_additions") == pins.units]
     require(len(matches) == 1, "Native unit order or digest mismatch")
     if _manual10_files(manifest):
         require(matches == ["task12"], "Manual 10 requires 492 Main")
@@ -3195,7 +3240,10 @@ def _unique_fields(pairs):
 
 def native_edition(root: Path) -> str:
     manifest = json.loads((root / "typst/manifest.json").read_bytes(), object_pairs_hook=_unique_fields)
-    return _select_edition(sha256_file(root / "typst/main.typ"), manifest)
+    books = _select_edition(sha256_file(root / "typst/main.typ"), manifest)
+    ledger = json.loads((root / "typst/representation_change_ledger.json").read_bytes(),
+                        object_pairs_hook=_unique_fields)
+    return _release_edition(root, books, ledger)
 
 
 def task08_edition(root: Path) -> bool:
@@ -3267,7 +3315,7 @@ def _score_regions(stream: str, entries: dict) -> dict:
 def _guard_splice(root: Path, data: bytes, pins: NativePins) -> None:
     left, right, _ = TASK08_RESTORE["typst/sections/06_field.typ"]
     _matrix_signatures(root, data[left:-right].decode("utf-8"))
-    if pins in (_NATIVE_PINS["task12"], _NATIVE_PINS["manual10"]):
+    if pins in (_NATIVE_PINS["task12"], *_MANUAL10_PINS):
         # Undo only the five new rows and recover the complete 491 field unit.
         retained = data[:80153] + data[-right:]
         require(hashlib.sha256(retained).hexdigest() == TASK08_FILES["typst/sections/06_field.typ"],
@@ -3279,7 +3327,7 @@ def _guard_additions(root: Path, pins: NativePins) -> None:
     _guard_scores(_score_sources(root))
     for rel in resolve_typst_includes(root, "typst/main.typ"):
         _guard_main_name(strip_typst_comments((root / rel).read_text(encoding="utf-8")))
-    if pins in (_NATIVE_PINS["task12"], _NATIVE_PINS["manual10"]):
+    if pins in (_NATIVE_PINS["task12"], *_MANUAL10_PINS):
         sec = "typst/sections/08_ao_dynamics.typ"
         require(hashlib.sha256((root / sec).read_bytes()[:15265]).hexdigest() == TASK08_FILES[sec],
                 "Retained §8.1–§8.4 changed")
@@ -3290,7 +3338,7 @@ def _guard_additions(root: Path, pins: NativePins) -> None:
 
 def _task08_inherited(root, rel, active):
     data = (root / rel).read_bytes()
-    if active is _NATIVE_PINS["manual10"] and rel in TASK10_SLICES:
+    if active in _MANUAL10_PINS and rel in TASK10_SLICES:
         data, _ = _manual10_split(root, rel)
     if active and rel in TASK08_RESTORE:
         prefix, suffix, original = TASK08_RESTORE[rel]
@@ -3430,7 +3478,7 @@ def _check_peer_occurrences(source, queries, entries, digest, fragments, *, manu
 def _task08_controls(root, out, build, main, raw, queries, identities):
     """Fault the positive native observations one property at a time."""
     source = _manual_occurrences(root)
-    manual10 = native_edition(root) == "manual10"
+    manual10 = native_edition(root) in _MANUAL10_EDITIONS
     inherited = _manual10_order(root, source) if manual10 else list(range(257))
     frags = _peer_fragments(out / "manual.pdf")
     entries = main["entries"]
@@ -3780,6 +3828,9 @@ def verify_baseline_immutability(
     require(not unknown_ret, f"Retirement references path absent from Phase 1 frozen_sha256: {sorted(unknown_ret)}")
 
     curr_frozen = curr_cb["frozen_sha256"]
+    removed, updated = {}, {}
+    if pins is _NATIVE_PINS["twobook11"]:
+        removed, updated = _retirement_transition(ledger[_TASK11_KEY], added, amended, curr_frozen)
     for p1_k, p1_sha in sorted(p1_frozen.items()):
         if p1_k in rel_by_old:
             rel_rec = rel_by_old[p1_k]
@@ -3809,6 +3860,12 @@ def verify_baseline_immutability(
                 f"Retired frozen_sha256 path still present in contract or on disk: {p1_k}",
             )
             repl = ret_rec.get("replaced_by", "")
+            # This replacement was present at Phase 2. Prove both links
+            # through the pinned historical addition and subsequent retirement.
+            if repl in removed:
+                require(added[repl]["sha256"] == removed[repl],
+                        f"Unverified historical replacement for {p1_k}")
+                continue
             require(
                 isinstance(repl, str) and bool(repl) and repl in curr_frozen and (root / repl).is_file(),
                 f"Retired frozen_sha256 path {p1_k} must name an active replacement in frozen_sha256: {repl!r}",
@@ -3821,12 +3878,12 @@ def verify_baseline_immutability(
                 f"({PHASE1_ACCEPTED_COMMIT}): expected {p1_sha}, got {amd_rec.get('old_sha256')}",
             )
             require(
-                amd_rec.get("new_sha256") == curr_frozen.get(p1_k),
+                updated.get(p1_k, amd_rec).get("new_sha256") == curr_frozen.get(p1_k),
                 f"Amended frozen_sha256 new_sha256 for {p1_k} disagrees with CANONICAL_BINDINGS.json: "
                 f"ledger={amd_rec.get('new_sha256')}, contract={curr_frozen.get(p1_k)}",
             )
             require(
-                (root / p1_k).is_file() and sha256_file(root / p1_k) == amd_rec["new_sha256"],
+                (root / p1_k).is_file() and sha256_file(root / p1_k) == curr_frozen[p1_k],
                 f"Amended file on disk disagrees with ledger new_sha256: {p1_k}",
             )
             require(
@@ -3845,6 +3902,7 @@ def verify_baseline_immutability(
             )
 
     expected_keys = (set(p1_frozen) - set(rel_by_old) - set(retired)) | set(rel_by_new) | set(added)
+    expected_keys -= removed.keys()
     require(
         set(curr_frozen) == expected_keys,
         f"frozen_sha256 key set disagrees with representation ledger: "
@@ -3852,6 +3910,8 @@ def verify_baseline_immutability(
         f"missing={sorted(expected_keys - set(curr_frozen))}",
     )
     for add_k, add_rec in sorted(added.items()):
+        if add_k in removed:
+            continue  # Already matched to the sealed pre-removal digest.
         wanted = add_rec.get("sha256")
         if pins and add_k == "typst/main.typ":
             require(wanted == TRUSTED_TEMPLATE_SHA256[add_k], "Historical driver pin changed")
@@ -3871,7 +3931,7 @@ def verify_baseline_immutability(
         "frozen_relocations": len(rel_by_old),
         "frozen_additions": len(added),
         "frozen_amendments": len(amended),
-        "frozen_total_after": len(curr_frozen),
+        "frozen_total_after": len(curr_frozen) + len(removed),
     }
     if "frozen_sha256_retirements" in ledger:
         expected_summary["frozen_retirements"] = len(retired)
@@ -3902,6 +3962,10 @@ def verify_baseline_immutability(
         "representation_change_ledger_verified": True,
         "amended_contracts_count": len(contract_amendments),
         "amended_frozen_entries_count": len(amended),
+        "edition": native_edition(root),
+        "active_frozen_entries": len(curr_frozen),
+        "task11_retired_bindings": len(removed),
+        "task11_refreshed_bindings": len(updated),
     }
 
 
@@ -6538,7 +6602,7 @@ def verify_typst_evaluation_policy(root: Path, manifest: dict) -> dict:
     files_checked = 0
     events_checked = 0
     for rel in sorted((targets - set(TRUSTED_TEMPLATE_SHA256)) | diagram_files):
-        if pins is _NATIVE_PINS["manual10"] and rel in TASK10_SLICES:
+        if pins in _MANUAL10_PINS and rel in TASK10_SLICES:
             original, insertion = _manual10_split(root, rel)
             content = original.decode("utf-8")
             events_checked += len(scan_typst_events(insertion))
@@ -6562,7 +6626,7 @@ def verify_typst_evaluation_policy(root: Path, manifest: dict) -> dict:
                 and manifest == json.loads((root / "typst/manifest.json").read_bytes()),
                 "Pinned native manifest mismatch")
     return {
-        "manual_csv_files": _manual10_csv(root) if pins is _NATIVE_PINS["manual10"] else None,
+        "manual_csv_files": _manual10_csv(root) if pins in _MANUAL10_PINS else None,
         "trusted_template_files_pinned": len(TRUSTED_TEMPLATE_SHA256),
         "diagram_components_pinned": len(diagram_files),
         "vector_figure_components_pinned": len(vector_figure_files),
@@ -7251,7 +7315,7 @@ def _verify_source_and_content_parity_impl(
         }
 
     return {
-        "manual_derivations": _manual10_sources(root) if pins is _NATIVE_PINS["manual10"] else {},
+        "manual_derivations": _manual10_sources(root) if pins in _MANUAL10_PINS else {},
         "native_additions": _native_sources(root, prose_clauses_by_surface["main"], pins) if pins else {},
         "active_main_tex_files": len(active_tex_main),
         "active_manual_tex_files": len(active_tex_manual),
@@ -9573,7 +9637,7 @@ def _verify_evaluated_and_rendered_impl(
         "bib": "<aod-bib-entry>",
         "eqs": "math.equation.where(block: true)",
     }
-    if native_edition(root) == "manual10":
+    if native_edition(root) in _MANUAL10_EDITIONS:
         manual_selectors["worked"] = "metadata"
     with ThreadPoolExecutor(max_workers=2) as pool:
         f_main = pool.submit(_run_multi_query, main_src, main_selectors, None)
@@ -9732,7 +9796,7 @@ def _verify_evaluated_and_rendered_impl(
         regions = _score_regions(typ_main_stream, main_reg["entries"])
         delivery["local_winding_glyphs"] = _guard_scores(regions)
     typ_manual_stream = _pdftotext(typ_manual_pdf, raw=True)
-    if pins is _NATIVE_PINS["manual10"]:
+    if pins in _MANUAL10_PINS:
         worked = [m["value"] for m in manual_q["worked"]
                   if isinstance(m.get("value"), dict) and "task10" in m["value"]]
         delivery["manual_derivations"] = _manual10_rendered(typ_manual_stream, worked)

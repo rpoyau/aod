@@ -96,8 +96,6 @@ def test_run_tumble_phase_and_octant_delta3_conservation():
 
 def test_run_tumble_artifacts_present():
     files = [
-        "dec/engine/sectors.dec",
-        "dec/engine/vec_sadar_manual.dec",
         "manual/data/run_tumble/run_tumble_trace_20_ticks.csv",
         "manual/data/run_tumble/run_tumble_phase_cycle_delta3.csv",
         "manual/data/run_tumble/run_tumble_octant_delta3.csv",
@@ -108,8 +106,6 @@ def test_run_tumble_artifacts_present():
     ]
     for rel in files:
         assert (ROOT / rel).exists(), rel
-    script = (ROOT / "dec/engine/sectors.dec").read_text(encoding="utf-8")
-    assert "run_tumble" in script
 
 
 def test_appendix_c_cross_reference_and_registry_row():

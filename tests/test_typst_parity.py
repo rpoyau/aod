@@ -67,9 +67,9 @@ def test_typst_complete_active_graph_equations_tables_prose_and_qualifiers():
     if edition != "retained":
         additions = res["native_additions"]
         assert set(additions) == set(vp.TASK08_RESTORE) | {x["typst_target"] for x in vp.TASK08_NATIVE}
-        assert additions["typst/sections/06_field.typ"]["units"] == (72 if edition in ("task12", "manual10") else 52)
+        assert additions["typst/sections/06_field.typ"]["units"] == (72 if edition in ("task12", "manual10", "twobook11") else 52)
         assert all(x["tokens"] > 0 and x["unsupported"] == 0 for x in additions.values())
-    if edition == "manual10":
+    if edition in ("manual10", "twobook11"):
         assert sum(v["added"] for v in res["manual_derivations"].values()) == 35
         assert set(res["manual_derivations"]) == set(vp.TASK10_SLICES)
     assert res["ordered_tokens_verified"] >= 43000
@@ -393,13 +393,13 @@ def test_typst_evaluated_build_pdfs_and_compiler_negative_controls(tmp_path):
     res = vp.verify_evaluated_and_rendered(ROOT, typst_bin, outdir, check_generated_latex=False)
     active08 = vp.task08_edition(ROOT)
     edition = vp.native_edition(ROOT)
-    assert res["main_labels_verified"] == {"retained": 479, "task08": 491, "task12": 492, "manual10": 492}[edition]
+    assert res["main_labels_verified"] == {"retained": 479, "task08": 491, "task12": 492, "manual10": 492, "twobook11": 492}[edition]
     if active08:
         registry = json.loads((ROOT / "typst/lib/main_registry.json").read_text(encoding="utf-8"))
         labels = registry["entries"]
         assert registry["main_input_count"] == 48
-        assert ("subsec:ao-flux-folding" in labels) == (edition in ("task12", "manual10"))
-        if edition in ("task12", "manual10"):
+        assert ("subsec:ao-flux-folding" in labels) == (edition in ("task12", "manual10", "twobook11"))
+        if edition in ("task12", "manual10", "twobook11"):
             tag = labels["subsec:ao-flux-folding"]
             assert (tag["kind"], tag["number"], tag["display"]) == ("subsection", "8.5", "8.5")
         stream = vp._pdftotext(outdir / "main.pdf", raw=True)
@@ -420,9 +420,9 @@ def test_typst_evaluated_build_pdfs_and_compiler_negative_controls(tmp_path):
 
     if active08:
         checks = res["delivered_peer_pdf_verification"]["ordered"]
-        extra = vp.TASK10_NEW_USES if edition == "manual10" else 0
-        wraps = vp.TASK10_WRAPS if edition == "manual10" else 7
-        if edition == "manual10":
+        extra = vp.TASK10_NEW_USES if edition in ("manual10", "twobook11") else 0
+        wraps = vp.TASK10_WRAPS if edition in ("manual10", "twobook11") else 7
+        if edition in ("manual10", "twobook11"):
             assert extra == 35 and wraps == 11
             assert {"lost_new_use", "repeated_new_use", "wrong_new_identity"} <= checks["rejections"].keys()
             assert res["delivered_peer_pdf_verification"]["manual_derivations"]["attacks"] == 72
@@ -438,7 +438,7 @@ def test_typst_evaluated_build_pdfs_and_compiler_negative_controls(tmp_path):
     assert res["equation_numbering"]["main"]["unlabeled_numbered_equations"] == 0
     assert res["equation_numbering"]["manual"]["numbered_block_equations"] == 19
     assert res["equation_numbering"]["manual"]["unlabeled_numbered_equations"] == 0
-    expected_uses = 257 + (vp.TASK10_NEW_USES if edition == "manual10" else 0)
+    expected_uses = 257 + (vp.TASK10_NEW_USES if edition in ("manual10", "twobook11") else 0)
     assert res["manual_mainrefs_verified"] == expected_uses
     assert res["main_bib_entries"] == 10
     assert res["manual_bib_entries"] == 43
@@ -1510,7 +1510,7 @@ def test_typst_manual_edition_and_csv_firewall(tmp_path):
         vp._select_edition(driver, dict(meta, active_source_map=rows[1:]))
     with pytest.raises(ValueError, match="Duplicate Manual"):
         vp._select_edition(driver, dict(meta, active_source_map=rows + rows[:1]))
-    if vp.native_edition(ROOT) != "manual10":
+    if vp.native_edition(ROOT) not in ("manual10", "twobook11"):
         return
     source = vp._manual_occurrences(ROOT)
     indexes = vp._manual10_order(ROOT, source)
@@ -1535,3 +1535,52 @@ def test_typst_manual_edition_and_csv_firewall(tmp_path):
         unit.write_bytes(data[:pos] + payload + data[pos:])
         with pytest.raises(ValueError, match=message):
             vp._manual10_split(tmp_path, rel)
+
+
+def test_two_book_retirement_preserves_the_historical_ledger(tmp_path):
+    vp = _load_module("aod_verify_typst_parity", "scripts/verify_typst_parity.py")
+    raw = (ROOT / "typst/representation_change_ledger.json").read_bytes()
+    ledger = json.loads(raw)
+    if vp.native_edition(ROOT) != "twobook11":
+        assert vp._TASK11_KEY not in ledger
+        return
+    delta = ledger[vp._TASK11_KEY]
+    prefix, marker, _ = raw.partition(b',\n  "task11_legacy_dec_retirement":')
+    assert marker and hashlib.sha256(prefix + b"\n}\n").hexdigest() == vp._NATIVE_PINS["manual10"].ledger
+    assert delta["previous_ledger_sha256"] == vp._NATIVE_PINS["manual10"].ledger
+    assert delta["provenance_commit"] == "62cae8e03aa104f29410549f142bcd95cd55d6cd"
+    assert len(delta["retired_sha256"]) == 102
+    assert all(p.startswith("dec/") and len(d) == 64 for p, d in delta["retired_sha256"].items())
+    assert vp._release_edition(tmp_path, "manual10", {}) == "manual10"
+    assert vp._release_edition(tmp_path, "manual10", ledger) == "twobook11"
+    for old in ("retained", "task08", "task12"):
+        with pytest.raises(ValueError, match="requires Manual 10"):
+            vp._release_edition(tmp_path, old, ledger)
+    for section in ("retired_sha256", "unbound_frozen_sha256", "refreshed_frozen_sha256"):
+        modified = json.loads(raw)
+        modified[vp._TASK11_KEY][section].popitem()
+        with pytest.raises(ValueError, match="retirement inventory mismatch"):
+            vp._release_edition(tmp_path, "manual10", modified)
+    (tmp_path / "dec").mkdir()
+    with pytest.raises(ValueError, match="Retired engine"):
+        vp._release_edition(tmp_path, "manual10", ledger)
+
+
+def test_two_book_frozen_inventory_rejects_rebinding():
+    vp = _load_module("aod_verify_typst_parity", "scripts/verify_typst_parity.py")
+    if vp.native_edition(ROOT) != "twobook11":
+        return
+    ledger = json.loads((ROOT / "typst/representation_change_ledger.json").read_bytes())
+    delta = ledger[vp._TASK11_KEY]
+    frozen = json.loads((ROOT / vp._CANONICAL).read_bytes())["frozen_sha256"]
+    added = {rec["path"]: rec for rec in ledger["frozen_sha256_additions"]}
+    amended = {rec["path"]: rec for rec in ledger["frozen_sha256_amendments"]}
+    removed, refreshed = vp._retirement_transition(delta, added, amended, frozen)
+    assert (len(removed), len(refreshed), len(frozen)) == (21, 5, 181)
+    with pytest.raises(ValueError, match="frozen inventory"):
+        vp._retirement_transition(delta, added, amended, {**frozen, **removed})
+    with pytest.raises(ValueError, match="historical additions"):
+        vp._retirement_transition(delta, {p: a for p, a in added.items() if p not in removed}, amended, frozen)
+    for path in refreshed:
+        with pytest.raises(ValueError, match="amendment mismatch"):
+            vp._retirement_transition(delta, added, amended, {**frozen, path: "0" * 64})

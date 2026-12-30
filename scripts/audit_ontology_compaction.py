@@ -26,8 +26,8 @@ CONTRACT_SHA256 = {
     "M3_WAVELET_COMPACTION_BINDINGS.json": "c20da1072a07fa6fddf70f7461f42d9a9815cfcccf0400266e53ed53a4992eb9",
     "ERROR_BUDGET.json": "8ea33dabcf681e01d459f170b31c10b59fdf9e63ea708c64ac6ed7c1be62a57f",
     "CELL_MEASURE_SPEC.json": "3c3e495357606a73a9bb2a142ec08dd102472eaf455a74e4626960e464ca61c2",
-    "AWARENESS_ACTIVE_CAUSAL_SPEC.json": "76964f3d130b51a249b81d8cae414dfce2b24e87c46a85e348ae91969b94119c",
-    "CANONICAL_BINDINGS.json": "aec500dfb5fb8973ee27785d1ddbd015e94c4b4b3d229e63a18496c71b28badd",
+    "AWARENESS_ACTIVE_CAUSAL_SPEC.json": "7e598191b8a6d732daecfa27f1353ab45f7f8c26b33f79fb2f43ad8a40d89003",
+    "CANONICAL_BINDINGS.json": "ca861575cc1e7e3ed36ee3c7fb5823db16dfc076ad1d0a741cdd23ce45c89161",
     "FOURIER_SCOPE.md": "8cc902c9fd4b7aceb8cb67f4345059eec752bbe0d04e3c2dc79c2fcf36a577e1",
     "HISTORICAL_TOY_SOURCE_STATUS.csv": "dc0f1b94afc71f930929e64caef8d9f9cb49386035706aa2b79b8b9cc0de42d4",
     "METROLOGY_BOUNDARY.md": "553609db18f523faae6d2a53c3465c56ceb9034c6ba1ae3b7a6cff77fdf678af",
@@ -146,8 +146,6 @@ def audit_ownership(root, maps, eqs, parts, base_eqs=None):
     _require(record['schema'] == 'aod.scientific.ownership-fixtures.v1',
              'unknown ownership and fixture schema')
     spec = json.loads(_check_contract(root, 'AWARENESS_ACTIVE_CAUSAL_SPEC.json'))
-    _require(hashlib.sha256((root / spec['operative_source']).read_bytes()).hexdigest() ==
-             spec['source_sha256'], 'current Awareness specification source binding changed')
 
     def resolve(binding):
         surface, path, label = (binding[k] for k in ('surface', 'path', 'label'))
@@ -191,6 +189,9 @@ def audit_ownership(root, maps, eqs, parts, base_eqs=None):
         for label in binding['manual_model_equations']:
             _require(label in eqs['manual'] and label not in maps['main'],
                      'missing local Manual model ' + label)
+    # Keep the specific owner and equation diagnostics for the bound unit.
+    _require(hashlib.sha256((root / spec['operative_source']).read_bytes()).hexdigest() ==
+             spec['source_sha256'], 'current Awareness specification source binding changed')
     return record
 
 

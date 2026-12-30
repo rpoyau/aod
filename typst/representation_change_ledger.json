@@ -1051,5 +1051,189 @@
         "size": 7079
       }
     }
+  },
+  "task11_legacy_dec_retirement": {
+    "schema": "aod.task11.legacy-dec-retirement.v1",
+    "edition": "492+Manual10+TwoBook11",
+    "provenance_commit": "62cae8e03aa104f29410549f142bcd95cd55d6cd",
+    "provenance_tree": "e288a7c1e2bf668c5c42e9b7ce047bfa8d0c13a8",
+    "retained_tree": "697c89304d380d78ca3d9ab0c0090974ebf4c832",
+    "previous_ledger_sha256": "7c9ce56ef7eff1e4db3bcb12fc4a44c1f9449e2fd8ed3a3cdb7c46540cf45f33",
+    "scope": "Retire the compiler, reference engine and third manual. Historical replacement records identify then-current files. No executable successor is claimed. The two books, fixture data and mathematical obligations are unchanged.",
+    "retired_sha256": {
+      "dec/BOOTSTRAP_SEED.json": "457298169b39d12f77133936c7e8378a39104ff4c52430a3c2a88e5fb53ec65a",
+      "dec/README.md": "8850ff8fb76c2f9edcf133f4fca8fb2de51fa4514d21234a516e4e59e3027f56",
+      "dec/bootstrap.sh": "8cf1888c6cf58e10ea040e928a29fc21c38020d1662f5a3bc2c8fd0c0c04a280",
+      "dec/docs/FIRST_PRINCIPLES_DERIVATION.md": "091d8f1ef7dd3b9c1f96eab7adc9ff5db67194418c2dbfad1a0fcab68b5afabc",
+      "dec/docs/manual/chapters/00_quickstart.typ": "95c44c35b0e63826d8a8e8e2fd38f0c12047b48d469aad56a233585d7e9add9e",
+      "dec/docs/manual/chapters/01_language_and_types.typ": "af67a2ce184e17b23f32d1c13b1e0d772e009c8c2c5480e631f115174c617e05",
+      "dec/docs/manual/chapters/02_compile_time_firewalls.typ": "fbad67d62c9931b484d33ff5ac2921173e5d023d4147e5eeb31281bd20e6ea84",
+      "dec/docs/manual/chapters/03_aod_stdlib_and_manual_fixtures.typ": "a1d5f2d8379c01ace89ecbf6c228ca5d0b4e0804398fb0b5423440502fef355e",
+      "dec/docs/manual/chapters/04_unbiased_apparatus.typ": "f3b0d2f94c413ddafd1ad72b8f71f4ffa12ac2ee8fa4e493dd4a1d365c1635b1",
+      "dec/docs/manual/chapters/05_llvm_and_hw_learner.typ": "cda5ee56a948c6b58834ea08986608d54369d0c90da6c527e9f3118d59719c64",
+      "dec/docs/manual/chapters/06_validation_and_limits.typ": "6a281d9ac3b3ca4c1ce5e05ff2fbaf033a62c794860f85f6b308135b10560280",
+      "dec/docs/manual/chapters/07_api_reference.typ": "66aaef7a47b1c3b9f7b00748a90a0295ef7d56520336f699239aac740981a7bc",
+      "dec/docs/manual/chapters/08_selfhost_num_api.typ": "13780c81e91bf7ec5fb135ec6af4110c95951749292298c12659adcda894198e",
+      "dec/docs/manual/data/disk_enclosure.json": "220843f7fad43b959cfc493074ba0c276507dc615e24f08dad7bf9594d3419ff",
+      "dec/docs/manual/data/double_slit_delta3.json": "64fe944d8d07ce8d16f1ccc4ea5b630eb7b5d2b37ea0a308e988fac277532879",
+      "dec/docs/manual/data/sandbox_chamber_summary.json": "a32fcb73e863c8b23daec5c037c2892d3f1fb6c5fe514271409a6acfab057504",
+      "dec/docs/manual/data/selfhost_num_witnesses.json": "be53ea73e97df711c56c1a36f3dcb2d3fd1c311bc44673486ac99c32b5a435a6",
+      "dec/docs/manual/figures/fig_architecture_firewalls.typ": "ef44ac4116db89471a3e1eb6acd7c6ad56ae3e87052b49b83212253f62efa0ff",
+      "dec/docs/manual/figures/fig_cluster_sadar_shells.typ": "19fd208cdec0255a4ffd7f0ca8ad88ac43e4c0c0f86598495bd849a679d7abf2",
+      "dec/docs/manual/figures/fig_disk_enclosure.typ": "81533e28ff827201a6a6fabf165cde0cde39a84e3ae233bef5a955c3a3486d69",
+      "dec/docs/manual/figures/fig_double_slit_delta3.typ": "a23b851795a593e3fa2f8dfac133cb02f77849ee2c20e409d718ed7219bec712",
+      "dec/docs/manual/figures/fig_sandbox_chamber_schematic.typ": "a87985472017afc088bef6c346b7d3240912e193558bbf602fa82ba301dfcd83",
+      "dec/docs/manual/figures/fig_unboxed_pipeline_vs_spill.typ": "91dd083ffa529e0fcb22d9cc011318ef4359ae1ac08795a2d7bd7c5380e3d9e5",
+      "dec/docs/manual/main.typ": "26575d9869caed62d93d1faf406f34d6f80150a200b4ac3f29efc71b2ecd1119",
+      "dec/docs/manual/refs.bib": "49e265593b5fa63e156b8d119d288f780737ae86e383c4c2b20b114f40bad377",
+      "dec/engine/cli.dec": "4e8d4641866b1af7b434bf2b5531cd0a61a49947fcaff1817e19996d3a65e07a",
+      "dec/engine/sectors.dec": "aece9fe402bd13612776395e75cce7aa0e27f42f263e9af2e26a3b3ac45a2bb0",
+      "dec/engine/vec_cluster_heavy.dec": "cc886e849e9fce47d38dd34d2a21d34b7ea72e8df0f11983c17d879c04734d46",
+      "dec/engine/vec_core.dec": "35a4b0c48b1bb502b4388429600dc5cc3fa7ba86a550ea02ddd8422f61e3d1ec",
+      "dec/engine/vec_sadar_manual.dec": "18e1cc705f2f99face62dc5a484e09239a132d6003fb5eb5a8439d6404f5cafd",
+      "dec/examples/manual/01_dec_ledger.dec": "847da233c9cc5c571b4f35c52e7bef2b0c09a4489957c6db4e0bfb922bbe8358",
+      "dec/examples/manual/01_dec_ledger.stdout": "8886dfde297ff140acacb874133dd4976710e2a8dc34a65a932a55901098ee2a",
+      "dec/examples/manual/02_closure_wavelets.dec": "bb8972bada39a41aa2d26566893eafa6a7a07c5365b2551557f7962767fd4df1",
+      "dec/examples/manual/02_closure_wavelets.stdout": "70ab0e7204b635fa5c38c46950c66080520c423ca9306548920a74649d5b43ef",
+      "dec/examples/manual/03_short_window_boundary.dec": "00457eb8e91c2ceb476aac8faed9a2347803a6f84b5b7f3901e66717c3234b06",
+      "dec/examples/manual/03_short_window_boundary.stdout": "12cc3689cf5026d0f79e6ce548e9e02b3692e236be24d6e53b11bc079ab454fa",
+      "dec/examples/manual/04_cell_measures_tesseract.dec": "a1952764bd1bd3beadeea0da9ba2e0c459849074e951f21dfe544617fa167b4f",
+      "dec/examples/manual/04_cell_measures_tesseract.stdout": "f39deed9619645225ccb1f12ad31696c14572655d57b154068438f350c9da170",
+      "dec/examples/manual/05_conditional_si_metrology.dec": "f6ac0a02fc7d236a0a77df2133c834ea47f1e33fd29f3b22682e702997a4eb32",
+      "dec/examples/manual/05_conditional_si_metrology.stdout": "82afb0659e02ce153f2a4f1991a3f3b805948a3390d5f7c21fc79e5b9a5db8da",
+      "dec/examples/manual/06_unbiased_chamber_sandbox.dec": "d3bf48e51c493b6f6f4d6c640febf8cab42e79f8e331a97c77effa7466d7964e",
+      "dec/examples/manual/06_unbiased_chamber_sandbox.stdout": "2d9f8d1f0fc5eb97637ab29fc2e7e9521115fdc1a7c8ae616d66e52659aad6fe",
+      "dec/examples/manual/07_s2_sparc_and_shedding.dec": "3ef64101371a72530457d9e53920e07c2a70c4f67fa886f776754a4677ae7807",
+      "dec/examples/manual/07_s2_sparc_and_shedding.stdout": "e4a32ad307d7412b13e9b05dccfe5de3df55d9a2577d9d9cd87644ff7ed8f3f7",
+      "dec/examples/manual/08_s2_awareness_stokes_octants.dec": "625ccc64331d74bc141037bde7e647c5d49463e0dd8c61af8e48ed632208788c",
+      "dec/examples/manual/08_s2_awareness_stokes_octants.stdout": "7f4cf2ab89a3983cacb457bf74235765b67c35173c129714284343cd4dd20ee8",
+      "dec/examples/manual/09_s2_higgs_and_quarantined_lensing.dec": "449ecfd8a562d9c306f6b428ee11a1778e697923037a6856266e7095e7dd7370",
+      "dec/examples/manual/09_s2_higgs_and_quarantined_lensing.stdout": "1b93a84c03550b1adab4e1d54e83db67b67c21702e77c604ade11d4cfb584d45",
+      "dec/examples/manual/10_s4_cycle_shedding_90tick.dec": "e772e1b6f2d68dda57682b2e4f37c9b2af21dd7acb15bcf6440208598a334c70",
+      "dec/examples/manual/10_s4_cycle_shedding_90tick.stdout": "50961dbf08b4ccbf9b0bb29dd1dc956e514d64a629ffa4d08d2f9dfa4331fe6c",
+      "dec/examples/manual/11_apparatus_opposing_sensors.dec": "80b44e83e3bc9c88814be0c9ffca8b57b0c894488d61756bd22981c75da05bec",
+      "dec/examples/manual/11_apparatus_opposing_sensors.stdout": "5135218bcf61ccd3cbde8f919e961ab06470a8266ca2bdb0f6d6d8f2ee56a285",
+      "dec/examples/manual/12_cluster_sadar_packets_shells.dec": "59e0d37fc6b40903e6bc96cc76badd505c2db96de3e3925ac7438e1e86c131d4",
+      "dec/examples/manual/12_cluster_sadar_packets_shells.stdout": "50abaf899f1d4733d4e2e3b2a5bc92f84adc535adb871845fe6928c35c193449",
+      "dec/examples/manual/negative_controls/nc01_qext_delta_nu_leak.dec": "4aed4bf88582a126e473c724541062d528aa79bb19f19413f7b581552a6c0ce4",
+      "dec/examples/manual/negative_controls/nc01_qext_delta_nu_leak.expect_error": "b3ca5fcf50770140fc1bb27db9037b818951175f136e6eaad3f01a47de272dfe",
+      "dec/examples/manual/negative_controls/nc02_observer_mutates_chamber.dec": "140bf095c93cd9cb7178f63c243dc1b0bc131162597a2d85839026cf09b55900",
+      "dec/examples/manual/negative_controls/nc02_observer_mutates_chamber.expect_error": "bc3c1154d597c4628e550ce7177b8000b80be775bb38d42a9d63cbeb508e1395",
+      "dec/examples/manual/negative_controls/nc03_odd_support_missing_yro.dec": "b8fc0c932e15994b9c435d18004476a9c5a58ac0b1163a5de956e39fbddc8aa8",
+      "dec/examples/manual/negative_controls/nc03_odd_support_missing_yro.expect_error": "70dd8133bf72043fd23e36054a91bea076ddc9851fadbb1929bd26db5c2e35c2",
+      "dec/examples/manual/negative_controls/nc04_reversed_sweep_sign.dec": "c28e91e2919da7a51b653b8b2448ffe78c20c58aeb8cf7328ee74586132509d8",
+      "dec/examples/manual/negative_controls/nc04_reversed_sweep_sign.expect_error": "cdf7200ef1f9b9f09d2a99dcda3459b3b89fd8e537dfed8b82990d0e6038a5ef",
+      "dec/examples/manual/negative_controls/nc05_origin_j0_as_beat.dec": "55ca279a32c863892c11a205a0baedb0f59229eea5dbed23aefd835fc95c57f8",
+      "dec/examples/manual/negative_controls/nc05_origin_j0_as_beat.expect_error": "cdf7200ef1f9b9f09d2a99dcda3459b3b89fd8e537dfed8b82990d0e6038a5ef",
+      "dec/examples/manual/negative_controls/nc06_duad_drops_hinge_0h.dec": "a3e1246c30c36a98aefd10dc77cef2832ff5d3b43591c5b66da43b3dbeeda863",
+      "dec/examples/manual/negative_controls/nc06_duad_drops_hinge_0h.expect_error": "cdf7200ef1f9b9f09d2a99dcda3459b3b89fd8e537dfed8b82990d0e6038a5ef",
+      "dec/examples/manual/negative_controls/nc07_display_quarantine_leak.dec": "5cc01889e55189eba92109a02d5d67acb62c069d61b60274731cfc7f65388477",
+      "dec/examples/manual/negative_controls/nc07_display_quarantine_leak.expect_error": "b3ca5fcf50770140fc1bb27db9037b818951175f136e6eaad3f01a47de272dfe",
+      "dec/examples/selfhost/01_num_only_markov_q4_wavelets.dec": "d62a2a0188e62a32ceea39014a9b740af3c85a33f6e59324c968566c685a687c",
+      "dec/examples/selfhost/01_num_only_markov_q4_wavelets.stdout": "70e728a1b260b7f582591742a5e96419e91396384ac5e075740e959c68d61f28",
+      "dec/examples/selfhost/02_num_bigtrit_stress_and_deep_q4.dec": "b57086e0f2c428c308bda5c7045ac7441bad637af73c179cda62676a6720b804",
+      "dec/examples/selfhost/02_num_bigtrit_stress_and_deep_q4.stdout": "9e953e8e9fde5de627b74ceb5ca5d9956bf9bbb46a8d709f1532a38a23996315",
+      "dec/examples/selfhost/03_multifile_enum_and_biglit.dec": "e207ac4498c4eb4160d6a3e7895589b20b6a84d66cc91e5e1594fbcf1e2775ac",
+      "dec/examples/selfhost/03_multifile_enum_and_biglit.stdout": "5eb68ba91091ca717f5700727a7d997f42e666a2182aa4970dbfca5bf05dcf6d",
+      "dec/examples/selfhost/04_transparent_chamber_and_observers.dec": "23e9e7670e7cde26bd9dcc7e56029ecbb7c33a5b140ba2a3acab78db9a6de990",
+      "dec/examples/selfhost/04_transparent_chamber_and_observers.stdout": "44798c5308f9990b0d1a16e7cac746ab9199a927c2370443b86ff239d596a3f7",
+      "dec/examples/selfhost/05_markov_stochastic_convergence.dec": "d6d9a6d04a967a3362995f5f24fabe28692ef3494f0a2f26b50170afd20b43f2",
+      "dec/examples/selfhost/05_markov_stochastic_convergence.stdout": "4fd8775e113513d9ce3d2d1968fc4933ed07489729550dd6bbb38e093a6d6769",
+      "dec/examples/selfhost/06_phase_s4_opt_tco_and_arity.dec": "26ce2f78294db0f5e02bbe31da72f528c36f9ea6c908b2c0df7caaaec2620bd7",
+      "dec/examples/selfhost/06_phase_s4_opt_tco_and_arity.stdout": "31009d2f5c49165fcdeb390482aa5199867874ed5c670e90d6160dd8d2caa06d",
+      "dec/src/dec.dec": "0d5b02dd0789e1f054f3025d0a04cf379794958f83908e404432f41e5ed59ba0",
+      "dec/stdlib/chamber.dec": "0699c6c5ef4998c8130f59072696fd9d8de5f060e1a7f6a42435f6664715ac29",
+      "dec/stdlib/cluster_sadar.dec": "93a5c34fcbd492c55348f03a38b87037dd3c5fb1e2c29bd077cffeb0b12e2018",
+      "dec/stdlib/csv.dec": "a49c3a1ad8f9da4fab5aaeb33668def4df16c18cb7d246158f9dec99e096edd3",
+      "dec/stdlib/cyclotomic.dec": "a275b4c40acf7eead02bd71dc0f1d923d6bada87ce6666148b25b31da1141068",
+      "dec/stdlib/json.dec": "535412016d42f7f1a35387283d7c508b059d66b9c8d44a67ec82f4034e5f5875",
+      "dec/stdlib/markov.dec": "b8df59b992cf4a50b6d9fe353f97c1d9dd55e7d248902643801106f10cab5787",
+      "dec/stdlib/net.dec": "e573d13f3fb8ac7e81ce0f4fd3d190e99a8ba126ded4314fb5f71ee35f4a6e31",
+      "dec/stdlib/q4.dec": "35fd1fdc4a7b87da0747b2addec79511e4f90e286bd2bbdeebe42d2d8b8ac9ec",
+      "dec/stdlib/support.dec": "974083c324bf0038a7c664b6cfbb8c3fc630ef9f9a2f81bf175e1fbcfb1240f4",
+      "dec/stdlib/text.dec": "bfe0d349b180bf7a0f98f0a970ffc4c9f14e595b7331f8a989ba07829b328c2f",
+      "dec/stdlib/wavelet.dec": "7c91c6916ca1464128dfda1a9b0f57c9d47efd221ccfde478ca9d0128e8690ba",
+      "dec/tools/dec_audit.dec": "6d644a1e42d7925cdbd1994fadd8088d449d333680aed54de2bce3c199a04a75",
+      "dec/tools/dec_audit_pdf.dec": "70769772b77e0758fc0d04e821c213931eccec653bbd6a4c3b1dd999187635e8",
+      "dec/tools/dec_docgen.dec": "df9a07519a5d74c52fc697e7e7efda390c94cd942190a33038702db827403271",
+      "dec/tools/dec_fmt.dec": "652aa2936689813578854d9b550e2e903cfb309ac4776079802a9065c2ca8ff8",
+      "dec/tools/dec_manual_data.dec": "17bc8a15e7e27399dc8c540dc9298e82636686f8193721570f9089d01207b1a0",
+      "dec/tools/dec_manual_verify.dec": "02619c977c353de4e4b82740e6bcc78e509e04c1674da0bc2109827218942c59",
+      "dec/tools/dec_net_daemon.dec": "14f2b9ce2ec6538cf39cf8c62d7b9e82939ea66e444b7a55681b8dddbe6c320a",
+      "dec/tools/test_sys_primitives.dec": "416a8e7213f0f650f30cfd1fcebbcfe0210acfa9ed1bf6b82bc00f4b1882dd56",
+      "dec/vectors/rational_core.jsonl": "2ae6f33a90602e24e192b3fb740a949ace633fc62d6da4494001154de1e644db",
+      "dec/vectors/symbolic_and_display.jsonl": "47a26be8abd0e64102a58e22e273e219ded36867a29dac5dd004a7f913a143bb"
+    },
+    "unbound_frozen_sha256": {
+      "dec/BOOTSTRAP_SEED.json": "457298169b39d12f77133936c7e8378a39104ff4c52430a3c2a88e5fb53ec65a",
+      "dec/bootstrap.sh": "8cf1888c6cf58e10ea040e928a29fc21c38020d1662f5a3bc2c8fd0c0c04a280",
+      "dec/engine/cli.dec": "4e8d4641866b1af7b434bf2b5531cd0a61a49947fcaff1817e19996d3a65e07a",
+      "dec/engine/sectors.dec": "aece9fe402bd13612776395e75cce7aa0e27f42f263e9af2e26a3b3ac45a2bb0",
+      "dec/engine/vec_cluster_heavy.dec": "cc886e849e9fce47d38dd34d2a21d34b7ea72e8df0f11983c17d879c04734d46",
+      "dec/engine/vec_core.dec": "35a4b0c48b1bb502b4388429600dc5cc3fa7ba86a550ea02ddd8422f61e3d1ec",
+      "dec/engine/vec_sadar_manual.dec": "18e1cc705f2f99face62dc5a484e09239a132d6003fb5eb5a8439d6404f5cafd",
+      "dec/src/dec.dec": "0d5b02dd0789e1f054f3025d0a04cf379794958f83908e404432f41e5ed59ba0",
+      "dec/stdlib/chamber.dec": "0699c6c5ef4998c8130f59072696fd9d8de5f060e1a7f6a42435f6664715ac29",
+      "dec/stdlib/cluster_sadar.dec": "93a5c34fcbd492c55348f03a38b87037dd3c5fb1e2c29bd077cffeb0b12e2018",
+      "dec/stdlib/csv.dec": "a49c3a1ad8f9da4fab5aaeb33668def4df16c18cb7d246158f9dec99e096edd3",
+      "dec/stdlib/cyclotomic.dec": "a275b4c40acf7eead02bd71dc0f1d923d6bada87ce6666148b25b31da1141068",
+      "dec/stdlib/json.dec": "535412016d42f7f1a35387283d7c508b059d66b9c8d44a67ec82f4034e5f5875",
+      "dec/stdlib/markov.dec": "b8df59b992cf4a50b6d9fe353f97c1d9dd55e7d248902643801106f10cab5787",
+      "dec/stdlib/net.dec": "e573d13f3fb8ac7e81ce0f4fd3d190e99a8ba126ded4314fb5f71ee35f4a6e31",
+      "dec/stdlib/q4.dec": "35fd1fdc4a7b87da0747b2addec79511e4f90e286bd2bbdeebe42d2d8b8ac9ec",
+      "dec/stdlib/support.dec": "974083c324bf0038a7c664b6cfbb8c3fc630ef9f9a2f81bf175e1fbcfb1240f4",
+      "dec/stdlib/text.dec": "bfe0d349b180bf7a0f98f0a970ffc4c9f14e595b7331f8a989ba07829b328c2f",
+      "dec/stdlib/wavelet.dec": "7c91c6916ca1464128dfda1a9b0f57c9d47efd221ccfde478ca9d0128e8690ba",
+      "dec/vectors/rational_core.jsonl": "2ae6f33a90602e24e192b3fb740a949ace633fc62d6da4494001154de1e644db",
+      "dec/vectors/symbolic_and_display.jsonl": "47a26be8abd0e64102a58e22e273e219ded36867a29dac5dd004a7f913a143bb"
+    },
+    "refreshed_frozen_sha256": {
+      "contracts/scientific/AWARENESS_ACTIVE_CAUSAL_SPEC.json": {
+        "old_sha256": "76964f3d130b51a249b81d8cae414dfce2b24e87c46a85e348ae91969b94119c",
+        "new_sha256": "7e598191b8a6d732daecfa27f1353ab45f7f8c26b33f79fb2f43ad8a40d89003"
+      },
+      "scripts/build_release_bundle.py": {
+        "old_sha256": "3b4d3ff01df5dca90e6b00566e1e6ae9da2236c1cd736c79540d58278c41790d",
+        "new_sha256": "65324dcdfafe665058a5ed95681ca7759eed3e44163f299c38466ebbf7149d9e"
+      },
+      "tests/test_ci_release_builder.py": {
+        "old_sha256": "3babfeb7e914704c72912c98053d253ed89f2fb963fcc03f5f522894260fde25",
+        "new_sha256": "61de1480dc56f6dbd11b95b32f9e37af451ba935d954e9d0bdb467bb407c3947"
+      },
+      "tests/test_manual_run_tumble_tracer_current.py": {
+        "old_sha256": "87d425113613d569f19abbec23d2601963e64f6d6c7d04e8dc1735dd31d18a7a",
+        "new_sha256": "d0b9430237d90341c97bc2b3e6450a1e81dfcbc4ef594bad6ca263de2b232dc0"
+      },
+      "tests/test_zenodo_metadata.py": {
+        "old_sha256": "3b93aaa99d9573048c65e8f69387393d79964f0f7d389e8b2f863855f1a2f6af",
+        "new_sha256": "898ec57003d85a152ccb972cb330d55d3f8a25f23701ea781c588b603553a40a"
+      }
+    },
+    "contracts": {
+      "contracts/scientific/AWARENESS_ACTIVE_CAUSAL_SPEC.json": {
+        "old_sha256": "76964f3d130b51a249b81d8cae414dfce2b24e87c46a85e348ae91969b94119c",
+        "new_sha256": "7e598191b8a6d732daecfa27f1353ab45f7f8c26b33f79fb2f43ad8a40d89003"
+      },
+      "contracts/scientific/CANONICAL_BINDINGS.json": {
+        "old_sha256": "aec500dfb5fb8973ee27785d1ddbd015e94c4b4b3d229e63a18496c71b28badd",
+        "new_sha256": "ca861575cc1e7e3ed36ee3c7fb5823db16dfc076ad1d0a741cdd23ce45c89161"
+      }
+    },
+    "awareness_source": {
+      "previous": {
+        "operative_source": "dec/engine/sectors.dec",
+        "source_sha256": "aece9fe402bd13612776395e75cce7aa0e27f42f263e9af2e26a3b3ac45a2bb0"
+      },
+      "current": {
+        "operative_source": "typst/manual/sections/00_awareness_fixtures.typ",
+        "source_sha256": "30d91c746df583406e0f7dce67bb4460b1ff21ee400913bb4153dba1b182f317"
+      }
+    },
+    "summary": {
+      "retired_paths": 102,
+      "frozen_removed": 21,
+      "frozen_rebound": 5,
+      "frozen_remaining": 181
+    }
   }
 }

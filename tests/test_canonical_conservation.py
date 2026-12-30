@@ -62,9 +62,10 @@ def test_current_contract_preserves_canonical_and_supplemental_obligations(sourc
     }
     # The independent contract digest binds the complete reviewed inventory.
     # Its size may change when authoring-only tests move out of this package.
-    assert {"dec/src/dec.dec",
-            "dec/engine/sectors.dec",
-            "dec/engine/cli.dec"} <= set(current["frozen_sha256"])
+    assert len(current["frozen_sha256"]) == 181
+    assert not any(path.startswith("dec/") for path in current["frozen_sha256"])
+    assert {"scripts/build_release_bundle.py", "tests/test_ci_release_builder.py",
+            "wavelet_shedding_simulation.csv"} <= set(current["frozen_sha256"])
     for path, wanted in current["frozen_sha256"].items():
         assert hashlib.sha256((source / path).read_bytes()).hexdigest() == wanted
 
@@ -81,9 +82,10 @@ def test_unrelated_canonical_formula_mutation_is_rejected(source):
 
 
 @pytest.mark.parametrize("path", [
-    "dec/src/dec.dec",
-    "dec/engine/sectors.dec",
+    "scripts/build_release_bundle.py",
+    "tests/test_ci_release_builder.py",
     "tests/test_active_scientific_sources.py",
+    "wavelet_shedding_simulation.csv",
 ])
 def test_unrelated_protected_byte_mutation_is_rejected(source, path):
     target = source / path
@@ -102,14 +104,14 @@ def test_current_binding_bytes_cannot_be_rewritten(source):
 def test_unrelated_contract_field_cannot_be_rebound(source):
     path = source / CONTRACT
     contract = json.loads(path.read_text())
-    del contract["frozen_sha256"]["dec/src/dec.dec"]
+    del contract["frozen_sha256"]["scripts/build_release_bundle.py"]
     path.write_text(json.dumps(contract, indent=2) + "\n")
     with pytest.raises(ValueError, match="scientific contract integrity changed"):
         audit.audit(source)
 
 
 def test_contract_cannot_authorize_its_own_source_mutation(source):
-    target = source / "dec/src/dec.dec"
+    target = source / "scripts/build_release_bundle.py"
     target.write_bytes(target.read_bytes() + b'\n# Unbound source mutation.\n')
     path = source / CONTRACT
     contract = json.loads(path.read_text())
@@ -150,4 +152,15 @@ def test_fixture_input_mutation_is_rejected(source):
     rows[0] = json.dumps(row)
     path.write_text("\n".join(rows) + "\n")
     with pytest.raises(ValueError, match="immutable fixture file changed"):
+        audit.audit(source)
+
+
+def test_awareness_fixture_unit_remains_byte_bound(source):
+    spec = json.loads((source / "contracts/scientific/AWARENESS_ACTIVE_CAUSAL_SPEC.json").read_bytes())
+    assert spec["operative_source"] == "typst/manual/sections/00_awareness_fixtures.typ"
+    path = source / spec["operative_source"]
+    path.write_bytes(path.read_bytes() + b"\n")
+    with pytest.raises(ValueError, match="Active scientific source hash mismatch"):
+        audit.validate_active_specifications(source)
+    with pytest.raises(ValueError, match="current Awareness specification source binding changed"):
         audit.audit(source)

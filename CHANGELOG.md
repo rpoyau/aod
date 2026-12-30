@@ -2,7 +2,14 @@
 
 ## Unreleased
 
-### Source organization and reproducibility
+### Two-book release candidate for dev
+
+- Build Main and Manual I with Typst 0.15.1. Their source files, registry, 292 ordered peer references and PDF bytes remain as sealed for Task 10.
+- Retire the legacy compiler, engine, compiler manual and binary-dependent tests. The Task 11 ledger records 102 file digests at Git commit `62cae8e0` and the 21 retired frozen bindings.
+- Check both builds, vector output, native parity, fixture integrity and scientific audit agreement before packaging. The awareness contract now binds the existing Manual I fixture unit.
+- Keep the published version unchanged pending independent review.
+
+### Previous source organization and reproducibility
 
 - Separate historical project records from current scientific validation.
 - Collect current formula, ownership, source-protection and fixture-provenance contracts under `contracts/scientific/`.
