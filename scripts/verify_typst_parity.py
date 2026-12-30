@@ -2958,15 +2958,232 @@ _NATIVE_PINS = {
 }
 
 
+class ManualSlice(NamedTuple):
+    offset: int
+    size: int
+    before: str
+    after: str
+    insertion: str
+    math_order: str
+    # The coordinates below are relative to the start of the inserted block.
+    citations: tuple[tuple[int, str, str], ...]
+
+
+TASK10_ORDER = "4aa21352e303c7772f41231c4651fa1cab19d0c9675b4c3d5a6ca6bc0e993cd2"
+TASK10_WORKED = "045fe04041e386f88eb762905d40ff7dec2b04de1eaf87483381cb8992ef54f9"
+TASK10_CSV = "794643eeecc1d9a1206af518ecee1bf82753a38b8de7a4120b4e0e8de04f0d97"
+TASK10_WRAPS = 11
+TASK10_SLICES = {
+    "typst/manual/sections/00_scope.typ": ManualSlice(
+        2448, 2629,
+        "12ec4bb5e80dcbaad0a8d2ac12596596ca6aa05806518e3d1a586c9e24888a06",
+        "e214e0dff3dec1d5755f461f0d3bf2a0d8bedac67ba8a90ec0a206768974edf0",
+        "e4b5624d082e9d7efe067e7b494311a98052af717fcbf59cf63bf01fab1cefc0",
+        "bfafe8322eeb86b4d022a166ccc9b9cee801b6bb7eeb73e1bd19ba810fda3559",
+        (
+            (2, "section", "subsec:duon-tick-click"),
+            (7, "section", "subsec:ao-flux-folding"),
+            (10, "appendix", "app:dc-surface-forms"),
+            (10, "appendix", "app:dc-containment"),
+            (12, "section", "subsec:ao-transcription"),
+            (12, "section", "subsec:ao-frozen-wave"),
+            (12, "section", "subsec:ao-edge-offers"),
+            (12, "section", "subsec:ao-chain-fusion"),
+            (12, "equation", "eq:m3-finite-law"),
+        ),
+    ),
+    "typst/manual/sections/00_native_closure_wave_temporal_fixtures.typ": ManualSlice(
+        9812, 7638,
+        "1b90056edd771c6bd811a7076431812caa14b25666f8aebbbcc1c9b20b7aa6a0",
+        "fd2b1ebab5bab6d0aa91f48c9ddc12f4772c2c8692abcc916dffe147f9ef7cb6",
+        "f382b342d75565f5996f43e0e29d8d1927895a46e9dab49d1f7e6aee109d7132",
+        "fe5fa0caa1ef43edc38aa0eb85188cf5e16e61cec291799d445adfe391f47cdd",
+        (
+            (21, "equation", "eq:b-scoped-stokes"),
+            (78, "appendix", "app:cc-framed-spellings"),
+            (101, "appendix", "app:cc-c6-winding"),
+        ),
+    ),
+    "typst/manual/sections/00_dec_ledger.typ": ManualSlice(
+        20019, 8198,
+        "e0f9c950a06e613842058b6543a769985985e166339976f4b401a6ee230df759",
+        "c90d3b8fd5d9be06541d6d5c49fa5982685a986f3d41be92e1014ec49cf9cd18",
+        "b74ce3fe373f19a57d27a7acbc73fb479022ebcefda5ca90688eb8e71068fd94",
+        "ce954f37c04a7df161e3e91c912322ffd00b03ce792dbae7acb3d4ec2d80616d",
+        (
+            (2, "appendix", "app:dc-algebra"),
+            (24, "equation", "eq:awareness-operative-set"),
+            (56, "appendix", "app:dc-markov"),
+            (84, "equation", "eq:relational-time"),
+        ),
+    ),
+    "typst/manual/sections/03_short_window_rcd_shedding_fixtures.typ": ManualSlice(
+        16714, 7079,
+        "eaa5d551c55b1685b15717aab5f91b30dd9e8161f9352ca37fdfda29cf40e0e2",
+        "3843d76fd15c1765cd986368d435e8a40eccf2a122b3d2b01f3243f0d3d5e6de",
+        "32d61981644edb9952dd47d1c1fa034a8ab504f839b5307e6481ccbe62fc2050",
+        "abbb0b57f979ad6edd60ed3a834f9185f01d29a3781a8d124507e4d8f099766a",
+        (
+            (2, "section", "subsec:ao-flux-folding"),
+            (50, "equation", "eq:single-hinge-symmetric-fixture"),
+            (50, "equation", "eq:burden-overhang"),
+            (52, "equation", "eq:b-scoped-flux-expanded"),
+            (56, "equation", "eq:window-current"),
+            (56, "equation", "eq:cluster-chiral-parity-split"),
+            (63, "section", "subsec:support-enclosure-even-sequence"),
+            (73, "equation", "eq:shedding-route-partition"),
+            (73, "equation", "eq:exoshedding-lift"),
+        ),
+    ),
+    "typst/manual/sections/01_rest_energy_prediction.typ": ManualSlice(
+        20952, 12913,
+        "24dd4ec06cc87ba6701ffd141c45dd5f4d36a881c97a80c615b4e36a078d6555",
+        "c4c0bfcf19b095fac53ab8a09a5a854bb7ee4f9a2d832f5406d7cfe8e0beac9b",
+        "119c9df6f1de7571540795bfb81b699ad49fcb7bc3d4809820c982fb935c63a1",
+        "a140ed59669b8087f9bf327879c9acfe08c29980ee1c4d87112017412006171a",
+        (
+            (2, "section", "subsec:ao-transcription"),
+            (90, "section", "subsec:duon-tick-click"),
+            (94, "section", "subsec:ao-flux-folding"),
+            (106, "appendix", "app:dc-algebra"),
+            (124, "equation", "eq:temporal-sadar-burden"),
+            (132, "equation", "eq:moving-boundary"),
+            (163, "equation", "eq:shedding-route-partition"),
+            (169, "equation", "eq:packet-standing-propagating-split"),
+            (169, "section", "subsec:ao-chain-fusion"),
+            (174, "equation", "eq:cadence-ratio"),
+        ),
+    ),
+}
+TASK10_NEW_USES = sum(len(s.citations) for s in TASK10_SLICES.values())
+_NATIVE_PINS["manual10"] = _NATIVE_PINS["task12"]._replace(
+    ledger="7c9ce56ef7eff1e4db3bcb12fc4a44c1f9449e2fd8ed3a3cdb7c46540cf45f33",
+    manifest="a3d2c3dc79d17975b830c13bdfd4f8d691c791ec21751a5c9367004bc14eef6b",
+)
+
+
+def _manual10_files(manifest):
+    rows = [(e["typst_target"], e["typst_sha256"]) for e in manifest.get("active_source_map", ())
+            if e["typst_target"] in TASK10_SLICES]
+    require(len(dict(rows)) == len(rows), "Duplicate Manual unit in manifest")
+    if any(sha == TASK10_SLICES[path].after for path, sha in rows):
+        require(dict(rows) == {k: s.after for k, s in TASK10_SLICES.items()},
+                "Mixed Manual 10 target digests")
+        return True
+    if rows:
+        require(dict(rows) == {k: s.before for k, s in TASK10_SLICES.items()},
+                "Unrecognized inherited Manual target digests")
+    return False
+
+
+def _manual10_csv(root):
+    inventory = {p.relative_to(root).as_posix(): sha256_file(p)
+                 for name in ("manual/data", "typst/manual")
+                 for p in (root / name).rglob("*") if p.is_file() and p.suffix.lower() == ".csv"}
+    require(_v2_hash(inventory) == TASK10_CSV, "Manual CSV inventory or payload changed")
+    return len(inventory)
+
+
+def _manual10_split(root, path):
+    """Only these exact, standalone, IO-free insertions may compute new inline tables."""
+    pin = TASK10_SLICES[path]
+    data = (root / path).read_bytes()
+    first, last = pin.offset, pin.offset + pin.size
+    chunk = data[first:last]
+    _guard_main_name(data.decode("utf-8"))
+    require(not re.search(rb"(?i)\bcsv\b|\b(?:read|include|import|image|eval|json|yaml|xml|plugin)\s*\(", chunk),
+            f"Manual 10 external input in {path}")
+    require(hashlib.sha256(chunk).hexdigest() == pin.insertion,
+            f"Ordered content/math parity mismatch in Manual 10 block {path}")
+    return data[:first] + data[last:], chunk.decode("utf-8")
+
+
+def _manual10_math(text, path):
+    # Include math nested in procedural table headers and generated cells.
+    fields = text.split("$")
+    require(len(fields) % 2 == 1, f"Unclosed Manual math in {path}")
+    expressions = []
+    for field in fields[1::2]:
+        ast_value, errors = parse_typst_math_ast(field)
+        require(not errors, f"Unsupported Manual math in {path}: {errors}")
+        expressions.append(ast_value)
+    return expressions
+
+
+def _manual10_sources(root):
+    report = {}
+    for path, pin in TASK10_SLICES.items():
+        inherited, addition = _manual10_split(root, path)
+        require(hashlib.sha256(inherited).hexdigest() == pin.before,
+                f"Ordered content/math parity mismatch in inherited {path}")
+        exprs = _manual10_math(addition, path)
+        require(_v2_hash(exprs) == pin.math_order, f"Manual math sequence mismatch in {path}")
+        tokens, unsupported = extract_typst_ordered(addition, path, root=root, emit_boundaries=True)
+        require(not unsupported, f"Unsupported Manual derivation in {path}: {unsupported}")
+        report[path] = dict(math=len(exprs), math_sha256=pin.math_order, ordered_sha256=_v2_hash(tokens),
+                            tokens=len(tokens), events=len(scan_typst_events(addition)), added=len(pin.citations))
+    return report
+
+
+def _manual10_order(root, source):
+    """Recover inherited line numbers and place new uses from the independent plan."""
+    retained, intended, indexes = [], [], []
+    for path in resolve_typst_includes(root, "typst/manual/main.typ"):
+        rows = [r for r in source if r[0] == path]
+        if path not in TASK10_SLICES:
+            indexes.extend(range(len(intended), len(intended) + len(rows)))
+            intended.extend(rows)
+            retained.extend(rows)
+            continue
+        pin = TASK10_SLICES[path]
+        original, addition = _manual10_split(root, path)
+        start = original[:pin.offset].count(b"\n") + 1
+        shift = addition.count("\n")
+        for row in rows:
+            if row[1] < start:
+                indexes.append(len(intended))
+                intended.append(row)
+                retained.append(row)
+        intended.extend([path, start + line - 1, macro, key] for line, macro, key in pin.citations)
+        for row in rows:
+            if row[1] >= start + shift:
+                indexes.append(len(intended))
+                intended.append(row)
+                retained.append([path, row[1] - shift, *row[2:]])
+    require(len(retained) == 257 and _v2_hash(retained) == MANUAL_OCCURRENCES,
+            "Inherited Manual ordered source mismatch")
+    require(intended == source and _v2_hash(intended) == TASK10_ORDER,
+            "Manual ordered source mismatch against Task 10 plan")
+    return indexes
+
+
+def _manual10_rendered(stream, values):
+    _guard_main_name(stream)
+    require(_v2_hash(values) == TASK10_WORKED, "Manual 10 evaluated derivation mismatch")
+    first = stream.index("Option 1. Whole tones.")
+    score = stream[first:stream.index("Falsification.", first)]
+    require([score.count(c) for c in "♯♭×"] == [2, 4, 73], "Local Manual score glyph mismatch")
+    compact = re.sub(r"\s+", "", score)
+    for row in values[0]["attacks"]:
+        require(str(row["end"]) + "".join(row["voices"]) + row["joint"] in compact,
+                "Manual percussion lane mismatch")
+    return {"derivations": [v["task10"] for v in values], "sha256": TASK10_WORKED,
+            "attacks": score.count("×") - 1}
+
+
 def _select_edition(driver_hash: str, manifest: dict) -> str:
-    """Select solely by the driver and exact ordered native unit descriptors."""
+    """Identify Main first, then distinguish its two authorized 492 Manual variants."""
     if driver_hash == TRUSTED_TEMPLATE_SHA256["typst/main.typ"]:
         require("native_additions" not in manifest, "Native additions with retained driver")
+        require(not _manual10_files(manifest), "Manual 10 requires 492 Main")
         return "retained"
     require(driver_hash == TASK08_FILES["typst/main.typ"], "Trusted Typst template/driver changed")
     matches = [name for name, pins in _NATIVE_PINS.items()
-               if manifest.get("native_additions") == pins.units]
+               if name != "manual10" and manifest.get("native_additions") == pins.units]
     require(len(matches) == 1, "Native unit order or digest mismatch")
+    if _manual10_files(manifest):
+        require(matches == ["task12"], "Manual 10 requires 492 Main")
+        return "manual10"
     return matches[0]
 
 
@@ -3050,7 +3267,7 @@ def _score_regions(stream: str, entries: dict) -> dict:
 def _guard_splice(root: Path, data: bytes, pins: NativePins) -> None:
     left, right, _ = TASK08_RESTORE["typst/sections/06_field.typ"]
     _matrix_signatures(root, data[left:-right].decode("utf-8"))
-    if pins is _NATIVE_PINS["task12"]:
+    if pins in (_NATIVE_PINS["task12"], _NATIVE_PINS["manual10"]):
         # Undo only the five new rows and recover the complete 491 field unit.
         retained = data[:80153] + data[-right:]
         require(hashlib.sha256(retained).hexdigest() == TASK08_FILES["typst/sections/06_field.typ"],
@@ -3062,7 +3279,7 @@ def _guard_additions(root: Path, pins: NativePins) -> None:
     _guard_scores(_score_sources(root))
     for rel in resolve_typst_includes(root, "typst/main.typ"):
         _guard_main_name(strip_typst_comments((root / rel).read_text(encoding="utf-8")))
-    if pins is _NATIVE_PINS["task12"]:
+    if pins in (_NATIVE_PINS["task12"], _NATIVE_PINS["manual10"]):
         sec = "typst/sections/08_ao_dynamics.typ"
         require(hashlib.sha256((root / sec).read_bytes()[:15265]).hexdigest() == TASK08_FILES[sec],
                 "Retained §8.1–§8.4 changed")
@@ -3073,6 +3290,8 @@ def _guard_additions(root: Path, pins: NativePins) -> None:
 
 def _task08_inherited(root, rel, active):
     data = (root / rel).read_bytes()
+    if active is _NATIVE_PINS["manual10"] and rel in TASK10_SLICES:
+        data, _ = _manual10_split(root, rel)
     if active and rel in TASK08_RESTORE:
         prefix, suffix, original = TASK08_RESTORE[rel]
         data = data[:prefix] + (data[-suffix:] if suffix else b"")
@@ -3164,9 +3383,11 @@ def _peer_fragments(pdf):
     return fragments
 
 
-def _check_peer_occurrences(source, queries, entries, digest, fragments):
+def _check_peer_occurrences(source, queries, entries, digest, fragments, *, manual10=False):
     """Join by ordinal and source identity before examining any page number."""
-    require(len(source) == len(queries) == 257 and _v2_hash(source) == MANUAL_OCCURRENCES,
+    expected = TASK10_ORDER if manual10 else MANUAL_OCCURRENCES
+    count = 257 + (TASK10_NEW_USES if manual10 else 0)
+    require(len(source) == len(queries) == count and _v2_hash(source) == expected,
             "Manual ordered source mismatch")
     offset = wrapped = deferred = 0
     for n, ((path, line, macro, key), query) in enumerate(zip(source, queries), 1):
@@ -3203,17 +3424,19 @@ def _check_peer_occurrences(source, queries, entries, digest, fragments):
                 f"Peer display mismatch at use {n}: {text!r}")
     require(offset == len(fragments), "Orphan peer annotation")
     return {"uses": len(source), "fragments": offset, "wrapped": wrapped,
-            "moved_to_next_line": deferred, "source_digest": MANUAL_OCCURRENCES}
+            "moved_to_next_line": deferred, "source_digest": expected}
 
 
 def _task08_controls(root, out, build, main, raw, queries, identities):
     """Fault the positive native observations one property at a time."""
     source = _manual_occurrences(root)
+    manual10 = native_edition(root) == "manual10"
+    inherited = _manual10_order(root, source) if manual10 else list(range(257))
     frags = _peer_fragments(out / "manual.pdf")
     entries = main["entries"]
     digest = main["main_sources_sha256"]
     def check(fragments=frags, records=queries, occurrences=source):
-        return _check_peer_occurrences(occurrences, records, entries, digest, fragments)
+        return _check_peer_occurrences(occurrences, records, entries, digest, fragments, manual10=manual10)
     answer = check()
     rejects = {}
     def reject(key, diagnostic, run):
@@ -3239,12 +3462,20 @@ def _task08_controls(root, out, build, main, raw, queries, identities):
                    lambda: check(frags[:i+1] + frags[i+2:]))
             reject(f"misdirected_wrap_{i+1}", "wrap", lambda: check(
                 frags[:i+1] + [changed(i+1, "main.pdf#page=0")] + frags[i+2:]))
-    require(answer["wrapped"] == 7, "Wrapped controls missing")
-    a, b = queries[98]["value"], queries[104]["value"]
+    require(answer["wrapped"] == (TASK10_WRAPS if manual10 else 7), "Wrapped controls missing")
+    answer.update(inherited=len(inherited), added=len(source) - len(inherited))
+    i, j = inherited[98], inherited[104]
+    a, b = queries[i]["value"], queries[j]["value"]
     require(a["raw_id"] != b["raw_id"] and a["resolved_display"] == b["resolved_display"]
             and a["target_page"] == b["target_page"], "Distinct same-page alias witness missing")
-    reject("wrong_alias", "identity", lambda: check(records=queries[:98] + [
-        dict(queries[98], value=b)] + queries[99:]))
+    reject("wrong_alias", "identity", lambda: check(records=queries[:i] + [
+        dict(queries[i], value=b)] + queries[i+1:]))
+    if manual10:
+        new = next(n for n in range(len(source)) if n not in inherited)
+        reject("lost_new_use", "ordered source", lambda: check(occurrences=source[:new] + source[new+1:]))
+        reject("repeated_new_use", "ordered source", lambda: check(occurrences=source[:new+1] + source[new:]))
+        reject("wrong_new_identity", "identity", lambda: check(records=queries[:new] + [
+            dict(queries[new], value=dict(queries[new]["value"], raw_id="missing"))] + queries[new+1:]))
     reject("wrong_source_order", "ordered source",
            lambda: check(occurrences=[source[1], source[0], *source[2:]]))
     reject("stale_peer_hash", "SHA-256", lambda: verify_delivered_peer_links(
@@ -6307,7 +6538,13 @@ def verify_typst_evaluation_policy(root: Path, manifest: dict) -> dict:
     files_checked = 0
     events_checked = 0
     for rel in sorted((targets - set(TRUSTED_TEMPLATE_SHA256)) | diagram_files):
-        v_list, n_ev = _content_policy_violations(rel, (root / rel).read_text(encoding="utf-8"), allowed_includes)
+        if pins is _NATIVE_PINS["manual10"] and rel in TASK10_SLICES:
+            original, insertion = _manual10_split(root, rel)
+            content = original.decode("utf-8")
+            events_checked += len(scan_typst_events(insertion))
+        else:
+            content = (root / rel).read_text(encoding="utf-8")
+        v_list, n_ev = _content_policy_violations(rel, content, allowed_includes)
         violations += v_list
         files_checked += 1
         events_checked += n_ev
@@ -6325,6 +6562,7 @@ def verify_typst_evaluation_policy(root: Path, manifest: dict) -> dict:
                 and manifest == json.loads((root / "typst/manifest.json").read_bytes()),
                 "Pinned native manifest mismatch")
     return {
+        "manual_csv_files": _manual10_csv(root) if pins is _NATIVE_PINS["manual10"] else None,
         "trusted_template_files_pinned": len(TRUSTED_TEMPLATE_SHA256),
         "diagram_components_pinned": len(diagram_files),
         "vector_figure_components_pinned": len(vector_figure_files),
@@ -7013,6 +7251,7 @@ def _verify_source_and_content_parity_impl(
         }
 
     return {
+        "manual_derivations": _manual10_sources(root) if pins is _NATIVE_PINS["manual10"] else {},
         "native_additions": _native_sources(root, prose_clauses_by_surface["main"], pins) if pins else {},
         "active_main_tex_files": len(active_tex_main),
         "active_manual_tex_files": len(active_tex_manual),
@@ -9334,6 +9573,8 @@ def _verify_evaluated_and_rendered_impl(
         "bib": "<aod-bib-entry>",
         "eqs": "math.equation.where(block: true)",
     }
+    if native_edition(root) == "manual10":
+        manual_selectors["worked"] = "metadata"
     with ThreadPoolExecutor(max_workers=2) as pool:
         f_main = pool.submit(_run_multi_query, main_src, main_selectors, None)
         f_manual = pool.submit(_run_multi_query, manual_src, manual_selectors, manual_inputs)
@@ -9491,6 +9732,10 @@ def _verify_evaluated_and_rendered_impl(
         regions = _score_regions(typ_main_stream, main_reg["entries"])
         delivery["local_winding_glyphs"] = _guard_scores(regions)
     typ_manual_stream = _pdftotext(typ_manual_pdf, raw=True)
+    if pins is _NATIVE_PINS["manual10"]:
+        worked = [m["value"] for m in manual_q["worked"]
+                  if isinstance(m.get("value"), dict) and "task10" in m["value"]]
+        delivery["manual_derivations"] = _manual10_rendered(typ_manual_stream, worked)
 
     # C1.1 & C1.2: Rendered hygiene, literal CLI commands, and restored semicolons
     for name, txt in (("main.pdf", typ_main_raw), ("manual.pdf", typ_manual_raw)):

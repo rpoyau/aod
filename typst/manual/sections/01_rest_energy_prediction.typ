@@ -344,6 +344,181 @@ into four boundary classes (Figure #bare-ref("fig:manual-collision-debris-feynm
 
 
 
+#aod-paragraph[Setup. Two proton streams and the $tau$ channel.]
+Repeat RC-027 in forward order under #mainsection("main:subsec:ao-transcription"). The earlier calculation record supplies its lag. Here fix a positional comparison before taking any readings. Compare the first coincident end contacts with their first recurrence in the same orientation, retaining the two banks at the seam. Subtract the intervening $0_D$ positions from the raw separation. Test the effect of forgetting which bulk face met the seam. Neither reading can change a flip.
+
+#let rd(p,q) = 2*(calc.pow(q,p)+q)+1
+#let rat(n,d) = {
+  if d==0 {return "unbound"}
+  let g=calc.gcd(n,d)
+  str(calc.quo(n,g))+if g==d {""} else {"/"+str(calc.quo(d,g))}
+}
+#let bit(v,i) = calc.rem(calc.quo(v,calc.pow(2,i)),2)
+#let near(a,b) = range(4).filter(i=>bit(a,i)!=bit(b,i)).len() <= 1
+#let move(v,i) = v+(1 - 2*bit(v,i))*calc.pow(2,i)
+#let axes(e,x) = range(4).map(i=>bit(x,i) - bit(e,i))
+#let lift(t) = t.enumerate().map(((i,d))=>d*calc.pow(2,i)).sum()
+#let binary(v) = ("0000"+str(v,base:2)).slice(-4)
+#let flip(bank,hand,phase,admit,last,joined) = {
+  let here=bank.slice(2)
+  let signs=hand.zip(admit).map(((s,f))=>if f {-s} else {s})
+  let touch=here.enumerate().position(((i,v))=>admit.at(i) and near(v,bank.first()) and near(v,bank.at(1)))
+  let first=not joined and touch!=none
+  let tips=last.enumerate().map(((j,a))=>{
+    let u=calc.rem(phase+j,4)
+    if u==a {calc.rem(u+1,4)} else {u}
+  })
+  let next=bank.slice(0,2).zip(tips).map(((v,u))=>move(v,u))
+  for (v,s) in here.zip(signs) {
+    let h=if s>0 {1} else {2}
+    next.push(move(v,calc.rem(v+phase+h,4)))
+  }
+  let holds=admit.enumerate().filter(((j,f))=>f and not (first and j==touch)).map(r=>r.first())
+  (e:bank,x:next, earlier:hand, sign:signs, phase:calc.rem(phase+1,4), admit:admit.map(f=>not f),
+    last:tips, joined:joined or first, first:first, dwells:holds)
+}
+#assert(not flip((0,3),(),1,(),(3,3),false).joined)
+#let trace = {
+  let bank=(0,3,1,2,1)
+  let sign=(1,-1,1)
+  let phase=1
+  let odds=(true,false,true)
+  let last=(3,3)
+  let joined=false
+  let rem=rd(3,2)
+  let raw=()
+  let rows=()
+  let acc=bank.map(v=>(0,0,0,0))
+  let flips=0
+  while rem>0 {
+    let r=flip(bank,sign,phase,odds,last,joined)
+    assert(r.joined)
+    let start=raw.len()+1
+    raw.push("contact")
+    for d in r.dwells {raw.push("D"+str(d))}
+    let flow=calc.min(2,rem)
+    rem -= flow
+    if flow==1 {raw.push("D*")}
+    let trits=r.e.zip(r.x).map(((e,x))=>axes(e,x))
+    acc=acc.zip(trits).map(((a,b))=>a.zip(b).map(((u,v))=>u+v))
+    let replay=if rows.len()==0 {r.e} else {rows.first().e}
+    assert(replay.zip(acc).map(((e,t))=>e+lift(t))==r.x)
+    flips+=odds.filter(f=>f).len()
+    rows.push(r+(start:start,end:raw.len(),left:rem,flips:flips,trits:trits,ordinal:rows.len()+1))
+    bank=r.x
+    sign=r.sign
+    phase=r.phase
+    odds=r.admit
+    last=r.last
+    joined=r.joined
+  }
+  (rows:rows,raw:raw)
+}
+#let steps=trace.rows
+#let meets=steps.filter(r=>r.x.first()==r.x.at(1))
+#let lag(whole) = {
+  let key(r)=(r.e.slice(if whole {0} else {2}),r.x.slice(if whole {0} else {2}),r.earlier,r.sign,r.dwells)
+  let a=meets.first()
+  let b=meets.slice(1).find(r=>key(r)==key(a))
+  if b==none {return none}
+  let span=trace.raw.slice(a.start - 1,b.start - 1)
+  let waits=span.filter(v=>v!="contact").len()
+  (first:a.ordinal, next:b.ordinal, raw:span.len(),held:waits,delta:span.len() - waits)
+}
+#let mark=lag(true)
+#let reduced=lag(false)
+#let hard=3*calc.min(rd(1,2),6)
+#let bias(l)=rat(2*l,6*(l+2))
+#let attention(l)=rat(hard*2*l,6*(l+2))
+#let tracks=steps.map(r=>r.trits.len()).sum()
+#let sweep=steps.map(r=>r.trits.slice(0,2).filter(t=>t.map(calc.abs).sum()==1).len()).sum()
+#let waits=trace.raw.len() - steps.len()
+*Bulk and contact.* In $Sigma_4$ start the end lanes at 0000 and 0011 with preceding axes both three. On the active $Gamma_3$ patch place three BETWEEN duons at 0001, 0010, 0001 with signs $+,-,+$. Under #mainsection("main:subsec:duon-tick-click") all five lanes read one frozen bank. Number bits from the low end. Start a local four-position contact ring at one. Advance it one place on each completed click. Start the two outside duons enabled and the middle one held. Complement these permissions after each click.
+
+At an enabled site flip the sign. The first such site within one bit of both ends opens the contact. Each other flip writes a present $0_D$. Without intervening duons the opening predicate has no witness. At position $u$ the end lane $j=0,1$ toggles axis $u+j$ modulo four, advancing once if it repeats the incoming axis. A duon at $v$ toggles $v+u+h$ modulo four, with $h=1$ after a positive sign and two otherwise. The structural $0_H$ separates branches throughout. Keep the old bank. This local rule takes no species, momentum, route or clock. Only the d|c reader names the supports below.
+
+*Frame.* On the coupled record, read off two units at a time from the declared finite support $R D(3:2)=$ #rd(3,2). A final singleton adds one terminal dwell. This exhaustion rule ends the reading. Under #mainsection("main:subsec:ao-flux-folding") both 3:3:6 parents have $R D=$ #rd(3,3) and $Q^D=$ #(6*(rd(3,3) - 6)) each. The passive 3:4:6 wall gives $R D=$ #rd(3,4) and $Q^D=$ #(7*(rd(3,4) - 6)). Its return sends no input to the cavity.
+
+#align(center)[
+  #set text(size:8.5pt)
+  #table(columns:(auto,auto,auto,auto,auto,auto,auto,auto),stroke:none,inset:(x:5pt,y:2.5pt),align:center,
+    table.hline(),table.header([Click],[Raw],[End pair],[BETWEEN vertices],[Signs],[Flips],[$0_D$],[Left]),table.hline(stroke:0.4pt),
+    ..steps.map(r=>([#r.ordinal],[#r.start–#r.end],raw(r.x.slice(0,2).map(binary).join(" ")),raw(r.x.slice(2).map(binary).join(" ")),
+      raw(r.sign.map(s=>if s==1 {"+"} else {"−"}).join()),[#r.flips],[#(r.end - r.ordinal)],[#r.left])).flatten(),table.hline())
+]
+#aod-paragraph[Derivation. Ribbon and stagger.]
+Each line shows the committed current. The preceding line gives its earlier bank. Flip and dwell counts accumulate. Contact opens at position #steps.find(r=>r.first).start. On the first click the two outside transitions $1 arrow.r 0$ sum to $-2$, aliasing $+1$ modulo three. The middle transition opposes the first end on the same edge. Keep four signed bit differences per lane per click on $C_1^("fr")$. Cumulative addition from the known start restores all #tracks ordered movements. Store phase, hinges, dwell identities, signs and return marks separately. The #steps.len() clicks and #waits dwells occupy #trace.raw.len() raw positions.
+
+Under #mainappendix("main:app:dc-algebra") hold the first coincident tick as earlier reference. Match the incoming and outgoing positions, duon signs and local dwell pattern, leaving the terminal drain outside that comparison. The first match runs from click #mark.first to #mark.next. There are #mark.raw raw places between the leading edges, including #mark.held holds. The advancing side gains #mark.delta positions relative to the retained mark. Reversing the comparison reverses the sign. The residual counts are #meets.first().left and #meets.last().left. Equality of these projected banks therefore fails to restore the full history.
+
+At the hard boundary read pressure $3 min(9,6)=$ #hard. For positional lag $ell$ the declared bias $2ell/(6(ell+2))$ gives #bias(mark.delta), hence attention #attention(mark.delta). Forgetting the two bulk lanes in the match gives lag #reduced.delta and attention #attention(reduced.delta) on the very same ribbon. This is an orientation-sensitive comparison of positions. It supplies neither a unique momentum from the endpoints nor a certified beat ratio.
+
+#let evaluate(l,change:false) = {
+  let span=if (l==7 or l==9) and not (change and l==9) {8} else {l}
+  let c=3*calc.min(rd(1,2),span)
+  let w=calc.min(rd(1,2),l)
+  let p=3*w
+  (l:l,c:c,p:p,q:3*(rd(1,2) - w),x:calc.max(0,p - c))
+}
+#let widths=(2,)+range(6,11)
+#let qualifies(r)=r.q==0 and r.x>0
+#let candidates=widths.map(l=>evaluate(l))
+#let chosen=candidates.filter(qualifies)
+#let changed=widths.map(l=>evaluate(l,change:true)).filter(qualifies)
+#assert(chosen.len()==1 and changed.len()==0)
+#let hit=chosen.first()
+*Seam.* At $P_2$ discard the reported choice, names and surplus. In the unit-response specialization of #mainequation("main:eq:temporal-sadar-burden") form $P=3 min(9,L)$ independently. Use the supplied even enclosure costs, three times the admitted span capped at nine. Both odd candidates compare against the octon. Compute $X=max(0,P-C)$ before testing $Q^D=0$ and $X>0$ together.
+
+#align(center)[
+  #set text(size:8.5pt)
+  #table(columns:(4em,4em,4em,4em,4em,4em),align:center,stroke:none,inset:2.5pt,
+    table.hline(),table.header([$L$],[$C$],[$P$],[$Q^D$],[$P-C$],[$X$]),table.hline(stroke:0.4pt),
+    ..candidates.map(r=>([#r.l],[#r.c],[#r.p],[#r.q],[#(r.p - r.c)],[#r.x])).flatten(),table.hline())
+]
+Only $1:2:#hit.l _"yro"$ passes. The seam is matched and overdriven with $X_"shed"=$ #hit.x. Changing only that cost to #hit.p leaves #changed.len() selections. Each end movement contributes one to the sweep. Thus #mainequation("main:eq:moving-boundary") gives crossing minus sweep plus shedding, #hard $-$ #sweep $+$ #hit.x $=$ #(hard - sweep + hit.x).
+
+#let slots=50
+#let rotor(lo,hi) = {
+  let v=0
+  let a=0
+  let h=1
+  let n=0
+  for k in range(slots) {
+    v=move(v,calc.rem(k,4))
+    a+=hi - lo
+    if a>=4*slots {
+      a -= 4*slots
+      h= -h
+      n+=1
+    }
+  }
+  assert(a==slots*(hi - lo) - 4*slots*n)
+  (wrap:n,pass:slots - n,vertex:v,sign:h,remainder:a)
+}
+#let inside=rotor(rd(1,2),rd(3,3))
+#let wall=rotor(rd(3,3),rd(3,4))
+#let retained=inside.wrap*slots
+#let outward=inside.pass*slots
+#let seated=inside.pass*wall.wrap
+#let missing=inside.pass*wall.pass
+#assert(retained+seated+missing==slots*slots)
+#let crossing=(1,-1)
+#let signed=crossing+(crossing.sum(),)
+#metadata((task10:"cascade", trace:trace, mark:mark, reduced:reduced, pressure:hard, attention:attention(mark.delta), alternate:attention(reduced.delta), tracks:tracks, sweep:sweep, scan:candidates, selected:chosen, modified:changed, rotors:(inside,wall), weights:(retained,seated,missing), balance:signed, cadence:none))
+#aod-paragraph[Specialization. Folded debris.]
+For #mainequation("main:eq:shedding-route-partition") start two independent accumulators at zero. Cycle the four axes from the low bit for #slots slots each. Add the next duration difference on each slot. On crossing capacity #(4*slots), subtract that capacity, reverse handedness and count one capture. The two increments are #(rd(3,3) - rd(1,2)) and #(rd(3,4) - rd(3,3)). Send the first escapes alone to the wall. The #retained retained, #seated seated and #missing open weights exhaust #(slots*slots). Read the four axes at $V_r$ as follows.
+
+*Flux.* The internal remnant $X_"endo"/X_"shed"$ is #rat(retained,slots*slots). Among #outward outward weights, seated $X_"exo"+X_"redir"$ accounts for #rat(seated,outward). A net-oriented daughter and an opposed seated pair differ even if their pressures agree. For a neutral cancelling pair each removal changes the next signed read, with at least two operative channels. The rotor leaves the individual exo and redirected shares unresolved.
+
+*Beat.* Unseated $X_"open"$ gives #missing/#outward = #rat(missing,outward) outward and #rat(missing,slots*slots) overall. Local $Delta op("bip")_"local"=0$. Delivery, acceptance, seating and first closure each fall short of reclosure. These weights alone identify no packet path.
+
+*Lead–Lag.* Keep zero-lag standing rest cadence apart from nonzero-lag recoil in #mainequation("main:eq:packet-standing-propagating-split"). Give a single crossing unit weight. Read its oriented lag on the open branch across $Gamma_3$ in #mainsection("main:subsec:ao-chain-fusion"). Outward on the source, inward on the opposite side and summed on their union the signed witness is (+#signed.first(), #signed.at(1), #signed.last()). Omitting the open branch leaves an uncompensated unit in the local momentum balance. Missing burden supplies its share. A measured recoil would additionally require the paired crossing record.
+
+*Octave.* Internal change retains the root. A seated daughter needs an independent admitted outer return to lift. The open share has no local octave certificate.
+
+#aod-paragraph[Falsification.]
+For #mainequation("main:eq:cadence-ratio") require repeated reference contacts and distinct certified reclosures of both the emitting parent and the same identified recipient within one common window. Pair the ancestry at emission through seating and later return. Only then, with positive denominator, take $op("biz")_(tau bar.v p)^(T F)(omega)=Delta op("bip")_tau / Delta op("bip")_p$. The #trace.raw.len()-position cascade leaves this forward rest cadence unbound. Neither the support comparison nor a separate reference run can complete that window. No external target enters any of these operations.
+
 == Electron external map <manual:rest:electron-external-map>
 
 #aod-paragraph[Specialization.]

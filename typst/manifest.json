@@ -189,7 +189,7 @@
       "surface": "manual",
       "tex_sha256": "8e5d10ce8eee0afab0be9e32458408d67cd0facd52ef4a3fc209d7cbbb269b09",
       "tex_source": "manual/sections/00_scope.tex",
-      "typst_sha256": "12ec4bb5e80dcbaad0a8d2ac12596596ca6aa05806518e3d1a586c9e24888a06",
+      "typst_sha256": "e214e0dff3dec1d5755f461f0d3bf2a0d8bedac67ba8a90ec0a206768974edf0",
       "typst_target": "typst/manual/sections/00_scope.typ"
     },
     {
@@ -197,7 +197,7 @@
       "surface": "manual",
       "tex_sha256": "7ef27143a761dda2461cd225fffe818772d4f63a4777b37198dae55ff7676f66",
       "tex_source": "manual/sections/00_native_closure_wave_temporal_fixtures.tex",
-      "typst_sha256": "1b90056edd771c6bd811a7076431812caa14b25666f8aebbbcc1c9b20b7aa6a0",
+      "typst_sha256": "fd2b1ebab5bab6d0aa91f48c9ddc12f4772c2c8692abcc916dffe147f9ef7cb6",
       "typst_target": "typst/manual/sections/00_native_closure_wave_temporal_fixtures.typ"
     },
     {
@@ -213,7 +213,7 @@
       "surface": "manual",
       "tex_sha256": "934828daf766319e71eda3c4b89411b9a53dfc59d9d6774debbc7aa0657d3277",
       "tex_source": "manual/sections/00_dec_ledger.tex",
-      "typst_sha256": "e0f9c950a06e613842058b6543a769985985e166339976f4b401a6ee230df759",
+      "typst_sha256": "c90d3b8fd5d9be06541d6d5c49fa5982685a986f3d41be92e1014ec49cf9cd18",
       "typst_target": "typst/manual/sections/00_dec_ledger.typ"
     },
     {
@@ -245,7 +245,7 @@
       "surface": "manual",
       "tex_sha256": "bf5ee4dc041b0fdc163a023761c46efbab5a95848e73b3f7be73d827e56d4fe4",
       "tex_source": "manual/sections/03_short_window_rcd_shedding_fixtures.tex",
-      "typst_sha256": "eaa5d551c55b1685b15717aab5f91b30dd9e8161f9352ca37fdfda29cf40e0e2",
+      "typst_sha256": "3843d76fd15c1765cd986368d435e8a40eccf2a122b3d2b01f3243f0d3d5e6de",
       "typst_target": "typst/manual/sections/03_short_window_rcd_shedding_fixtures.typ"
     },
     {
@@ -253,7 +253,7 @@
       "surface": "manual",
       "tex_sha256": "40e6af142bfca8d4d97f8f48c50337f7c7d0099954d4e349dea09a9a76c40469",
       "tex_source": "manual/sections/01_rest_energy_prediction.tex",
-      "typst_sha256": "24dd4ec06cc87ba6701ffd141c45dd5f4d36a881c97a80c615b4e36a078d6555",
+      "typst_sha256": "c4c0bfcf19b095fac53ab8a09a5a854bb7ee4f9a2d832f5406d7cfe8e0beac9b",
       "typst_target": "typst/manual/sections/01_rest_energy_prediction.typ"
     },
     {

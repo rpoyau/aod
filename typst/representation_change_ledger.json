@@ -741,5 +741,315 @@
         "before": "0963b36ab1d1ee3ffe586375834bcefb83cf6d0c6fba373a1b621741281d4c09"
       }
     }
+  },
+  "task10_manual_delta": {
+    "added_uses": 35,
+    "base_tree": "4dbaa9c9d30a8501d244f35a1628fa908b500a2c",
+    "edition": "492+Manual10",
+    "inherited_uses": 257,
+    "intent_sha256": "ff9ec77242261096d2350016e94b0398535872dd8b6845e67571c4a80e125a64",
+    "source_order_sha256": "4aa21352e303c7772f41231c4651fa1cab19d0c9675b4c3d5a6ca6bc0e993cd2",
+    "units": {
+      "typst/manual/sections/00_dec_ledger.typ": {
+        "addition": "b74ce3fe373f19a57d27a7acbc73fb479022ebcefda5ca90688eb8e71068fd94",
+        "after": "c90d3b8fd5d9be06541d6d5c49fa5982685a986f3d41be92e1014ec49cf9cd18",
+        "before": "e0f9c950a06e613842058b6543a769985985e166339976f4b401a6ee230df759",
+        "before_line": 415,
+        "citations": [
+          {
+            "block_line": 2,
+            "column": 67,
+            "id": "app:dc-algebra",
+            "macro": "appendix",
+            "ordinal": 1
+          },
+          {
+            "block_line": 24,
+            "column": 12,
+            "id": "eq:awareness-operative-set",
+            "macro": "equation",
+            "ordinal": 2
+          },
+          {
+            "block_line": 56,
+            "column": 7,
+            "id": "app:dc-markov",
+            "macro": "appendix",
+            "ordinal": 3
+          },
+          {
+            "block_line": 84,
+            "column": 599,
+            "id": "eq:relational-time",
+            "macro": "equation",
+            "ordinal": 4
+          }
+        ],
+        "lines": 85,
+        "offset": 20019,
+        "size": 8198
+      },
+      "typst/manual/sections/00_native_closure_wave_temporal_fixtures.typ": {
+        "addition": "f382b342d75565f5996f43e0e29d8d1927895a46e9dab49d1f7e6aee109d7132",
+        "after": "fd2b1ebab5bab6d0aa91f48c9ddc12f4772c2c8692abcc916dffe147f9ef7cb6",
+        "before": "1b90056edd771c6bd811a7076431812caa14b25666f8aebbbcc1c9b20b7aa6a0",
+        "before_line": 166,
+        "citations": [
+          {
+            "block_line": 21,
+            "column": 63,
+            "id": "eq:b-scoped-stokes",
+            "macro": "equation",
+            "ordinal": 1
+          },
+          {
+            "block_line": 78,
+            "column": 113,
+            "id": "app:cc-framed-spellings",
+            "macro": "appendix",
+            "ordinal": 2
+          },
+          {
+            "block_line": 101,
+            "column": 6,
+            "id": "app:cc-c6-winding",
+            "macro": "appendix",
+            "ordinal": 3
+          }
+        ],
+        "lines": 111,
+        "offset": 9812,
+        "size": 7638
+      },
+      "typst/manual/sections/00_scope.typ": {
+        "addition": "e4b5624d082e9d7efe067e7b494311a98052af717fcbf59cf63bf01fab1cefc0",
+        "after": "e214e0dff3dec1d5755f461f0d3bf2a0d8bedac67ba8a90ec0a206768974edf0",
+        "before": "12ec4bb5e80dcbaad0a8d2ac12596596ca6aa05806518e3d1a586c9e24888a06",
+        "before_line": 52,
+        "citations": [
+          {
+            "block_line": 2,
+            "column": 152,
+            "id": "subsec:duon-tick-click",
+            "macro": "section",
+            "ordinal": 1
+          },
+          {
+            "block_line": 7,
+            "column": 197,
+            "id": "subsec:ao-flux-folding",
+            "macro": "section",
+            "ordinal": 2
+          },
+          {
+            "block_line": 10,
+            "column": 73,
+            "id": "app:dc-surface-forms",
+            "macro": "appendix",
+            "ordinal": 3
+          },
+          {
+            "block_line": 10,
+            "column": 150,
+            "id": "app:dc-containment",
+            "macro": "appendix",
+            "ordinal": 4
+          },
+          {
+            "block_line": 12,
+            "column": 84,
+            "id": "subsec:ao-transcription",
+            "macro": "section",
+            "ordinal": 5
+          },
+          {
+            "block_line": 12,
+            "column": 226,
+            "id": "subsec:ao-frozen-wave",
+            "macro": "section",
+            "ordinal": 6
+          },
+          {
+            "block_line": 12,
+            "column": 278,
+            "id": "subsec:ao-edge-offers",
+            "macro": "section",
+            "ordinal": 7
+          },
+          {
+            "block_line": 12,
+            "column": 428,
+            "id": "subsec:ao-chain-fusion",
+            "macro": "section",
+            "ordinal": 8
+          },
+          {
+            "block_line": 12,
+            "column": 564,
+            "id": "eq:m3-finite-law",
+            "macro": "equation",
+            "ordinal": 9
+          }
+        ],
+        "lines": 13,
+        "offset": 2448,
+        "size": 2629
+      },
+      "typst/manual/sections/01_rest_energy_prediction.typ": {
+        "addition": "119c9df6f1de7571540795bfb81b699ad49fcb7bc3d4809820c982fb935c63a1",
+        "after": "c4c0bfcf19b095fac53ab8a09a5a854bb7ee4f9a2d832f5406d7cfe8e0beac9b",
+        "before": "24dd4ec06cc87ba6701ffd141c45dd5f4d36a881c97a80c615b4e36a078d6555",
+        "before_line": 347,
+        "citations": [
+          {
+            "block_line": 2,
+            "column": 38,
+            "id": "subsec:ao-transcription",
+            "macro": "section",
+            "ordinal": 1
+          },
+          {
+            "block_line": 90,
+            "column": 205,
+            "id": "subsec:duon-tick-click",
+            "macro": "section",
+            "ordinal": 2
+          },
+          {
+            "block_line": 94,
+            "column": 205,
+            "id": "subsec:ao-flux-folding",
+            "macro": "section",
+            "ordinal": 3
+          },
+          {
+            "block_line": 106,
+            "column": 7,
+            "id": "app:dc-algebra",
+            "macro": "appendix",
+            "ordinal": 4
+          },
+          {
+            "block_line": 124,
+            "column": 105,
+            "id": "eq:temporal-sadar-burden",
+            "macro": "equation",
+            "ordinal": 5
+          },
+          {
+            "block_line": 132,
+            "column": 215,
+            "id": "eq:moving-boundary",
+            "macro": "equation",
+            "ordinal": 6
+          },
+          {
+            "block_line": 163,
+            "column": 5,
+            "id": "eq:shedding-route-partition",
+            "macro": "equation",
+            "ordinal": 7
+          },
+          {
+            "block_line": 169,
+            "column": 82,
+            "id": "eq:packet-standing-propagating-split",
+            "macro": "equation",
+            "ordinal": 8
+          },
+          {
+            "block_line": 169,
+            "column": 239,
+            "id": "subsec:ao-chain-fusion",
+            "macro": "section",
+            "ordinal": 9
+          },
+          {
+            "block_line": 174,
+            "column": 5,
+            "id": "eq:cadence-ratio",
+            "macro": "equation",
+            "ordinal": 10
+          }
+        ],
+        "lines": 175,
+        "offset": 20952,
+        "size": 12913
+      },
+      "typst/manual/sections/03_short_window_rcd_shedding_fixtures.typ": {
+        "addition": "32d61981644edb9952dd47d1c1fa034a8ab504f839b5307e6481ccbe62fc2050",
+        "after": "3843d76fd15c1765cd986368d435e8a40eccf2a122b3d2b01f3243f0d3d5e6de",
+        "before": "eaa5d551c55b1685b15717aab5f91b30dd9e8161f9352ca37fdfda29cf40e0e2",
+        "before_line": 346,
+        "citations": [
+          {
+            "block_line": 2,
+            "column": 17,
+            "id": "subsec:ao-flux-folding",
+            "macro": "section",
+            "ordinal": 1
+          },
+          {
+            "block_line": 50,
+            "column": 46,
+            "id": "eq:single-hinge-symmetric-fixture",
+            "macro": "equation",
+            "ordinal": 2
+          },
+          {
+            "block_line": 50,
+            "column": 149,
+            "id": "eq:burden-overhang",
+            "macro": "equation",
+            "ordinal": 3
+          },
+          {
+            "block_line": 52,
+            "column": 151,
+            "id": "eq:b-scoped-flux-expanded",
+            "macro": "equation",
+            "ordinal": 4
+          },
+          {
+            "block_line": 56,
+            "column": 510,
+            "id": "eq:window-current",
+            "macro": "equation",
+            "ordinal": 5
+          },
+          {
+            "block_line": 56,
+            "column": 682,
+            "id": "eq:cluster-chiral-parity-split",
+            "macro": "equation",
+            "ordinal": 6
+          },
+          {
+            "block_line": 63,
+            "column": 58,
+            "id": "subsec:support-enclosure-even-sequence",
+            "macro": "section",
+            "ordinal": 7
+          },
+          {
+            "block_line": 73,
+            "column": 7,
+            "id": "eq:shedding-route-partition",
+            "macro": "equation",
+            "ordinal": 8
+          },
+          {
+            "block_line": 73,
+            "column": 520,
+            "id": "eq:exoshedding-lift",
+            "macro": "equation",
+            "ordinal": 9
+          }
+        ],
+        "lines": 74,
+        "offset": 16714,
+        "size": 7079
+      }
+    }
   }
 }

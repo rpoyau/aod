@@ -67,8 +67,11 @@ def test_typst_complete_active_graph_equations_tables_prose_and_qualifiers():
     if edition != "retained":
         additions = res["native_additions"]
         assert set(additions) == set(vp.TASK08_RESTORE) | {x["typst_target"] for x in vp.TASK08_NATIVE}
-        assert additions["typst/sections/06_field.typ"]["units"] == (72 if edition == "task12" else 52)
+        assert additions["typst/sections/06_field.typ"]["units"] == (72 if edition in ("task12", "manual10") else 52)
         assert all(x["tokens"] > 0 and x["unsupported"] == 0 for x in additions.values())
+    if edition == "manual10":
+        assert sum(v["added"] for v in res["manual_derivations"].values()) == 35
+        assert set(res["manual_derivations"]) == set(vp.TASK10_SLICES)
     assert res["ordered_tokens_verified"] >= 43000
     assert res["all_math_asts_verified"] >= 2900
     assert res["literal_code_tokens_verified"] >= 100
@@ -390,13 +393,13 @@ def test_typst_evaluated_build_pdfs_and_compiler_negative_controls(tmp_path):
     res = vp.verify_evaluated_and_rendered(ROOT, typst_bin, outdir, check_generated_latex=False)
     active08 = vp.task08_edition(ROOT)
     edition = vp.native_edition(ROOT)
-    assert res["main_labels_verified"] == {"retained": 479, "task08": 491, "task12": 492}[edition]
+    assert res["main_labels_verified"] == {"retained": 479, "task08": 491, "task12": 492, "manual10": 492}[edition]
     if active08:
         registry = json.loads((ROOT / "typst/lib/main_registry.json").read_text(encoding="utf-8"))
         labels = registry["entries"]
         assert registry["main_input_count"] == 48
-        assert ("subsec:ao-flux-folding" in labels) == (edition == "task12")
-        if edition == "task12":
+        assert ("subsec:ao-flux-folding" in labels) == (edition in ("task12", "manual10"))
+        if edition in ("task12", "manual10"):
             tag = labels["subsec:ao-flux-folding"]
             assert (tag["kind"], tag["number"], tag["display"]) == ("subsection", "8.5", "8.5")
         stream = vp._pdftotext(outdir / "main.pdf", raw=True)
@@ -417,18 +420,26 @@ def test_typst_evaluated_build_pdfs_and_compiler_negative_controls(tmp_path):
 
     if active08:
         checks = res["delivered_peer_pdf_verification"]["ordered"]
-        assert (checks["uses"], checks["fragments"], checks["wrapped"]) == (257, 264, 7)
+        extra = vp.TASK10_NEW_USES if edition == "manual10" else 0
+        wraps = vp.TASK10_WRAPS if edition == "manual10" else 7
+        if edition == "manual10":
+            assert extra == 35 and wraps == 11
+            assert {"lost_new_use", "repeated_new_use", "wrong_new_identity"} <= checks["rejections"].keys()
+            assert res["delivered_peer_pdf_verification"]["manual_derivations"]["attacks"] == 72
+        assert checks["inherited"] == 257 and checks["added"] == extra
+        assert (checks["uses"], checks["fragments"], checks["wrapped"]) == (257 + extra, 257 + extra + wraps, wraps)
         assert {"duplicate_raw_id", "duplicate_destination", "swapped_pages", "wrong_alias",
                 "stale_peer_hash", "wrong_source_order", "range", "noncanonical",
                 "duplicate_fragment", "typed_label"} <= checks["rejections"].keys()
         for name in ("missing_wrap_", "misdirected_wrap_"):
-            assert sum(key.startswith(name) for key in checks["rejections"]) == 7
+            assert sum(key.startswith(name) for key in checks["rejections"]) == wraps
     assert res["manual_labels_verified"] == 302
     assert res["equation_numbering"]["main"]["numbered_block_equations"] == 199
     assert res["equation_numbering"]["main"]["unlabeled_numbered_equations"] == 0
     assert res["equation_numbering"]["manual"]["numbered_block_equations"] == 19
     assert res["equation_numbering"]["manual"]["unlabeled_numbered_equations"] == 0
-    assert res["manual_mainrefs_verified"] == 257
+    expected_uses = 257 + (vp.TASK10_NEW_USES if edition == "manual10" else 0)
+    assert res["manual_mainrefs_verified"] == expected_uses
     assert res["main_bib_entries"] == 10
     assert res["manual_bib_entries"] == 43
     assert res["cli_commands_verified_verbatim"] >= 9
@@ -439,7 +450,7 @@ def test_typst_evaluated_build_pdfs_and_compiler_negative_controls(tmp_path):
     assert delivery["delivered_peer_pdf"] == "main.pdf"
     assert delivery["peer_pdf_sha256_verified"] is True
     assert delivery["stale_peer_pdf_links"] == 0
-    assert delivery["all_target_page_anchors_verified"] == 257
+    assert delivery["all_target_page_anchors_verified"] == expected_uses
     assert delivery["witness_main_eq33"]["pdf_destination"].startswith("main.pdf#page=")
 
     paint = res["rendered_text_paint"]
@@ -1485,3 +1496,42 @@ def test_p7_gate_c_generated_latex_anchor_numbers_match_registry():
         assert gen_main_anchors[lbl] == (ent["kind"], str(ent["number"])), lbl
 
 
+
+
+def test_typst_manual_edition_and_csv_firewall(tmp_path):
+    vp = _load_module("aod_verify_typst_parity", "scripts/verify_typst_parity.py")
+    driver = vp.TASK08_FILES["typst/main.typ"]
+    rows = [dict(typst_target=k, typst_sha256=s.after) for k, s in vp.TASK10_SLICES.items()]
+    meta = dict(native_additions=vp.TASK12_NATIVE, active_source_map=rows, entry_count=479)
+    assert vp._select_edition(driver, meta) == "manual10"
+    with pytest.raises(ValueError, match="requires 492"):
+        vp._select_edition(driver, dict(meta, native_additions=vp.TASK08_NATIVE))
+    with pytest.raises(ValueError, match="Mixed Manual"):
+        vp._select_edition(driver, dict(meta, active_source_map=rows[1:]))
+    with pytest.raises(ValueError, match="Duplicate Manual"):
+        vp._select_edition(driver, dict(meta, active_source_map=rows + rows[:1]))
+    if vp.native_edition(ROOT) != "manual10":
+        return
+    source = vp._manual_occurrences(ROOT)
+    indexes = vp._manual10_order(ROOT, source)
+    assert len(indexes) == 257 and len(source) == len(indexes) + vp.TASK10_NEW_USES
+    with pytest.raises(ValueError, match="ordered source"):
+        vp._manual10_order(ROOT, [source[1], source[0], *source[2:]])
+    for name in ("manual/data", "typst/manual"):
+        shutil.copytree(ROOT / name, tmp_path / name)
+    assert vp._manual10_csv(tmp_path) == 86
+    for name in ("manual/data", "typst/manual/sections"):
+        path = tmp_path / name / "extra.CSV"
+        path.write_text("forbidden\n")
+        with pytest.raises(ValueError, match="CSV inventory"):
+            vp._manual10_csv(tmp_path)
+        path.unlink()
+    rel = next(iter(vp.TASK10_SLICES))
+    unit = tmp_path / rel
+    data = unit.read_bytes()
+    pos = vp.TASK10_SLICES[rel].offset
+    for payload, message in ((b'#csv("x")', "external input"), (b"#table([1],[2])", "parity mismatch"),
+                             (b"Eye of *Sauron*", "Retired Main name")):
+        unit.write_bytes(data[:pos] + payload + data[pos:])
+        with pytest.raises(ValueError, match=message):
+            vp._manual10_split(tmp_path, rel)

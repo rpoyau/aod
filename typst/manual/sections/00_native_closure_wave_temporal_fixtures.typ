@@ -163,6 +163,117 @@ in this fixture is a declared report calibration rather than an empirical
 calibration or native time unit.
 
 
+#aod-paragraph[Setup. A seam and its inverse.]
+Take an oriented four-cube $Sigma_4$, its face with first bit fixed at zero as the BETWEEN patch $Gamma_3$, and the common square with the second bit also zero as $P_2$. Keep the two incident faces distinct. Start at 0000. Toggle the low bit, its neighbour, the low bit and its neighbour in turn. Record each changed bit with its rising or falling sign. Hold the other two coordinates. Commit both banks on every crossing.
+
+#let seam = {
+  let v = 0
+  let tape = ()
+  for a in (1,2,1,2) {
+    let t = 1 - 2 * calc.rem(calc.quo(v,a),2)
+    tape.push((v,v+t*a,a,t))
+    v += t*a
+  }
+  let replay = (0,)
+  for (_,_,a,t) in tape { replay.push(replay.last()+a*t) }
+  assert(replay.slice(1)==tape.map(r=>r.at(1)))
+  (path: replay, signs: tape.map(r=>r.last()))
+}
+#let bits(n) = ("0000"+str(n,base:2)).slice(-4)
+#aod-paragraph[Derivation.]
+Read #raw(seam.path.map(bits).join(" → ")) from the four signed axis records. Frame their order on $C_1^("fr")$ with the start, both sides, incidence, origin, winding, branch, guards, admission and end of delivery. Preserve every gate and return mark. On $P'_2$ add each signed unit to its own axis. With the fixed faces and the rest of the prepared bulk retained, reinstate those incidences in $Sigma'_4$. A list of visits alone supplies no higher cells.
+
+At fusion the two outward readings of a common edge cancel by #mainequation("main:eq:b-scoped-stokes"). Adjoin a second square along that edge. The connected graph has cycle rank $7-6+1=2$, falling to one upon deletion of the rung. Fold the exposed boundary to $V_r$. The endpoint boundary $B_1 J$ vanishes round the square. Retain the oriented flux family, boundary state, role, cycle rank, $Lambda$ and $R^(arrow.t)$. Recovering a return across the rung still requires its gate witnesses. Relabelling a vertex cannot certify an outer return.
+
+#let wave(z) = {
+  let (a,b,c,d) = z
+  let e = (0,0,c,d)
+  let x = (0,0,a,b)
+  let out = ()
+  let xor(u,v) = calc.rem(u+v,2)
+  for i in range(1,5) {
+    let (p,q,r,s) = x
+    let w = (q,xor(p,r),xor(q,s),r)
+    let next = e.zip(w).map(((u,v))=>xor(u,v))
+    e = x
+    x = next
+    out.push((i,e.map(str).join(""),x.map(str).join(""),x.at(1)))
+  }
+  let (i,j,k,l) = out.map(r=>r.last())
+  assert((i,xor(j,l),l,xor(i,k))==z)
+  out
+}
+#let trials = range(16).map(n=>wave(bits(n).clusters().map(s=>int(s))))
+#let runs = wave((0,1,1,0))
+#aod-paragraph[Four readings.]
+For the synchronous projection take $L_1 arrow.l.r L_0 arrow.l.r R_0 arrow.l.r R_1$ with $E=(0,0,c,d)$ and $X=(0,0,a,b)$. From frozen $X=(p,q,r,s)$ form $W X=(q,p plus.circle r,q plus.circle s,r)$. In parallel replace $(E,X)$ by $(X,E plus.circle W X)$ using rail XOR. Start with 0010 and 0001.
+
+#align(center)[
+  #table(columns: (5em,8em,8em,8em), align: center, stroke: none, inset: 3pt,
+    table.hline(), table.header([Click], [Earlier], [Current], [$L_0$ current]), table.hline(stroke: 0.4pt),
+    ..runs.map(((i,e,x,y))=>([ #i ],raw(e),raw(x),[#y])).flatten(),table.hline())
+]
+Write the readings as $y_1,dots.h,y_4$. Substitution gives $a,c plus.circle b,a plus.circle d,c$. Hence recover $(a,b,c,d)=(y_1,y_2 plus.circle y_4,y_4,y_3 plus.circle y_1)$. Three blanks still admit this nonzero start. The inverse recovers all #trials.len() single-rail starts and therefore #calc.pow(trials.len(),2) independent pairs, including 11 at a hinge. An isolated offer to one endpoint holds the other one fixed. Substituting that update would change the experiment.
+
+#let alphabet = ("000","0−+","+0−","−+0","+−0","−0+","0+−")
+#let parts = ("211311614","124134","165")
+#let exchange(t) = t.clusters().map(x=>if x=="+" {"−"} else if x=="−" {"+"} else {x}).join()
+#let unpack(t) = t.clusters().map(s=>alphabet.at(int(s))).join()
+#let octal(t) = {
+  let sites=t.clusters()
+  if calc.rem(sites.len(),3)!=0 {return none}
+  let word=""
+  for j in range(0,sites.len(),step:3) {
+    let n=alphabet.position(s=>s==sites.slice(j,j+3).join())
+    if n==none {return none}
+    word+=str(n)
+  }
+  word
+}
+#let hexrail(t) = {
+  let rails=t.clusters().map(s=>("0","+","−","H").position(u=>u==s))
+  range(0,rails.len(),step:2).map(j=>upper(str(4*rails.at(j)+rails.at(j+1,default:0),base:16))).join()
+}
+#let encoded = parts.map(unpack)
+#let mirror = encoded.map(t=>octal(exchange(t)))
+#let pair = (encoded.join(),exchange(encoded.join())).map(hexrail)
+#assert(encoded.map(octal)==parts and octal("++0−−0")==none and octal("+0−H")==none)
+#assert(exchange(exchange(encoded.join()))==encoded.join())
+#aod-paragraph[Framing and sign.]
+Bind extent, presence, alignment, orientation, order and both bank identities before spelling either bank under #mainappendix("main:app:cc-framed-spellings"). For aligned triples the $S_3$ orbit follows the dwell digit. In digit order from zero read #raw(alphabet.join("  ")). Mirror the signs in place. This fixes zero and sends each nonzero digit $d$ to $7-d$. Reject digit seven. Global balance in #raw("++0 −−0") fails both local tests.
+
+Take the prepared earlier bank #raw(parts.join(" ")) and its sign partner as current. Decoding and exchanging gives #raw(mirror.join(" ")). The two hex spellings are #raw(pair.first()) and #raw(pair.last()). Retain leading zeros. Choose dual rail for both banks from the outset for partial triples, hinges or unrestricted delivery. Pack $0_D,+,-,0_H$ as 00, 01, 10, 11 with the first site high. Thus #raw("+0−H") gives #raw(hexrail("+0−H")) and #raw(hexrail(exchange("+0−H"))) on exchange. At odd extent require zero low fill. Distinguish that fill from absence by the declared end and absence from dwell by the mask. A failed short frame stays invalid.
+
+#let cycle = (1,4,2,6,3,5)
+#let pitches = ("C","D","E","F♯","A♭","B♭")
+#let pitch(k) = pitches.at(calc.rem(k,cycle.len()))
+#for (i,d) in cycle.enumerate() {
+  let t=alphabet.at(d).clusters()
+  assert(cycle.at(calc.rem(i+2,6))==int(octal(t.last()+t.slice(0,-1).join())))
+  assert(cycle.at(calc.rem(i+3,6))==7-d)
+}
+#let lanes = (5,7)
+#let span = lanes.first()*lanes.last()
+#let attacks = range(6).map(i=>{
+  let cuts=range(i*span+1,(i+1)*span+1)
+  let lane(n)=cuts.map(k=>if calc.rem(k,n)==0 {"×"} else {"·"}).join()
+  (end:cuts.last(), voices:lanes.map(lane), joint:pitch(cuts.last()))
+})
+#let count = lanes.map(n=>calc.quo(attacks.last().end,n))
+#let occupied = count.sum()-attacks.len()
+#metadata((task10:"transport", seam:seam, trials:trials, mirror:mirror, hex:pair, attacks:attacks))
+#aod-paragraph[Option 1. Whole tones.]
+Lock #mainappendix("main:app:cc-c6-winding") to digits #cycle.map(str).join(", ") in the order #pitches.join(", "). A right rotation advances two places, sign exchange three. Zero stays outside $C_6$. Start both lanes at C, advancing one place per cut. Mark each fifth and seventh cut respectively. Each line continues the preceding one through the indicated joint cut. Read × as one attack in its own lane.
+
+#align(center)[
+  #set text(size: 8.5pt)
+  #table(columns:(3em,auto,auto,3em),align:center,stroke:none,inset:3pt,
+    table.hline(),table.header([End],[Low],[High],[Both]),table.hline(stroke:0.4pt),
+    ..attacks.map(r=>([#r.end],raw(r.voices.first()),raw(r.voices.last()),[#r.joint])).flatten(),table.hline())
+]
+#aod-paragraph[Falsification.]
+The #count.first() low and #count.last() high attacks occupy #occupied cuts and leave #(attacks.last().end - occupied) quiet. At the $m$th attack, $5m$ and $7m$ reduce to $-m$ and $m$ modulo six. Moving only on attacks gives the same pitches. The lifts in turns are $(35,35)$ and $(-7,5)$. Neither the wrapped score nor a coincident attack determines the winding.
+
 == Wavelet continuation, recipient stages and harmonic scope <manual:wavelet-continuation-fixtures>
 
 

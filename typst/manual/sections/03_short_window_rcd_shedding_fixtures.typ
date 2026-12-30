@@ -343,6 +343,80 @@ incomplete, and a deficit remains an open check unless a declared closure comple
 is supplied.
 
 
+#aod-paragraph[Setup. Reading a support on four axes.]
+Use the fold of #mainsection("main:subsec:ao-flux-folding"). On two arcs meeting at $0_H$, admit one opposed chiral pair per site. A tick exposes the current sign. On a bound click the site keeps its old value in $E$ and takes the opposite in $X$. Across $0_D$ keep both values and the occupied position. Count changed pairs on either side of the hinge after commitment. Call these ordered counts $p,q$. A string $p:q:L$ abbreviates this reading and a positive aperture $L=bar.v omega bar.v$. Even 3:3:6 is a d|c reading. No site can consult that string.
+
+#let quotient(n,d) = {
+  if d==0 {return "unbound"}
+  let g=calc.gcd(n,d)
+  str(calc.quo(n,g))+if g==d {""} else {"/"+str(calc.quo(d,g))}
+}
+#let arc(seed) = seed.clusters().map(c=>{
+  let x=if c=="+" {1} else {-1}
+  (x,-x)
+})
+#let count(a) = a.filter(((e,x))=>e*x == -1).len()
+#let chord(v) = if v.sum()==0 {"unbound"} else {"("+v.map(u=>quotient(u,v.sum())).join(", ")+")"}
+#let pocket(a,b,l,enclosure:none) = {
+  let p=count(arc(a))
+  let q=count(arc(b))
+  let c=p+q
+  let rd=2*(calc.pow(q,p)+q)+1
+  let w=calc.min(rd,l)
+  let lag=arc(a).first().first()
+  let stagger=((lag,-lag),(lag,lag))
+  let early=stagger.map(t=>int(t.first()!=t.last()))
+  let caught=stagger.map(t=>int(t.first()!=(-lag)))
+  let delta=early.first() - early.last()
+  let offset=caught.first() - caught.last()
+  assert(delta==1 and offset==0)
+  let j=range(l).map(i=>if i < w {c*delta} else {0}).sum()
+  let gates=(j,-j)
+  let op=gates.filter(f=>gates.sum() - f!=gates.sum()).len()
+  let cost=if enclosure!=none {c*calc.min(rd,enclosure)} else {j}
+  let x=calc.max(0,j - cost)
+  let voice=(0,0,0,x)
+  assert(j+c*(rd - w)==c*rd and voice.sum()==x)
+  (name:(p,q,l).map(str).join(":"), lead:delta, settled:offset, l:l, rd:rd, w:w, q:c*(rd - w), j:j, rate:quotient(j,l), op:op, stand:2*j, net:gates.sum(), cost:cost, x:x, chord:chord(voice))
+}
+#let widths=range(6,11)
+#let scan=widths.map(l=>pocket("+","−−",l,enclosure:if l==7 or l==9 {8} else {l})) + widths.map(l=>pocket("+++","−−",l)) + ("−−−","−−−−").map(b=>pocket("+++",b,6))
+#let shells=range(4,11,step:2).map(n=>pocket("+","−−",n,enclosure:n))
+#let results(rows,shell:false) = block(breakable:false)[
+  #set text(size:8.5pt)
+  #align(center)[
+    #table(columns:(auto,auto,auto,auto,auto,auto,auto,auto,auto,auto,auto,auto),align:center,inset:(x:3.5pt,y:2.6pt),stroke:none,
+      table.hline(),table.header(if shell {[Seat]} else {[Read]},[$R D$],[$L$],[$rho_omega^D$],[$Q^D$],[$J_+$],[$Phi_+^D / L$],[Op],[$Lambda$],[$P^(D,"stand")$],[$X$],[$bold(chi)_"shed"$]),table.hline(stroke:0.4pt),
+      ..rows.map(r=>(if shell {if r.l==4 {[$E_4$]} else {[$sans("C")_(#r.l)$]}} else {if r.l==r.rd and r.x>0 {[#raw(r.name)$""_("yro")$]} else {raw(r.name)}},
+        [#r.rd],[#r.l],[#r.w],[#r.q],[#r.j],[#r.rate],[#r.op],[#r.lead → #r.settled],[#r.stand],[#r.x],[#r.chord])).flatten(),table.hline())
+  ]
+]
+#aod-paragraph[Derivation.]
+In the symmetric single-hinge preparation of #mainequation("main:eq:single-hinge-symmetric-fixture") take $Pi=q^p+q$, $R D=2Pi+1$ and $C_3=p+q$. By #mainequation("main:eq:burden-overhang"), $W=rho_omega^D=min(R D,L)$, $P=C_3 W$ and $Q^D=C_3(R D-W)$. In particular, replacing 1:2 by the equal ratio 2:4 changes the duration from #pocket("+","−−",6).rd to #pocket("++","−−−−",6).rd.
+
+*Flux.* Compare the exposed outgoing gate with its opposed copy. On each participating slice take unit lag response with the indicated orientation in #mainequation("main:eq:b-scoped-flux-expanded"). The two fluxes are $+P,-P$. The next signed sum changes on removing either gate and returns on restoration. Op counts those operative channels in the pair. At the passive wall this test concerns the read alone and sends nothing back.
+
+*Beat.* In this finite comparison require a joint origin and end on the first compatible return of each arm after origin with equal offsets. One beat each gives ratio one. Apply the stated aperture to that frame. A short frame clips the burden, a matched frame admits it all. With no such witnesses the table gives conditional capacities only. In particular $L$ counts neither seconds nor automatic reclosures.
+
+*Lead–Lag.* For each active pair let the first arm click while the other dwells, then let the second catch up. Between the marks the changed $(E,X)$ on the first side leads by one position. Interchanging sides reverses $Delta chi^"lag"$. With one newly certified recurrence on the leading side, $Lambda=N_i-N_j+b_i-b_j$ goes from zero to one and back to zero on equal offsets. The lag column shows the two reads on this certified comparison. A dwell by itself earns no beat. On the fixed additive boundary of #mainequation("main:eq:window-current") the single outward gate gives $J_+(omega)=P$ and $Phi_+^D/L=P/L$. Restoring its opposed copy gives $J=0$ with $P^(D,"stand")=2P$ by #mainequation("main:eq:cluster-chiral-parity-split"). Standing pressure survives cancellation. Without additivity recompute the two observables separately.
+
+*Octave.* Compare one gate with its specified cost. For 1:2 use three times the admitted span of the even seat, borrowing eight for both odd windows. For the other supports take the retained burden itself as the comparison cost. Put any unused positive surplus in the open voice until an emission is witnessed. These choices isolate the aperture effect.
+
+#results(scan)
+
+#aod-paragraph[Specialization. Tetron and outer shells.]
+Hold the same 1:2 gate pair against the seat sequence of #mainsection("main:subsec:support-enclosure-even-sequence"). Set the aperture equal to the seat count for this comparison. The tetron is the inner four-seat enclosure. The hexon, octon and decon are outer enclosures. None of these seat names fixes a duration or proves a lift.
+
+#results(shells,shell:true)
+
+#let alt=pocket("+","−−",7,enclosure:6)
+#let unit=(1,1,1,1)
+#metadata((task10:"support", supports:scan, shells:shells, alternate:alt, equal:chord(unit)))
+The odd transit 1:2:9 over the octon is the yro case. It is matched and overdriven. At width seven the cost #alt.cost instead of #scan.at(1).cost changes the residual from #(scan.at(1).j - scan.at(1).cost) to +#alt.x at unchanged overhang #alt.q. Deep clipping of the 3:2 family persists across the scan. The 3:3 parents and passive 3:4 wall are shorter in aperture than their returns.
+
+#aod-paragraph[Falsification.]
+Apply #mainequation("main:eq:shedding-route-partition") once on the emitting side. For $X_"shed"=max(0,P-C^"close")>0$ divide the endo, exo, redirected and open amounts by their sum in that order. Four witnessed unit shares would give #chord(unit). A zero sum leaves the chord unbound. Retain direction and magnitude. At the overhang ceiling block discharge and keep the surplus open. An internal change keeps the root, redirection reaches a peer and only admitted exoshedding with independent outer reclosure realizes #mainequation("main:eq:exoshedding-lift"). A signed crossing into the recipient cannot be counted again as endoshedding.
+
 == Audit hooks <manual:short-window:audit-hooks>
 
 #aod-noteblock("Audit")[Every short-window fixture records $rho^D_(omega)$, $Q^D$, $Delta^(upright("close"))$, and $X_(upright("shedding"))$ separately. Sheddic surplus is nonnegative only; completed routing additionally requires a declared sheddic path and its conservation witness.]

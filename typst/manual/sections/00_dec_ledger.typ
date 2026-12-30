@@ -412,6 +412,91 @@ retained-form witnesses remain separate audit obligations:
 Fixture-comparator rows record exact $delta_3$ residuals. Boundary-route rows record boundary values and route audits.
 
 
+#aod-paragraph[Setup. Exact relational information accounting.]
+Hold the history family, boundary, horizon and question fixed. At #mainappendix("main:app:dc-algebra") the d|c reader distinguishes four measures. Compute each on committed occurrences. Give every occurrence a parent and retain its position even when two values agree.
+
+#let ratio(n,d) = {
+  if d==0 {return "unbound"}
+  let g=calc.gcd(calc.abs(n),d)
+  str(calc.quo(n,g))+if d==g {""} else {"/"+str(calc.quo(d,g))}
+}
+#let remove-test(w) = {
+  let y=w.sum(default:0)
+  w.map(x=>int(y - x != y and y - x + x == y)).sum(default:0)
+}
+#let pair=(1,-1)
+#let words=range(2).map(i=>pair.slice(i)+pair.slice(0,i))
+#let fold(w) = w.enumerate().filter(((j,s))=>j==0 or w.at(j - 1)!=s).map(r=>r.last()).join()
+#let boundary=("xxxxx","xxyy").map(w=>fold(w.clusters()))
+#let k=2
+First count the carrier. For #k aligned triples in each bank the raw pair takes #(2*2*3*k) bits. Of #calc.pow(64,2*k) pairs, #calc.pow(7,2*k) admit short octal. Add the costs of extent, masks and frame to both spellings before comparing lengths.
+
+Second form a self-framing boundary packet. Bind the birth and closing comparisons, orientations, aperture, support, routes, gate identities, ancestry and the validity of each entry. Retain together
+#math.equation(block:true,numbering:none,$ (V_r,op("biz")^(T F)_(i bar.v j),Lambda_(i bar.v j),bar.v omega bar.v,rho_omega^D,Q^D), quad (Phi^D / bar.v omega bar.v,J(omega),X_"shed",bold(chi)_"shed",T_k^times - T_k^0,R^(arrow.t)). $)
+For the projection onto unchanged dwell values, xxxxx is #boundary.first() with extent five and the return positions kept. Across an admitted opposed pair with shared interior gates, xxyy is #boundary.last() on the exposed boundary. Preserve $0_H$, start, both parents and the return certificate. Adjacent letters alone cannot authorize fusion. A later outer closure must stand on its own.
+
+Third test #mainequation("main:eq:awareness-operative-set"). For the next signed sum take #pair.first() and $-1$ on distinct channels. Removing either changes the sum and restoration recovers it. Thus $op("Op")_e=1$ on each. The net is #pair.sum() with #remove-test(pair) operative channels. The empty case gives the same sum with #remove-test(()) operative. Two present zeros also fail the removal test but retain two positions.
+
+Fourth count a projection fibre. In the two orders of that opposed pair, $bar.v P^(-1)(0) bar.v=$ #words.filter(w=>w.sum()==0).len() for the signed sum. Keeping the first sign gives #words.filter(w=>w.first()==1).len() preimage for the positive start. To find a cheap irreducible trace, remove one coordinate at a time while the answer is constant on every remaining fibre. For this order question the first sign alone suffices in the bound family. Deleting it leaves distinct answers. With trace length positive compare full to retained length as an exact ratio in common units.
+
+#let hinge(d,g) = {
+  let w=(3,3)+(if d==none {()} else {(d,)})+(1,)
+  let z=w.sum()
+  (role:if d==none {"excluded"} else {str(d)}, rows:w.len(), z:z, mass:ratio(w.last(),z), amount:ratio(g*3*calc.min(5,2)*w.last(),z))
+}
+#let slides=(4,none,0).map(d=>hinge(d,1))
+#aod-paragraph[Derivation. Eligibility and mass.]
+In RC-025 retain the structural hinge with independent weight zero. Give the two interior alternatives weight three each and the exterior alternative one. Vary only the optional dwell. On width two, support five and multiplier three, the burden $3 min(5,2)$ weights the exterior share.
+
+#align(center)[
+  #table(columns:(7em,5em,4em,7em,7em),stroke:none,inset:3pt,align:center,
+    table.hline(),table.header([Dwell],[Rows],[$Z$],[Exterior],[Weighted]),table.hline(stroke:0.4pt),
+    ..slides.map(r=>([ #r.role ],[#r.rows],[#r.z],[#r.mass],[#r.amount])).flatten(),table.hline())
+]
+The slide removes a role. Admitted zero retains it. The three-to-two sign reduction still permits three weighted alternatives. With the gate shut the weighted read becomes #hinge(none,0).amount while the conditional mass persists. Opening the gate alone proves no crossing. Require parent, sign, route and destination. Removing the hinge invalidates the preparation.
+
+#let families=(true,false).map(opening=>{
+  let children=(-1,0,1).map(s=>(site:int(s!=0), tip:int(opening and s==-1)))
+  let n=children.len()
+  let y=children.filter(e=>e.site==1)
+  let hits=y.map(e=>e.tip).sum()
+  let blocks=range(4).map(j=>children.filter(e=>2*e.site+e.tip==j).len())
+  assert(blocks.sum()==n)
+  (n:n, counts:blocks, arrival:ratio(y.len(),n), joint:ratio(hits,n), fresh:ratio(hits,y.len()))
+})
+#let error-mass=families.first().counts.zip(families.last().counts).map(((a,b))=>calc.abs(a - b))
+#let residual=ratio(calc.max(..error-mass),families.first().n)
+#aod-paragraph[Specialization. R08.]
+Apply #mainappendix("main:app:dc-markov") in one declared frame $omega$ with the same eligible cut and offer context. For each parent keep $(V_r,"ancestry","return mark")$. Join each child to exactly one parent before normalizing. A preserves an opening at cut three. B spends it. Both take the hinge at four. At five the two signed alternatives arrive at 0001 and the third at 0000. The negative arrival certifies only with the retained opening. Keep fresh return distinct from persistence.
+
+#align(center)[
+  #table(columns:(6em,7em,7em,9em),stroke:none,align:center,inset:3pt,
+    table.hline(),table.header([Parent],[Arrival],[Joint fresh],[Fresh given arrival]),table.hline(stroke:0.4pt),
+    ..families.enumerate().map(((i,f))=>([ #("AB".clusters().at(i)) ],[#f.arrival],[#f.joint],[#f.fresh])).flatten(),table.hline())
+]
+Sum joint mass separately at each destination and mark. The largest absolute row difference over these blocks and pairs in the merged class is $epsilon_omega(Q)=$ #residual. A common endpoint law loses the return. Divide by positive arrival mass only for the conditional question. A required zero-support row gives #ratio(0,0) even if other rows normalize. Distinguish a missing frame from a bound frame without a fresh mark. No later hit follows from these six children.
+
+#let scale=100
+#let samples=range(-1,2).map(u=>(w:2 - calc.abs(u), d:(scale+u)*(scale - u)))
+#let common=samples.map(t=>t.d).dedup().fold(1,(u,v)=>u*v)
+#let vals=samples.map(t=>calc.quo(common,t.d))
+#let z=samples.map(t=>t.w).sum()
+#let moment(n)=vals.zip(samples).map(((v,t))=>t.w*calc.pow(v,n)).sum()
+#let mean=ratio(moment(1),z*calc.quo(common,scale*scale))
+#let variance=ratio(z*moment(2) - calc.pow(moment(1),2),calc.pow(z*calc.quo(common,scale*scale),2))
+#let stay=2
+#let hit=1
+#let total=stay+hit
+#let m=calc.quo(total,hit)
+#let s=calc.quo(total+2*stay*m,hit)
+#let fourth=ratio(calc.pow(stay,3)*hit,calc.pow(total,4))
+#let cumulative=ratio(calc.pow(total,4) - calc.pow(stay,4),calc.pow(total,4))
+#metadata((task10:"accounting", folded:boundary, operative:remove-test(pair), fibre:words.len(), slides:slides, families:families, residual:residual, mean:mean, variance:variance, passage:(m,s,s - m*m,fourth,cumulative)))
+#aod-paragraph[Falsification. Shared disturbance and first passage.]
+In RC-024 apply the finite law to $delta=u/100$ for $u=-1,0,1$ with weight $2-abs(u)$. Use the same occurrence in both factors of $T=1/((1+delta)(1-delta))$. Sum the weighted values and their squares with common denominator $9999$ for the values. Subtract the square of the mean from the second moment. The mean is #mean and the variance is #variance. The derivative at zero vanishes. Linearization loses this spread and independently resampling either factor changes the law.
+
+In a separate two-state law give open weights two to stay and one to close. Closed absorbs. From open, condition on survival after one eligible transition. The independent remainder gives $m=1+(2/3)m$ and $s=1+(2/3)(2m+s)$. Hence the mean is #m, second moment #s and variance #(s - m*m). First hit at four has mass #fourth and hit by four has mass #cumulative. From closed the waiting count is zero. Reject a reachable closed class outside the target for a finite mean. This law supplies no operative pacing. Conversion of cuts to relational time remains unavailable without the coupled returns of #mainequation("main:eq:relational-time").
+
 == D.E.C. audit invariants <manual:dec-ledger:audit-hooks>
 
 #aod-paragraph[Falsification invariants.]

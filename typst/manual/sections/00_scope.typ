@@ -49,6 +49,19 @@ The boundary value is stored by
 Tables store evaluated values. Tables are not the calculus.
 
 
+#aod-paragraph[Setup. From a tick to a reading.]
+Put two opposed contacts on the same boundary. Bind their sides, incidence, offer order, earlier and current banks $(E,X)$, admission and delivery. In #mainsection("main:subsec:duon-tick-click") the tick emits from the frozen state. At the click receive the bound return, commit the local change of handedness and retain the new bank alongside the old one. The next offer sees that pair. The structural $0_H$ holds the turn open. Each present $0_D$ occupies a place even when its sign vanishes. An empty place emits nothing.
+
+#aod-paragraph[Derivation.]
+Follow the two signs through $+ 0_H 0_D 0_D -$. After deleting the optional waits in the exposed reading, keep the hinge, original positions and both lineages. Reversing the two sides reverses the signed crossing. With both sides in scope it cancels. The tick still occurred. To distinguish such a cancellation from silence, try withdrawing one contact and then restoring it.
+
+Here raw a|Ω performs blind local chiral duon flips. The incidence and committed banks supply the next local opportunity. No momentum, particle name, route selector or clock enters the flip. Read #mainsection("main:subsec:ao-flux-folding") from the resulting record. Flux retains the oriented gates. Beat begins with a fresh compatible return after origin. Lead–Lag compares the ordered returns with their offsets. Octave requires a new outer certificate. A first closure alone establishes phase.
+
+#aod-paragraph[Falsification.]
+Give the same prefix to two d|c readers. One spells the positions under #mainappendix("main:app:dc-surface-forms"). The other compares returns under #mainappendix("main:app:dc-containment"). Both must leave the next offered state unchanged. In the calculations below even a name such as 3:3:6 abbreviates counts made after commitment. Without the repeated joint contacts the cadence stays unbound.
+#aod-paragraph[Reading the demonstrations.]
+Start with the oriented square in the next calculation. Transcribe each step under #mainsection("main:subsec:ao-transcription") before serializing the seam. For the four readings, update every site from one frozen view under #mainsection("main:subsec:ao-frozen-wave"). Compare #mainsection("main:subsec:ao-edge-offers") by offering one endpoint at a time. The two preparations have different admission rules. To test fusion in #mainsection("main:subsec:ao-chain-fusion") retain the shared rung, its two incidences and the subsequent return. In the d|c ledger use #mainequation("main:eq:m3-finite-law") to evaluate a shared disturbance before considering any transition law.
+
 == Worked-calculation release <manual:worked-calculation-release>
 
 A worked record follows one sequence: question, dependencies, cited input,
