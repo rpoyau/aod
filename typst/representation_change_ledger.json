@@ -2199,5 +2199,520 @@
         ]
       ]
     }
+  },
+  "task14_ontological_reduction_delta": {
+    "previous_ledger_sha256": "8a2adfa69367026af4582e31369c3edef71ae6ba152a81b4a815ba9fc1b0ec20",
+    "parent_tree": "7c4f899d2eac1a25616dec99be3191cbb223c10b",
+    "scope": "Passive exposure and folding. Conditional linear and marked corollaries. No production input or schedule changes.",
+    "units": {
+      "typst/sections/08_ao_dynamics.typ": {
+        "before": "2a454b0550a059efd906137464c97c713b17c33bd3f18386b8a0803a95ed3b5b",
+        "after": "f3b12482507301fddfba3ec3bd3240417774220dd1ab7d6d18577a86c8f07418",
+        "reverse": [
+          {
+            "line": 8,
+            "lines": 1,
+            "sha256": "75b7d899d1fe82be43ff933b19c007ec074a9610396b413cc766ed53b02e06a1",
+            "restore": "A preparation specifies oriented contacts, their incidence, guards and admission, an origin, an extent and a delivery boundary. At each cut an admitted contact reads a frozen state. Commitment preserves the ordered occurrences, their lineages and the earlier and current banks. A present dwell $0_D$ occupies a position. The structural hinge $0_H$ separates branches. Silence supplies neither occurrence. Two equal values committed at different cuts remain distinct.\n"
+          },
+          {
+            "line": 10,
+            "lines": 3,
+            "sha256": "7774e1beb8ca4687f04acd55082fa80bb95e3ce1fb0f1787934c2b3188f13b40",
+            "restore": "In raw a|Ω, compilation transcribes these contacts directly into operative trits. Execution continues the transcription through admitted contacts. “Setup = Result” identifies the uncompacted relational form shared by preparation, execution and result. The values can change. No surface grammar, machine JIT or resource rule selects the next blind offer. Their domains are specified in #appref(\"app:dc-declared-edge\").\n"
+          },
+          {
+            "line": 24,
+            "lines": 1,
+            "sha256": "8def8494278e2ec528c5c5d26c57c20e856cc1ce608fd70ecab8ca54dbc5834b",
+            "restore": "Respool a four-dimensional relational arrangement $Sigma_4$ into its two-dimensional ordered contact sheet $P_2$. A framed serial carrier $C_1^(\"fr\")$ can transport that sheet to a reader which unspools a new arrangement.\n"
+          },
+          {
+            "line": 26,
+            "lines": 1,
+            "sha256": "da2c9060a7450d6ddb1549ed9df7e02cc353cee084707e2b41b0fe12254105e3",
+            "restore": "#math.equation(block: true, numbering: none, $ Sigma_4 arrow.r P_2 arrow.r C_1^(\"fr\") arrow.r P'_2 arrow.r Sigma'_4 . $)\n"
+          },
+          {
+            "line": 28,
+            "lines": 1,
+            "sha256": "fa33ead79e80f502f54d2297e9dba22dd6f5d1c639e4762b7c77657e5b23701f",
+            "restore": "The carrier is distinct from the chain group $C_1$. The sheet retains relative incidence and ordered path contributions. An inverse requires a specified domain and reader. For histories $gamma, eta$ in that domain, the projection $P$ determines an observation $O$ exactly when $P(gamma)=P(eta)$ implies $O(gamma)=O(eta)$. Necessity follows by composition. For sufficiency assign the common value to each nonempty fibre. Recovering the history itself requires injectivity.\n"
+          },
+          {
+            "line": 33,
+            "lines": 1,
+            "sha256": "1d03f459354dbf306209f1156891db9ac1e0e06b70f8aa285aa85bb86250f9a7",
+            "restore": "Serial transport supplies no new contact. Test an operative isomorphism $Sigma'_4 tilde.eq Sigma_4$ against incidence, order, both banks, orientation, origin, guards, extent, admission, delivery and the two zero roles. For self-hosting, withdraw the bootstrap and require the successor itself to take an independent preparation. A repeated spelling without that use leaves the claim open.\n"
+          },
+          {
+            "line": 35,
+            "lines": 3,
+            "sha256": "c80cea2e07d6e93cb07c3b9fa1def97a52025e190bd23176546e843685d0f83f",
+            "restore": "For example, mounting 111 sites and delivering one trit per cut can give the same visible bank at cut 111 up to orientation. In the matched line the next-cut dual-rail overlaps change from 21 to zero. In a separate acquisition model with offer periods 5, 7 and 9, all 315 rotations of a travelling orbit reach the opening. Only one of 24 equal-bank placements opens. The other 23 repeat their states at 315 and 630. At a guarded handoff, clearing bit 33 of contact 933 truncates the successor there. These distinctions require the earlier bank, delivery boundary and guard.\n"
+          },
+          {
+            "line": 44,
+            "lines": 10,
+            "sha256": "f85dd77f07c749181afaf6a6da0a1a1ac935ab98db4e74a6626cb1cce4c9a90c",
+            "restore": "#aod-paragraph[Derivation.]\nWriting $plus.circle$ for rail XOR, solve the first output for the current and substitute into the second.\n"
+          },
+          {
+            "line": 63,
+            "lines": 1,
+            "sha256": "b648f9adc1f95b902316bbb6c8ae0ce707fd0f6a0e2840f2ad835ffafdf58a1b",
+            "restore": "For $E=(beta,alpha,0,0)$ and $X=(b,a,0,0)$ the current at $R_0$ on update two and at $R_1$ on update three is $b plus.circle alpha$. Holding the current fixed while toggling $alpha$ changes both observations. Both left banks are empty at five. With the contact still open, $L_0$ receives $a$ at six. Every $a eq.not 0$ therefore witnesses backflow.\n"
+          },
+          {
+            "line": 76,
+            "lines": 4,
+            "sha256": "8ffb514b17a3333ce80ce62e0635e48448c27abb800b89d53ed078bcc3977ad9",
+            "restore": ""
+          },
+          {
+            "line": 86,
+            "lines": 1,
+            "sha256": "32bab0ddddda06b57661cb336f34da2c9a147a9f1f0cdfec5ac10613a65b04d7",
+            "restore": "Fix a shared interface with a source in $A$ and a receiver in the disjoint region $B$. At the tick the source emits from the frozen bank. At the click the receiver commits the admitted return, retaining its predecessor. The blind local chiral duon flip turns through $0_H$ with each present $0_D$ retained in order. Before outer return this crossing is contact. Its sign at the source is outward. Reverse the two sides and the sign reverses. This is the local event of #secref(\"subsec:duon-tick-click\") in the oriented record of #secref(\"subsec:ao-transcription\").\n"
+          },
+          {
+            "line": 88,
+            "lines": 5,
+            "sha256": "3d2a01c314b4aaef2b4b402c9bae5a0de336f9759398b2e879328bdcc1c265a8",
+            "restore": "Project onto one binary rail as in #secref(\"subsec:ao-frozen-wave\"). Allow either endpoint of one isolated edge to receive the next offer. In $(p,q,r,s)=(E_0,X_0,E_1,X_1)$ update only the offered pair, taking its neighbour's current once. The two maps are\n"
+          },
+          {
+            "line": 97,
+            "lines": 1,
+            "sha256": "587b83f2abba0db66fa00fe7b93eaa064f37044999a674d9aadb3763695c81c8",
+            "restore": "Allow every finite word. Products act from right to left. Write $T_(i j)$ for adding coordinate $j$ to $i$ and $P_(i j)$ for exchanging them, numbering from one. Substitution gives $A^4=B^4=I$, hence positive words for the inverses. Applying the following words to the coordinate tuple gives respectively $(p,q plus.circle p,r,s)$, $(p,q plus.circle s,r,s)$ and $(q,p,r,s)$.\n"
+          },
+          {
+            "line": 103,
+            "lines": 2,
+            "sha256": "c32baec2bcd8afa90cc29e529e8f6d5b15d23477e3e78f944bb89f85b9d81d7a",
+            "restore": ""
+          },
+          {
+            "line": 106,
+            "lines": 7,
+            "sha256": "d941701517e2e2db8f292760f065b7eb7dffb07e027aa3db56ffdbe8ffb05e5e",
+            "restore": ""
+          },
+          {
+            "line": 117,
+            "lines": 3,
+            "sha256": "dfc143d2cbb04554dcb532e95a3196ff61f35cc11fd8d254c557f3999fc4a248",
+            "restore": "== Chain fusion and three-scope accounting <subsec:ao-chain-fusion>\n"
+          },
+          {
+            "line": 122,
+            "lines": 1,
+            "sha256": "c7366194bc54f250e68b059ec1c8eb62d92faf55d26eab8360302ba5bcb7b105",
+            "restore": "On a ladder of three paired positions orient the two square walks consistently. Their common rung occurs with opposite signs. The sum has a six-edge perimeter. The graph remains connected on six vertices with seven edges, so a spanning tree leaves $7-5=2$ independent cycles. Deleting the rung keeps the same perimeter and leaves just one cycle. Chain cancellation preserves the two traversals, whereas physical deletion changes the available contacts.\n"
+          },
+          {
+            "line": 125,
+            "lines": 1,
+            "sha256": "97209cc1f6a448671b1e03eeab5ccca94c6ef53c8022844793ede943cada4f5f",
+            "restore": "For $A=brace.l 5,8 brace.r$ and $B=brace.l 6,7 brace.r$ on the path $5 arrow.l.r 6 arrow.l.r 7 arrow.l.r 8$, define outward incidence in a region as source membership minus destination membership. Each read $5 arrow.r 6$ has incidences $(+1,-1,0)$ in $A,B,A union B$. These are three evaluations of one crossing.\n"
+          },
+          {
+            "line": 127,
+            "lines": 2,
+            "sha256": "e2e47c2eec2b190e568d389ca90715592a06b6eb80e8bd2a257481e7a9b8cc64",
+            "restore": "#aod-paragraph[Contact and chain fusion.]\nRetain the very same tick, click and ancestry from #secref(\"subsec:ao-edge-offers\"). Before outer return, the two restrictions expose the shared interface. On adding the oriented boundaries the interior terms cancel, xxyy is xy. On a certified return around $partial_T (A union B)$, chain fusion reads this same contact through the exposed perimeter. The later certificate qualifies the scope. Counting the original flip again would double the interior transfer. Cancellation follows from incidence alone, even on a history whose outer walk stays open.\n"
+          },
+          {
+            "line": 130,
+            "lines": 1,
+            "sha256": "4a86f1cd270d542a5524b32882d1d466c9531dae0702149045dd5c73551970ab",
+            "restore": "In one retained history the version of site 5 at opportunity 93,533,558 was read at 93,533,625, 93,533,680 and 93,533,866. Keep one version and three read identities. At 93,540,315 the pair at 7 was $(0,-)$ in the reference history, $(+,H)$ under suppression of the source return and $(-,+)$ after excluding later inputs from $A$, where $H=0_H$. The excursion at 7 had already begun. The change identifies an influence on that excursion. Neither a new origin nor a release amount follows.\n"
+          },
+          {
+            "line": 132,
+            "lines": 1,
+            "sha256": "714646eb85d45b7fb9ec1a67d039442791129211acdc51db118dc7f40df174fe",
+            "restore": "Fix one parent, emission boundary and window. By #eqref(\"eq:closure-residual\") and #eqref(\"eq:shedding-excess\") write $Delta=P^(\"SADAR\")-C_(\"close\")$ and $X_(\"shed\")=max(0,Delta)$. Declare the route by #eqref(\"eq:sheddic-path\") and apply #eqref(\"eq:shedding-route-partition\") once.\n\n#math.equation(block: true, numbering: none, $ X_(\"shed\")=X_(\"endo\")+X_(\"exo\")+X_(\"redirected\")+X_(\"open\"). $)\n\nBind the parent, boundary, cut, route, amount and post-release state by #eqref(\"eq:shed-continuation-witness\"). A read into $B$ cannot assign $X_(\"endo\")$. Delivery, acceptance and seating are separate predicates in #eqref(\"eq:recipient-event-lattice\"). The first certified closure adds one phase and zero beats. A fresh compatible reclosure adds one beat. Chain reclosure under #secref(\"sec:fusion-closure-chain-reclosure\") requires certified inputs, both ancestries, a nonzero routed exoshedding contribution, an admitted lift and a later independent outer return.\n"
+          },
+          {
+            "line": 136,
+            "lines": 1,
+            "sha256": "a85afb168b8b70f3522bfc12905c76add8fbd46e1b1ae119326773fc5c00a0b5",
+            "restore": "  #align(center)[#text(size: 9.5pt)[*Figure A.* One contact seen at three scopes. The four shares belong to the parent surplus.]]\n"
+          },
+          {
+            "line": 139,
+            "lines": 2,
+            "sha256": "c6032bb0ec41abc6d714a66ac01094d69b3b03daf8b12ea221faa5dddcc4e762",
+            "restore": "#aod-paragraph[Selected transcription.]\nTake source rows $(0,1)$ and $(2,3)$ with rungs $0$–$2$ and $1$–$3$. Bridge site 0 to a blank line $4$–$5$. All earlier values vanish and the source currents are $(a,b,c,d)$. On each offered site replace the pair by its old current and the XOR of its old earlier value with all neighbouring currents. Hold every other pair fixed. Read the site digits in chronological order.\n"
+          },
+          {
+            "line": 148,
+            "lines": 1,
+            "sha256": "aa23201f4c48d848d5baa5a9d5604ee44867e2d7ccd4e32b23ecb870c954c7f8",
+            "restore": "#aod-paragraph[Limits of reconstruction.]\n"
+          },
+          {
+            "line": 151,
+            "lines": 1,
+            "sha256": "413ba0bb737e1e23edca65b0454fd7381e8b9123b9b388cb12d9bb172b489e92",
+            "restore": "The distinction persists under perturbation. Of 344,064 initial and 55,296 later kicks, four matched a frozen response even before carrier arrival. A pulse could reach 8 indirectly from 0, yet direct response was absent in all 399,985 probes with the edge removed and present in all with the edge installed. Exterior loops persisted with a silent source. Removing individual comparison writes changed 938 of 1,935 terminal currents. These finite controls distinguish dependence from recovery of incidence.\n"
+          },
+          {
+            "line": 165,
+            "lines": 1,
+            "sha256": "806fb44d822dcd8835d024a721850be1615d6cd5a8016f0ef84541ec669eba6e",
+            "restore": "The scalar sum $Phi^D_(partial_T R_r)$ forgets which gates carry the flux. For example, two distinct channels carrying $+1$ and $-1$ give zero. So do two present channels carrying zero. Removing the first channel from each pair leaves sums $-1$ and zero respectively. The second pair still differs from absence by its retained records. Hence equality of sums cannot replace equality of the oriented families, cycle ranks and retained states.\n"
+          },
+          {
+            "line": 167,
+            "lines": 1,
+            "sha256": "824e530e8fd215c45a7205979c7b8aa03217907a21883b941823048b7e70d82a",
+            "restore": "Across a shared interior contact the two outward contributions cancel by #eqref(\"eq:b-scoped-stokes\"). To promote the remaining boundary, require the structural hinge $epsilon 0_H (0_D)^m (-epsilon)$ with $m in brace.l 0,2 brace.r$ in this specialization, the retained start and the certified return $cal(C)_f [Sigma]_(A arrow.l.r Omega)$. In the exposed relation, xxyy is xy. Each shared interior gate occurs once with each sign. The contraction leaves both parent lineages available. An independent outer certificate admits the exposed relation as a single node at the next octave. The same test applies there.\n"
+          },
+          {
+            "line": 170,
+            "lines": 1,
+            "sha256": "ee1a764714612e9d40168950403d54ca4df6c126d52e554889287e10481d9114",
+            "restore": "Flux identifies the voices and their successive incidences give voice-leading. A first certified closure adds one phase and zero beats. Each fresh compatible reclosure contributes one pulse. For recurrent lineages $i,j$ coupled by repeated bound contacts on a common ring boundary, use #eqref(\"eq:cadence-ratio\") and #eqref(\"eq:count-comparator-realization\"). With positive denominator the coordinates are\n"
+          },
+          {
+            "line": 176,
+            "lines": 1,
+            "sha256": "39d756c0f783a72413a8f93df94c78a1c0dcc9176fe001b02f3e2015836f5686",
+            "restore": "For a six-class projection order the balanced digits as 1, 4, 2, 6, 3, 5 with names C, D, E, F♯, A♭, B♭. Rotation by two places has two orbits, the chiral augmented triads C, E, A♭ and D, F♯, B♭. Sign exchange sends $d$ to $7-d$ on these six digits, a shift by three. It pairs C with F♯, D with A♭ and E with B♭. Zero stays outside the ring. The winding pairs $(35,35)$ and $(-7,5)$ agree componentwise modulo six. A wrapped pitch therefore loses turns.\n"
+          },
+          {
+            "line": 178,
+            "lines": 1,
+            "sha256": "ecfad765e8c3b728c9535c2033bcf3e05bb26f2c43180beb442329356ce90b02",
+            "restore": "Twelve pure fifths exceed seven octaves by the factor $frac((3/2)^12,2^7) = frac(531441,524288)$. On the common integer comparison the excess is 7153. Repeating that comparison adds the same count difference to the unwrapped lag at fixed bias. Keep the exact comma. Where the mismatch demands participation beyond the aperture, carry the excess burden forward. An octave release additionally requires positive closure surplus and an admitted route.\n"
+          },
+          {
+            "line": 181,
+            "lines": 1,
+            "sha256": "279febea14bfdc8c74396c806e6476eb2c86e3bccf27269b6e6f4a56db830b05",
+            "restore": "First, $k$ orders commitments. Second, fix the coupled recurrence condition in advance. For example, end the frame on the first certified joint comparison attaining a declared pair of beat increments and lag range after the opening return. The pair of coordinates above then cuts the frame from within. If no such comparison occurs the frame remains open. No external timer supplies its end.\n"
+          },
+          {
+            "line": 192,
+            "lines": 1,
+            "sha256": "ced39649fa02b545bcc1b446416ecdc97145d6558e23c647326effb52e91f363",
+            "restore": "Overdrive tests capacity separately in either case. Take $P^D$ here to be the assembled admitted burden of #eqref(\"eq:temporal-sadar-burden\"). At $Delta^(upright(\"close\"))=P^D-C^(upright(\"close\"))>0$, fix a deterministic route partition and a positive overhang ceiling $Q_(upright(\"max\"))$. The discharge gate $bold(1)[Q^D<Q_(upright(\"max\"))]$ admits the routed discharge below the ceiling. At or above it keep the undischarged surplus open. The gate cannot erase the surplus.\n"
+          },
+          {
+            "line": 199,
+            "lines": 1,
+            "sha256": "41f499be0795d89c3032555bb1c12af242db12b522479dab5b51bc89a4d92146",
+            "restore": "For positive surplus divide the ordered four components by $X_(upright(\"shed\"))$ to form the chord $bold(chi)_(upright(\"shed\"))$. Its entries sum to one. Keep the magnitude and #eqref(\"eq:sheddic-path\") to recover amounts and directions. At zero surplus the chord is unbound. Endoshedding revoices the interior at fixed outer root. Exoshedding proposes an octave lift by #eqref(\"eq:exoshedding-lift\"). Redirection exchanges with a peer. Open tension remains suspended without a new beat until the return test succeeds. The single crossing of #secref(\"subsec:ao-chain-fusion\") has incidences $(+1,-1,0)$ on $A,B,A union B$. An incoming read assigns no endoshedding.\n"
+          },
+          {
+            "line": 204,
+            "lines": 1,
+            "sha256": "7aa01f315ceca6b666e55b27607600b4c50974a0fff5ec9ab6cebcb7121c38ec",
+            "restore": "Choose the oriented cells of #secref(\"def:m3-cell-complex\") for the following realization. The graph of visits to $Q_4$ alone supplies no higher cells. Resolve the contact sheet of #secref(\"subsec:ao-transcription\") through the active shell.\n"
+          },
+          {
+            "line": 208,
+            "lines": 1,
+            "sha256": "e288204ff27a8cb3b07b66066e00b0a1929ef7e27f72305439487189a73becd2",
+            "restore": "From the four-dimensional bulk restrict to the three-dimensional BETWEEN patch $Gamma_3 subset.eq partial Sigma_4$. Preserve both banks $(E,X)$ with their matched incidences. A common visible bank can conceal 21 mounted overlaps against zero successive overlaps. From the shell take the two-dimensional seam $P_2=partial Gamma_3$ or the common patch $Gamma_3^A inter Gamma_3^B$ when that intersection has dimension two. Carry sidedness and the endo and exo routes. Exchanging the two sides reverses the interpretation of the same crossing.\n"
+          },
+          {
+            "line": 214,
+            "lines": 1,
+            "sha256": "72cca2377b64c3161bb58b4cf016921ab2e15f2f98959d330e3489e31ba0ef23",
+            "restore": "Bind the gate contributions and return relation through #eqref(\"eq:frg-gate-contribution\"), #eqref(\"eq:frg-cross-return-contribution\") and #eqref(\"eq:frg-value-package\"). A vanishing sum alone cannot exclude cancelling returns.\n"
+          },
+          {
+            "line": 219,
+            "lines": 4,
+            "sha256": "797c93d142ba6e56ede31b8a70373bb7232b128ab18142848e5a8d85405da021",
+            "restore": "The 4D ↔ 3D ↔ 2D ↔ 1D ↔ 0D ladder is the pure a|Ω general relational-expression and motif tracer. Its signatures retain the incident bulk, the shell with both banks, the sided seam, the ordered framed carrier and the flux-identified node respectively. Projecting these relations and motifs onto position and recurrence yields the 4D spacetime description. Relational time emerges as a side-relation of beats $Delta op(\"bip\")$, octaves $r$, cadences $op(\"biz\")^(T F)$, music-theory cuts $C_6$ with attacks $times$, frames, fluxes $Phi^D$ and windows of aperture $L$. Two recurrences can agree in beat ratio and differ in lag, winding or aperture. The retained signature locates the difference.\n"
+          },
+          {
+            "line": 229,
+            "lines": 1,
+            "sha256": "40cc1d5b53acb07f153a1bde32b51f877df91d258aeea4db364136cb02cb4188",
+            "restore": "One turn on an oriented square gives zero boundary and $W=1$. Reversing the walk changes the sign, and appending the reverse to the walk gives zero winding at unchanged rank. A ring with its return gates uncoupled fails the last test even after a full turn. Cutting the walk one edge early exposes the axial endpoints. Each test uses the same local flip.\n"
+          },
+          {
+            "line": 241,
+            "lines": 1,
+            "sha256": "46e0916fc9024ce5462265db6da35d9b9d0e673f1f5f9b10c53da2628daca0c3",
+            "restore": "Raw a|Ω is the parserless, symbolless relational-wave compiler, transcriber and tracer. Its memory consists in tracing the closures that condition the next flip. In the silicon realization the relational waves span CPU registers, cache, main memory and raw machine code directly, with zero syntax in the flip. Declared Edge Computation (d|c) is the deliberate engineering choice of hypervisor containment and silicon machine-code transcription. All operational syntax belongs to d|c and Guardian / Watchtower (w|t). Plan 9 / Inferno-style duon channels, #raw(\"/ctl\"), fractal scope declarations and resource allocations specify the bounds of execution. The equations, tables, octal and hex words, scores and Typst expressions printed in Manual I represent this same pure a|Ω for humans and LLMs. Direct execution under that wrapper preserves the contact relation.\n"
+          },
+          {
+            "line": 244,
+            "lines": 1,
+            "sha256": "1e266e157506aa59f90e0267567364f7d01aab4edd22744247405438be9babe6",
+            "restore": "For a retained relation $e$, hold the other inputs fixed. Compare the continuation with the matched removal state, then restore the relation. A change in $J_(k+1)$ under removal, with the original current recovered on restoration, witnesses $op(\"Op\")^(O,H)_e(S_k^(+))=1$ for this current observation and horizon $H gt.eq 1$ by #eqref(\"eq:awareness-active\"). The comparison is strictly later than commitment. With the fold witness, outer response and cross projection of #eqref(\"eq:awareness-carriage\"), retain\n"
+          },
+          {
+            "line": 248,
+            "lines": 1,
+            "sha256": "8473ec69ac20b3b21f501a1ee2f15a77023479e97391af0a6eda7b7c29d27d9c",
+            "restore": "Repeat #eqref(\"eq:awareness-iterated-carriage\") only where the inner dependence survives. In a signed return specialization, an observed response $y$ and matched contribution $u$ give proprioceptive residual $r_a=y-u$. A reflexive countercurrent has $q_k=-J_k$. Applying the same removal test at each proposed Awareness octave A0–A18 keeps the claim conditional at every scale.\n"
+          },
+          {
+            "line": 251,
+            "lines": 3,
+            "sha256": "f54904336f44b5f15a13a815f95706f4b4cce1c7d5bc46aa24d5102c8029bab8",
+            "restore": "(i) Reject scalar identification when equal zero sums change an operative removal to an inert one. (ii) Reject a direct line-to-sheet-to-bulk reconstruction that claims ring coupling from visits with zero excess. (iii) Reject a zero-surplus chord, a doubled crossing or endoshedding assigned by receipt. (iv) Reject a merger that preserves arrival but changes conditional fresh return, and any use of first-passage counts as a clock. (v) Reject operative carriage unchanged by removal of its claimed inner cause, and any recovery of hidden interior order from insufficient boundary data. (vi) Reject a site letter as an oriented flux, or a shell projection losing either bank, sidedness or route. (vii) Reject a timer in place of recurrence, a cut ordinal as a cadence, an aperture as realized current, a zero-length closure window or a clipped history with its overhang discarded.\n"
+          }
+        ]
+      },
+      "typst/sections/06_field.typ": {
+        "before": "018102d4d27e7898584a5af0ec76a502b141c060b480e07db11a278eb2af4430",
+        "after": "02ca2e8cf290d334b37b141294fb60129ef937a1629ed72a7077e433d9099165",
+        "reverse": [
+          {
+            "line": 1506,
+            "lines": 2,
+            "sha256": "9a203b5d0a853e2b94363ba95fc9b6968e9e990b0e969f427bffb897a559985e",
+            "restore": "    [Acquisition], [315/315 rotations open, 1/24 equal-bank starts opens, 23/24 dormant], [Infer opening from equal banks], [#secref(\"subsec:ao-transcription\")],\n    [Guard], [Clear bit 33 at contact 933 to truncate the child at 933], [Full child after suppression], [#secref(\"subsec:ao-transcription\")],\n"
+          },
+          {
+            "line": 1509,
+            "lines": 4,
+            "sha256": "9a9ba0bd39fe693d04ac8ec1eb35f5fdf7bcc4afca8bbf29e78b97f2bed1ffe9",
+            "restore": "    [Arrival], [Four left currents recover both right banks from an empty left], [Claim three suffice for 0010 and 0001], [#secref(\"subsec:ao-frozen-wave\")],\n    [Edge offers], [All words give GL(4,2) per rail, fixed word gives a fixed difference], [Background effect at fixed linear incidence], [#secref(\"subsec:ao-edge-offers\")],\n    [Ladder], [Same perimeter, cycle rank falls from 2 to 1 on deletion], [Erase a cancelling rung], [#secref(\"subsec:ao-chain-fusion\")],\n    [Three scopes], [One crossing gives $(+1,-1,0)$], [Count two releases], [#eqref(\"eq:shedding-route-partition\")],\n"
+          },
+          {
+            "line": 1517,
+            "lines": 1,
+            "sha256": "7fe6e811948dcaef5026f6a59b10caa363a098e4d852cc388b10ce7a926b74aa",
+            "restore": "    [Blind cut], [Exchanged d|c readers leave the a|Ω prefix fixed], [Reader selects an offer or a clock], [#appref(\"app:dc-declared-edge\")],\n"
+          },
+          {
+            "line": 1520,
+            "lines": 2,
+            "sha256": "679a893f7cbba5dcfd25cac079a770f5f146ed56473207345381595cd8424986",
+            "restore": "    [Shedding], [Zero surplus leaves chord unbound], [Count a read as cadence], [#eqref(\"eq:recipient-event-lattice\")],\n    [Cheap trace], [One boundary answer per fibre], [Recover hidden order], [#appref(\"app:dc-algebra\")],\n"
+          }
+        ]
+      },
+      "typst/appendices/K_declared_edge_computation.typ": {
+        "before": "6eab042546c362f6c589d66aacd41c1d7002684fafd0e230245cf17525787aa6",
+        "after": "f8c8e0f90d1671b9cef27a2a74260377a59057d01d243459dabe9359986aa2bf",
+        "reverse": [
+          {
+            "line": 3,
+            "lines": 1,
+            "sha256": "dc627d46fed338c387c6df7419be21bf4b29a2cf4a9451c27dba99de0ef599cf",
+            "restore": "= Declared Edge Computation (d|c): Surface Aliasing, Containment & Downstream Evaluators <app:dc-declared-edge>\n"
+          },
+          {
+            "line": 6,
+            "lines": 1,
+            "sha256": "c061c94beeac67b96c56b0547b2e75dcdf0fcb09086fd7d915b07e5abd1ff878",
+            "restore": "Pure a|Ω commits admitted contacts from frozen inputs. It supplies no parser, active bitmap, sandbox or hardware budget. Declared Edge Computation (d|c) can prepare a spelling before delivery, suspend a transfer or evaluate an immutable prefix. This distinction concerns authority. No host or evaluator may choose a blind offer, infer a missing event, impose a stochastic transition or supply a clock.\n"
+          },
+          {
+            "line": 11,
+            "lines": 1,
+            "sha256": "f317f7fc84c230f17774e662d45869a31756639c30219c29ec0078472f991760",
+            "restore": "Fix one authoring grammar with a declared reader for each domain and one underlying raw contact form. In the diagrams below a node carries $(E,X)$ in earlier, current order. A double arrow admits contributions in both directions. A single arrow gives one directed incidence, subject to its guard.\n"
+          },
+          {
+            "line": 37,
+            "lines": 1,
+            "sha256": "ad37ec0dbe17da29b377a4121d26ef2e40b8da7f336fba59e73d14ec86de68d5",
+            "restore": "Compare two realizations of the same admitted history, one evaluating every site and one advancing a sparse frontier. A sender pushes the identity and contribution of each pending directed occurrence. A receiver collects the multiset for its frozen cut before commit. The frontier includes local changes of bank, guard and seam parity, even at a site with no new incoming sign.\n"
+          },
+          {
+            "line": 40,
+            "lines": 1,
+            "sha256": "9a86bec38ec598219721271eaeb9b788626c330e3b146ee9be9985bdcde215c5",
+            "restore": "Assume equal initial states. At each cut permit omission only when the full local operation leaves both banks and all retained obligations invariant and emits nothing. Every other site receives the same indexed contributions once, reads the same earlier state and commits the same pair. The unchanged sites and the updated sites therefore agree separately. Induction gives equality of the committed histories including their occurrences. Testing only the XOR sum would lose equal cancelling inputs.\n"
+          },
+          {
+            "line": 42,
+            "lines": 3,
+            "sha256": "f7203ede75f987856e7ed6765e50cf541ceb8767b88dde20ffae3d42533ba6f2",
+            "restore": "A Plan 9 or Inferno realization starts with a blank namespace. Give #raw(\"/self/{child}\") only an attenuated subset of the parent's grants. Keep #raw(\"/observe\") outward-only. Spillover across $R arrow.l.r L arrow.l.r M arrow.l.r D$ changes residence while preserving identity, order and extent. The machine JIT and resource limits act here. Passive weaving to #raw(\"jitui\"), #raw(\"typst\") or #raw(\"jitcli\") may project only what has been committed.\n"
+          },
+          {
+            "line": 47,
+            "lines": 1,
+            "sha256": "7101286f4a3cb6923ddaf035cd326656b599ee9d56965e9300c440f9f846537d",
+            "restore": "For a #raw(\"/ctl\") clamp $1 arrow.r 0 arrow.r 1$, retain the pending transfer while closed and resume that same occurrence exactly once. Compare its whole prefix with the unskipped realization after removing the host pause. Loss, duplication or a new commitment during the pause fails the comparison. Zero banks can coexist with a pending arrival. Parking preserves the obligation to resume. Reclaim transient space only after both banks, seam parities, pending occurrences and activity drain, preserving extent, dwell and committed history. None of these conditions certifies a return.\n"
+          },
+          {
+            "line": 49,
+            "lines": 1,
+            "sha256": "6ab339e8536924d63500637ca588c22d6ca0af89400e05fc5541e79bb083e743",
+            "restore": "== Algebraic expression engine <app:dc-algebra>\n"
+          },
+          {
+            "line": 52,
+            "lines": 1,
+            "sha256": "27c7ff77bc3a12c98027fe9667435169d918ce7257cfc6a01804091c442b32b6",
+            "restore": "Bind each committed operand to its ordered prefix, state, scope, window, orientation, units, domain and occurrence identities. A separately declared finite model supplies its own inputs and assumptions. A missing operand remains unbound. A rational pair requires a nonzero denominator. No evaluation writes back into the producer.\n"
+          },
+          {
+            "line": 75,
+            "lines": 1,
+            "sha256": "13b61f6298bae7e7bac6bb8c140803e37ac77eaddaa89fe90c73db65fb896dbf",
+            "restore": "Write $U$ for this self-framing packet with its declarations. The cadence witnesses supply both ends. In the boundary projection a run of unchanged dwell values may reduce to one value, xxxxx is x, provided its extent and every relevant return survive. Interior cancellation gives xxyy is xy under the fold conditions. For an observation constant on each fibre of $U$, assign its common value to that packet. This constructs the exact reader. Conversely any two histories giving the same packet and different answers disprove sufficiency. A component is indispensable only if removing it produces such a pair for the chosen question. Repeating this test to exhaustion gives an irreducible trace for that domain. For fixed lossless spellings of the history and of the trace, include framing and witnesses in both lengths. Their quotient in common units is the exact compression ratio for positive trace length. A saving requires the trace to be shorter.\n"
+          },
+          {
+            "line": 77,
+            "lines": 1,
+            "sha256": "6b5114ad75a25f09c02dde8e5fc5af9b9b62f59a742cb1c40a80031568415b04",
+            "restore": "Third count the distinct operative channels of #eqref(\"eq:awareness-operative-set\") for a specified later observation and horizon. Test removal and restoration separately on each. If the next current is the signed sum of two retained unit contributions, the opposed pair gives zero, either removal changes the answer and restoration recovers it. The operative count is two.\n"
+          },
+          {
+            "line": 80,
+            "lines": 2,
+            "sha256": "5cdebed1ed472debdc6319008c55702213a6a9fcb68b82be693bfbb8e1611855",
+            "restore": ""
+          },
+          {
+            "line": 90,
+            "lines": 2,
+            "sha256": "7eac8ecae77921c4ed872cb8fc547df9798ce4875db9d38ac443b2241b2946c3",
+            "restore": ""
+          },
+          {
+            "line": 95,
+            "lines": 1,
+            "sha256": "d69c1e7dd442707ef66725a5b45321bd228a3b64faf7a21110cf1c7177de819b",
+            "restore": "== Markov stochastics engine <app:dc-markov>\n"
+          },
+          {
+            "line": 98,
+            "lines": 1,
+            "sha256": "3571376a00f9b4484a00e90e99d8f215ed4fd109dc7c970340e2605cba2ad211",
+            "restore": "Fix a retained state $s$, offer context and ensemble. Give admitted continuations exact nonnegative weights $w(s,u)$, summing multiplicities for a common successor $u$. For $Z(s)=sum_v w(s,v)>0$ take $P(s,u)=w(s,u)/Z(s)$. A zero-support row is unbound. If any such row has positive mass under $p$, the next distribution is unbound. Otherwise sum only on the support, $p'(u)=sum_(s:p(s)>0) p(s)P(s,u)$. Each contributing row sums to one, hence so does the result.\n"
+          },
+          {
+            "line": 101,
+            "lines": 1,
+            "sha256": "b76e63530b8a1d90084d7e75d6dcb3e82f3c64026a70f8caf5faa78ddce18645",
+            "restore": "Fix the comparison and cadence frame $omega$ of #secref(\"subsec:ao-flux-folding\"). Use states $sigma=(V_r,upright(\"ancestry\"),upright(\"return mark\"))$ with the context held fixed. Distinguish a fresh return from persistence, and an unbound frame from a declared frame without a return. Keep only eligible occurrences in the frame. Normalize their weights for each parent with positive support, retaining the child ancestry and mark. No continuous prior is required.\n"
+          },
+          {
+            "line": 119,
+            "lines": 2,
+            "sha256": "751e6acec66d8a516f9aaeaa06057bb92238740fc0ed9d65a8bb3174af8a29db",
+            "restore": ""
+          },
+          {
+            "line": 122,
+            "lines": 1,
+            "sha256": "4c120e9e1aae1b3997658ed0c100bd733da4ec888bfa071335c28937cdc5770e",
+            "restore": "Let open carry weights two to open and one to closed, with closed absorbing. Starting open, the first hit $T$ takes one eligible transition and, on survival, an independent copy of the remaining waiting time. Thus its mean solves $m=1+(2/3)m$ and its second moment solves $s=1+(2/3)(2m+s)$. They give $m=3$, $s=15$ and variance six. The fourth-step hit has mass $(2/3)^3/3=8/81$, and the hit by four has mass $1-(2/3)^4=65/81$. Starting closed gives zero steps.\n"
+          }
+        ]
+      },
+      "typst/manual/sections/00_scope.typ": {
+        "before": "fd1335725cd154584edddce9564021e61d56ad0ebe5df23e925a10f8f69fdc03",
+        "after": "1043927e52bbe52db41d0a74ba61acb7240c2bf1c09fe0498c3629d8a82d1c06",
+        "reverse": [
+          {
+            "line": 10,
+            "lines": 1,
+            "sha256": "5d51ddb06fa1b9c3c89514e8299c752748d1c493109fe408993afa438126626b",
+            "restore": "Read the 4D ↔ 3D ↔ 2D ↔ 1D ↔ 0D ladder as the incident bulk, the two-bank shell, the sided seam, the framed carrier and the flux-identified node. A 4D spacetime description projects the relations and motifs onto position and recurrence. Relational time emerges alongside them as a side-relation of beats $Delta op(\"bip\")$, octaves $r$, cadences $op(\"biz\")^(T F)$, music-theory cuts $C_6$ / ×, frames, fluxes $Phi^D$ and windows $L=bar.v omega bar.v$. A reverse reading uses the retained witnesses at each step.\n"
+          },
+          {
+            "line": 12,
+            "lines": 1,
+            "sha256": "32768d5cae0bf86401024605b2e087cba5b1731d2c1d91ab6044cc13bd5bba6f",
+            "restore": "Raw a|Ω is the parserless, symbolless relational-wave compiler, transcriber and tracer. On silicon these waves of memory-tracing closures span CPU registers, cache, main memory and raw machine code directly. The local flip takes zero syntax. Declared Edge Computation (d|c) supplies deliberate hypervisor containment and silicon machine-code transcription. Together d|c and Guardian / Watchtower (w|t) own all syntax for Plan 9 / Inferno-style duon channels, #raw(\"/ctl\"), fractal scope declarations and resource allocations. This engineering boundary preserves the same ontology.\n"
+          },
+          {
+            "line": 14,
+            "lines": 1,
+            "sha256": "6c09fd51c585565e2b0b27bd5997bd7d03530e81c6da0217f394f4f39c93f92b",
+            "restore": "The printed equations, tables, $S_3$-octal and dual-rail hex words, $C_6$ scores and Typst expressions here are representations strictly for humans and LLMs. The pages give the pure a|Ω specifications now. When d|c and w|t are available, those exact specifications admit direct execution on silicon with the same inputs, incidence and return tests.\n"
+          },
+          {
+            "line": 73,
+            "lines": 1,
+            "sha256": "897be99e75ece6ad2627b8d0a82c0ea95ef283d1bea0cac82d4f77f4a3fe1220",
+            "restore": "Follow one offered edge in #mainsection(\"main:subsec:ao-edge-offers\"). The source tick and receiver click expose contact across the open interface. For the same crossing in #mainsection(\"main:subsec:ao-chain-fusion\"), add the two outward boundary terms. The record on $A,B,A union B$ is $(+1,-1,0)$. In the perimeter xxyy is xy. A later independent outer return certifies chain fusion for those same ancestries. Retain the tick once through folding, linear lead–lag, rotational moment and any four-voice release. The surplus and route belong to the parent window.\n"
+          },
+          {
+            "line": 76,
+            "lines": 1,
+            "sha256": "f66afa4c1cab7cc2fb75520743faf77e132b80e2c00e554a6b5c6a6091ecea61",
+            "restore": "Give the same prefix to two d|c readers. One spells the positions under #mainappendix(\"main:app:dc-surface-forms\"). The other compares returns under #mainappendix(\"main:app:dc-containment\"). Both must leave the next offered state unchanged. In the calculations below even a name such as 3:3:6 abbreviates counts made after commitment. Without the repeated joint contacts the cadence stays unbound.\n"
+          },
+          {
+            "line": 78,
+            "lines": 1,
+            "sha256": "85e45730cdd23709ea0d72327fab1632bf33734311bf73e74432fcb090c181e1",
+            "restore": "Start with the oriented square in the next calculation. Transcribe each step under #mainsection(\"main:subsec:ao-transcription\") before serializing the seam. For the four readings, update every site from one frozen view under #mainsection(\"main:subsec:ao-frozen-wave\"). Compare #mainsection(\"main:subsec:ao-edge-offers\") by offering one endpoint at a time. The two preparations have different admission rules. To test fusion in #mainsection(\"main:subsec:ao-chain-fusion\") retain the shared rung, its two incidences and the subsequent return. In the d|c ledger use #mainequation(\"main:eq:m3-finite-law\") to evaluate a shared disturbance before considering any transition law.\n"
+          }
+        ]
+      },
+      "typst/lib/figures/main/ao_contact_fusion.typ": {
+        "before": "19e84bbd1dfea1beb17f24346ffeff6d5a4384a384ee305a7505af85f185056c",
+        "after": "1ff668ee6b382b8a304117ddb80523c6f9092a5d6dec876fc458df3e66c1196c",
+        "reverse": [
+          {
+            "line": 7,
+            "lines": 1,
+            "sha256": "37b35c01dd1c5bef01f6f6be589f892fd99a1807932a4d7d9d629c4999cc55d5",
+            "restore": "  #aod-text(2.05, 0.3, [*Tick and click*], size: 9.4pt)\n"
+          },
+          {
+            "line": 11,
+            "lines": 1,
+            "sha256": "7ae58acb42c98cfce1df0dcd324ef9059aefbd39817a3191a98fbc3b8697db6f",
+            "restore": "  #aod-text(2.05, 1.12, [blind chiral duon flip])\n"
+          },
+          {
+            "line": 18,
+            "lines": 1,
+            "sha256": "e53df4fb219aae95cae3b2228ad6398652e36ca76d5be7fb786b707c293e93a4",
+            "restore": "  #aod-text(2.05, 3.96, [emit from $X$, commit $(E,X)$])\n"
+          },
+          {
+            "line": 30,
+            "lines": 1,
+            "sha256": "24ccddfbca9f3c01b40a228fadf40aac6d0a604f9a3944af736c62449f4bb7ab",
+            "restore": "  #aod-text(7.3, 4.75, [outer return certifies chain fusion])\n"
+          },
+          {
+            "line": 40,
+            "lines": 3,
+            "sha256": "be36132d67fb7be0b6f4b416b42d8996fbdab705684af1930f9fd8c2e465897f",
+            "restore": "  #aod-text(12.65, 4.27, [one partition per parent])\n  #aod-text(12.65, 4.75, [unbound at zero])\n"
+          }
+        ]
+      }
+    },
+    "ordered_peers": {
+      "inherited": 295,
+      "additions": [],
+      "active_sha256": "ccfcdf4be09108fcc73be89ce7348b8ef53948a65d7d90edcad37382dd93ce5d"
+    },
+    "figure_a": {
+      "caption_sha256": "e2bf158419cd681dd8b75196bc49ebb68fdfbd2d70254989b51a0b6dbbf19298",
+      "typst_component_sha256": "1ff668ee6b382b8a304117ddb80523c6f9092a5d6dec876fc458df3e66c1196c",
+      "exported_pdf_sha256": "8996cb5a7a467acb37d8635996ebbfdf3897c17c705716dab89f09493310b5ce"
+    },
+    "bindings": {
+      "contracts/scientific/M3_WAVELET_COMPACTION_BINDINGS.json": {
+        "before": "c20da1072a07fa6fddf70f7461f42d9a9815cfcccf0400266e53ed53a4992eb9",
+        "after": "e48a360bbac75d410caf817911b7e93e7ea1e0e860c466e7f40c5a2e9ddd60ed"
+      },
+      "typst/lib/main_registry.json": {
+        "before": "43fc8aa40e5bf8ddf24b1057c95efe3ba56c07de8061ab0328e4162aa587726c",
+        "after": "d39b965cd7f8d0b8bfa1b0795073064fc7ee5d54c1393c3951b58ac18063c7a6"
+      },
+      "typst/figure_inventory.json": {
+        "before": "7b2d405a856f648706081034005490cde2c17776d67319181fb4af78509d4002",
+        "after": "1582d0ee8ee2c83f94e0b1e2f84551befca571deed86c33a554eb0c4bdf43cfd"
+      },
+      "typst/manifest.json": {
+        "before": "8a058898725625cbe2a2c281c34f404ecedbca58dac0b2a4806cf12201506913",
+        "after": "12612e449a2b242bd60d6aba33bfc8975d122d9b0ba7558cfba51a7ec48a6bcd"
+      }
+    }
   }
 }
