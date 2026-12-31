@@ -2,62 +2,169 @@ name: build
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, dev ]
   pull_request:
   release:
     types: [published]
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  SOURCE_DATE_EPOCH: "0"
+  TYPST_VERSION: "0.15.1"
+  TYPST_TARBALL: "typst-x86_64-unknown-linux-musl.tar.xz"
+  TYPST_TARBALL_SHA256: "a6d077d0a95eed5a2eba715b2dae06be954f624ccbf85758a03f389ded33118c"
+
 jobs:
-  build:
+  publication-and-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install pinned Typst, fonts, and Python dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fonts-lmodern poppler-utils python3 python3-pip
+          curl -fsSL "https://github.com/typst/typst/releases/download/v${TYPST_VERSION}/${TYPST_TARBALL}" -o "/tmp/${TYPST_TARBALL}"
+          echo "${TYPST_TARBALL_SHA256}  /tmp/${TYPST_TARBALL}" | sha256sum -c -
+          tar -xf "/tmp/${TYPST_TARBALL}" -C /tmp
+          mkdir -p "$HOME/.local/bin"
+          install -m 755 "/tmp/typst-x86_64-unknown-linux-musl/typst" "$HOME/.local/bin/typst"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/typst" --version
+          python3 -m pip install --upgrade pip
+          python3 -m pip install -r requirements-ci.txt pypdf
+          # Use the same DejaVu Serif font files as the sealed publications.
+          python3 -m pip install --no-deps matplotlib
+          fonts="$(python3 -c 'import importlib.metadata as m; print(m.distribution("matplotlib").locate_file("matplotlib/mpl-data/fonts/ttf"))')"
+          echo "107244956e9962b9e96faccdc551825e0ae0898ae13737133e1b921a2fd35ffa  $fonts/DejaVuSerif.ttf" | sha256sum -c -
+          echo "c3753f2ed6bc673f15846dc45addbeb3b9c872f32fb18fd53a21f1bef1ed7676  $fonts/DejaVuSerif-Bold.ttf" | sha256sum -c -
+          echo "TYPST_FONT_PATHS=$fonts" >> "$GITHUB_ENV"
+
+      - name: Build canonical Typst primary PDFs
+        run: |
+          python3 scripts/build_publication.py --outdir _build/pub --check-registry
+          cp _build/pub/main.pdf main.pdf
+          cp _build/pub/manual.pdf manual.pdf
+          python3 scripts/build_publication.py --outdir _build/repeat --check-registry
+          for book in main manual; do
+            cmp "_build/pub/$book.pdf" "_build/repeat/$book.pdf"
+            pdfimages -list "_build/pub/$book.pdf" > "_build/$book.images"
+            test "$(wc -l < "_build/$book.images")" -eq 2
+          done
+
+      - name: Audit executed scientific sources (canonical Typst, normal and -OB)
+        run: |
+          python3 scripts/audit_scientific_sources.py . > _build/pub/audit_norm.json
+          python3 -OB scripts/audit_scientific_sources.py . > _build/pub/audit_opt.json
+          cmp _build/pub/audit_norm.json _build/pub/audit_opt.json
+
+      - name: Verify native source, rendered books and peer links
+        run: |
+          python3 scripts/verify_typst_parity.py --canonical-only --outdir _build/parity
+          cmp main.pdf _build/parity/main.pdf
+          cmp manual.pdf _build/parity/manual.pdf
+
+      - name: Check Zenodo references
+        run: |
+          python3 scripts/sync_zenodo_references.py --check
+
+      - name: Upload canonical Typst PDFs for release packaging
+        uses: actions/upload-artifact@v4
+        with:
+          name: canonical-pdfs
+          retention-days: 1
+          path: |
+            main.pdf
+            manual.pdf
+
+  test-suite:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install pinned Typst, fonts, and Python test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fonts-lmodern poppler-utils python3 python3-pip zip unzip
+          curl -fsSL "https://github.com/typst/typst/releases/download/v${TYPST_VERSION}/${TYPST_TARBALL}" -o "/tmp/${TYPST_TARBALL}"
+          echo "${TYPST_TARBALL_SHA256}  /tmp/${TYPST_TARBALL}" | sha256sum -c -
+          tar -xf "/tmp/${TYPST_TARBALL}" -C /tmp
+          mkdir -p "$HOME/.local/bin"
+          install -m 755 "/tmp/typst-x86_64-unknown-linux-musl/typst" "$HOME/.local/bin/typst"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/typst" --version
+          python3 -m pip install --upgrade pip
+          python3 -m pip install -r requirements-ci.txt pytest pypdf
+          # Use the same DejaVu Serif font files as the sealed publications.
+          python3 -m pip install --no-deps matplotlib
+          fonts="$(python3 -c 'import importlib.metadata as m; print(m.distribution("matplotlib").locate_file("matplotlib/mpl-data/fonts/ttf"))')"
+          echo "107244956e9962b9e96faccdc551825e0ae0898ae13737133e1b921a2fd35ffa  $fonts/DejaVuSerif.ttf" | sha256sum -c -
+          echo "c3753f2ed6bc673f15846dc45addbeb3b9c872f32fb18fd53a21f1bef1ed7676  $fonts/DejaVuSerif-Bold.ttf" | sha256sum -c -
+          echo "TYPST_FONT_PATHS=$fonts" >> "$GITHUB_ENV"
+
+      - name: Run canonical test suite (no optional LaTeX export)
+        run: |
+          mkdir -p _build
+          set -o pipefail
+          test ! -e dec
+          test ! -d crates -a ! -d manual/engine -a ! -d manual/scripts
+          test -z "$(find . -path './.git' -prune -o -name '*.rs' -print)"
+          test -z "$(find manual \( -path 'manual/data/temporal_anchor/source' -o -path 'manual/data/historical_metrology' \) -prune -o \( -name '*.py' -o -name '*.rs' \) -print)"
+          pytest -q --durations=30 --junitxml=_build/pytest_junit.xml | tee tests.txt
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          cases = ET.parse("_build/pytest_junit.xml").findall(".//testcase")
+          if not cases or any(case.find("skipped") is not None for case in cases):
+              raise SystemExit("Expected a nonempty native suite with no skips")
+          PY
+
+      - name: Upload test results and timing report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-suite-outputs
+          retention-days: 7
+          path: |
+            tests.txt
+            _build/pytest_junit.xml
+
+  package-release:
+    needs:
+      - publication-and-audit
+      - test-suite
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install TeX and Python dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y latexmk texlive-xetex texlive-bibtex-extra texlive-latex-extra python3 python3-pip zip unzip
-          python3 -m pip install --upgrade pip
-          if [ -f requirements-ci.txt ]; then python3 -m pip install -r requirements-ci.txt; fi
-          python3 -m pip install pytest sympy pandas matplotlib
+      - name: Download canonical PDFs and test log
+        uses: actions/download-artifact@v4
+        with:
+          name: canonical-pdfs
+          path: .
 
-      - name: Build main note
-        run: |
-          latexmk -xelatex -interaction=nonstopmode -halt-on-error main.tex
+      - name: Download test log
+        uses: actions/download-artifact@v4
+        with:
+          name: test-suite-outputs
+          path: _build/test_outputs
 
-      - name: Build manual
+      - name: Check Zenodo references and build release artifacts
         run: |
-          latexmk -cd -xelatex -interaction=nonstopmode -halt-on-error manual/main.tex
-          cp manual/main.pdf manual.pdf
-
-      - name: Audit executed scientific sources
-        run: |
-          python3 scripts/audit_scientific_sources.py . --build-root .
-
-      - name: Run test suite
-        run: |
-          set -o pipefail
-          if [ -d tests ]; then
-            pytest -q | tee tests.txt
-          else
-            echo "pytest: tests directory not present" | tee tests.txt
-          fi
-
-      - name: Check Zenodo references
-        run: |
+          cp _build/test_outputs/tests.txt tests.txt
           python3 scripts/sync_zenodo_references.py --check
-
-      - name: Build release artifacts
-        run: |
           python3 scripts/build_release_bundle.py --outdir dist --tests tests.txt --main main.pdf --manual manual.pdf
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
           name: aod-temporal-dynamics
-          path: dist/*
+          path: |
+            dist/*
 
       - name: Upload release assets
         if: github.event_name == 'release'

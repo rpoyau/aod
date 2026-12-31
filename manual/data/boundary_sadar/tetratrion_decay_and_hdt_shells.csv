@@ -1,0 +1,6 @@
+section,record_id,species_or_transition,Pi_or_delta,RD_or_budget,seated_duad_channel,open_duon_channel,lyman_alpha_duad,regime_or_gate
+decay_channel,tetratrion_to_tritrion,3:4:6 -> 3:3:6 + 1:2:6 + E2_0(open_duon),68 -> 30 + 4 + 34,137 -> 61 + 9 + 67,19/50,31/50,-,Q_ext_Qbeta=0.782334_MeV
+system_stability,free_neutron,"(0,1,0) -> (1,0,1)",Pi=68;dPi=38,RD=137,none,shed_E2_0,-,BETA_DECAY_TO_PROTIUM
+system_stability,protium,"(1,0,1) -> (1,0,1)",Pi=30;dPi=0,RD=61,active,none,183/280,CORE_STABLE_PHOTON_SHELLS
+system_stability,deuterium,"(1,1,1) -> (1,1,1)",Pi=98;dPi=0,RD=99,active,none,11/16,FUSION_STABILIZED_PHOTON_SHELLS
+system_stability,tritium,"(1,2,1) -> (2,1,2)",Pi=166;dPi=38,RD=167,active,shed_E2_0,501/704,BETA_DECAY_AND_PHOTON_SHELLS

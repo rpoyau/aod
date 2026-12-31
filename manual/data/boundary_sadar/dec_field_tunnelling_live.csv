@@ -1,0 +1,38 @@
+table_id,col1,col2,col3,col4,col5
+field_tunnelling,direct hinge admissibility,adm(e0; B|t) = 0,-,-,-
+field_tunnelling,slide pool,"{(e1,-1), (e2,-1), (e3,+1)}",-,-,-
+field_tunnelling,slide weights,"(3, 3, 1)",-,-,-
+field_tunnelling,slide probabilities,"(3/7, 3/7, 1/7)",-,-,-
+field_tunnelling,tunnel branch,"(e3,+1)",-,-,-
+field_tunnelling,P_tunnel,1/7,-,-,-
+field_tunnelling,RD_s,5,-,-,-
+field_tunnelling,|omega|_s,2,-,-,-
+field_tunnelling,rho_omega_s,2,-,-,-
+field_tunnelling,C3_s,3,-,-,-
+field_tunnelling,pD_s,6,-,-,-
+field_tunnelling,T_tunnel,6/7,-,-,-
+awareness_pressure,1,1,1,0,Exact state and outcome recovery
+awareness_pressure,2,1,1/2,0,Exact state and outcome recovery
+awareness_pressure,"1, gain 0",1,0,0,No causal witness
+awareness_pressure,1,0,0,0,No causal witness
+boundary_current_sub,Phi_cross,8,-,-,-
+boundary_current_sub,Phi_sweep,3,-,-,-
+boundary_current_sub,Phi_shedding,2,-,-,-
+boundary_current_sub,Phi_mov,8 - 3 + 2 = 7,-,-,-
+boundary_current_sub,rho_omega_12,"min(5,4) = 4",-,-,-
+boundary_current_sub,p_12,12,-,-,-
+boundary_current_sub,A_12,1/3,-,-,-
+boundary_current_sub,phi_12,4,-,-,-
+boundary_current_sub,phi_21,-4,-,-,-
+higgs_freeze_map,K_H*,3:3:7_yro,frozen internal candidate,-,-
+higgs_freeze_map,RD_H,61,frozen internal accessor,-,-
+higgs_freeze_map,L,7,declared odd window,-,-
+higgs_freeze_map,E_H^(0),61 * 2^11 MeV = 124.928 GeV,external map after freeze (RC-011),-,-
+cycle_90tick_summary,Ticks,90,-,-,-
+cycle_90tick_summary,Maximum lead-lag span,0.298,-,-,-
+cycle_90tick_summary,Maximum temporal SADAR burden,0.570,-,-,-
+cycle_90tick_summary,Maximum sheddic excess,0.061,-,-,-
+cycle_90tick_summary,Total exoshedding,0.238,-,-,-
+cycle_90tick_summary,Total local reclosure,0.146,-,-,-
+cycle_90tick_summary,Sheddic path trigger ticks,0,-,-,-
+cycle_90tick_summary,First reclosure tick,none,-,-,-

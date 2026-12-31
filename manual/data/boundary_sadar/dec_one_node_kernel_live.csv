@@ -1,0 +1,5 @@
+edge,neighbor,sigma,admissible,weight,Z_total,probability_exact,route
+e1,"(1,0,0,0)",+1,1,1,8,1/8,outgoing
+e2,"(0,1,0,0)",-1,1,1,8,1/8,returned
+e3,"(0,0,1,0)",0,1,4,8,1/2,hinge
+e4,"(0,0,0,1)",+1,1,2,8,1/4,outgoing

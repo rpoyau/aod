@@ -1,0 +1,8 @@
+row_kind,record_id,coord0_seat_decl,species_tuple,duration_model,hinges,Pi_core,RD_core,unpaired_parity,counter_beat,co_beat,beat_contrast,lyman_alpha_duad,balmer_alpha_duad,paschen_alpha_duad,rotor_endo_exo
+isotope,protium,0|-::1:1:0:6<1:0:1::6>,"(1,0,1)",single_carrier,1,30,61,"(1,0,1)",61/52,61/70,549/1820,183/280,61/504,61/1440,"(13,37)"
+isotope,deuterium,0|-::1:2:0:6<1:0:1::6>,"(1,1,1)",binary_fuse,1,98,99,"(1,1,1)",11/10,11/12,11/60,11/16,55/432,77/1728,"(22,28)"
+isotope,tritium_single_hinge,0|-::1:3:0:6<1:0:1::6>,"(1,2,1)",conditional_chain,1,166,167,"(1,0,1)",167/158,167/176,1503/13904,501/704,835/6336,1169/25344,"(39,11)"
+isotope,tritium_two_hinge_witness,0|-::1:3:0:6<1:0:1::6>,"(1,2,1)",conditional_chain,2,166,168,"(1,0,1)",56/53,56/59,336/3127,42/59,70/531,49/1062,"(39,11)"
+internal_leg,3:3_to_3:4,-,61->137,inter_species_leg,1,-,137,-,137/76,137/198,8357/7524,-,-,-,"(19,31)"
+internal_leg,protium_to_deuterium,-,61->99,inter_species_leg,1,-,99,-,99/38,99/160,6039/3040,-,-,-,"(9,41)"
+internal_leg,deuterium_to_tritium_single_hinge,-,99->167,inter_species_leg,1,-,167,-,167/68,167/266,16533/9044,-,-,-,"(17,33)"
