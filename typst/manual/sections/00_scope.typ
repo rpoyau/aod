@@ -3,15 +3,15 @@
 
 = Scope <manual:scope>
 
-Manual I works in pure a|Ω. The general relational-expression and motif tracer carries five signatures through every application,
+Manual I works in pure a|Ω. Start with $cal(N) equiv infinity$. The empty boundary contributes zero. At one cut retain the hinge $0_H$ and the crossing. Read the source, receiver and union as $(+1,-1,0)$ over $bb(Z)$. Each ordered pair carries a scalar $phi.alt_(j i)=-phi.alt_(i j)$. In the sum of $op("div")(i)=sum_j phi.alt_(i j)$ over a region, opposite internal terms cancel. Only outward terms remain. This holds for SADAR pressure over $bb(Q)$ before any Markov choice, without a continuum, vector or tensor. The general relational-expression and motif tracer carries five signatures through every application,
 
 #math.equation(block: true, numbering: none, $ Sigma_4 arrow.l.r Gamma_3 arrow.l.r P_2 arrow.l.r C_1^"fr" arrow.l.r V_r . $)
 
-Read this passage in both directions through the incident bulk, the two-bank BETWEEN shell, the sided seam, the ordered framed carrier and the flux-identified node. The first certified closure retains the start and ancestry, adds one phase and zero beats. Fresh compatible reclosures supply beats. Compare recurring lineages through repeated bound contacts, directional RCD and unwrapped lag. Read back only what each witness preserves.
+Read this passage in both directions through the incident bulk, the two-bank BETWEEN shell, the sided seam, the ordered framed carrier and the flux-identified node. The first certified closure retains the start and ancestry, adds one phase and zero beats. Fresh compatible reclosures supply beats. Compare recurring lineages through repeated bound contacts, directional RCD and unwrapped lag. For matched unions the sum between blocks gives the next divergence, zero on the whole. Shrinking leaves the shell term. A cell boundary has zero boundary.
 
 Pure a|Ω is the substrate-independent, parserless, symbolless relational construction and tracer. Branch, structural hinge and counterbranch persist through exposure and folding. Read committed prefixes and surrounding flux in order, leaving the blind walk, unspooling and respooling untouched. Names follow commitment.
 
-Equations, tables, $S_3$ octal, dual-rail hex, $C_6$ scores and Typst expressions give human and LLM readers spellings under one grammar. Main Appendix K.2 locates optional hosting and containment. K.3 compares retained motifs exactly and K.4 compares marked continuations. Preserve measured zero. A missing witness leaves only the dependent reading unbound.
+Equations, tables, $S_3$ octal, dual-rail hex, $C_6$ scores and Typst expressions give human and LLM readers spellings under one grammar. Main Appendix K.2 locates optional hosting and containment. K.3 compares retained motifs exactly and K.4 compares marked continuations. At sum zero keep gate indices to distinguish opposed units, two zeros and absence. At $L=0$ leave throughput unbound. At zero surplus keep four zeros. Only the normalized chord is unbound.
 
 
 == Use of this manual <manual:scope:use>

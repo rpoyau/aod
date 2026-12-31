@@ -2714,5 +2714,828 @@
         "after": "12612e449a2b242bd60d6aba33bfc8975d122d9b0ba7558cfba51a7ec48a6bcd"
       }
     }
+  },
+  "task15_stokes_tautology_delta": {
+    "previous_ledger_sha256": "054ff5e2e0c9860e4020ce47b682560bd63d20efb25487eb9a9930d759f8a58f",
+    "parent_tree": "c4025416f7326fb3cef75100b029fe155d451408",
+    "scope": "Outward chain duality, signed cancellation and retained support. Weighted laws follow the cut. No production input or schedule changes.",
+    "units": {
+      "typst/sections/08_ao_dynamics.typ": {
+        "before": "f3b12482507301fddfba3ec3bd3240417774220dd1ab7d6d18577a86c8f07418",
+        "after": "ba1dd4faf6adadcd99522fe51c1eea46319d2b7e90caa1376a32167f4b30a50c",
+        "reverse": [
+          {
+            "line": 8,
+            "lines": 8,
+            "sha256": "2251a6d4e9c9fbd5e549f93e97c8871247fde232845e310cbd85fee0d3a8ff6b",
+            "restore": ""
+          },
+          {
+            "line": 133,
+            "lines": 20,
+            "sha256": "d92f5eb39bdaa5a042b2e444b8edc951a72d806bd6e64b53e9b6740b3d4b2ce4",
+            "restore": ""
+          },
+          {
+            "line": 164,
+            "lines": 1,
+            "sha256": "367fe818bb270974f83ac1e8f9569a8378f640265b3ab9a84d3e7ad8de4e1809",
+            "restore": "  #align(center)[#text(size: 9.5pt)[*Figure A.* One ternary fold across three scopes. A later return certifies closure. Each parent surplus has one partition per boundary and window.]]\n"
+          },
+          {
+            "line": 184,
+            "lines": 1,
+            "sha256": "0b774ccbc96f00e62f922ed32b96304e81c9bcf757192c97de78f1b66933ce47",
+            "restore": "Fix a committed cut $k$, a scale $r$ and a scope $B=(partial_T F,omega)$. Orient each contact of $partial_T R_r$ out of the region. Its reverse has the opposite sign. For the pressure resolution of #eqref(\"eq:b-scoped-flux\") take $phi.alt_e^(upright(\"AOD\"))(B)=p_e^D(B) A_e(B)$. Keep the normalized memory flux of #eqref(\"eq:afc-flux-ao-resolution\") separately typed. Use exact rational weights on a finite participating support throughout the comparison.\n"
+          },
+          {
+            "line": 196,
+            "lines": 2,
+            "sha256": "1bd931a23c62ccfb36bcac7f96a07041a67fdd2cf4a59a29f18b93ed7b47a6bf",
+            "restore": ""
+          },
+          {
+            "line": 224,
+            "lines": 2,
+            "sha256": "1d95f97d0e747e460b0e285abf3e72f4f6dca5d590dd941470cd98737e1bc6a4",
+            "restore": ""
+          },
+          {
+            "line": 239,
+            "lines": 16,
+            "sha256": "c4614709a5ad30e0ec76a8b2601dbd9426599b32ba3e1d72031f8e739828864f",
+            "restore": ""
+          }
+        ]
+      },
+      "typst/sections/06_field.typ": {
+        "before": "02ca2e8cf290d334b37b141294fb60129ef937a1629ed72a7077e433d9099165",
+        "after": "5d66b578fa85b366c947d5dadb0e99d9f2fbebdd1af926cff8a72ba35d11db7a",
+        "reverse": [
+          {
+            "line": 1511,
+            "lines": 2,
+            "sha256": "2b522be425642e75702942eaaca5e2be3a59955585094a95ac6336781729f878",
+            "restore": "    [Ladder], [Rung, perimeter, filled faces give ranks 2, 1, 0], [Erase a cancelling rung], [#secref(\"subsec:ao-chain-fusion\")],\n    [Three scopes], [One fold gives $(+1,-1,0)$, outer return needs a witness], [Count two releases], [#eqref(\"eq:shedding-route-partition\")],\n"
+          },
+          {
+            "line": 1518,
+            "lines": 2,
+            "sha256": "32bfc99a837ed67aba7e6f7a6dd2efc71b9becd757f762615c9ca7e0e125fbd2",
+            "restore": "    [Flux node], [Opposed gates sum to zero], [Merge distinct channels], [#secref(\"subsec:ao-flux-folding\")],\n    [Contact shell], [4D–3D–2D–1D–0D keeps banks, sides, rank and return], [Skip the BETWEEN shell], [#secref(\"subsec:ao-flux-folding\")],\n"
+          },
+          {
+            "line": 1522,
+            "lines": 1,
+            "sha256": "2bc8945c24f4615827ca0fa66ce40f75f754624376e1db77316c62e83ce7c84c",
+            "restore": "    [Frame cut], [Separate cut, cadence, width and current per window], [Zero width or lost overhang], [#eqref(\"eq:burden-overhang\")],\n"
+          }
+        ]
+      },
+      "typst/appendices/K_declared_edge_computation.typ": {
+        "before": "f8c8e0f90d1671b9cef27a2a74260377a59057d01d243459dabe9359986aa2bf",
+        "after": "60992d90ec5fa83e525d346ec2f2602f222d5e0d266219672f6b486a3b006582",
+        "reverse": [
+          {
+            "line": 6,
+            "lines": 1,
+            "sha256": "35d7ec0ae7571100185980ef3a15f0ef33c7fcfb46c54bf34c0a1ef0e2048a0f",
+            "restore": "The single construction of #secref(\"sec:ao-dynamics\") admits several spellings. A passive reader keeps each committed prefix, its surrounding flux and their order intact. Hosting constrains the realization. Exact relations and relative multiplicities follow on specified domains. None of these projections chooses a blind offer, infers a missing event or supplies a clock.\n"
+          },
+          {
+            "line": 57,
+            "lines": 2,
+            "sha256": "b2b2b6d53e0665e9f8c875a04d2bc6da5e25f283314011e14f7be0348a09374c",
+            "restore": ""
+          },
+          {
+            "line": 102,
+            "lines": 2,
+            "sha256": "abfb8b272a36fc54f312a33ad75a86994402ac0e7651324f0e2291370fa3a9e8",
+            "restore": ""
+          }
+        ]
+      },
+      "typst/manual/sections/00_scope.typ": {
+        "before": "1043927e52bbe52db41d0a74ba61acb7240c2bf1c09fe0498c3629d8a82d1c06",
+        "after": "6f75b21c40fd8fa4cc29bcc9c33469357a96482f098056aab903122fe99fb1f5",
+        "reverse": [
+          {
+            "line": 6,
+            "lines": 1,
+            "sha256": "907c656d971d6b42bd18d20e7545bded004046b9335d84213973e044b2e884a1",
+            "restore": "Manual I works in pure a|Ω. The general relational-expression and motif tracer carries five signatures through every application,\n"
+          },
+          {
+            "line": 10,
+            "lines": 1,
+            "sha256": "005b5da5d85bc1f7424d52ef1c96e4064096688335ef289544e316306cbad05a",
+            "restore": "Read this passage in both directions through the incident bulk, the two-bank BETWEEN shell, the sided seam, the ordered framed carrier and the flux-identified node. The first certified closure retains the start and ancestry, adds one phase and zero beats. Fresh compatible reclosures supply beats. Compare recurring lineages through repeated bound contacts, directional RCD and unwrapped lag. Read back only what each witness preserves.\n"
+          },
+          {
+            "line": 14,
+            "lines": 1,
+            "sha256": "28d8540f7ac1dc9f5093e78cbc72f0c24260c6ea3ba40ebe97c7a462318d4818",
+            "restore": "Equations, tables, $S_3$ octal, dual-rail hex, $C_6$ scores and Typst expressions give human and LLM readers spellings under one grammar. Main Appendix K.2 locates optional hosting and containment. K.3 compares retained motifs exactly and K.4 compares marked continuations. Preserve measured zero. A missing witness leaves only the dependent reading unbound.\n"
+          }
+        ]
+      },
+      "typst/lib/figures/main/ao_contact_fusion.typ": {
+        "before": "1ff668ee6b382b8a304117ddb80523c6f9092a5d6dec876fc458df3e66c1196c",
+        "after": "81bd56066ab3e5e96ebf65832ea80817fb8312cfb456d0242d942f2ff935b50c",
+        "reverse": [
+          {
+            "line": 4,
+            "lines": 1,
+            "sha256": "508e0ac35b12fe898a9377bb775672235cb020e79bf94379b1c003ca5f31fefc",
+            "restore": "#let fig-height-cm = 5.05\n"
+          },
+          {
+            "line": 7,
+            "lines": 3,
+            "sha256": "58d08a68f716b91b3026581f294c956649664f99706c2f4d00e7b9a16dda2680",
+            "restore": "  #aod-text(2.05, 0.3, [*Ternary relation*], size: 9.4pt)\n  #aod-text(7.3, 0.3, [*One shared contact*], size: 9.4pt)\n  #aod-text(12.65, 0.3, [*Shedding chord*], size: 9.4pt)\n"
+          },
+          {
+            "line": 11,
+            "lines": 1,
+            "sha256": "e2fd5ed1bcda150e6c841e7c898ab5b8420249d406cc8097c6a02e44fb934380",
+            "restore": "  #aod-text(2.05, 1.12, [$Pi_alpha wide 0_H wide Pi_Omega$])\n"
+          },
+          {
+            "line": 18,
+            "lines": 3,
+            "sha256": "b8afa8045f2704902fe86e4007d40ea44a14b760e2b6c2291bcb875d431b866b",
+            "restore": "  #aod-text(2.05, 3.96, [one turn, both banks])\n"
+          },
+          {
+            "line": 31,
+            "lines": 1,
+            "sha256": "fe54d480855b8f5b3a4bfad6cd523f0fa1dcfe8d2cd1a03133a208715b4397c1",
+            "restore": "  #aod-text(7.3, 4.27, [xxyy is xy])\n"
+          },
+          {
+            "line": 42,
+            "lines": 1,
+            "sha256": "d1f8fd76b1608b1179629926a1cec62b4a379d78ff4bc03e44728390aef67217",
+            "restore": "  #aod-text(12.65, 3.78, [only the chord needs surplus])\n"
+          },
+          {
+            "line": 45,
+            "lines": 3,
+            "sha256": "a5172e0a23b3c1c47591325dcb4710379c584fc0b5d1af9de2dc56eed426eeb9",
+            "restore": ""
+          }
+        ]
+      }
+    },
+    "ordered_peers": {
+      "inherited": 295,
+      "additions": [],
+      "active_sha256": "ccfcdf4be09108fcc73be89ce7348b8ef53948a65d7d90edcad37382dd93ce5d"
+    },
+    "figure_a": {
+      "caption_sha256": "8d344fad18b976286ea22732a9cf60cab3cf867b3d6586687ccccf10fabcb3a7",
+      "typst_component_sha256": "81bd56066ab3e5e96ebf65832ea80817fb8312cfb456d0242d942f2ff935b50c",
+      "exported_pdf_sha256": "2b972bc3ee95cfc543365348e7124127696f26b8ae059d760487e0c4e4863676"
+    },
+    "bindings": {
+      "contracts/scientific/M3_WAVELET_COMPACTION_BINDINGS.json": {
+        "before": "e48a360bbac75d410caf817911b7e93e7ea1e0e860c466e7f40c5a2e9ddd60ed",
+        "after": "661d7972a42ae7508b6a27a2ab7a108785e58e9b8b11885b502b58629cfdc472",
+        "reverse": [
+          {
+            "line": 203,
+            "lines": 1,
+            "sha256": "756381f95a6c5f1e674512d8570b0ff5a60d5a41baef2de8953dfbe65fea13b6",
+            "restore": "    \"typst/sections/06_field.typ\": \"02ca2e8cf290d334b37b141294fb60129ef937a1629ed72a7077e433d9099165\",\n"
+          }
+        ]
+      },
+      "typst/lib/main_registry.json": {
+        "before": "d39b965cd7f8d0b8bfa1b0795073064fc7ee5d54c1393c3951b58ac18063c7a6",
+        "after": "e1bc482e118e1e37db14fe712e2e38557e4ba7b0a0ec70289b3dd2855222c8f2",
+        "reverse": [
+          {
+            "line": 7,
+            "lines": 1,
+            "sha256": "5219f640811fa137ff6ad7482a320b8f2ebc6f0966c2282d707631648f8c4daf",
+            "restore": "      \"page\": 80\n"
+          },
+          {
+            "line": 13,
+            "lines": 1,
+            "sha256": "5219f640811fa137ff6ad7482a320b8f2ebc6f0966c2282d707631648f8c4daf",
+            "restore": "      \"page\": 80\n"
+          },
+          {
+            "line": 19,
+            "lines": 1,
+            "sha256": "5219f640811fa137ff6ad7482a320b8f2ebc6f0966c2282d707631648f8c4daf",
+            "restore": "      \"page\": 80\n"
+          },
+          {
+            "line": 25,
+            "lines": 1,
+            "sha256": "ab315790a11e9664912c0f4af6c33babbca4f89f0f79126fbb2aae28519f71fe",
+            "restore": "      \"page\": 70\n"
+          },
+          {
+            "line": 31,
+            "lines": 1,
+            "sha256": "ab315790a11e9664912c0f4af6c33babbca4f89f0f79126fbb2aae28519f71fe",
+            "restore": "      \"page\": 70\n"
+          },
+          {
+            "line": 37,
+            "lines": 1,
+            "sha256": "500618fe38417b0806eacd69c7bd000cb43526d2ab1e3705914202fa0c97c1f6",
+            "restore": "      \"page\": 72\n"
+          },
+          {
+            "line": 43,
+            "lines": 1,
+            "sha256": "1e7931fb3b2a0bff2b42776111e278d921fa667cddb2f916dcd6bda70c9e73eb",
+            "restore": "      \"page\": 70\n"
+          },
+          {
+            "line": 49,
+            "lines": 1,
+            "sha256": "1e7931fb3b2a0bff2b42776111e278d921fa667cddb2f916dcd6bda70c9e73eb",
+            "restore": "      \"page\": 70\n"
+          },
+          {
+            "line": 55,
+            "lines": 1,
+            "sha256": "1e7931fb3b2a0bff2b42776111e278d921fa667cddb2f916dcd6bda70c9e73eb",
+            "restore": "      \"page\": 70\n"
+          },
+          {
+            "line": 61,
+            "lines": 1,
+            "sha256": "1e7931fb3b2a0bff2b42776111e278d921fa667cddb2f916dcd6bda70c9e73eb",
+            "restore": "      \"page\": 69\n"
+          },
+          {
+            "line": 67,
+            "lines": 1,
+            "sha256": "1e7931fb3b2a0bff2b42776111e278d921fa667cddb2f916dcd6bda70c9e73eb",
+            "restore": "      \"page\": 69\n"
+          },
+          {
+            "line": 73,
+            "lines": 1,
+            "sha256": "1e7931fb3b2a0bff2b42776111e278d921fa667cddb2f916dcd6bda70c9e73eb",
+            "restore": "      \"page\": 69\n"
+          },
+          {
+            "line": 79,
+            "lines": 1,
+            "sha256": "1e7931fb3b2a0bff2b42776111e278d921fa667cddb2f916dcd6bda70c9e73eb",
+            "restore": "      \"page\": 69\n"
+          },
+          {
+            "line": 85,
+            "lines": 1,
+            "sha256": "1e7931fb3b2a0bff2b42776111e278d921fa667cddb2f916dcd6bda70c9e73eb",
+            "restore": "      \"page\": 69\n"
+          },
+          {
+            "line": 91,
+            "lines": 1,
+            "sha256": "1e7931fb3b2a0bff2b42776111e278d921fa667cddb2f916dcd6bda70c9e73eb",
+            "restore": "      \"page\": 69\n"
+          },
+          {
+            "line": 97,
+            "lines": 1,
+            "sha256": "ab315790a11e9664912c0f4af6c33babbca4f89f0f79126fbb2aae28519f71fe",
+            "restore": "      \"page\": 70\n"
+          },
+          {
+            "line": 103,
+            "lines": 1,
+            "sha256": "ab315790a11e9664912c0f4af6c33babbca4f89f0f79126fbb2aae28519f71fe",
+            "restore": "      \"page\": 71\n"
+          },
+          {
+            "line": 109,
+            "lines": 1,
+            "sha256": "1e7931fb3b2a0bff2b42776111e278d921fa667cddb2f916dcd6bda70c9e73eb",
+            "restore": "      \"page\": 69\n"
+          },
+          {
+            "line": 115,
+            "lines": 1,
+            "sha256": "1e7931fb3b2a0bff2b42776111e278d921fa667cddb2f916dcd6bda70c9e73eb",
+            "restore": "      \"page\": 69\n"
+          },
+          {
+            "line": 121,
+            "lines": 1,
+            "sha256": "1e7931fb3b2a0bff2b42776111e278d921fa667cddb2f916dcd6bda70c9e73eb",
+            "restore": "      \"page\": 69\n"
+          },
+          {
+            "line": 127,
+            "lines": 1,
+            "sha256": "1e7931fb3b2a0bff2b42776111e278d921fa667cddb2f916dcd6bda70c9e73eb",
+            "restore": "      \"page\": 69\n"
+          },
+          {
+            "line": 133,
+            "lines": 1,
+            "sha256": "1e7931fb3b2a0bff2b42776111e278d921fa667cddb2f916dcd6bda70c9e73eb",
+            "restore": "      \"page\": 69\n"
+          },
+          {
+            "line": 139,
+            "lines": 1,
+            "sha256": "ab315790a11e9664912c0f4af6c33babbca4f89f0f79126fbb2aae28519f71fe",
+            "restore": "      \"page\": 70\n"
+          },
+          {
+            "line": 145,
+            "lines": 1,
+            "sha256": "1e7931fb3b2a0bff2b42776111e278d921fa667cddb2f916dcd6bda70c9e73eb",
+            "restore": "      \"page\": 70\n"
+          },
+          {
+            "line": 151,
+            "lines": 1,
+            "sha256": "1e7931fb3b2a0bff2b42776111e278d921fa667cddb2f916dcd6bda70c9e73eb",
+            "restore": "      \"page\": 69\n"
+          },
+          {
+            "line": 157,
+            "lines": 1,
+            "sha256": "afb1d844ab5d037be8c75e75edd54d02548160a9e31ea7435b4234c22491f85f",
+            "restore": "      \"page\": 76\n"
+          },
+          {
+            "line": 163,
+            "lines": 1,
+            "sha256": "c4fd8d4876dcd0f5a56bde099e3d608bfff792995d3029675a90139e48e8b825",
+            "restore": "      \"page\": 78\n"
+          },
+          {
+            "line": 169,
+            "lines": 1,
+            "sha256": "1e7931fb3b2a0bff2b42776111e278d921fa667cddb2f916dcd6bda70c9e73eb",
+            "restore": "      \"page\": 69\n"
+          },
+          {
+            "line": 175,
+            "lines": 1,
+            "sha256": "1247b0e2c0951ef08503ff0ddcd39ed960e248710889f6dbe5cf9e6d2d3db83e",
+            "restore": "      \"page\": 75\n"
+          },
+          {
+            "line": 181,
+            "lines": 1,
+            "sha256": "1247b0e2c0951ef08503ff0ddcd39ed960e248710889f6dbe5cf9e6d2d3db83e",
+            "restore": "      \"page\": 74\n"
+          },
+          {
+            "line": 187,
+            "lines": 1,
+            "sha256": "1247b0e2c0951ef08503ff0ddcd39ed960e248710889f6dbe5cf9e6d2d3db83e",
+            "restore": "      \"page\": 74\n"
+          },
+          {
+            "line": 193,
+            "lines": 1,
+            "sha256": "1247b0e2c0951ef08503ff0ddcd39ed960e248710889f6dbe5cf9e6d2d3db83e",
+            "restore": "      \"page\": 74\n"
+          },
+          {
+            "line": 199,
+            "lines": 1,
+            "sha256": "1247b0e2c0951ef08503ff0ddcd39ed960e248710889f6dbe5cf9e6d2d3db83e",
+            "restore": "      \"page\": 74\n"
+          },
+          {
+            "line": 205,
+            "lines": 1,
+            "sha256": "4894dd20703ad59b25818f7ec0565719edbf41ab913a398c9aafe71805367152",
+            "restore": "      \"page\": 81\n"
+          },
+          {
+            "line": 211,
+            "lines": 1,
+            "sha256": "7f872a26c450239229f3fb7769c845292699d75d0a34ec24c975ec2ea0e515e7",
+            "restore": "      \"page\": 81\n"
+          },
+          {
+            "line": 217,
+            "lines": 1,
+            "sha256": "5219f640811fa137ff6ad7482a320b8f2ebc6f0966c2282d707631648f8c4daf",
+            "restore": "      \"page\": 80\n"
+          },
+          {
+            "line": 223,
+            "lines": 1,
+            "sha256": "4ab0630050b88a3e20b212e8a41514390c3901729082d3bafcc46d5e8210be43",
+            "restore": "      \"page\": 83\n"
+          },
+          {
+            "line": 229,
+            "lines": 1,
+            "sha256": "7f872a26c450239229f3fb7769c845292699d75d0a34ec24c975ec2ea0e515e7",
+            "restore": "      \"page\": 80\n"
+          },
+          {
+            "line": 235,
+            "lines": 1,
+            "sha256": "dfb4b27bdacc38014b1939952214d7507f3576b114df3f1b43fcc552eb279e0a",
+            "restore": "      \"page\": 69\n"
+          },
+          {
+            "line": 241,
+            "lines": 1,
+            "sha256": "dfb4b27bdacc38014b1939952214d7507f3576b114df3f1b43fcc552eb279e0a",
+            "restore": "      \"page\": 69\n"
+          },
+          {
+            "line": 247,
+            "lines": 1,
+            "sha256": "dfb4b27bdacc38014b1939952214d7507f3576b114df3f1b43fcc552eb279e0a",
+            "restore": "      \"page\": 69\n"
+          },
+          {
+            "line": 253,
+            "lines": 1,
+            "sha256": "dfb4b27bdacc38014b1939952214d7507f3576b114df3f1b43fcc552eb279e0a",
+            "restore": "      \"page\": 69\n"
+          },
+          {
+            "line": 259,
+            "lines": 1,
+            "sha256": "1247b0e2c0951ef08503ff0ddcd39ed960e248710889f6dbe5cf9e6d2d3db83e",
+            "restore": "      \"page\": 75\n"
+          },
+          {
+            "line": 265,
+            "lines": 1,
+            "sha256": "afb1d844ab5d037be8c75e75edd54d02548160a9e31ea7435b4234c22491f85f",
+            "restore": "      \"page\": 77\n"
+          },
+          {
+            "line": 271,
+            "lines": 1,
+            "sha256": "4c8125f567f2e316a3ca821c4f134143ddbc23cb1547f052e773f4c2b86d420d",
+            "restore": "      \"page\": 79\n"
+          },
+          {
+            "line": 277,
+            "lines": 1,
+            "sha256": "5219f640811fa137ff6ad7482a320b8f2ebc6f0966c2282d707631648f8c4daf",
+            "restore": "      \"page\": 79\n"
+          },
+          {
+            "line": 283,
+            "lines": 1,
+            "sha256": "5219f640811fa137ff6ad7482a320b8f2ebc6f0966c2282d707631648f8c4daf",
+            "restore": "      \"page\": 80\n"
+          },
+          {
+            "line": 289,
+            "lines": 1,
+            "sha256": "5219f640811fa137ff6ad7482a320b8f2ebc6f0966c2282d707631648f8c4daf",
+            "restore": "      \"page\": 79\n"
+          },
+          {
+            "line": 295,
+            "lines": 1,
+            "sha256": "4c8125f567f2e316a3ca821c4f134143ddbc23cb1547f052e773f4c2b86d420d",
+            "restore": "      \"page\": 79\n"
+          },
+          {
+            "line": 301,
+            "lines": 1,
+            "sha256": "4c8125f567f2e316a3ca821c4f134143ddbc23cb1547f052e773f4c2b86d420d",
+            "restore": "      \"page\": 79\n"
+          },
+          {
+            "line": 307,
+            "lines": 1,
+            "sha256": "4c8125f567f2e316a3ca821c4f134143ddbc23cb1547f052e773f4c2b86d420d",
+            "restore": "      \"page\": 79\n"
+          },
+          {
+            "line": 313,
+            "lines": 1,
+            "sha256": "4c8125f567f2e316a3ca821c4f134143ddbc23cb1547f052e773f4c2b86d420d",
+            "restore": "      \"page\": 78\n"
+          },
+          {
+            "line": 319,
+            "lines": 1,
+            "sha256": "c4fd8d4876dcd0f5a56bde099e3d608bfff792995d3029675a90139e48e8b825",
+            "restore": "      \"page\": 78\n"
+          },
+          {
+            "line": 325,
+            "lines": 1,
+            "sha256": "c4fd8d4876dcd0f5a56bde099e3d608bfff792995d3029675a90139e48e8b825",
+            "restore": "      \"page\": 78\n"
+          },
+          {
+            "line": 331,
+            "lines": 1,
+            "sha256": "c4fd8d4876dcd0f5a56bde099e3d608bfff792995d3029675a90139e48e8b825",
+            "restore": "      \"page\": 78\n"
+          },
+          {
+            "line": 337,
+            "lines": 1,
+            "sha256": "c4fd8d4876dcd0f5a56bde099e3d608bfff792995d3029675a90139e48e8b825",
+            "restore": "      \"page\": 78\n"
+          },
+          {
+            "line": 343,
+            "lines": 1,
+            "sha256": "c4fd8d4876dcd0f5a56bde099e3d608bfff792995d3029675a90139e48e8b825",
+            "restore": "      \"page\": 78\n"
+          },
+          {
+            "line": 349,
+            "lines": 1,
+            "sha256": "4c8125f567f2e316a3ca821c4f134143ddbc23cb1547f052e773f4c2b86d420d",
+            "restore": "      \"page\": 78\n"
+          },
+          {
+            "line": 355,
+            "lines": 1,
+            "sha256": "4c8125f567f2e316a3ca821c4f134143ddbc23cb1547f052e773f4c2b86d420d",
+            "restore": "      \"page\": 78\n"
+          },
+          {
+            "line": 361,
+            "lines": 1,
+            "sha256": "4c8125f567f2e316a3ca821c4f134143ddbc23cb1547f052e773f4c2b86d420d",
+            "restore": "      \"page\": 78\n"
+          },
+          {
+            "line": 367,
+            "lines": 1,
+            "sha256": "c4fd8d4876dcd0f5a56bde099e3d608bfff792995d3029675a90139e48e8b825",
+            "restore": "      \"page\": 77\n"
+          },
+          {
+            "line": 373,
+            "lines": 1,
+            "sha256": "c4fd8d4876dcd0f5a56bde099e3d608bfff792995d3029675a90139e48e8b825",
+            "restore": "      \"page\": 77\n"
+          },
+          {
+            "line": 379,
+            "lines": 1,
+            "sha256": "c4fd8d4876dcd0f5a56bde099e3d608bfff792995d3029675a90139e48e8b825",
+            "restore": "      \"page\": 77\n"
+          },
+          {
+            "line": 385,
+            "lines": 1,
+            "sha256": "c4fd8d4876dcd0f5a56bde099e3d608bfff792995d3029675a90139e48e8b825",
+            "restore": "      \"page\": 78\n"
+          },
+          {
+            "line": 391,
+            "lines": 1,
+            "sha256": "c4fd8d4876dcd0f5a56bde099e3d608bfff792995d3029675a90139e48e8b825",
+            "restore": "      \"page\": 77\n"
+          },
+          {
+            "line": 397,
+            "lines": 1,
+            "sha256": "c4fd8d4876dcd0f5a56bde099e3d608bfff792995d3029675a90139e48e8b825",
+            "restore": "      \"page\": 77\n"
+          },
+          {
+            "line": 403,
+            "lines": 1,
+            "sha256": "a5ff3fdfbc86c7badb29e916bd51530054ee8aef4404f7ebf88b4dc55c436f7e",
+            "restore": "      \"page\": 73\n"
+          },
+          {
+            "line": 409,
+            "lines": 1,
+            "sha256": "a5ff3fdfbc86c7badb29e916bd51530054ee8aef4404f7ebf88b4dc55c436f7e",
+            "restore": "      \"page\": 73\n"
+          },
+          {
+            "line": 415,
+            "lines": 1,
+            "sha256": "28e5fc262539184d960230036fff759ff230624c46a2da8b237c78830948d0ef",
+            "restore": "      \"page\": 74\n"
+          },
+          {
+            "line": 421,
+            "lines": 1,
+            "sha256": "28e5fc262539184d960230036fff759ff230624c46a2da8b237c78830948d0ef",
+            "restore": "      \"page\": 74\n"
+          },
+          {
+            "line": 427,
+            "lines": 1,
+            "sha256": "a5ff3fdfbc86c7badb29e916bd51530054ee8aef4404f7ebf88b4dc55c436f7e",
+            "restore": "      \"page\": 73\n"
+          },
+          {
+            "line": 433,
+            "lines": 1,
+            "sha256": "28e5fc262539184d960230036fff759ff230624c46a2da8b237c78830948d0ef",
+            "restore": "      \"page\": 73\n"
+          },
+          {
+            "line": 439,
+            "lines": 1,
+            "sha256": "a5ff3fdfbc86c7badb29e916bd51530054ee8aef4404f7ebf88b4dc55c436f7e",
+            "restore": "      \"page\": 73\n"
+          },
+          {
+            "line": 445,
+            "lines": 1,
+            "sha256": "a5ff3fdfbc86c7badb29e916bd51530054ee8aef4404f7ebf88b4dc55c436f7e",
+            "restore": "      \"page\": 73\n"
+          },
+          {
+            "line": 451,
+            "lines": 1,
+            "sha256": "a5ff3fdfbc86c7badb29e916bd51530054ee8aef4404f7ebf88b4dc55c436f7e",
+            "restore": "      \"page\": 73\n"
+          },
+          {
+            "line": 457,
+            "lines": 1,
+            "sha256": "a5ff3fdfbc86c7badb29e916bd51530054ee8aef4404f7ebf88b4dc55c436f7e",
+            "restore": "      \"page\": 73\n"
+          },
+          {
+            "line": 463,
+            "lines": 1,
+            "sha256": "28e5fc262539184d960230036fff759ff230624c46a2da8b237c78830948d0ef",
+            "restore": "      \"page\": 73\n"
+          },
+          {
+            "line": 469,
+            "lines": 1,
+            "sha256": "28e5fc262539184d960230036fff759ff230624c46a2da8b237c78830948d0ef",
+            "restore": "      \"page\": 74\n"
+          },
+          {
+            "line": 475,
+            "lines": 1,
+            "sha256": "afb1d844ab5d037be8c75e75edd54d02548160a9e31ea7435b4234c22491f85f",
+            "restore": "      \"page\": 77\n"
+          },
+          {
+            "line": 481,
+            "lines": 1,
+            "sha256": "afb1d844ab5d037be8c75e75edd54d02548160a9e31ea7435b4234c22491f85f",
+            "restore": "      \"page\": 77\n"
+          },
+          {
+            "line": 487,
+            "lines": 1,
+            "sha256": "afb1d844ab5d037be8c75e75edd54d02548160a9e31ea7435b4234c22491f85f",
+            "restore": "      \"page\": 77\n"
+          },
+          {
+            "line": 493,
+            "lines": 1,
+            "sha256": "afb1d844ab5d037be8c75e75edd54d02548160a9e31ea7435b4234c22491f85f",
+            "restore": "      \"page\": 77\n"
+          },
+          {
+            "line": 499,
+            "lines": 1,
+            "sha256": "afb1d844ab5d037be8c75e75edd54d02548160a9e31ea7435b4234c22491f85f",
+            "restore": "      \"page\": 77\n"
+          },
+          {
+            "line": 505,
+            "lines": 1,
+            "sha256": "afb1d844ab5d037be8c75e75edd54d02548160a9e31ea7435b4234c22491f85f",
+            "restore": "      \"page\": 77\n"
+          },
+          {
+            "line": 511,
+            "lines": 1,
+            "sha256": "afb1d844ab5d037be8c75e75edd54d02548160a9e31ea7435b4234c22491f85f",
+            "restore": "      \"page\": 77\n"
+          },
+          {
+            "line": 1393,
+            "lines": 1,
+            "sha256": "afb1d844ab5d037be8c75e75edd54d02548160a9e31ea7435b4234c22491f85f",
+            "restore": "      \"page\": 77\n"
+          },
+          {
+            "line": 2917,
+            "lines": 1,
+            "sha256": "ab315790a11e9664912c0f4af6c33babbca4f89f0f79126fbb2aae28519f71fe",
+            "restore": "      \"page\": 70\n"
+          },
+          {
+            "line": 2923,
+            "lines": 1,
+            "sha256": "1e7931fb3b2a0bff2b42776111e278d921fa667cddb2f916dcd6bda70c9e73eb",
+            "restore": "      \"page\": 69\n"
+          },
+          {
+            "line": 2929,
+            "lines": 1,
+            "sha256": "1e7931fb3b2a0bff2b42776111e278d921fa667cddb2f916dcd6bda70c9e73eb",
+            "restore": "      \"page\": 70\n"
+          },
+          {
+            "line": 2959,
+            "lines": 1,
+            "sha256": "a8f0d9956a73ddfbc1cdb1fb50188726049994f3eca2215e6eaf7944c7b5d8af",
+            "restore": "  \"main_sources_sha256\": \"4aa2783b1e83a9463a188e5c18bac1c0d1091977611ed9a703e72474fb6a724c\",\n"
+          }
+        ]
+      },
+      "typst/figure_inventory.json": {
+        "before": "1582d0ee8ee2c83f94e0b1e2f84551befca571deed86c33a554eb0c4bdf43cfd",
+        "after": "ed895b42382beeb5ee158ae4e1a253729439338cbabde13b9ec97658622a4250",
+        "reverse": [
+          {
+            "line": 2453,
+            "lines": 2,
+            "sha256": "5cf9d9042e6b4889c829036abd1416c83275c2d71077c2b1792dc52bfe09d50d",
+            "restore": "      \"caption_sha256\": \"e2bf158419cd681dd8b75196bc49ebb68fdfbd2d70254989b51a0b6dbbf19298\",\n      \"caption_excerpt\": \"One ternary fold across three scopes. A later return certifies closure. Each parent surplus has one partition per boundary and window.\",\n"
+          },
+          {
+            "line": 2464,
+            "lines": 1,
+            "sha256": "f6a57c0345264a6b385cf99bac74d2b3b15d9301a8463058388316d554d6fd2c",
+            "restore": "      \"provenance_notes\": \"Task 14. Ternary distinction, one crossing at three scopes and one parent partition. Lettered native vector plate with no numbered counter.\",\n"
+          },
+          {
+            "line": 2471,
+            "lines": 3,
+            "sha256": "3bfe282aa2e9fe1e279841b26bd51587606399feb66ff00d9772f7f06f5207f5",
+            "restore": "      \"typst_component_sha256\": \"1ff668ee6b382b8a304117ddb80523c6f9092a5d6dec876fc458df3e66c1196c\",\n      \"exported_pdf_sha256\": \"8996cb5a7a467acb37d8635996ebbfdf3897c17c705716dab89f09493310b5ce\",\n      \"exported_pdf_bytes\": 20746,\n"
+          },
+          {
+            "line": 2476,
+            "lines": 1,
+            "sha256": "0328ad8252ca3be0decd5af019c5b917215a634b2e29c07dfe04c855204a5e6b",
+            "restore": "        143.15\n"
+          }
+        ]
+      },
+      "typst/manifest.json": {
+        "before": "12612e449a2b242bd60d6aba33bfc8975d122d9b0ba7558cfba51a7ec48a6bcd",
+        "after": "83da3076c0c98fa923c7cec7b03c96cc92a0f433faeec4223b28bd8b7697767b",
+        "reverse": [
+          {
+            "line": 88,
+            "lines": 1,
+            "sha256": "bbcdf7ceb53aa8d2b9e3f42682cb068100a64ba8691c1e0659b3bec33d3fbc27",
+            "restore": "      \"typst_sha256\": \"02ca2e8cf290d334b37b141294fb60129ef937a1629ed72a7077e433d9099165\",\n"
+          },
+          {
+            "line": 192,
+            "lines": 1,
+            "sha256": "574d7d4081d5bbcc2654074a1a17dfccfb9ea914b95af359d2e92ca3a861ac7b",
+            "restore": "      \"typst_sha256\": \"1043927e52bbe52db41d0a74ba61acb7240c2bf1c09fe0498c3629d8a82d1c06\",\n"
+          },
+          {
+            "line": 615,
+            "lines": 1,
+            "sha256": "cd0687d1e9b733b0bc0774866de78a2e481dbe856c6d8ddae261888c0c2a6257",
+            "restore": "  \"figure_inventory_sha256\": \"1582d0ee8ee2c83f94e0b1e2f84551befca571deed86c33a554eb0c4bdf43cfd\",\n"
+          },
+          {
+            "line": 649,
+            "lines": 1,
+            "sha256": "adfc5efb21ff2cbdc9c4d7f1d24c8131df39033aee1cb9ed0151fc7ad6b48b6c",
+            "restore": "  \"main_registry_sha256\": \"d39b965cd7f8d0b8bfa1b0795073064fc7ee5d54c1393c3951b58ac18063c7a6\",\n"
+          },
+          {
+            "line": 653,
+            "lines": 1,
+            "sha256": "7cef40681bfd4a12c1eb5faa5d57f9a6528496d6f4fb4f79ed8af1fa6c6c83f6",
+            "restore": "      \"source_sha256\": \"f3b12482507301fddfba3ec3bd3240417774220dd1ab7d6d18577a86c8f07418\",\n"
+          },
+          {
+            "line": 659,
+            "lines": 1,
+            "sha256": "a21dbe3020705f22773a7e361ff31c6ae68e5fda79af3c5d8b9a54a7c83f8b80",
+            "restore": "      \"source_sha256\": \"f8c8e0f90d1671b9cef27a2a74260377a59057d01d243459dabe9359986aa2bf\",\n"
+          },
+          {
+            "line": 757,
+            "lines": 1,
+            "sha256": "360ddcf12789a20d81f79fd6b2f72c8571217cd195eee75f310c8965644e8761",
+            "restore": "    \"typst/lib/figures/main/ao_contact_fusion.typ\": \"1ff668ee6b382b8a304117ddb80523c6f9092a5d6dec876fc458df3e66c1196c\",\n"
+          }
+        ]
+      }
+    }
   }
 }

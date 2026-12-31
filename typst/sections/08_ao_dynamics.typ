@@ -5,6 +5,14 @@
 == Direct trit transcription <subsec:ao-transcription>
 
 #aod-paragraph[Setup.]
+Begin with #eqref("eq:null-axiom")–#eqref("eq:null-presentation"). In $Null equiv infinity$, $Null arrow.r Null arrow.r Null equiv Null$. Without a cut there is no sided incidence. Write $partial = emptyset$ for this empty comparison. Its outward sum is the empty sum. Write $0 equiv Null$ for this boundary signature alone. Here xxxxx is x. No vertex, volume or probability has been assigned to Null.
+
+One distinction supplies the two sides and their interface. Read $a mid(|) Omega$ as the discrete Stokes divergence tautology of this cut. At the branch $Pi_alpha$ read the outward sign, at the counterbranch $Pi_Omega$ its opposite. The stroke retains $0_H$. The sum on the enclosing scope cancels this crossing. The two readings belong to one occurrence. On the finite set $V$ of distinctions a raw crossing $u arrow.r v$ assigns an integer to each ordered pair,
+
+#math.equation(block: true, numbering: none, $ phi.alt_(i j)^(u arrow.r v) = bold(1)_((i,j)=(u,v)) - bold(1)_((i,j)=(v,u)) in bb(Z) . $)
+
+Thus $phi.alt_(j i)=-phi.alt_(i j)$ and $phi.alt_(i i)=0$. Its scalar divergence at $i$ is $sum_(j in V) phi.alt_(i j)$. The raw cut needs no continuum, vector or tensor. A pressure resolution over $bb(Q)$ still precedes a choice of memory and transition law. Keep the gate indices through each fold. The finite identity of #eqref("eq:b-scoped-stokes") follows by incidence alone, as shown in #secref("subsec:ao-chain-fusion").
+
 Read the ternary distinction of #secref("subsec:branch-hinge-branch"), #eqref("eq:hinge-grammar")–#eqref("eq:hinge-triad"), through #secref("subsec:ao-kernel"), #eqref("eq:ao-kernel")–#eqref("eq:single-hinge-symmetric-fixture"). In $Pi_alpha wide 0_H wide Pi_Omega$ reflection exchanges orientation. Closure binds the counterbranch by #eqref("eq:omega-close"). Equal branch supports $k$ and one structural hinge give $R D=k+1+k=2k+1$ as a support count only. A dwell $0_D$ occupies a position. Absence supplies neither zero. The first certified closure retains the history against which asymmetry and lag become readable.
 
 At each cut an admitted contact reads frozen inputs. The prefix retains both banks, incidence, guards, origin, extent, delivery, lineages and ordered occurrences, even at equal values. Read this prefix and its surrounding flux in their original order. Leave the blind walk, unspooling and respooling untouched. “Setup = Result” identifies the relational form shared by preparation and result as values change. No observer chooses an offer, changes timing or feeds a reading back.
@@ -122,6 +130,26 @@ Each fixed invertible binary word fixes zero and permutes the finite states in c
 On a ladder of three paired positions the two consistently oriented squares traverse their common rung oppositely. In the retained graph a tree uses five edges, leaving cycle rank $7-5=2$. The bare six-edge perimeter has rank one. In the filled complex the two face boundaries are independent, each with a private edge. Thus $beta_1=7-5-2=0$. Each face boundary telescopes at its vertices, so $partial_1 partial_2=0$. Neither this identity nor the perimeter sum witnesses an outer return.
 
 #aod-paragraph[Derivation.]
+Fix one orientation of each edge. For a vertex function $f$ use the outward coboundary $(d f)(u arrow.r v)=f(u)-f(v)$. Its dual boundary is $partial_("out") [u,v]=[u]-[v]$, the negative of the endpoint boundary $B_1$ in #secref("subsec:ao-transcription"). For any finite integer chain $J$ put $op("div")_J(w)=(partial_("out") J)_w$. Collecting the two endpoint coefficients of each edge gives
+
+#math.equation(block: true, numbering: none, $ angle.l d f,J angle.r = sum_(e=(u,v)) J_e (f(u)-f(v)) = angle.l f,partial_("out") J angle.r . $)
+
+Take $f=bold(1)_R$. Edges with both ends in $R$ or both outside contribute zero. Thus
+
+#math.equation(block: true, numbering: none, $ sum_(w in R) op("div")_J(w) = angle.l d bold(1)_R,J angle.r . $)
+
+For disjoint $A,B$, $bold(1)_(A union B)=bold(1)_A+bold(1)_B$. For a crossing $e$ from $u in A$ to $v in B$, linearity gives
+
+#math.equation(block: true, numbering: none, $ ((d bold(1)_A)(e), (d bold(1)_B)(e), (d bold(1)_(A union B))(e)) = (+1,-1,+1-1) = (+1,-1,0). $)
+
+The source side reads outward and the receiving side reads inward. Other contacts can cross the exterior. The hinge marks the shared contact. Zero is its enclosing contribution. In the committed distinction x is xx. Reversing the crossing exchanges its two signs and retains the hinge.
+
+Equivalently assign $J_e$ to the forward pair and $-J_e$ to the reverse, adding parallel contributions. For any antisymmetric scalar assignment the internal pair contributes $phi.alt_(i j)+phi.alt_(j i)=0$. Splitting the sum over $V$ therefore gives
+
+#math.equation(block: true, numbering: none, $ op("div")(i)=sum_(j in V) phi.alt_(i j), wide D(R_k)=sum_(i in R_k) op("div")(i)=sum_(i in R_k, j in.not R_k) phi.alt_(i j)=phi.alt_(partial R_k). $)
+
+The pairing is a finite sum. The integer proof extends to the rational SADAR reading $phi.alt^(upright("AOD"))_(i j)(B)=p^D_(i j)(B) A_(i j)(B)$ under #eqref("eq:b-scoped-flux-antisymmetry"). This calculation precedes any memory $p$ or kernel $P$. Only after declaring them does subtraction of the two directed weights give $phi.alt^(upright("AFC"))_(i j)=p_i P_(i j)-p_j P_(j i)$ in #eqref("eq:flux-types"). Both readings count each pair once in the chain.
+
 For $A=brace.l 5,8 brace.r$ and $B=brace.l 6,7 brace.r$ on the path $5 arrow.l.r 6 arrow.l.r 7 arrow.l.r 8$, the outward incidence of $u arrow.r v$ in $R$ is $bold(1)_R(u)-bold(1)_R(v)$. Each read $5 arrow.r 6$ has incidences $(+1,-1,0)$ in $A,B,A union B$. These are three evaluations of one crossing.
 
 #aod-paragraph[One fold.]
@@ -133,7 +161,7 @@ Bind a release to the parent, emission boundary and window of #eqref("eq:closure
 
 #block[
   #include "../lib/figures/main/ao_contact_fusion.typ"
-  #align(center)[#text(size: 9.5pt)[*Figure A.* One ternary fold across three scopes. A later return certifies closure. Each parent surplus has one partition per boundary and window.]]
+  #align(center)[#text(size: 9.5pt)[*Figure A.* One cut gives two opposed incidences. A fold preserves their contribution on a matched scope. A smaller scope leaves a shell term. The outer return needs its own witness.]]
 ]
 
 #aod-paragraph[Selected words as mathematical comparisons.]
@@ -153,7 +181,7 @@ The historical interventions test dependence only. Of 344,064 initial and 55,296
 == Flux-identified nodes, dimensional folding and shedding cadences <subsec:ao-flux-folding>
 
 #aod-paragraph[Setup.]
-Fix a committed cut $k$, a scale $r$ and a scope $B=(partial_T F,omega)$. Orient each contact of $partial_T R_r$ out of the region. Its reverse has the opposite sign. For the pressure resolution of #eqref("eq:b-scoped-flux") take $phi.alt_e^(upright("AOD"))(B)=p_e^D(B) A_e(B)$. Keep the normalized memory flux of #eqref("eq:afc-flux-ao-resolution") separately typed. Use exact rational weights on a finite participating support throughout the comparison.
+Fix a committed cut $k$, a scale $r$ and a scope $B=(partial_T F,omega)$. Orient each contact of $partial_T R_r$ out of the region. Its reverse has the opposite sign. For the pressure resolution of #eqref("eq:b-scoped-flux") take $phi.alt_e^(upright("AOD"))(B)=p_e^D(B) A_e(B)$. Keep the normalized memory flux of #eqref("eq:flux-types") separately typed. Use exact rational weights on a finite participating support throughout the comparison.
 
 Index the oriented flux family $bold(phi.alt)$ by the retained gates, with their channel identities. Bind the incident cycles, their rank and the retained relations $R_k$ to the boundary restriction of the complete state. A node at this scale is
 
@@ -165,6 +193,8 @@ The one-sided declaration assigns SELF to the retained side, BETWEEN to the cont
 The scalar sum $Phi^D_(partial_T R_r)$ forgets which gates carry the flux. For example, two distinct channels carrying $+1$ and $-1$ give zero. So do two present channels carrying zero. The second channel alone reads $-1$ and zero respectively. The second pair still differs from absence by its retained records. Hence equality of sums cannot replace equality of the oriented families, cycle ranks and retained states.
 
 Across a shared interior contact the two outward contributions cancel by #eqref("eq:b-scoped-stokes"). To promote the remaining boundary, require the structural hinge $epsilon 0_H (0_D)^m (-epsilon)$ with $m in brace.l 0,2 brace.r$ in this specialization, the retained start and the certified return $cal(C)_f [Sigma]_(A arrow.l.r Omega)$. In the exposed relation, xxyy is xy. Each shared interior gate occurs once with each sign. The contraction leaves both parent lineages available. With certified parents and admitted lift, an independent outer certificate admits the exposed relation as one node at the next octave. The same test applies there.
+
+The multi-scalar record keeps $brace.l phi.alt_(i j) brace.r_((i,j) in partial R_k)$ indexed by gate alongside its sum. Preserve the index of each occurrence on a repeated pair. Absence in the uncut $Null equiv infinity$ supplies no channel. Equal totals recover neither the order nor the support of the terms.
 
 #aod-paragraph[Beat coordinates.]
 Flux identifies the voices and their successive incidences give voice-leading. A first certified closure adds one phase and zero beats. Each fresh compatible reclosure contributes one pulse. For the directional RCD of distinct recurrent lineages $i,j$ coupled by repeated bound contacts on a common ring boundary, use #eqref("eq:cadence-ratio") and #eqref("eq:count-comparator-realization"). With positive denominator the coordinates are
@@ -191,6 +221,8 @@ In a matched frame $rho^D lt.eq L$ gives full participation $P^D=C_3 rho^D$ and 
 
 Overdrive tests capacity separately in either case. Take $P^D$ here to be the assembled admitted burden of #eqref("eq:temporal-sadar-burden"). At $Delta^(upright("close"))=P^D-C^(upright("close"))>0$, the capacity example assumes a recorded partition and a positive overhang ceiling $Q_(upright("max"))$. In that example the indicator $bold(1)[Q^D<Q_(upright("max"))]$ admits the routed discharge below the ceiling. At or above it keep the undischarged surplus open. The gate cannot erase the surplus.
 
+A point limit $d x arrow.r 0$ would require a choice of volume. Holding a positive amount fixed while dividing by a vanishing volume produces an unbounded density. No such division enters the cut. When fewer than two traversals fit the aperture, $m(C)<2$ disqualifies the proposed witness. At $L=0$ leave the throughput quotient unbound. Finite excess above capacity has the following boundary partition.
+
 #aod-paragraph[Shedding chords.]
 Apply #eqref("eq:shedding-route-partition") once per parent, emission boundary and window. With $X_(upright("shed"))=max(0,Delta^(upright("close")))$ write
 
@@ -204,6 +236,22 @@ When repeated routed emissions induce fresh compatible recipient reclosures, pai
 In the oriented fractal tesseract of #secref("def:m3-cell-complex"), distinguish the graph of visits, the declared cubical complex and the active patch. The whole boundary of $Q_4$ is a three-sphere by radial projection from its centre, with Betti vector $(1,0,0,1)$. A single active three-face is contractible. Neither higher cells nor the homology of the BETWEEN patch follow from a visit graph. The Stokes cancellation $partial^2=0$ applies to the declared cells.
 
 #math.equation(block: true, numbering: none, $ Sigma_4 arrow.l.r Gamma_3 arrow.l.r P_2 arrow.l.r C_1^("fr") arrow.l.r V_r . $)
+
+For a scalar fold at these five levels let $k$ now label the level. Partition $V^((k))$ into nonempty blocks forming $V^((k-1))$. On two blocks put
+
+#math.equation(block: true, numbering: none, $ Phi_(a,b)^((k-1)) = sum_(i in a, j in b) phi.alt_(i j)^((k)) = - Phi_(b,a)^((k-1)). $)
+
+The diagonal is zero. Use $Phi$ as the pair assignment at the next level. Keep the same scope by taking $R_k$ to be the union of the blocks in $R_(k-1)$. Each fine crossing then enters exactly one ordered block pair across the cut. Writing $op("div")_k=D^((k))(R_k)$ and $phi.alt_(partial k)$ for its cut sum gives
+
+#math.equation(block: true, numbering: none, $ op("div")_4=phi.alt_(partial 4)=op("div")_3=phi.alt_(partial 3)=op("div")_2=phi.alt_(partial 2)=op("div")_1=phi.alt_(partial 1)=op("div")_0 . $)
+
+This chain needs no vector or tensor structure. Exposure reads the retained summands in reverse order of levels. On the undivided whole there is no exterior term, so every compatible reading is zero against $Null equiv infinity$. A nonzero proper cut cannot become the whole by that equality.
+
+Shrinking on fixed $V$ changes the scope. For $R_(k-1) subset R_k$, subtraction leaves the shell
+
+#math.equation(block: true, numbering: none, $ phi.alt_(partial R_k)-phi.alt_(partial R_(k-1))=sum_(i in R_k, i in.not R_(k-1)) op("div")(i). $)
+
+A unit crossing from the shell to the exterior with no other flux gives residual $+1$. On a cell complex $partial_1 partial_2=0$ expresses cancellation of the boundary of a boundary. It imposes no vanishing condition on that shell.
 
 From the four-dimensional bulk restrict to the three-dimensional BETWEEN patch $Gamma_3 subset.eq partial Sigma_4$. Preserve both banks $(E,X)$ with their matched incidences. From the shell take the two-dimensional seam $P_2=partial Gamma_3$ or the common patch $Gamma_3^A inter Gamma_3^B$ when that intersection has dimension two. Carry sidedness and the endo and exo routes. Exchanging the two sides reverses the interpretation of the same crossing.
 

@@ -2450,8 +2450,8 @@
       "surface": "main",
       "typst_section": "typst/sections/08_ao_dynamics.typ",
       "label": "Figure A",
-      "caption_sha256": "e2bf158419cd681dd8b75196bc49ebb68fdfbd2d70254989b51a0b6dbbf19298",
-      "caption_excerpt": "One ternary fold across three scopes. A later return certifies closure. Each parent surplus has one partition per boundary and window.",
+      "caption_sha256": "8d344fad18b976286ea22732a9cf60cab3cf867b3d6586687ccccf10fabcb3a7",
+      "caption_excerpt": "One cut gives two opposed incidences. A fold preserves their contribution on a matched scope. A smaller scope leaves a shell term. The outer return needs its own witness.",
       "raster_path": null,
       "raster_sha256": null,
       "raster_bytes": null,
@@ -2461,19 +2461,19 @@
       "generator_script": null,
       "generator_script_sha256": null,
       "data_sources": [],
-      "provenance_notes": "Task 14. Ternary distinction, one crossing at three scopes and one parent partition. Lettered native vector plate with no numbered counter.",
+      "provenance_notes": "Task 15. Uncut identity, paired outward incidence on a retained cut and one parent surplus partition. Lettered native vector plate with no numbered counter.",
       "target_typst_component": "typst/lib/figures/main/ao_contact_fusion.typ",
       "target_exported_pdf": "latex/figures/generated/ao-contact-fusion.pdf",
       "conversion_status": "AUTHORED_NATIVE_VECTOR",
       "raster_image_xobjects": 0,
       "data_check_verified": false,
       "visual_comparison_recorded": true,
-      "typst_component_sha256": "1ff668ee6b382b8a304117ddb80523c6f9092a5d6dec876fc458df3e66c1196c",
-      "exported_pdf_sha256": "8996cb5a7a467acb37d8635996ebbfdf3897c17c705716dab89f09493310b5ce",
-      "exported_pdf_bytes": 20746,
+      "typst_component_sha256": "81bd56066ab3e5e96ebf65832ea80817fb8312cfb456d0242d942f2ff935b50c",
+      "exported_pdf_sha256": "2b972bc3ee95cfc543365348e7124127696f26b8ae059d760487e0c4e4863676",
+      "exported_pdf_bytes": 26247,
       "exported_page_points": [
         419.528,
-        143.15
+        177.449
       ]
     },
     {

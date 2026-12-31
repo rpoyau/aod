@@ -3,7 +3,7 @@
 = Relational spellings, containment and mathematical corollaries <app:dc-declared-edge>
 
 #aod-paragraph[Scope.]
-The single construction of #secref("sec:ao-dynamics") admits several spellings. A passive reader keeps each committed prefix, its surrounding flux and their order intact. Hosting constrains the realization. Exact relations and relative multiplicities follow on specified domains. None of these projections chooses a blind offer, infers a missing event or supplies a clock.
+The uncut identity $Null equiv infinity$ of #eqref("eq:null-presentation") has no sided incidence. One cut gives $a mid(|) Omega$. Its scalar pair $phi.alt_(j i)=-phi.alt_(i j)$ cancels on the union. The raw cut over $bb(Z)$ and rational SADAR weights over $bb(Q)$ require no vector, tensor, continuum or transition law. The single construction of #secref("sec:ao-dynamics") admits several spellings. A passive reader keeps each committed prefix, its surrounding flux and their order intact. Hosting constrains the realization. Exact relations and relative multiplicities follow on specified domains. None of these projections chooses a blind offer, infers a missing event or supplies a clock.
 
 == Surface forms and lossless aliasing <app:dc-surface-forms>
 
@@ -54,6 +54,8 @@ As a mathematical corollary, a retained motif determines every expression consta
 #aod-paragraph[Derivation.]
 Use integer coefficients for oriented chains, exact pairs for rationals and binary coefficient rows for rail maps. Compose the latter by substituting the frozen input rows at each offered site. Equal currents cancel under XOR on a rail. Opposite oriented steps cancel in an integer chain. Reduction of a rational pair divides both entries by a common factor. Each operation preserves the contributing occurrences and their support.
 
+Pair the raw integer chain with the outward difference of the two endpoint indicators as in #secref("subsec:ao-chain-fusion"). Use $op("div")(i)=sum_j phi.alt_(i j)$. On each block pair sum $phi.alt_(i j)$ over its two indices. Thus $phi.alt_(partial k)=op("div")_(k-1)$ for a union of whole blocks at each step from four to zero. On fixed support, shrinking instead leaves the shell divergence. Closed cell boundaries satisfy $partial_1 partial_2=0$. An oriented seam can still read a full turn when every regional sum vanishes.
+
 For an antisymmetric flux $phi_(i j)$, sum $sum_j phi_(i j)$ over $i in R$. Every internal pair occurs twice with opposite signs, leaving exactly $sum_(i in R,j in.not R) phi_(i j)$. Subtract this boundary sum to obtain the zero residual of #eqref("eq:stokes-audit-residual"). Keep the normalized finite law distinct from the pressure flux of #eqref("eq:slice-flux"). A closure residual instead compares burden and compatible capacity by #eqref("eq:closure-residual").
 
 #aod-paragraph[Flux and hinge motifs.]
@@ -96,6 +98,8 @@ The derivative vanishes at zero. The zero variance in the linearization #eqref("
 
 #aod-paragraph[Setup.]
 A Markov description is a corollary only where, at fixed present input, the next law factors through the retained present state. Keep prior return, ancestry or lag whenever it distinguishes supported laws. No uniform kernel enters the walk. Fix a retained state $s$, offer context and ensemble. Let the admitted continuations have exact nonnegative weights $w(s,u)$, summing multiplicities for a common successor $u$. For $Z(s)=sum_v w(s,v)>0$ take $P(s,u)=w(s,u)/Z(s)$. A zero-support row is unbound. If any such row has positive mass under $p$, the next distribution is unbound. Otherwise sum only on the support, $p'(u)=sum_(s:p(s)>0) p(s)P(s,u)$. Each contributing row sums to one, hence so does the result.
+
+With this additional law the directed weights $p(s)P(s,u)$ induce the signed edge coefficient $p(s)P(s,u)-p(u)P(u,s)$, taking zero flow from states of zero mass. Its regional sum obeys the same cut identity. Marking a return refines the states before this projection. The identity by itself supplies neither transition weights nor permission to merge marks. Keep the gate scalars beside the total. Opposed units, present zeros and no gates all sum to zero. Zero width leaves throughput unbound. Zero surplus preserves four zero amounts and leaves the normalized chord unbound.
 
 #aod-paragraph[Cadence-conditioned law.]
 Fix the comparison and cadence frame $omega$ of #secref("subsec:ao-flux-folding"). Use states $sigma=(V_r,upright("ancestry"),upright("return mark"))$ with the context held fixed. Distinguish a fresh return from persistence, and an unbound frame from a declared frame without a return. Count eligible occurrences in the frame without altering the record. Normalize their weights for each parent with positive support, retaining the child ancestry and mark. No continuous prior is required.
